@@ -11,17 +11,21 @@ The palette, type, glyphs and the drawn sprig all live in `Shared/Theme.swift`. 
 as one variable font under the SIL Open Font License (`Shared/Fonts/Allo-OFL.txt`).
 
 ## What's in it
-- **Today**: time since the last feed, pee and poop; a nursing timer with a separate clock for each
-  side (tap a side to start, tap the other side to switch, tap the running side to pause); one-tap
-  diaper buttons with undo (hold a button to log at another time); today's log.
+- **Today**: time since the last feed, pee and poop; nursing, where each feed starts on the side
+  the last one finished on, so the sides take turns leading. Between feeds it shows the last feed's
+  sides in order with their times and a Start button for the next side; while feeding it leads with
+  the side in use and its time, and each side keeps its own clock (tap a side to switch, the running
+  side to pause). Diaper buttons open a sheet to set the time and amount; today's log.
 - **History**: everything grouped by day, tap to edit, swipe to delete, filter, CSV export.
 - **Insights** (Swift Charts), by Day / Week / Month with swipe or arrows to move between periods:
   summary stats compared with the previous period, feeding and diapers by day, a time-of-day
   heatmap, a "typical day" hourly profile, a 24 h timeline for a single day, and left vs right
   balance. Tap or drag on a chart to see exact values.
 - **Widgets**: "Since Last" (small, medium with buttons, Lock Screen circular / rectangular /
-  inline) and "Quick Log" (small 2×2 buttons). While nursing, the buttons become a remote:
-  per-side timers, Pause, Done.
+  inline) and "Quick Log" (small 2×2 buttons). Between feeds they say which side to start on and
+  show the last feed; while nursing they show the side in use and its time, and the buttons become
+  a remote: per-side timers, Pause, Done. Settings › Ask for amount decides whether the Pee and
+  Poop buttons log at once or open Sprig to set the amount.
 - **Live Activity**: Lock Screen and Dynamic Island timers with Switch / Pause / Done buttons.
 - **Controls** for Control Center, the Lock Screen, or the Action button: Log Pee, Log Poop,
   Start Nursing. **Siri / Shortcuts**: "Log pee in Sprig", "Start nursing on the left in Sprig",

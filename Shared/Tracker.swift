@@ -39,7 +39,7 @@ final class Tracker {
     }
 
     /// The side to offer first: the opposite of where the last session ended.
-    var suggestedSide: Side { lastFinishedFeed()?.lastSide?.other ?? .left }
+    var suggestedSide: Side { lastFinishedFeed()?.nextStartSide ?? .left }
 
     // MARK: - Diapers
 

@@ -8,6 +8,8 @@ struct WidgetSnapshot: Codable, Sendable {
     var lastFeedEnd: Date?
     var lastFeedSide: Side?
     var nextSide: Side = .left
+    /// The last feed's sides in order, so widgets can show how it went.
+    var lastFeedRuns: [SideRun]?
     var lastPee: Date?
     var lastPoop: Date?
     var todayFeeds = 0
@@ -16,7 +18,8 @@ struct WidgetSnapshot: Codable, Sendable {
     var nursing: NursingActivityAttributes.ContentState?
 
     static let preview = WidgetSnapshot(
-        lastFeedEnd: .now.addingTimeInterval(-80 * 60), lastFeedSide: .left, nextSide: .right,
+        lastFeedEnd: .now.addingTimeInterval(-80 * 60), lastFeedSide: .left, nextSide: .left,
+        lastFeedRuns: [SideRun(side: .right, seconds: 7 * 60), SideRun(side: .left, seconds: 11 * 60)],
         lastPee: .now.addingTimeInterval(-25 * 60), lastPoop: .now.addingTimeInterval(-150 * 60),
         todayFeeds: 6, todayPee: 5, todayPoop: 2, nursing: nil
     )
@@ -41,7 +44,8 @@ struct WidgetSnapshot: Codable, Sendable {
         if let feed = try? context.fetch(last).first {
             s.lastFeedEnd = feed.end
             s.lastFeedSide = feed.lastSide
-            s.nextSide = feed.lastSide?.other ?? .left
+            s.nextSide = feed.nextStartSide
+            s.lastFeedRuns = feed.runs()
         }
 
         var pee = FetchDescriptor<Diaper>(predicate: #Predicate { $0.pee == true }, sortBy: [SortDescriptor(\.date, order: .reverse)])

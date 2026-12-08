@@ -1,7 +1,8 @@
 import SwiftUI
 
-/// Breastfeeding. When idle it answers two questions: how did the last feed go, and which side is next.
-/// While feeding, each side has its own clock: tap a side to switch to it, tap the running side to pause.
+/// Breastfeeding. Each feed starts on the side the last one finished on, so the sides take turns leading.
+/// Idle, it shows how the last feed went and which side to start on. While feeding, it leads with the
+/// side in use and its time; the other side keeps its own time. Tap a side to switch, the running one to pause.
 struct NursingSection: View {
     let feed: Feed?
     let lastFeed: Feed?
@@ -9,7 +10,7 @@ struct NursingSection: View {
     @State private var tick = 0
     @State private var confirmDiscard = false
 
-    private var next: Side { lastFeed?.lastSide?.other ?? .left }
+    private var next: Side { lastFeed?.nextStartSide ?? .left }
 
     var body: some View {
         Group {
@@ -38,7 +39,18 @@ struct NursingSection: View {
             }
 
             if let lastFeed {
-                LastFeedStrip(feed: lastFeed)
+                VStack(alignment: .leading, spacing: 6) {
+                    SideRunBar(runs: lastFeed.runs())
+                    HStack {
+                        if let first = lastFeed.firstSide { Text("Started \(first.name)") }
+                        Spacer()
+                        if let last = lastFeed.lastSide {
+                            Text("Finished \(last.name) · \(Fmt.duration(lastFeed.totalSeconds()))")
+                        }
+                    }
+                    .font(.allo(.footnote))
+                    .foregroundStyle(.secondary)
+                }
             }
 
             HStack(spacing: 10) {
@@ -49,7 +61,7 @@ struct NursingSection: View {
                         VStack(alignment: .leading, spacing: 1) {
                             Text("Start \(next.name)")
                                 .font(.allo(.body, .semibold))
-                            Text(lastFeed == nil ? "First feed" : "Next side")
+                            Text(lastFeed == nil ? "First feed" : "Finished here last time")
                                 .font(.allo(.footnote))
                                 .opacity(0.8)
                         }
@@ -91,26 +103,7 @@ struct NursingSection: View {
 
     private func active(_ feed: Feed, now: Date) -> some View {
         VStack(alignment: .leading, spacing: 16) {
-            HStack(alignment: .firstTextBaseline) {
-                VStack(alignment: .leading, spacing: 2) {
-                    Text(Fmt.clock(feed.totalSeconds(now: now)))
-                        .font(Theme.figure(40))
-                        .monospacedDigit()
-                        .contentTransition(.numericText())
-                    HStack(spacing: 6) {
-                        if feed.isPaused {
-                            Image(systemName: "pause.fill").imageScale(.small)
-                            Text("Paused")
-                        } else {
-                            Circle().fill(Theme.live).frame(width: 6, height: 6)
-                            Text("Feeding since \(feed.start.formatted(.dateTime.hour().minute()))")
-                        }
-                    }
-                    .font(.allo(.footnote))
-                    .foregroundStyle(.secondary)
-                }
-                Spacer()
-            }
+            header(feed, now: now)
 
             HStack(spacing: 10) {
                 ForEach(Side.allCases) { side in
@@ -120,6 +113,42 @@ struct NursingSection: View {
 
             footer(feed)
         }
+    }
+
+    /// Leads with the side in use and its own time; the whole feed's time sits to the side.
+    private func header(_ feed: Feed, now: Date) -> some View {
+        let side = feed.runningSide ?? feed.lastSide ?? next
+        return HStack(alignment: .bottom) {
+            VStack(alignment: .leading, spacing: 2) {
+                HStack(spacing: 6) {
+                    if feed.isPaused {
+                        Image(systemName: "pause.fill").imageScale(.small)
+                        Text("Paused on \(side.name)")
+                    } else {
+                        Circle().fill(Theme.live).frame(width: 7, height: 7)
+                        Text("On \(side.name)")
+                    }
+                }
+                .font(.allo(.subheadline, .semibold))
+                .foregroundStyle(feed.isPaused ? Color.secondary : Theme.color(side))
+                Text(Fmt.clock(feed.seconds(side, now: now)))
+                    .font(Theme.figure(44))
+                    .monospacedDigit()
+                    .contentTransition(.numericText())
+            }
+            Spacer()
+            VStack(alignment: .trailing, spacing: 2) {
+                Text(Fmt.clock(feed.totalSeconds(now: now)))
+                    .font(Theme.figure(20))
+                    .monospacedDigit()
+                    .contentTransition(.numericText())
+                Text("Total since \(feed.start.formatted(.dateTime.hour().minute()))")
+                    .font(.allo(.footnote))
+                    .foregroundStyle(.secondary)
+            }
+            .padding(.bottom, 6)
+        }
+        .accessibilityElement(children: .combine)
     }
 
     private func sideTile(_ side: Side, feed: Feed, now: Date) -> some View {
@@ -189,74 +218,5 @@ struct NursingSection: View {
             .accessibilityLabel("More")
         }
         .fixedSize(horizontal: false, vertical: true)
-    }
-}
-
-/// The last feed drawn in the order it happened: one block per side, as wide as the time spent there.
-/// The block on the right is the side it finished on.
-private struct LastFeedStrip: View {
-    let feed: Feed
-
-    private struct Run: Identifiable {
-        let id: Int
-        let side: Side
-        var seconds: TimeInterval
-    }
-
-    /// Consecutive segments on the same side merged into one run.
-    private var runs: [Run] {
-        var out: [Run] = []
-        for segment in feed.orderedSegments {
-            if let last = out.last, last.side == segment.side {
-                out[out.count - 1].seconds += segment.seconds()
-            } else {
-                out.append(Run(id: out.count, side: segment.side, seconds: segment.seconds()))
-            }
-        }
-        return out
-    }
-
-    var body: some View {
-        let runs = runs
-        let total = max(1, runs.reduce(0) { $0 + $1.seconds })
-
-        VStack(alignment: .leading, spacing: 6) {
-            GeometryReader { geo in
-                let gaps = CGFloat(max(0, runs.count - 1)) * 3
-                let minWidth: CGFloat = 52
-                HStack(spacing: 3) {
-                    ForEach(runs) { run in
-                        let share = (geo.size.width - gaps) * run.seconds / total
-                        HStack(spacing: 4) {
-                            Text(run.side.letter).font(.allo(.footnote, .semibold))
-                            Text(Fmt.duration(run.seconds)).font(.allo(.footnote))
-                        }
-                        .foregroundStyle(Theme.color(run.side))
-                        .lineLimit(1)
-                        .frame(width: max(minWidth, share), height: 30)
-                        .background(Theme.tint(Theme.color(run.side)),
-                                    in: RoundedRectangle(cornerRadius: 6, style: .continuous))
-                    }
-                }
-                .frame(width: geo.size.width, alignment: .leading)
-            }
-            .frame(height: 30)
-
-            HStack {
-                if let first = feed.firstSide {
-                    Text("Started \(first.name)")
-                }
-                Spacer()
-                if let last = feed.lastSide {
-                    Text("Finished \(last.name) · \(Fmt.duration(feed.totalSeconds()))")
-                }
-            }
-            .font(.allo(.footnote))
-            .foregroundStyle(.secondary)
-        }
-        .accessibilityElement(children: .ignore)
-        .accessibilityLabel(
-            "Last feed: " + runs.map { "\($0.side.name) \(Fmt.duration($0.seconds))" }.joined(separator: ", then ")
-        )
     }
 }

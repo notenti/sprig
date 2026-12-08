@@ -33,10 +33,15 @@ struct SprigProvider: TimelineProvider {
 
     func getTimeline(in context: Context, completion: @escaping (Timeline<SprigEntry>) -> Void) {
         let now = Date.now
-        let entry = SprigEntry(date: now, snapshot: .read(now: now))
-        // The app reloads widgets on every change; this refresh only rolls "today" over at midnight.
-        let midnight = Calendar.current.nextDate(after: now, matching: DateComponents(hour: 0), matchingPolicy: .nextTime) ?? now.addingTimeInterval(3600)
-        completion(Timeline(entries: [entry], policy: .after(min(midnight, now.addingTimeInterval(30 * 60)))))
+        let snapshot = WidgetSnapshot.read(now: now)
+        // The app reloads widgets on every change. Between changes, one entry a minute keeps the
+        // short "9m" times current; the snapshot is re-read each hour so "today" rolls over at midnight.
+        let start = Calendar.current.dateInterval(of: .minute, for: now)?.start ?? now
+        let entries = (0..<60).map { i in
+            let date = start.addingTimeInterval(Double(i) * 60)
+            return SprigEntry(date: max(date, now), snapshot: i == 0 ? snapshot : .read(now: date))
+        }
+        completion(Timeline(entries: entries, policy: .atEnd))
     }
 }
 
@@ -127,7 +132,7 @@ struct StatusWidget: Widget {
                 .containerBackground(Theme.paper, for: .widget)
         }
         .configurationDisplayName("Since Last")
-        .description("Time since the last feed, pee and poop, and which side is next.")
+        .description("Which side to start on, how the last feed went, and time since the last pee and poop.")
         .supportedFamilies([.systemSmall, .systemMedium, .accessoryRectangular, .accessoryCircular, .accessoryInline])
     }
 }
@@ -149,37 +154,86 @@ struct StatusWidgetView: View {
     }
 
     private var small: some View {
-        VStack(alignment: .leading, spacing: 7) {
+        VStack(alignment: .leading, spacing: 6) {
             if let n = s.nursing {
-                HStack(spacing: 6) {
-                    SideDot(side: n.runningSide ?? n.lastSide ?? .left)
-                    Text(n.isPaused ? "Paused" : "Nursing").font(.allo(.caption)).foregroundStyle(.secondary)
-                }
-                TotalTimerText(state: n).font(Theme.figure(24))
+                nursingNow(n)
             } else {
-                HStack(spacing: 4) {
-                    Text("Next").foregroundStyle(.secondary)
-                    Text(s.nextSide.name).foregroundStyle(Theme.color(s.nextSide))
-                }
-                .font(.allo(.caption))
-                row(date: s.lastFeedEnd) { Text("Fed").foregroundStyle(.secondary) }
+                startNext
             }
-            row(date: s.lastPee) { Image(systemName: Glyph.pee).foregroundStyle(Theme.pee) }
-            row(date: s.lastPoop) { Image(systemName: Glyph.poop).imageScale(.small).foregroundStyle(Theme.poop) }
             Spacer(minLength: 0)
+            diaperRow
         }
         .frame(maxWidth: .infinity, alignment: .leading)
     }
 
-    private func row<Lead: View>(date: Date?, @ViewBuilder lead: () -> Lead) -> some View {
-        HStack(spacing: 6) {
-            lead().font(.allo(.caption)).frame(minWidth: 14, alignment: .leading)
-            AgoText(date: date)
-                .font(.allo(.subheadline))
-                .monospacedDigit()
-                .lineLimit(1)
-                .minimumScaleFactor(0.6)
+    /// Idle: which side to start on, how the last feed went, and how long ago it ended.
+    private var startNext: some View {
+        VStack(alignment: .leading, spacing: 6) {
+            HStack(spacing: 5) {
+                Text("Start").foregroundStyle(.secondary)
+                Text(s.nextSide.name).fontWeight(.semibold).foregroundStyle(Theme.color(s.nextSide))
+            }
+            .font(.allo(.headline))
+            if let runs = s.lastFeedRuns, !runs.isEmpty {
+                SideRunBar(runs: runs, height: 18, font: .allo(.caption2), minWidth: 34, corner: 4)
+            }
+            HStack(spacing: 4) {
+                Text("Fed")
+                Text(Fmt.ago(s.lastFeedEnd, now: entry.date))
+            }
+            .font(.allo(.caption))
+            .foregroundStyle(.secondary)
+            .lineLimit(1)
         }
+    }
+
+    /// Feeding: the side in use and its own time first, then the other side and the total.
+    private func nursingNow(_ n: NursingActivityAttributes.ContentState) -> some View {
+        let side = n.runningSide ?? n.lastSide ?? .left
+        return VStack(alignment: .leading, spacing: 2) {
+            HStack(spacing: 5) {
+                if n.isPaused {
+                    Image(systemName: "pause.fill").imageScale(.small)
+                    Text("Paused on \(side.name)")
+                } else {
+                    Circle().fill(Theme.live).frame(width: 6, height: 6)
+                    Text("On \(side.name)")
+                }
+            }
+            .font(.allo(.caption, .semibold))
+            .foregroundStyle(n.isPaused ? Color.secondary : Theme.color(side))
+            SideTimerText(side: side, state: n)
+                .font(Theme.figure(28))
+                .foregroundStyle(Theme.ink)
+            HStack(spacing: 4) {
+                Text(side.other.letter).fontWeight(.semibold).foregroundStyle(Theme.color(side.other))
+                SideTimerText(side: side.other, state: n)
+                Text("· total")
+                // A live timer text takes all the width it's offered, so it goes last.
+                TotalTimerText(state: n)
+            }
+            .font(.allo(.caption))
+            .foregroundStyle(.secondary)
+            .lineLimit(1)
+            .minimumScaleFactor(0.7)
+        }
+    }
+
+    /// Time since the last pee and poop, short enough to share one line.
+    private var diaperRow: some View {
+        HStack(spacing: 10) {
+            HStack(spacing: 3) {
+                Image(systemName: Glyph.pee).foregroundStyle(Theme.pee)
+                Text(Fmt.since(s.lastPee, now: entry.date))
+            }
+            HStack(spacing: 3) {
+                Image(systemName: Glyph.poop).imageScale(.small).foregroundStyle(Theme.poop)
+                Text(Fmt.since(s.lastPoop, now: entry.date))
+            }
+        }
+        .font(.allo(.caption))
+        .lineLimit(1)
+        .minimumScaleFactor(0.7)
     }
 
     private var medium: some View {
@@ -208,7 +262,7 @@ struct StatusWidgetView: View {
                 .padding(4)
             } else {
                 VStack(spacing: -2) {
-                    Text("Next").font(.allo(size: 9, .semibold))
+                    Text("Start").font(.allo(size: 9, .semibold))
                     Text(s.nextSide.letter).font(.allo(size: 26, .regular))
                 }
             }
@@ -222,15 +276,16 @@ struct StatusWidgetView: View {
         VStack(alignment: .leading, spacing: 1) {
             if let n = s.nursing {
                 HStack(spacing: 4) {
-                    Text(n.isPaused ? "Paused" : "Nursing \((n.runningSide ?? .left).letter)").font(.allo(.headline))
-                    TotalTimerText(state: n).font(.allo(.headline))
+                    let side = n.runningSide ?? n.lastSide ?? .left
+                    Text(n.isPaused ? "Paused \(side.letter)" : "On \(side.name)").font(.allo(.headline))
+                    SideTimerText(side: side, state: n).font(.allo(.headline))
                 }
             } else {
                 HStack(spacing: 4) {
                     Text("Fed").font(.allo(.headline))
                     AgoText(date: s.lastFeedEnd).font(.allo(.headline))
                 }
-                Text("Ended \(s.lastFeedSide?.name ?? "—") · next \(s.nextSide.name)")
+                Text("Start \(s.nextSide.name) · ended there")
                     .font(.allo(.caption))
             }
             HStack(spacing: 4) {
@@ -252,7 +307,7 @@ struct StatusWidgetView: View {
         if let n = s.nursing {
             Text("Nursing \((n.runningSide ?? .left).letter) · \(n.isPaused ? "paused" : "running")")
         } else if let fed = s.lastFeedEnd {
-            Text("Next \(s.nextSide.letter) · fed \(fed, style: .relative) ago")
+            Text("Start \(s.nextSide.letter) · fed \(fed, style: .relative) ago")
         } else {
             Text("Sprig · no feeds yet")
         }
@@ -291,11 +346,12 @@ struct QuickButtons: View {
                 }
                 GridRow {
                     ForEach(Side.allCases) { side in
+                        let isNext = side == snapshot.nextSide
                         Button(intent: NursingTapIntent(side: side)) {
-                            TileButtonLabel(title: side == snapshot.nextSide ? "Next" : side.name, tint: Theme.color(side)) {
+                            TileButtonLabel(title: isNext ? "Start" : side.name, filled: isNext, tint: Theme.color(side)) {
                                 Text(side.letter)
                                     .font(.allo(.title3, .semibold))
-                                    .foregroundStyle(Theme.color(side))
+                                    .foregroundStyle(isNext ? Theme.paper : Theme.color(side))
                             }
                         }
                     }

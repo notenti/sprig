@@ -150,6 +150,23 @@ extension Feed {
     var firstSide: Side? { orderedSegments.first?.side }
     var lastSide: Side? { orderedSegments.last?.side }
 
+    /// Where the next feed should start: the side this one finished on. That side usually got the
+    /// shorter turn, so it leads next time (20 min left then 10 right, then 20 right then 10 left).
+    var nextStartSide: Side { lastSide ?? .left }
+
+    /// The sides in the order they were fed, with back-to-back segments on one side merged.
+    func runs(now: Date = .now) -> [SideRun] {
+        var out: [SideRun] = []
+        for segment in orderedSegments {
+            if let last = out.last, last.side == segment.side {
+                out[out.count - 1].seconds += segment.seconds(now: now)
+            } else {
+                out.append(SideRun(side: segment.side, seconds: segment.seconds(now: now)))
+            }
+        }
+        return out
+    }
+
     func seconds(_ side: Side, now: Date = .now) -> TimeInterval {
         segments.filter { $0.side == side }.reduce(0) { $0 + $1.seconds(now: now) }
     }
@@ -175,6 +192,12 @@ extension Diaper {
 }
 
 // MARK: - Plain value records (used for stats, charts and export)
+
+/// One unbroken turn on a side within a feed.
+struct SideRun: Codable, Hashable, Sendable {
+    var side: Side
+    var seconds: TimeInterval
+}
 
 struct SegmentRecord: Hashable, Sendable {
     var side: Side
