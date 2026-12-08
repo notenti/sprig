@@ -67,7 +67,8 @@ struct HistoryView: View {
             }
             .navigationTitle("History")
             .toolbar {
-                ToolbarItem(placement: .topBarLeading) {
+                SidebarButton()
+                ToolbarItem(placement: .topBarTrailing) {
                     Picker("Show", selection: $filter) {
                         ForEach(Filter.allCases) { Text($0.rawValue).tag($0) }
                     }

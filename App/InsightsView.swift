@@ -28,6 +28,7 @@ struct InsightsView: View {
             }
             .background(Theme.paper)
             .navigationTitle("Insights")
+            .toolbar { SidebarButton() }
         }
     }
 

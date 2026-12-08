@@ -90,6 +90,7 @@ struct TodayView: View {
             .background(Theme.paper)
             .navigationTitle("Today")
             .toolbar {
+                SidebarButton()
                 ToolbarItem(placement: .topBarTrailing) {
                     Menu {
                         Button("Add Past Feed", systemImage: Glyph.feed) { editing = .newFeed }

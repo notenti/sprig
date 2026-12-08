@@ -38,21 +38,10 @@ struct SprigApp: App {
 
 struct RootView: View {
     var body: some View {
-        TabView {
-            Tab("Today", systemImage: "sun.horizon.fill") {
-                TodayView()
-            }
-            Tab("History", systemImage: "list.bullet.rectangle.portrait") {
-                HistoryView()
-            }
-            Tab("Insights", systemImage: "chart.bar.xaxis") {
-                InsightsView()
-            }
-        }
-        .tabBarMinimizeBehavior(.onScrollDown)
-        .tint(Theme.moss)
-        .foregroundStyle(Theme.ink)
-        .font(.allo(.body))
+        SidebarContainer()
+            .tint(Theme.moss)
+            .foregroundStyle(Theme.ink)
+            .font(.allo(.body))
     }
 }
 
