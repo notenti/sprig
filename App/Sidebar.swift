@@ -124,7 +124,7 @@ struct SidebarContainer: View {
     }
 }
 
-/// The sidebar itself: the app's name, its three places, and a note about where data lives.
+/// The sidebar itself: the app's name and its three places.
 private struct SidebarPanel: View {
     let selection: Destination
     let select: (Destination) -> Void
@@ -146,12 +146,6 @@ private struct SidebarPanel: View {
             }
 
             Spacer()
-
-            Text("Everything stays on this iPhone.")
-                .font(.allo(.footnote))
-                .foregroundStyle(.secondary)
-                .padding(.horizontal, 12)
-                .padding(.bottom, 8)
         }
         .padding(.horizontal, 12)
         .frame(maxHeight: .infinity, alignment: .top)

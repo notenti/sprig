@@ -46,25 +46,77 @@ private struct Callout: View {
     let lines: [(Color, String)]
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 3) {
-            Text(title).font(.allo(.caption2)).foregroundStyle(.secondary)
+        VStack(alignment: .leading, spacing: 4) {
+            Text(title).font(.allo(.caption, .medium)).foregroundStyle(.secondary)
             ForEach(Array(lines.enumerated()), id: \.offset) { _, line in
-                HStack(spacing: 5) {
-                    Rectangle().fill(line.0).frame(width: 6, height: 6)
-                    Text(line.1).font(.allo(.caption, .medium)).monospacedDigit()
+                HStack(spacing: 6) {
+                    Circle().fill(line.0).frame(width: 7, height: 7)
+                    Text(line.1).font(.allo(.footnote, .medium)).monospacedDigit()
                 }
             }
         }
-        .padding(8)
+        .padding(.horizontal, 10)
+        .padding(.vertical, 8)
         .background(Theme.wash, in: .rect(cornerRadius: 8, style: .continuous))
     }
 }
 
-private func minutesAxis() -> some AxisContent {
-    AxisMarks(position: .leading) { value in
-        AxisGridLine()
+// MARK: - Axes
+// Labels in Allo caption, secondary ink. Gridlines are horizontal hairlines only, so the bars
+// carry the color and the grid stays out of the way.
+
+private struct AxisText: View {
+    let text: String
+    init(_ text: String) { self.text = text }
+    // An explicit color: Charts dims hierarchical styles again, which made `.secondary` too pale.
+    var body: some View { Text(text).font(.allo(.caption)).foregroundStyle(Theme.ink.opacity(0.6)) }
+}
+
+private func hairline() -> some AxisMark {
+    AxisGridLine(stroke: StrokeStyle(lineWidth: 0.5)).foregroundStyle(Theme.hairline)
+}
+
+/// "12a", "6a", "12p", "6p": short enough to sit under narrow hourly bars.
+private func shortHour(_ hour: Int) -> String {
+    switch hour % 24 {
+    case 0: "12a"
+    case 12: "12p"
+    case let h where h < 12: "\(h)a"
+    case let h: "\(h - 12)p"
+    }
+}
+
+/// Round tick values for a minutes axis: 0, 10m, 20m… or 0, 1h, 2h… never 50m steps.
+private func minuteTicks(upTo maxValue: Double) -> [Double] {
+    let steps: [Double] = [5, 10, 15, 20, 30, 60, 90, 120, 180, 240, 360, 480]
+    let step = steps.first { maxValue / $0 <= 4 } ?? 600
+    let top = max(step, (maxValue / step).rounded(.up) * step)
+    return Array(stride(from: 0, through: top, by: step))
+}
+
+private func minutesAxis(_ ticks: [Double]) -> some AxisContent {
+    AxisMarks(position: .leading, values: ticks) { value in
+        hairline()
         AxisValueLabel {
-            if let v = value.as(Double.self) { Text(Fmt.axisMinutes(v)) }
+            if let v = value.as(Double.self) { AxisText(v == 0 ? "0" : Fmt.axisMinutes(v)) }
+        }
+    }
+}
+
+private func countAxis() -> some AxisContent {
+    AxisMarks(position: .leading, values: .automatic(desiredCount: 4)) { value in
+        hairline()
+        AxisValueLabel {
+            if let v = value.as(Double.self) { AxisText(Fmt.number(v)) }
+        }
+    }
+}
+
+private func hourAxis(every hours: Int, grid: Bool = false) -> some AxisContent {
+    AxisMarks(values: .stride(by: .hour, count: hours)) { value in
+        if grid { hairline() }
+        AxisValueLabel {
+            if let d = value.as(Date.self) { AxisText(shortHour(Calendar.current.component(.hour, from: d))) }
         }
     }
 }
@@ -75,12 +127,15 @@ private let diaperScale: KeyValuePairs<String, Color> = ["Pee": Theme.pee, "Poop
 // MARK: - Daily bars (week / month)
 
 private func dayAxis(_ period: Period) -> some AxisContent {
-    AxisMarks(values: .stride(by: .day, count: period == .week ? 1 : 7)) { _ in
-        AxisGridLine()
-        AxisValueLabel(
-            format: period == .week ? .dateTime.weekday(.abbreviated) : .dateTime.month(.abbreviated).day(),
-            centered: period == .week
-        )
+    AxisMarks(values: .stride(by: .day, count: period == .week ? 1 : 7)) { value in
+        AxisValueLabel(centered: period == .week) {
+            // A label on the 29th would run past the plot's right edge.
+            if let d = value.as(Date.self), period == .week || Calendar.current.component(.day, from: d) < 29 {
+                AxisText(period == .week
+                         ? d.formatted(.dateTime.weekday(.abbreviated))
+                         : d.formatted(.dateTime.month(.abbreviated).day()))
+            }
+        }
     }
 }
 
@@ -101,6 +156,8 @@ struct DailyFeedingCard: View {
         guard let selection else { return nil }
         return buckets.first { Calendar.current.isDate($0.day, inSameDayAs: selection) }
     }
+
+    private var ticks: [Double] { minuteTicks(upTo: buckets.map(\.totalMin).max() ?? 60) }
 
     var body: some View {
         InsightCard("Feeding by day", subtitle: metric == .time ? "Minutes on each side" : "Number of feeds") {
@@ -144,8 +201,9 @@ struct DailyFeedingCard: View {
             .chartXScale(domain: interval.start...interval.end)
             .chartXAxis { dayAxis(period) }
             .chartYAxis {
-                if metric == .time { minutesAxis() } else { AxisMarks(position: .leading) }
+                if metric == .time { minutesAxis(ticks) } else { countAxis() }
             }
+            .chartYScale(domain: metric == .time ? 0...(ticks.last ?? 60) : 0...Double(max(buckets.map(\.feeds).max() ?? 1, 1)))
             .chartXSelection(value: $selection)
             .chartLegend(metric == .time ? .visible : .hidden)
             .frame(height: 220)
@@ -192,7 +250,7 @@ struct DailyDiaperCard: View {
             .chartForegroundStyleScale(diaperScale)
             .chartXScale(domain: interval.start...interval.end)
             .chartXAxis { dayAxis(period) }
-            .chartYAxis { AxisMarks(position: .leading) }
+            .chartYAxis { countAxis() }
             .chartXSelection(value: $selection)
             .frame(height: 200)
             .sensoryFeedback(.selection, trigger: selected?.day)
@@ -222,6 +280,8 @@ struct HourlyCard: View {
         let h = cal.component(.hour, from: selection)
         return buckets.first { cal.component(.hour, from: $0.hour) == h }
     }
+
+    private var ticks: [Double] { minuteTicks(upTo: buckets.map { $0.leftMin + $0.rightMin }.max() ?? 10) }
 
     var body: some View {
         let domainStart = buckets.first?.hour ?? .now
@@ -261,15 +321,11 @@ struct HourlyCard: View {
             }
             .chartForegroundStyleScale(metric == .nursing ? sideScale : diaperScale)
             .chartXScale(domain: domainStart...domainEnd)
-            .chartXAxis {
-                AxisMarks(values: .stride(by: .hour, count: 6)) { _ in
-                    AxisGridLine()
-                    AxisValueLabel(format: .dateTime.hour())
-                }
-            }
+            .chartXAxis { hourAxis(every: 6) }
             .chartYAxis {
-                if metric == .nursing { minutesAxis() } else { AxisMarks(position: .leading) }
+                if metric == .nursing { minutesAxis(ticks) } else { countAxis() }
             }
+            .chartYScale(domain: metric == .nursing ? 0...(ticks.last ?? 10) : 0...max(buckets.map { $0.pee + $0.poop }.max() ?? 1, 1))
             .chartXSelection(value: $selection)
             .frame(height: 200)
             .sensoryFeedback(.selection, trigger: selected?.hour)
@@ -278,7 +334,8 @@ struct HourlyCard: View {
 
     private func hourRange(_ d: Date) -> String {
         let end = d.addingTimeInterval(3600)
-        return "\(d.formatted(.dateTime.hour())) – \(end.formatted(.dateTime.hour()))"
+        let cal = Calendar.current
+        return "\(shortHour(cal.component(.hour, from: d)))–\(shortHour(cal.component(.hour, from: end)))"
     }
 
     private func calloutLines(_ b: HourBucket) -> [(Color, String)] {
@@ -305,34 +362,46 @@ struct DayTimelineCard: View {
         let dayDiapers = diapers.filter { Stats.contains(day, $0.date) }
 
         InsightCard("Timeline", subtitle: "Each bar is time on a side") {
+            // Lanes on a numeric scale so labels, tracks, bars and glyphs share one centerline:
+            // nursing is centered on 1.5, diapers on 0.5.
             Chart {
+                ForEach([0.5, 1.5], id: \.self) { center in
+                    RectangleMark(xStart: .value("Start", day.start), xEnd: .value("End", day.end),
+                                  yStart: .value("Lane", center - 0.28), yEnd: .value("Lane", center + 0.28))
+                        .foregroundStyle(Theme.wash)
+                        .cornerRadius(4)
+                }
                 ForEach(Array(segments.enumerated()), id: \.offset) { _, s in
-                    BarMark(
-                        xStart: .value("Start", max(s.start, day.start)),
-                        xEnd: .value("End", max(min(s.end, day.end), max(s.start, day.start).addingTimeInterval(240))),
-                        y: .value("Lane", "Nursing"),
-                        height: .ratio(0.6)
+                    let start = max(s.start, day.start)
+                    RectangleMark(
+                        xStart: .value("Start", start),
+                        xEnd: .value("End", max(min(s.end, day.end), start.addingTimeInterval(240))),
+                        yStart: .value("Lane", 1.22), yEnd: .value("Lane", 1.78)
                     )
-                    .foregroundStyle(by: .value("Side", s.side.name))
-                                    }
+                    .foregroundStyle(Theme.color(s.side))
+                    .cornerRadius(2)
+                }
                 ForEach(dayDiapers) { d in
-                    PointMark(x: .value("Time", d.date), y: .value("Lane", "Diapers"))
+                    // Keep glyphs inside the track: one at 12:05a would otherwise hang off its end.
+                    let inset: TimeInterval = 1_800
+                    let x = min(max(d.date, day.start.addingTimeInterval(inset)), day.end.addingTimeInterval(-inset))
+                    PointMark(x: .value("Time", x), y: .value("Lane", 0.5))
                         .symbol {
-                            DiaperGlyph(kind: DiaperKind(pee: d.pee, poop: d.poop)).font(.allo(size: 11))
+                            DiaperGlyph(kind: DiaperKind(pee: d.pee, poop: d.poop)).font(.allo(size: 12))
                         }
                 }
             }
-            .chartForegroundStyleScale(sideScale)
             .chartXScale(domain: day.start...day.end)
-            .chartXAxis {
-                AxisMarks(values: .stride(by: .hour, count: 3)) { _ in
-                    AxisGridLine()
-                    AxisValueLabel(format: .dateTime.hour())
+            .chartXAxis { hourAxis(every: 3, grid: true) }
+            .chartYScale(domain: 0...2)
+            .chartYAxis {
+                AxisMarks(position: .leading, values: [0.5, 1.5]) { value in
+                    AxisValueLabel {
+                        if let v = value.as(Double.self) { AxisText(v > 1 ? "Nursing" : "Diapers") }
+                    }
                 }
             }
-            .chartYScale(domain: ["Nursing", "Diapers"])
-            .chartLegend(.hidden)
-            .frame(height: 130)
+            .frame(height: 110)
         }
     }
 }
@@ -372,22 +441,24 @@ struct HeatmapCard: View {
             .chartXAxis { dayAxis(interval.duration > 8 * 86_400 ? .month : .week) }
             .chartYAxis {
                 AxisMarks(position: .leading, values: [0.0, -6, -12, -18, -24]) { value in
-                    AxisGridLine()
                     AxisValueLabel {
-                        if let v = value.as(Double.self) { Text(hourLabel(Int(-v))) }
+                        if let v = value.as(Double.self) { AxisText(shortHour(Int(-v))) }
                     }
                 }
             }
             .frame(height: 260)
-        }
-    }
 
-    private func hourLabel(_ h: Int) -> String {
-        switch h % 24 {
-        case 0: "12a"
-        case 12: "12p"
-        case let x where x < 12: "\(x)a"
-        case let x: "\(x - 12)p"
+            HStack(spacing: 4) {
+                Spacer()
+                Text("Less")
+                ForEach([0.15, 0.4, 0.65, 0.9], id: \.self) { level in
+                    RoundedRectangle(cornerRadius: 2).fill(base.opacity(level)).frame(width: 12, height: 12)
+                }
+                Text("More")
+            }
+            .font(.allo(.caption))
+            .foregroundStyle(Theme.ink.opacity(0.6))
+            .accessibilityHidden(true)
         }
     }
 }
