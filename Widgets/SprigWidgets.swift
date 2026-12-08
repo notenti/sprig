@@ -142,8 +142,14 @@ struct StatusWidgetView: View {
                 SideRunBar(runs: runs, height: 18, font: .allo(.caption2), minWidth: 34, corner: 4)
             }
             HStack(spacing: 4) {
-                Text("Fed")
-                Text(Fmt.ago(s.lastFeedEnd, now: entry.date))
+                if s.bottleIsLatest {
+                    // A bottle since the last nursing: it's the last feed, but the next breast is unchanged.
+                    Image(systemName: EventKind.bottle.glyph).foregroundStyle(Theme.bottle)
+                    Text("\(s.lastBottleTitle) · \(Fmt.ago(s.lastBottle, now: entry.date))")
+                } else {
+                    Text("Fed")
+                    Text(Fmt.ago(s.lastFeedEnd, now: entry.date))
+                }
             }
             .font(.allo(.caption))
             .foregroundStyle(.secondary)

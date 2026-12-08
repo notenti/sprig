@@ -79,7 +79,7 @@ struct AccessoryCircularLabel: View {
         if let nursing = snapshot.nursing {
             Text(nursing.runningSide == nil ? "Paused" : "Feeding")
         } else {
-            AgoText(date: snapshot.lastFeedEnd)
+            AgoText(date: snapshot.lastFedAt)
         }
     }
 }
@@ -128,8 +128,12 @@ struct AccessoryRectangularView: View {
         .minimumScaleFactor(0.8)
     }
 
-    /// "Fed 3h 50m ago · ended L" — why this side is next.
+    /// "Fed 3h 50m ago · ended L" — why this side is next — or "Bottle 3 oz · 20m ago" when a
+    /// bottle came after it.
     private var lastFeedLine: String {
+        if snapshot.bottleIsLatest {
+            return "\(snapshot.lastBottleTitle) · \(Fmt.ago(snapshot.lastBottle, now: now))"
+        }
         guard let end = snapshot.lastFeedEnd else { return "No feeds yet" }
         let ended = snapshot.lastFeedSide.map { " · ended \($0.letter)" } ?? ""
         return "Fed \(Fmt.ago(end, now: now))\(ended)"
@@ -150,8 +154,8 @@ struct AccessoryInlineView: View {
             } else {
                 Text("On \(n.currentSide.name)")
             }
-        } else if snapshot.lastFeedEnd != nil {
-            Text("Start \(snapshot.nextSide.name) · fed \(Fmt.ago(snapshot.lastFeedEnd, now: now))")
+        } else if snapshot.lastFedAt != nil {
+            Text("Start \(snapshot.nextSide.name) · fed \(Fmt.ago(snapshot.lastFedAt, now: now))")
         } else {
             Text("Sprig · no feeds yet")
         }

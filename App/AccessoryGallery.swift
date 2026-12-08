@@ -15,8 +15,14 @@ struct AccessoryGallery: View {
         var paused = feeding
         paused.nursing = .init(runningSide: nil, runningSince: nil,
                                leftBefore: 665.0, rightBefore: 252.0, lastSide: .right)
+        var bottle = live
+        bottle.nursing = nil
+        bottle.lastFeedEnd = now.addingTimeInterval(-2 * 3600)
+        bottle.lastBottle = now.addingTimeInterval(-20 * 60)
+        bottle.lastBottleML = Units.ml(fromOunces: 3)
         let empty = WidgetSnapshot()
-        return [("Now", live), ("Feeding", feeding), ("Paused", paused), ("No feeds yet", empty)]
+        return [("Now", live), ("Bottle since nursing", bottle), ("Feeding", feeding), ("Paused", paused),
+                ("No feeds yet", empty)]
     }
 
     var body: some View {

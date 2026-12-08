@@ -22,6 +22,6 @@ shown in the units picked in Settings (defaulting to the phone's region).
 - [x] Growth percentiles (WHO curves), with birth date and sex in Settings
 - [ ] Corrected age for babies born early (due date in Settings)
 - [ ] Insights: bottle volume per day; pumped volume per day
-- [ ] Widgets: show a bottle as the last feed when it is newer than nursing
+- [x] Widgets: show a bottle as the last feed when it is newer than nursing
 - [ ] Siri and Shortcuts: log a bottle and a medicine dose
 - [ ] Medicine reminder: "next dose allowed at" from a minimum interval

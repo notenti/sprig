@@ -10,6 +10,9 @@ struct WidgetSnapshot: Codable, Sendable {
     var nextSide: Side = .left
     /// The last feed's sides in order, so widgets can show how it went.
     var lastFeedRuns: [SideRun]?
+    /// The last bottle, which counts as a feed but doesn't change the next breast.
+    var lastBottle: Date?
+    var lastBottleML: Double?
     var lastPee: Date?
     var lastPoop: Date?
     var todayFeeds = 0
@@ -48,6 +51,15 @@ struct WidgetSnapshot: Codable, Sendable {
             s.lastFeedRuns = feed.runs()
         }
 
+        let bottleKind = EventKind.bottle.rawValue
+        var bottle = FetchDescriptor<Event>(predicate: #Predicate { $0.kindRaw == bottleKind },
+                                            sortBy: [SortDescriptor(\.date, order: .reverse)])
+        bottle.fetchLimit = 1
+        if let b = try? context.fetch(bottle).first {
+            s.lastBottle = b.date
+            s.lastBottleML = b.amountML
+        }
+
         var pee = FetchDescriptor<Diaper>(predicate: #Predicate { $0.pee == true }, sortBy: [SortDescriptor(\.date, order: .reverse)])
         pee.fetchLimit = 1
         s.lastPee = (try? context.fetch(pee).first)?.date
@@ -57,12 +69,27 @@ struct WidgetSnapshot: Codable, Sendable {
         s.lastPoop = (try? context.fetch(poop).first)?.date
 
         let startOfDay = s.day
-        s.todayFeeds = (try? context.fetchCount(FetchDescriptor<Feed>(predicate: #Predicate { $0.start >= startOfDay }))) ?? 0
+        let nursings = (try? context.fetchCount(FetchDescriptor<Feed>(predicate: #Predicate { $0.start >= startOfDay }))) ?? 0
+        let bottles = (try? context.fetchCount(FetchDescriptor<Event>(
+            predicate: #Predicate { $0.kindRaw == bottleKind && $0.date >= startOfDay }))) ?? 0
+        s.todayFeeds = nursings + bottles
         let diapers = (try? context.fetch(FetchDescriptor<Diaper>(predicate: #Predicate { $0.date >= startOfDay }))) ?? []
         s.todayPee = diapers.filter(\.pee).count
         s.todayPoop = diapers.filter(\.poop).count
         return s
     }
+
+    /// True when a bottle came after the last nursing session.
+    var bottleIsLatest: Bool {
+        guard let lastBottle else { return false }
+        return lastBottle > (lastFeedEnd ?? .distantPast)
+    }
+
+    /// When the baby last ate, by breast or bottle.
+    var lastFedAt: Date? { bottleIsLatest ? lastBottle : lastFeedEnd }
+
+    /// "Bottle 3 oz"
+    var lastBottleTitle: String { lastBottleML.map { "Bottle \(Units.volume($0))" } ?? "Bottle" }
 
     func write() {
         guard let data = try? JSONEncoder().encode(self) else { return }
