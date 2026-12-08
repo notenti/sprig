@@ -70,12 +70,12 @@ struct EntryRow: View {
 
     var body: some View {
         HStack(spacing: 14) {
-            icon
+            EntryIcon(entry: entry)
                 .font(.allo(.body, .semibold))
                 .frame(width: 28)
             VStack(alignment: .leading, spacing: 2) {
-                Text(title)
-                if let detail { Text(detail).font(.allo(.subheadline)).foregroundStyle(.secondary) }
+                Text(entry.title)
+                if let detail = entry.detail { Text(detail).font(.allo(.subheadline)).foregroundStyle(.secondary) }
             }
             Spacer()
             Text(entry.date, format: .dateTime.hour().minute())
@@ -86,8 +86,13 @@ struct EntryRow: View {
         .contentShape(.rect)
         .accessibilityElement(children: .combine)
     }
+}
 
-    @ViewBuilder private var icon: some View {
+/// An entry's glyph: a side letter for nursing, drops and dots for diapers, the kind's symbol otherwise.
+struct EntryIcon: View {
+    let entry: LogEntry
+
+    var body: some View {
         switch entry {
         case .feed(let feed):
             if feed.isActive {
@@ -103,17 +108,19 @@ struct EntryRow: View {
                 .foregroundStyle(event.isFever ? Theme.live : Theme.color(event.kind))
         }
     }
+}
 
-    private var title: String {
-        switch entry {
+extension LogEntry {
+    var title: String {
+        switch self {
         case .feed(let f): f.isActive ? "Nursing now" : "Nursing, \(Fmt.duration(f.totalSeconds()))"
         case .diaper(let d): d.kind.title
         case .event(let e): e.title
         }
     }
 
-    private var detail: String? {
-        switch entry {
+    var detail: String? {
+        switch self {
         case .feed(let f):
             let first = f.firstSide ?? .left
             let sides = [first, first.other].filter { f.seconds($0) > 0 }

@@ -35,6 +35,8 @@ shown in the units picked in Settings (defaulting to the phone's region).
 - [x] One Feed section: nursing sides plus a Bottle button; contents picked in the sheet
 - [x] Bottle timer: start a bottle and finish it with the amount, or log one afterwards with a duration
 - [x] Every section shows its last entry under the title; one layout for single-action rows
+- [x] Today's log: day ribbon, feed timeline with gaps and diapers between feeds, last six hours with Show all
+- [ ] Tap the day ribbon to jump to that part of the log
 - [x] Settings › Show on Today (pumping and tummy time by default); others stay in the + menu
 - [x] Bottles count as feeds in Insights, matching Today and the widgets
 - [x] Insights split into Feeding, Diapers and Care tabs, each with its own summary and charts

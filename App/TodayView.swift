@@ -22,9 +22,6 @@ struct TodayView: View {
     private var todayEvents: [Event] {
         events.prefix(60).filter { Calendar.current.isDateInToday($0.date) }
     }
-    private var todayEntries: [LogEntry] {
-        LogEntry.merge(feeds: todayFeeds, diapers: todayDiapers, events: todayEvents)
-    }
     /// The latest finished entry of a kind; a timer still going isn't "last".
     private func last(_ kind: EventKind) -> Event? { events.first { $0.kind == kind && !$0.isRunning } }
     private func running(_ kind: EventKind) -> Event? { events.first { $0.kind == kind && $0.isRunning } }
@@ -98,31 +95,8 @@ struct TodayView: View {
                         }
                         .padding(.bottom, 4)
 
-                        if todayEntries.isEmpty {
-                            Text("Nothing logged yet today.")
-                                .foregroundStyle(.secondary)
-                                .padding(.vertical, 12)
-                        } else {
-                            ForEach(todayEntries) { entry in
-                                Button {
-                                    editing = entry.editTarget
-                                } label: {
-                                    EntryRow(entry: entry).padding(.vertical, 12)
-                                }
-                                .buttonStyle(.plain)
-                                .transition(.asymmetric(
-                                    insertion: .scale(scale: 0.92, anchor: .top).combined(with: .opacity),
-                                    removal: .opacity
-                                ))
-                                .contextMenu {
-                                    Button("Delete", systemImage: "trash", role: .destructive) {
-                                        withAnimation { entry.delete() }
-                                    }
-                                }
-                                if entry.id != todayEntries.last?.id {
-                                    Divider().padding(.leading, 42)
-                                }
-                            }
+                        TodayLog(feeds: todayFeeds, diapers: todayDiapers, events: todayEvents) {
+                            editing = $0
                         }
                     }
                     .padding(.top, 24)

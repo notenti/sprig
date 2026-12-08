@@ -28,7 +28,10 @@ as one variable font under the SIL Open Font License (`Shared/Fonts/Allo-OFL.txt
   touch and hold to add one from earlier), bath, medicine, temperature (with a fever flag at
   100.4 °F / 38 °C) and growth. Settings › Show on Today picks which rows appear (pumping and tummy
   time by default); hidden ones are still in the + menu and show up on a day they're logged.
-  Today's log is at the bottom.
+  Today's log is at the bottom: a ribbon of the day (nursing spans in each side's color, bottle
+  ticks, pee and poop dots, a line at now), then a timeline where each feed is a row, the time
+  since the previous feed sits on the rail, and diapers tuck into the gap they happened in. It
+  shows the last six hours (at least four entries), with Show all for the rest of the day.
 - **Growth**: weight, length and head charts over time, each with the latest value and the change
   since the previous measurement (drag to read any point), and every measurement listed below.
   With a birth date and sex (Settings › Baby), each chart shades the WHO Child Growth Standards
