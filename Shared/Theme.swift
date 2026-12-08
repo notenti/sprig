@@ -150,7 +150,7 @@ struct SideLetter: View {
     }
 }
 
-/// A small rowan sprig — a curved stem, alternating leaves and a cluster of berries.
+/// A small berry sprig — a curved stem, alternating leaves and a cluster of berries.
 /// Drawn with Canvas so it works in the app and in widgets.
 struct SprigMark: View {
     var leaf: Color = Theme.moss
