@@ -50,6 +50,10 @@ struct TodayView: View {
 
                     Divider()
 
+                    QuickSection(kind: .pump, last: last(.pump)) { editing = .newEvent(.pump) }
+
+                    Divider()
+
                     VStack(alignment: .leading, spacing: 14) {
                         SectionHeader("Diaper", glyph: Glyph.pee, tint: Theme.pee)
                         DiaperPad { editing = .newDiaper($0) }
@@ -58,23 +62,18 @@ struct TodayView: View {
 
                     Divider()
 
-                    CareSection(
+                    TummyTimeSection(
                         running: events.first(where: \.isRunning),
-                        todayTummyTime: todayEvents.filter { $0.kind == .tummyTime },
-                        lastBath: last(.bath),
+                        today: todayEvents.filter { $0.kind == .tummyTime },
                         onEdit: { editing = $0 }
                     )
-                    .padding(.vertical, 24)
 
                     Divider()
 
-                    VStack(alignment: .leading, spacing: 14) {
-                        SectionHeader("Pumping and health", glyph: "heart.text.square", tint: Theme.moss)
-                        MoreGrid(last: last) { editing = .newEvent($0) }
+                    ForEach([EventKind.bath, .medicine, .temperature, .growth]) { kind in
+                        QuickSection(kind: kind, last: last(kind)) { editing = .newEvent(kind) }
+                        Divider()
                     }
-                    .padding(.vertical, 24)
-
-                    Divider()
 
                     VStack(alignment: .leading, spacing: 6) {
                         SectionHeader("Log", glyph: "list.bullet", tint: Theme.bark) {
@@ -282,127 +281,93 @@ struct BottleSection: View {
     }
 }
 
-/// Pumping, medicine, temperature and growth: each button shows the last entry of its kind.
-struct MoreGrid: View {
-    let last: (EventKind) -> Event?
-    let onPick: (EventKind) -> Void
-
-    private let kinds: [EventKind] = [.pump, .medicine, .temperature, .growth]
+/// One log type with a single action: its name and last entry on the left, the button on the right.
+struct QuickSection: View {
+    let kind: EventKind
+    let last: Event?
+    let onLog: () -> Void
 
     var body: some View {
         TimelineView(.everyMinute) { context in
-            LazyVGrid(columns: [GridItem(.flexible(), spacing: 10), GridItem(.flexible(), spacing: 10)], spacing: 10) {
-                ForEach(kinds) { kind in
-                    Button {
-                        onPick(kind)
-                    } label: {
-                        VStack(alignment: .leading, spacing: 4) {
-                            Label(kind.shortTitle, systemImage: kind.glyph)
-                                .labelStyle(GlyphLabelStyle(tint: tint(kind)))
-                                .foregroundStyle(Theme.ink)
-                            Text(last(kind)?.summary(now: context.date) ?? "Not logged yet")
-                                .font(.allo(.footnote))
-                                .foregroundStyle(last(kind)?.isFever == true ? Theme.live : .secondary)
-                                .lineLimit(1)
-                                .minimumScaleFactor(0.85)
-                        }
-                        .frame(maxWidth: .infinity, alignment: .leading)
-                    }
-                    .buttonStyle(.line)
-                }
+            QuickRow(
+                kind: kind,
+                caption: last?.summary(now: context.date) ?? "Not logged yet",
+                alert: last?.isFever == true
+            ) {
+                Button("Log", action: onLog)
+                    .buttonStyle(.tinted(Theme.color(kind)))
+                    .accessibilityLabel("Log \(kind.title.lowercased())")
             }
         }
     }
-
-    private func tint(_ kind: EventKind) -> Color {
-        last(kind)?.isFever == true ? Theme.live : Theme.color(kind)
-    }
 }
 
-/// Tummy time runs as a timer: tap to start, tap again to stop. Bath opens the sheet to log one.
-struct CareSection: View {
+/// Tummy time runs as a timer: Start, then Stop. Touch and hold to add one from earlier.
+struct TummyTimeSection: View {
     let running: Event?
-    let todayTummyTime: [Event]
-    let lastBath: Event?
+    let today: [Event]
     let onEdit: (EditTarget) -> Void
 
     @State private var toggled = 0
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 14) {
-            SectionHeader("Tummy time and bath", glyph: EventKind.tummyTime.glyph, tint: Theme.moss)
-            HStack(spacing: 10) {
-                tummyButton
-                bathButton
+        TimelineView(.periodic(from: .now, by: running == nil ? 60 : 1)) { context in
+            QuickRow(kind: .tummyTime, caption: caption(now: context.date), alert: running != nil) {
+                Button(running == nil ? "Start" : "Stop") {
+                    if running != nil { Tracker.shared.stopTummyTime() } else { Tracker.shared.startTummyTime() }
+                    toggled += 1
+                }
+                .buttonStyle(running == nil ? LineButtonStyle.tinted(Theme.moss) : .solid(Theme.live))
+                .accessibilityLabel(running == nil ? "Start tummy time" : "Stop tummy time")
+                .contextMenu {
+                    Button("Add Past Tummy Time", systemImage: "plus") { onEdit(.newEvent(.tummyTime)) }
+                    if let running {
+                        Button("Edit Running Timer", systemImage: "pencil") { onEdit(.event(running)) }
+                    }
+                }
             }
         }
         .sensoryFeedback(.impact, trigger: toggled)
     }
 
-    private var tummyButton: some View {
-        Button {
-            if running != nil { Tracker.shared.stopTummyTime() } else { Tracker.shared.startTummyTime() }
-            toggled += 1
-        } label: {
-            TimelineView(.periodic(from: .now, by: 1)) { context in
-                VStack(alignment: .leading, spacing: 4) {
-                    Label(running != nil ? "Stop tummy time" : "Tummy time",
-                          systemImage: running != nil ? "stop.fill" : EventKind.tummyTime.glyph)
-                        .labelStyle(GlyphLabelStyle(tint: running != nil ? Theme.live : Theme.moss))
-                        .foregroundStyle(Theme.ink)
-                    Text(tummyCaption(now: context.date))
-                        .font(.allo(.footnote))
-                        .foregroundStyle(running != nil ? Theme.live : .secondary)
-                        .monospacedDigit()
-                        .contentTransition(.numericText())
-                        .lineLimit(1)
-                        .minimumScaleFactor(0.85)
-                }
-                .frame(maxWidth: .infinity, alignment: .leading)
-            }
-        }
-        .buttonStyle(running != nil ? LineButtonStyle.tinted(Theme.live) : .line)
-        .contextMenu {
-            Button("Add Past Tummy Time", systemImage: "plus") { onEdit(.newEvent(.tummyTime)) }
-            if let running {
-                Button("Edit Running Timer", systemImage: "pencil") { onEdit(.event(running)) }
-            }
-        }
-        .accessibilityLabel(running != nil ? "Stop tummy time" : "Start tummy time")
-        .accessibilityHint("Touch and hold to add one from earlier")
-    }
-
-    private var bathButton: some View {
-        Button {
-            onEdit(.newEvent(.bath))
-        } label: {
-            TimelineView(.everyMinute) { context in
-                VStack(alignment: .leading, spacing: 4) {
-                    Label("Bath", systemImage: EventKind.bath.glyph)
-                        .labelStyle(GlyphLabelStyle(tint: Theme.moss))
-                        .foregroundStyle(Theme.ink)
-                    Text(lastBath?.summary(now: context.date) ?? "Not logged yet")
-                        .font(.allo(.footnote))
-                        .foregroundStyle(.secondary)
-                        .lineLimit(1)
-                }
-                .frame(maxWidth: .infinity, alignment: .leading)
-            }
-        }
-        .buttonStyle(.line)
-    }
-
     /// Running: the clock, "3:12". Otherwise today's total: "12m today · 3 times".
-    private func tummyCaption(now: Date) -> String {
+    private func caption(now: Date) -> String {
         if let running {
             let s = Int(running.elapsed(now: now))
             return s >= 3600
                 ? String(format: "%d:%02d:%02d", s / 3600, s / 60 % 60, s % 60)
                 : String(format: "%d:%02d", s / 60, s % 60)
         }
-        let done = todayTummyTime.filter { !$0.isRunning }
-        guard !done.isEmpty else { return "Tap to start" }
+        let done = today.filter { !$0.isRunning }
+        guard !done.isEmpty else { return "None today" }
         let total = done.reduce(0) { $0 + $1.elapsed() }
         return "\(Fmt.duration(total)) today · \(done.count) \(done.count == 1 ? "time" : "times")"
+    }
+}
+
+/// The shared layout of a single-action section.
+private struct QuickRow<Action: View>: View {
+    let kind: EventKind
+    let caption: String
+    var alert = false
+    @ViewBuilder let action: () -> Action
+
+    var body: some View {
+        HStack(alignment: .center, spacing: 16) {
+            VStack(alignment: .leading, spacing: 4) {
+                SectionHeader(kind.title, glyph: kind.glyph, tint: alert ? Theme.live : Theme.color(kind))
+                Text(caption)
+                    .font(.allo(.footnote))
+                    .foregroundStyle(alert ? Theme.live : .secondary)
+                    .monospacedDigit()
+                    .contentTransition(.numericText())
+                    .lineLimit(1)
+                    .minimumScaleFactor(0.85)
+            }
+            action()
+                .fixedSize()
+        }
+        .padding(.vertical, 18)
+        .accessibilityElement(children: .contain)
     }
 }
