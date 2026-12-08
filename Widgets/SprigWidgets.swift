@@ -282,10 +282,10 @@ struct QuickButtons: View {
                 }
             } else {
                 GridRow {
-                    Button(intent: LogDiaperIntent(kind: .pee)) {
+                    Button(intent: QuickLogDiaperIntent(kind: .pee)) {
                         TileButtonLabel(title: "Pee", tint: Theme.pee) { DiaperGlyph(kind: .pee) }
                     }
-                    Button(intent: LogDiaperIntent(kind: .poop)) {
+                    Button(intent: QuickLogDiaperIntent(kind: .poop)) {
                         TileButtonLabel(title: "Poop", tint: Theme.poop) { DiaperGlyph(kind: .poop) }
                     }
                 }
@@ -340,24 +340,24 @@ struct QuickLogWidget: Widget {
 struct LogPeeControl: ControlWidget {
     var body: some ControlWidgetConfiguration {
         StaticControlConfiguration(kind: "dev.local.sprig.control.pee") {
-            ControlWidgetButton(action: LogDiaperIntent(kind: .pee)) {
+            ControlWidgetButton(action: QuickLogDiaperIntent(kind: .pee)) {
                 Label("Log Pee", systemImage: "drop.fill")
             }
         }
         .displayName("Log Pee")
-        .description("Logs a wet diaper.")
+        .description("Logs a wet diaper, or opens Sprig to set the amount.")
     }
 }
 
 struct LogPoopControl: ControlWidget {
     var body: some ControlWidgetConfiguration {
         StaticControlConfiguration(kind: "dev.local.sprig.control.poop") {
-            ControlWidgetButton(action: LogDiaperIntent(kind: .poop)) {
+            ControlWidgetButton(action: QuickLogDiaperIntent(kind: .poop)) {
                 Label("Log Poop", systemImage: "circle.fill")
             }
         }
         .displayName("Log Poop")
-        .description("Logs a dirty diaper.")
+        .description("Logs a dirty diaper, or opens Sprig to set the amount.")
     }
 }
 

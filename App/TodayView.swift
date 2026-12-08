@@ -99,6 +99,12 @@ struct TodayView: View {
                 }
             }
             .sheet(item: $editing) { EditorSheet(target: $0) }
+            .onChange(of: AppRouter.shared.pendingDiaper, initial: true) { _, kind in
+                // Opened from a widget's diaper button with "Ask for amount" on.
+                guard let kind else { return }
+                editing = .newDiaper(kind)
+                AppRouter.shared.pendingDiaper = nil
+            }
         }
     }
 

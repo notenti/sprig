@@ -1,0 +1,22 @@
+import Foundation
+import Observation
+
+/// Preferences shared by the app and its widgets through the App Group.
+enum SprigSettings {
+    // UserDefaults is thread-safe; it just is not marked Sendable.
+    nonisolated(unsafe) static let defaults = UserDefaults(suiteName: SharedStore.appGroup) ?? .standard
+
+    /// When on, diaper buttons on widgets and in Control Center open Sprig to the diaper sheet
+    /// (time and amount) instead of logging right away.
+    static let widgetAsksAmountKey = "widgetAsksAmount"
+    static var widgetAsksAmount: Bool { defaults.bool(forKey: widgetAsksAmountKey) }
+}
+
+/// Requests from outside the app (widgets, controls) for something to show once it is open.
+@MainActor @Observable
+final class AppRouter {
+    static let shared = AppRouter()
+
+    /// A diaper sheet to open on Today, preset to this type.
+    var pendingDiaper: DiaperKind?
+}

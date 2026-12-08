@@ -39,6 +39,31 @@ struct LogDiaperIntent: LiveActivityIntent {
     }
 }
 
+/// The diaper buttons on widgets and in Control Center. Depending on the "Ask for amount" setting,
+/// logs right away or opens Sprig to the diaper sheet to pick the time and amount.
+struct QuickLogDiaperIntent: LiveActivityIntent {
+    static let title: LocalizedStringResource = "Quick Log Diaper"
+    static let isDiscoverable = false
+    static let supportedModes: IntentModes = [.background, .foreground(.dynamic)]
+
+    @Parameter(title: "Type")
+    var kind: DiaperKind
+
+    init() {}
+    init(kind: DiaperKind) { self.kind = kind }
+
+    @MainActor
+    func perform() async throws -> some IntentResult {
+        if SprigSettings.widgetAsksAmount {
+            try await continueInForeground(alwaysConfirm: false)
+            AppRouter.shared.pendingDiaper = kind
+        } else {
+            Tracker.shared.logDiaper(kind)
+        }
+        return .result()
+    }
+}
+
 /// Same as tapping a side in the app: start, switch sides, or pause the running side.
 struct NursingTapIntent: LiveActivityIntent {
     static let title: LocalizedStringResource = "Tap Nursing Side"

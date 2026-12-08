@@ -1,16 +1,20 @@
 import SwiftUI
 
-/// The app's three places, listed in the sidebar.
+/// The app's places, listed in the sidebar.
 enum Destination: String, CaseIterable, Identifiable {
-    case today, history, insights
+    case today, history, insights, settings
 
     var id: Self { self }
+
+    /// The main places, listed at the top of the sidebar. Settings sits at the bottom.
+    static let places: [Destination] = [.today, .history, .insights]
 
     var title: String {
         switch self {
         case .today: "Today"
         case .history: "History"
         case .insights: "Insights"
+        case .settings: "Settings"
         }
     }
 
@@ -19,6 +23,7 @@ enum Destination: String, CaseIterable, Identifiable {
         case .today: "sun.horizon"
         case .history: "list.bullet"
         case .insights: "chart.bar.xaxis"
+        case .settings: "gearshape"
         }
     }
 }
@@ -81,6 +86,12 @@ struct SidebarContainer: View {
         }
         .background(Theme.sidebar.ignoresSafeArea())
         .simultaneousGesture(swipe)
+        .onChange(of: AppRouter.shared.pendingDiaper) { _, kind in
+            // A widget asked for the diaper sheet: show Today, which opens it.
+            guard kind != nil else { return }
+            destination = .today
+            setOpen(false)
+        }
     }
 
     @ViewBuilder
@@ -89,6 +100,7 @@ struct SidebarContainer: View {
         case .today: TodayView()
         case .history: HistoryView()
         case .insights: InsightsView()
+        case .settings: SettingsView()
         }
     }
 
@@ -124,7 +136,7 @@ struct SidebarContainer: View {
     }
 }
 
-/// The sidebar itself: the app's name and its three places.
+/// The sidebar itself: the app's name, its three places, and Settings at the bottom.
 private struct SidebarPanel: View {
     let selection: Destination
     let select: (Destination) -> Void
@@ -140,12 +152,14 @@ private struct SidebarPanel: View {
             .padding(.bottom, 28)
 
             VStack(spacing: 2) {
-                ForEach(Destination.allCases) { place in
+                ForEach(Destination.places) { place in
                     row(place)
                 }
             }
 
             Spacer()
+
+            row(.settings).padding(.bottom, 8)
         }
         .padding(.horizontal, 12)
         .frame(maxHeight: .infinity, alignment: .top)
