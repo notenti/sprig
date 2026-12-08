@@ -24,18 +24,15 @@ struct SprigApp: App {
         .modelContainer(SharedStore.container)
     }
 
-    /// Large and inline navigation titles in New York serif, in Sprig's ink color.
+    /// Navigation titles and segmented controls in Allo, in Sprig's ink color.
     private static func styleNavigationBars() {
-        func serif(_ style: UIFont.TextStyle, _ weight: UIFont.Weight) -> UIFont {
-            let base = UIFont.preferredFont(forTextStyle: style)
-            let descriptor = (base.fontDescriptor.withDesign(.serif) ?? base.fontDescriptor)
-                .addingAttributes([.traits: [UIFontDescriptor.TraitKey.weight: weight]])
-            return UIFont(descriptor: descriptor, size: 0)
-        }
         let ink = UIColor(Theme.ink)
         let bar = UINavigationBar.appearance()
-        bar.largeTitleTextAttributes = [.font: serif(.largeTitle, .bold), .foregroundColor: ink]
-        bar.titleTextAttributes = [.font: serif(.headline, .semibold), .foregroundColor: ink]
+        bar.largeTitleTextAttributes = [.font: Allo.uiFont(.largeTitle, size: 34, .bold), .foregroundColor: ink]
+        bar.titleTextAttributes = [.font: Allo.uiFont(.headline, size: 17, .semibold), .foregroundColor: ink]
+        let segments = UISegmentedControl.appearance()
+        segments.setTitleTextAttributes([.font: Allo.uiFont(.subheadline, size: 14, .medium)], for: .normal)
+        segments.setTitleTextAttributes([.font: Allo.uiFont(.subheadline, size: 14, .semibold)], for: .selected)
     }
 }
 
@@ -55,6 +52,7 @@ struct RootView: View {
         .tabBarMinimizeBehavior(.onScrollDown)
         .tint(Theme.moss)
         .foregroundStyle(Theme.ink)
+        .font(.allo(.body))
     }
 }
 

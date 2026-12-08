@@ -129,7 +129,7 @@ private struct PeriodNavigator: View {
                     .contentTransition(.numericText())
                 if !isCurrent {
                     Button("Jump to now") { withAnimation(.snappy) { anchor = .now } }
-                        .font(.footnote)
+                        .font(.allo(.footnote))
                 }
             }
 
@@ -198,7 +198,7 @@ private struct SummaryGrid: View {
                     Spacer()
                     Text(Fmt.duration(stretch)).monospacedDigit()
                 }
-                .font(.subheadline)
+                .font(.allo(.subheadline))
                 .padding(.vertical, 14)
                 Divider()
             }
@@ -236,10 +236,10 @@ private struct SummaryGrid: View {
                 }
                 Text(stat.title)
             }
-            .font(.footnote)
+            .font(.allo(.footnote))
             .foregroundStyle(.secondary)
             Text(stat.delta ?? " ")
-                .font(.caption)
+                .font(.allo(.caption))
                 .foregroundStyle(.tertiary)
                 .lineLimit(1)
                 .minimumScaleFactor(0.8)

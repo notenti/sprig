@@ -8,6 +8,7 @@ struct NursingLiveActivity: Widget {
         ActivityConfiguration(for: NursingActivityAttributes.self) { context in
             NursingLockScreenView(state: context.state)
                 .padding(16)
+                .font(.allo(.body))
                 .activitySystemActionForegroundColor(Theme.ink)
         } dynamicIsland: { context in
             let state = context.state
@@ -21,8 +22,8 @@ struct NursingLiveActivity: Widget {
                 }
                 DynamicIslandExpandedRegion(.center) {
                     VStack(spacing: 0) {
-                        Text(state.isPaused ? "Paused" : "Nursing").font(.caption).foregroundStyle(.secondary)
-                        TotalTimerText(state: state).font(.title3.weight(.semibold))
+                        Text(state.isPaused ? "Paused" : "Nursing").font(.allo(.caption)).foregroundStyle(.secondary)
+                        TotalTimerText(state: state).font(.allo(.title3, .semibold))
                     }
                 }
                 DynamicIslandExpandedRegion(.bottom) {
@@ -33,7 +34,7 @@ struct NursingLiveActivity: Widget {
                     .opacity(state.isPaused ? 0.5 : 1)
             } compactTrailing: {
                 SideTimerText(side: current, state: state)
-                    .font(.caption.weight(.semibold))
+                    .font(.allo(.caption, .semibold))
                     .foregroundStyle(state.isPaused ? Color.secondary : Theme.live)
                     .frame(maxWidth: 46)
             } minimal: {
@@ -52,7 +53,7 @@ private struct SidePill: View {
         VStack(spacing: 2) {
             SideDot(side: side, size: 26)
             SideTimerText(side: side, state: state)
-                .font(.caption.weight(.semibold))
+                .font(.allo(.caption, .semibold))
                 .multilineTextAlignment(.center)
                 .frame(maxWidth: 64)
         }
@@ -85,7 +86,7 @@ private struct ActivityButtons: View {
             .buttonStyle(.borderedProminent)
         }
         .tint(Theme.moss)
-        .font(.caption.weight(.medium))
+        .font(.allo(.caption, .medium))
         .labelStyle(.titleAndIcon)
         .buttonBorderShape(.roundedRectangle(radius: 4))
     }
@@ -99,7 +100,7 @@ struct NursingLockScreenView: View {
             HStack(alignment: .center) {
                 VStack(alignment: .leading, spacing: 2) {
                     Text(state.isPaused ? "Nursing, paused" : "Nursing")
-                        .font(.subheadline)
+                        .font(.allo(.subheadline))
                         .foregroundStyle(.secondary)
                     TotalTimerText(state: state)
                         .font(Theme.figure(34))

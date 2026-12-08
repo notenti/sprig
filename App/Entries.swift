@@ -61,15 +61,15 @@ struct EntryRow: View {
     var body: some View {
         HStack(spacing: 14) {
             icon
-                .font(.body.weight(.semibold))
+                .font(.allo(.body, .semibold))
                 .frame(width: 28)
             VStack(alignment: .leading, spacing: 2) {
                 Text(title)
-                if let detail { Text(detail).font(.subheadline).foregroundStyle(.secondary) }
+                if let detail { Text(detail).font(.allo(.subheadline)).foregroundStyle(.secondary) }
             }
             Spacer()
             Text(entry.date, format: .dateTime.hour().minute())
-                .font(.subheadline)
+                .font(.allo(.subheadline))
                 .foregroundStyle(.secondary)
                 .monospacedDigit()
         }
@@ -81,12 +81,12 @@ struct EntryRow: View {
         switch entry {
         case .feed(let feed):
             if feed.isActive {
-                Image(systemName: "circle.fill").font(.system(size: 9)).foregroundStyle(Theme.live)
+                Image(systemName: "circle.fill").font(.allo(size: 9)).foregroundStyle(Theme.live)
             } else {
-                SideLetter(side: feed.firstSide ?? .left, font: .system(.body, design: .serif, weight: .medium))
+                SideLetter(side: feed.firstSide ?? .left, font: .allo(.body, .semibold))
             }
         case .diaper(let diaper):
-            DiaperGlyph(kind: diaper.kind).font(.footnote)
+            DiaperGlyph(kind: diaper.kind).font(.allo(.footnote))
         }
     }
 
@@ -126,13 +126,13 @@ struct ToastView: View {
     var body: some View {
         if let toast {
             HStack(spacing: 16) {
-                Text(toast.message).font(.subheadline.weight(.medium))
+                Text(toast.message).font(.allo(.subheadline, .medium))
                 if let undo = toast.undo {
                     Button("Undo") {
                         undo()
                         self.toast = nil
                     }
-                    .font(.subheadline.weight(.semibold))
+                    .font(.allo(.subheadline, .semibold))
                 }
             }
             .foregroundStyle(Theme.paper)

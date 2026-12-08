@@ -46,7 +46,7 @@ struct NursingSection: View {
                         Text("Started \(feed.start.formatted(.dateTime.hour().minute()))")
                     }
                 }
-                .font(.footnote)
+                .font(.allo(.footnote))
                 .foregroundStyle(.secondary)
             }
             .frame(maxWidth: .infinity)
@@ -68,7 +68,7 @@ struct NursingSection: View {
         } label: {
             VStack(spacing: 4) {
                 Text(side.letter)
-                    .font(.system(size: 38, weight: .regular, design: .serif))
+                    .font(.allo(size: 38, .regular))
                     .foregroundStyle(running ? Theme.paper : Theme.color(side))
                 Group {
                     if feed != nil {
@@ -77,7 +77,7 @@ struct NursingSection: View {
                         Text(side.name)
                     }
                 }
-                .font(.footnote)
+                .font(.allo(.footnote))
                 .foregroundStyle(running ? Theme.paper.opacity(0.8) : .secondary)
             }
             .foregroundStyle(running ? Theme.paper : Theme.ink)

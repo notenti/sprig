@@ -9,7 +9,7 @@ struct LineButtonStyle: ButtonStyle {
 
     func makeBody(configuration: Configuration) -> some View {
         configuration.label
-            .font(.subheadline.weight(.medium))
+            .font(.allo(.subheadline, .medium))
             .foregroundStyle(prominent ? Theme.paper : Theme.ink)
             .padding(.vertical, 12)
             .padding(.horizontal, 14)
@@ -53,13 +53,13 @@ struct SectionHeader<Trailing: View>: View {
         HStack(alignment: .firstTextBaseline, spacing: 8) {
             if let glyph {
                 Image(systemName: glyph)
-                    .font(.subheadline.weight(.semibold))
+                    .font(.allo(.subheadline, .semibold))
                     .foregroundStyle(tint)
             }
             Text(title).font(Theme.display(.title3))
             Spacer()
             trailing
-                .font(.footnote)
+                .font(.allo(.footnote))
                 .foregroundStyle(.secondary)
         }
     }

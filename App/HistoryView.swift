@@ -110,7 +110,7 @@ private struct DayHeader: View {
             Text(title).font(Theme.display(.headline)).foregroundStyle(Theme.ink)
             Spacer()
             DaySummaryText(feeds: counts.feeds, pee: counts.pee, poop: counts.poop)
-                .font(.footnote)
+                .font(.allo(.footnote))
                 .foregroundStyle(.secondary)
         }
         .textCase(nil)

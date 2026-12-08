@@ -34,14 +34,14 @@ enum Theme {
     /// A soft fill in a woodland color, for controls and selected states.
     static func tint(_ color: Color, pressed: Bool = false) -> Color { color.opacity(pressed ? 0.24 : 0.13) }
 
-    /// Serif display type for titles and section headings.
-    static func display(_ style: Font.TextStyle, _ weight: Font.Weight = .medium) -> Font {
-        .system(style, design: .serif, weight: weight)
+    /// Headings: Allo, a touch heavier than body text.
+    static func display(_ style: Font.TextStyle, _ weight: Font.Weight = .semibold) -> Font {
+        .allo(style, weight)
     }
 
-    /// Big numbers: regular-weight serif with tabular digits so timers don't jitter.
-    static func figure(_ size: CGFloat, _ weight: Font.Weight = .regular) -> Font {
-        .system(size: size, weight: weight, design: .serif).monospacedDigit()
+    /// Big numbers: Allo with tabular digits so timers don't jitter.
+    static func figure(_ size: CGFloat, _ weight: Font.Weight = .medium) -> Font {
+        .allo(size: size, weight).monospacedDigit()
     }
 
     private static func dynamic(light: UInt32, dark: UInt32) -> Color {
@@ -54,6 +54,62 @@ private extension UIColor {
         self.init(red: CGFloat((hex >> 16) & 0xFF) / 255,
                   green: CGFloat((hex >> 8) & 0xFF) / 255,
                   blue: CGFloat(hex & 0xFF) / 255, alpha: 1)
+    }
+}
+
+// MARK: - Type
+
+/// Allo (Josh Puckett, SIL OFL 1.1), bundled as one variable font with roundness 50.
+/// Sizes track Dynamic Type; large sizes use Allo's Display cut, small ones its Text cut.
+enum Allo {
+    static func name(_ weight: Font.Weight, size: CGFloat) -> String {
+        let cut: String = switch weight {
+        case .ultraLight: "ExtraLight"
+        case .thin: "Thin"
+        case .light: "Light"
+        case .medium: "Medium"
+        case .semibold: "SemiBold"
+        case .bold: "Bold"
+        case .heavy: "ExtraBold"
+        case .black: "Black"
+        default: "Regular"
+        }
+        return "AlloVariable-" + (size >= 24 ? "Display" : "") + cut
+    }
+
+    static func size(_ style: Font.TextStyle) -> CGFloat {
+        switch style {
+        case .largeTitle: 34
+        case .title: 28
+        case .title2: 22
+        case .title3: 20
+        case .headline, .body: 17
+        case .callout: 16
+        case .subheadline: 15
+        case .footnote: 13
+        case .caption: 12
+        case .caption2: 11
+        default: 17
+        }
+    }
+
+    static func uiFont(_ style: UIFont.TextStyle, size: CGFloat, _ weight: Font.Weight) -> UIFont {
+        let font = UIFont(name: name(weight, size: size), size: size) ?? .systemFont(ofSize: size)
+        return UIFontMetrics(forTextStyle: style).scaledFont(for: font)
+    }
+}
+
+extension Font {
+    /// Allo at a Dynamic Type style. Headline defaults to semibold, like the system's.
+    static func allo(_ style: Font.TextStyle, _ weight: Font.Weight? = nil) -> Font {
+        let size = Allo.size(style)
+        let weight = weight ?? (style == .headline ? .semibold : .regular)
+        return .custom(Allo.name(weight, size: size), size: size, relativeTo: style)
+    }
+
+    /// Allo at a fixed point size that still scales with Dynamic Type relative to `style`.
+    static func allo(size: CGFloat, _ weight: Font.Weight = .regular, relativeTo style: Font.TextStyle = .body) -> Font {
+        .custom(Allo.name(weight, size: size), size: size, relativeTo: style)
     }
 }
 
@@ -85,7 +141,7 @@ struct DiaperGlyph: View {
 /// A side as a letter in its color.
 struct SideLetter: View {
     let side: Side
-    var font: Font = .body.weight(.semibold)
+    var font: Font = .allo(.body, .semibold)
     var body: some View {
         Text(side.letter)
             .font(font)

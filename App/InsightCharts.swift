@@ -23,7 +23,7 @@ struct InsightCard<Accessory: View, Content: View>: View {
             HStack(alignment: .center) {
                 VStack(alignment: .leading, spacing: 2) {
                     Text(title).font(Theme.display(.title3))
-                    if let subtitle { Text(subtitle).font(.footnote).foregroundStyle(.secondary) }
+                    if let subtitle { Text(subtitle).font(.allo(.footnote)).foregroundStyle(.secondary) }
                 }
                 Spacer()
                 accessory
@@ -47,11 +47,11 @@ private struct Callout: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 3) {
-            Text(title).font(.caption2).foregroundStyle(.secondary)
+            Text(title).font(.allo(.caption2)).foregroundStyle(.secondary)
             ForEach(Array(lines.enumerated()), id: \.offset) { _, line in
                 HStack(spacing: 5) {
                     Rectangle().fill(line.0).frame(width: 6, height: 6)
-                    Text(line.1).font(.caption.weight(.medium)).monospacedDigit()
+                    Text(line.1).font(.allo(.caption, .medium)).monospacedDigit()
                 }
             }
         }
@@ -318,7 +318,7 @@ struct DayTimelineCard: View {
                 ForEach(dayDiapers) { d in
                     PointMark(x: .value("Time", d.date), y: .value("Lane", "Diapers"))
                         .symbol {
-                            DiaperGlyph(kind: DiaperKind(pee: d.pee, poop: d.poop)).font(.system(size: 11))
+                            DiaperGlyph(kind: DiaperKind(pee: d.pee, poop: d.poop)).font(.allo(size: 11))
                         }
                 }
             }
@@ -437,7 +437,7 @@ struct SideBalanceCard: View {
                 if side == .left { Text(side.name).foregroundStyle(.secondary) }
             }
             Text("\(Fmt.duration(seconds)) · started \(started)×")
-                .font(.footnote)
+                .font(.allo(.footnote))
                 .foregroundStyle(.secondary)
                 .monospacedDigit()
         }

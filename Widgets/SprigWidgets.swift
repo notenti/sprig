@@ -47,7 +47,7 @@ struct SideDot: View {
     var size: CGFloat = 20
     var body: some View {
         Text(side.letter)
-            .font(.system(size: size * 0.75, weight: .semibold))
+            .font(.allo(size: size * 0.75, .semibold))
             .foregroundStyle(Theme.color(side))
             .widgetAccentable()
     }
@@ -104,9 +104,9 @@ struct TileButtonLabel<Icon: View>: View {
 
     var body: some View {
         VStack(spacing: 4) {
-            icon.font(.system(size: 18))
+            icon.font(.allo(size: 18))
             if !title.isEmpty {
-                Text(title).font(.caption2).lineLimit(1).minimumScaleFactor(0.7)
+                Text(title).font(.allo(.caption2)).lineLimit(1).minimumScaleFactor(0.7)
             }
         }
         .foregroundStyle(filled ? Theme.paper : Theme.ink)
@@ -123,6 +123,7 @@ struct StatusWidget: Widget {
     var body: some WidgetConfiguration {
         StaticConfiguration(kind: "SprigStatus", provider: SprigProvider()) { entry in
             StatusWidgetView(entry: entry)
+                .font(.allo(.body))
                 .containerBackground(Theme.paper, for: .widget)
         }
         .configurationDisplayName("Since Last")
@@ -152,7 +153,7 @@ struct StatusWidgetView: View {
             if let n = s.nursing {
                 HStack(spacing: 6) {
                     SideDot(side: n.runningSide ?? n.lastSide ?? .left)
-                    Text(n.isPaused ? "Paused" : "Nursing").font(.caption).foregroundStyle(.secondary)
+                    Text(n.isPaused ? "Paused" : "Nursing").font(.allo(.caption)).foregroundStyle(.secondary)
                 }
                 TotalTimerText(state: n).font(Theme.figure(24))
             } else {
@@ -160,7 +161,7 @@ struct StatusWidgetView: View {
                     Text("Next").foregroundStyle(.secondary)
                     Text(s.nextSide.name).foregroundStyle(Theme.color(s.nextSide))
                 }
-                .font(.caption)
+                .font(.allo(.caption))
                 row(date: s.lastFeedEnd) { Text("Fed").foregroundStyle(.secondary) }
             }
             row(date: s.lastPee) { Image(systemName: Glyph.pee).foregroundStyle(Theme.pee) }
@@ -172,9 +173,9 @@ struct StatusWidgetView: View {
 
     private func row<Lead: View>(date: Date?, @ViewBuilder lead: () -> Lead) -> some View {
         HStack(spacing: 6) {
-            lead().font(.caption).frame(minWidth: 14, alignment: .leading)
+            lead().font(.allo(.caption)).frame(minWidth: 14, alignment: .leading)
             AgoText(date: date)
-                .font(.subheadline)
+                .font(.allo(.subheadline))
                 .monospacedDigit()
                 .lineLimit(1)
                 .minimumScaleFactor(0.6)
@@ -186,7 +187,7 @@ struct StatusWidgetView: View {
             VStack(alignment: .leading, spacing: 6) {
                 small
                 DaySummaryText(feeds: s.todayFeeds, pee: s.todayPee, poop: s.todayPoop)
-                    .font(.caption2)
+                    .font(.allo(.caption2))
                     .foregroundStyle(.secondary)
                     .lineLimit(1)
                     .minimumScaleFactor(0.7)
@@ -201,14 +202,14 @@ struct StatusWidgetView: View {
             AccessoryWidgetBackground()
             if let n = s.nursing {
                 VStack(spacing: 0) {
-                    Text((n.runningSide ?? n.lastSide ?? .left).letter).font(.headline)
-                    TotalTimerText(state: n).font(.system(size: 10, weight: .semibold)).multilineTextAlignment(.center)
+                    Text((n.runningSide ?? n.lastSide ?? .left).letter).font(.allo(.headline))
+                    TotalTimerText(state: n).font(.allo(size: 10, .semibold)).multilineTextAlignment(.center)
                 }
                 .padding(4)
             } else {
                 VStack(spacing: -2) {
-                    Text("Next").font(.system(size: 9, weight: .semibold))
-                    Text(s.nextSide.letter).font(.system(size: 26, weight: .regular, design: .serif))
+                    Text("Next").font(.allo(size: 9, .semibold))
+                    Text(s.nextSide.letter).font(.allo(size: 26, .regular))
                 }
             }
         }
@@ -221,27 +222,27 @@ struct StatusWidgetView: View {
         VStack(alignment: .leading, spacing: 1) {
             if let n = s.nursing {
                 HStack(spacing: 4) {
-                    Text(n.isPaused ? "Paused" : "Nursing \((n.runningSide ?? .left).letter)").font(.headline)
-                    TotalTimerText(state: n).font(.headline)
+                    Text(n.isPaused ? "Paused" : "Nursing \((n.runningSide ?? .left).letter)").font(.allo(.headline))
+                    TotalTimerText(state: n).font(.allo(.headline))
                 }
             } else {
                 HStack(spacing: 4) {
-                    Text("Fed").font(.headline)
-                    AgoText(date: s.lastFeedEnd).font(.headline)
+                    Text("Fed").font(.allo(.headline))
+                    AgoText(date: s.lastFeedEnd).font(.allo(.headline))
                 }
                 Text("Ended \(s.lastFeedSide?.name ?? "—") · next \(s.nextSide.name)")
-                    .font(.caption)
+                    .font(.allo(.caption))
             }
             HStack(spacing: 4) {
                 Image(systemName: Glyph.pee)
                 AgoText(date: s.lastPee)
             }
-            .font(.caption)
+            .font(.allo(.caption))
             HStack(spacing: 4) {
                 Image(systemName: Glyph.poop).imageScale(.small)
                 AgoText(date: s.lastPoop)
             }
-            .font(.caption)
+            .font(.allo(.caption))
         }
         .frame(maxWidth: .infinity, alignment: .leading)
         .lineLimit(1)
@@ -293,7 +294,7 @@ struct QuickButtons: View {
                         Button(intent: NursingTapIntent(side: side)) {
                             TileButtonLabel(title: side == snapshot.nextSide ? "Next" : side.name, tint: Theme.color(side)) {
                                 Text(side.letter)
-                                    .fontDesign(.serif)
+                                    .font(.allo(.title3, .semibold))
                                     .foregroundStyle(Theme.color(side))
                             }
                         }
@@ -308,9 +309,9 @@ struct QuickButtons: View {
         Button(intent: NursingTapIntent(side: side)) {
             TileButtonLabel(title: "", filled: n.runningSide == side, tint: Theme.color(side)) {
                 VStack(spacing: 1) {
-                    Text(side.letter).fontDesign(.serif)
+                    Text(side.letter).font(.allo(.body, .semibold))
                     SideTimerText(side: side, state: n)
-                        .font(.caption2)
+                        .font(.allo(.caption2))
                         .multilineTextAlignment(.center)
                 }
             }
@@ -324,6 +325,7 @@ struct QuickLogWidget: Widget {
     var body: some WidgetConfiguration {
         StaticConfiguration(kind: "SprigQuickLog", provider: SprigProvider()) { entry in
             QuickButtons(snapshot: entry.snapshot)
+                .font(.allo(.body))
                 .containerBackground(Theme.paper, for: .widget)
         }
         .configurationDisplayName("Quick Log")

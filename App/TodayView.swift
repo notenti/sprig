@@ -159,7 +159,7 @@ struct SinceStrip: View {
                 .minimumScaleFactor(0.6)
                 .contentTransition(.numericText())
             caption()
-                .font(.footnote)
+                .font(.allo(.footnote))
                 .foregroundStyle(.secondary)
         }
         .frame(maxWidth: .infinity, alignment: .leading)
@@ -193,7 +193,7 @@ struct DiaperPad: View {
                     onLog(kind)
                 } label: {
                     VStack(spacing: 8) {
-                        DiaperGlyph(kind: kind).font(.title3).frame(height: 26)
+                        DiaperGlyph(kind: kind).font(.allo(.title3)).frame(height: 26)
                         Text(kind.shortTitle)
                     }
                     .frame(maxWidth: .infinity, minHeight: 64)
