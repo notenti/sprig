@@ -1,14 +1,16 @@
 import SwiftUI
 import UIKit
 
-/// Sprig's design system: black and white, hairlines instead of cards, glyphs instead of emoji,
-/// and a few woodland colors used only where they carry meaning.
+/// Sprig's design system: warm charcoal on paper, hairlines instead of cards, glyphs instead of
+/// emoji, and woodland colors that each stand for one thing and show up wherever that thing does.
 enum Theme {
     // Woodland accents. Each has one job.
-    static let moss = dynamic(light: 0x4E6B43, dark: 0x93B285)   // interactive accent, "next side"
+    static let moss = dynamic(light: 0x4E6B43, dark: 0x93B285)   // app accent, primary actions
+    static let pine = dynamic(light: 0x2F6B5D, dark: 0x7DBDAB)   // left side
+    static let amber = dynamic(light: 0xC07A2B, dark: 0xE2A45C)  // right side
     static let berry = dynamic(light: 0xA6402E, dark: 0xD9705B)  // something running right now
-    static let sand = dynamic(light: 0xB4955A, dark: 0xD9C08E)   // pee
-    static let bark = dynamic(light: 0x6B5440, dark: 0x8A6F56)   // poop
+    static let rain = dynamic(light: 0x3F7BAA, dark: 0x82B2D8)   // pee
+    static let bark = dynamic(light: 0x7A5A3E, dark: 0xA88363)   // poop
 
     // Warm neutrals: charcoal on soft paper instead of pure black on pure white.
     static let ink = dynamic(light: 0x2F2D29, dark: 0xECE9E1)
@@ -21,13 +23,16 @@ enum Theme {
     static let corner: CGFloat = 10
 
     // Semantic roles
-    static let left = ink
-    static let right = stone
-    static let pee = sand
+    static let left = pine
+    static let right = amber
+    static let pee = rain
     static let poop = bark
     static let live = berry
 
     static func color(_ side: Side) -> Color { side == .left ? left : right }
+
+    /// A soft fill in a woodland color, for controls and selected states.
+    static func tint(_ color: Color, pressed: Bool = false) -> Color { color.opacity(pressed ? 0.24 : 0.13) }
 
     /// Serif display type for titles and section headings.
     static func display(_ style: Font.TextStyle, _ weight: Font.Weight = .medium) -> Font {
@@ -77,7 +82,7 @@ struct DiaperGlyph: View {
     }
 }
 
-/// A side as a plain letter: L in ink, R in stone.
+/// A side as a letter in its color.
 struct SideLetter: View {
     let side: Side
     var font: Font = .body.weight(.semibold)

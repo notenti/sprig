@@ -162,19 +162,19 @@ private struct SummaryGrid: View {
         VStack(spacing: 0) {
             Divider()
             row(
-                Stat(title: perDay ? "Feeds a day" : "Feeds",
+                Stat(title: perDay ? "Feeds a day" : "Feeds", glyph: Glyph.feed, tint: Theme.moss,
                      value: Fmt.number(Double(s.feeds) / div),
                      delta: delta(Double(s.feeds) / div, Double(p.feeds) / pdiv) { Fmt.number($0) }),
-                Stat(title: perDay ? "Nursing a day" : "Nursing",
+                Stat(title: perDay ? "Nursing a day" : "Nursing", glyph: "clock", tint: Theme.moss,
                      value: Fmt.duration(s.totalSec / div),
                      delta: delta(s.totalSec / div, p.totalSec / pdiv, minimum: 60) { Fmt.duration($0) })
             )
             Divider()
             row(
-                Stat(title: "Average feed",
+                Stat(title: "Average feed", glyph: "hourglass", tint: Theme.moss,
                      value: s.avgFeedSec.map(Fmt.duration) ?? "—",
                      delta: delta(s.avgFeedSec, p.avgFeedSec, minimum: 60) { Fmt.duration($0) }),
-                Stat(title: "Average gap",
+                Stat(title: "Average gap", glyph: "arrow.left.and.right", tint: Theme.moss,
                      value: s.avgIntervalSec.map(Fmt.duration) ?? "—",
                      delta: delta(s.avgIntervalSec, p.avgIntervalSec, minimum: 60) { Fmt.duration($0) })
             )
@@ -190,8 +190,11 @@ private struct SummaryGrid: View {
             Divider()
             if let stretch = s.longestStretchSec {
                 HStack {
-                    Label("Longest stretch between feeds", systemImage: Glyph.stretch)
-                        .foregroundStyle(.secondary)
+                    Label {
+                        Text("Longest stretch between feeds").foregroundStyle(.secondary)
+                    } icon: {
+                        Image(systemName: Glyph.stretch).foregroundStyle(Theme.moss)
+                    }
                     Spacer()
                     Text(Fmt.duration(stretch)).monospacedDigit()
                 }

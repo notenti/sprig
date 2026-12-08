@@ -93,10 +93,12 @@ struct TileButtonLabel<Icon: View>: View {
     let title: String
     var filled = false
     let icon: Icon
+    var tint: Color? = nil
 
-    init(title: String, filled: Bool = false, @ViewBuilder icon: () -> Icon) {
+    init(title: String, filled: Bool = false, tint: Color? = nil, @ViewBuilder icon: () -> Icon) {
         self.title = title
         self.filled = filled
+        self.tint = tint
         self.icon = icon()
     }
 
@@ -110,7 +112,7 @@ struct TileButtonLabel<Icon: View>: View {
         .foregroundStyle(filled ? Theme.paper : Theme.ink)
         .frame(maxWidth: .infinity, maxHeight: .infinity)
         .background {
-            RoundedRectangle(cornerRadius: Theme.corner, style: .continuous).fill(filled ? Theme.ink : Theme.wash)
+            RoundedRectangle(cornerRadius: Theme.corner, style: .continuous).fill(filled ? (tint ?? Theme.moss) : tint.map { Theme.tint($0) } ?? Theme.wash)
         }
     }
 }
@@ -156,7 +158,7 @@ struct StatusWidgetView: View {
             } else {
                 HStack(spacing: 4) {
                     Text("Next").foregroundStyle(.secondary)
-                    Text(s.nextSide.name).foregroundStyle(Theme.moss)
+                    Text(s.nextSide.name).foregroundStyle(Theme.color(s.nextSide))
                 }
                 .font(.caption)
                 row(date: s.lastFeedEnd) { Text("Fed").foregroundStyle(.secondary) }
@@ -280,19 +282,19 @@ struct QuickButtons: View {
             } else {
                 GridRow {
                     Button(intent: LogDiaperIntent(kind: .pee)) {
-                        TileButtonLabel(title: "Pee") { DiaperGlyph(kind: .pee) }
+                        TileButtonLabel(title: "Pee", tint: Theme.pee) { DiaperGlyph(kind: .pee) }
                     }
                     Button(intent: LogDiaperIntent(kind: .poop)) {
-                        TileButtonLabel(title: "Poop") { DiaperGlyph(kind: .poop) }
+                        TileButtonLabel(title: "Poop", tint: Theme.poop) { DiaperGlyph(kind: .poop) }
                     }
                 }
                 GridRow {
                     ForEach(Side.allCases) { side in
                         Button(intent: NursingTapIntent(side: side)) {
-                            TileButtonLabel(title: side == snapshot.nextSide ? "Next" : side.name) {
+                            TileButtonLabel(title: side == snapshot.nextSide ? "Next" : side.name, tint: Theme.color(side)) {
                                 Text(side.letter)
                                     .fontDesign(.serif)
-                                    .foregroundStyle(side == snapshot.nextSide ? Theme.moss : Theme.ink)
+                                    .foregroundStyle(Theme.color(side))
                             }
                         }
                     }
@@ -304,7 +306,7 @@ struct QuickButtons: View {
 
     private func sideButton(_ side: Side, _ n: NursingActivityAttributes.ContentState) -> some View {
         Button(intent: NursingTapIntent(side: side)) {
-            TileButtonLabel(title: "", filled: n.runningSide == side) {
+            TileButtonLabel(title: "", filled: n.runningSide == side, tint: Theme.color(side)) {
                 VStack(spacing: 1) {
                     Text(side.letter).fontDesign(.serif)
                     SideTimerText(side: side, state: n)

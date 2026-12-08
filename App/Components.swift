@@ -1,8 +1,10 @@
 import SwiftUI
 
-/// Flat button: a hairline outline, or solid ink when prominent. No glass, no shadow.
+/// Flat button: a soft fill (neutral or tinted), or solid moss when prominent. No glass, no shadow.
 struct LineButtonStyle: ButtonStyle {
     var prominent = false
+    /// Colors for a soft tinted fill; two colors blend left to right.
+    var tints: [Color] = []
     @Environment(\.isEnabled) private var isEnabled
 
     func makeBody(configuration: Configuration) -> some View {
@@ -14,9 +16,12 @@ struct LineButtonStyle: ButtonStyle {
             .background {
                 let shape = RoundedRectangle(cornerRadius: Theme.corner, style: .continuous)
                 if prominent {
-                    shape.fill(Theme.ink)
-                } else {
+                    shape.fill(Theme.moss)
+                } else if tints.isEmpty {
                     shape.fill(configuration.isPressed ? Theme.hairline : Theme.wash)
+                } else {
+                    shape.fill(LinearGradient(colors: tints.map { Theme.tint($0, pressed: configuration.isPressed) },
+                                              startPoint: .leading, endPoint: .trailing))
                 }
             }
             .opacity(configuration.isPressed && prominent ? 0.8 : (isEnabled ? 1 : 0.4))
@@ -27,20 +32,30 @@ struct LineButtonStyle: ButtonStyle {
 extension ButtonStyle where Self == LineButtonStyle {
     static var line: LineButtonStyle { LineButtonStyle() }
     static var lineProminent: LineButtonStyle { LineButtonStyle(prominent: true) }
+    static func tinted(_ colors: Color...) -> LineButtonStyle { LineButtonStyle(tints: colors) }
 }
 
 /// A section's title with optional trailing detail. Sentence case, no eyebrow caps.
 struct SectionHeader<Trailing: View>: View {
     let title: String
+    var glyph: String? = nil
+    var tint: Color = Theme.moss
     let trailing: Trailing
 
-    init(_ title: String, @ViewBuilder trailing: () -> Trailing) {
+    init(_ title: String, glyph: String? = nil, tint: Color = Theme.moss, @ViewBuilder trailing: () -> Trailing) {
         self.title = title
+        self.glyph = glyph
+        self.tint = tint
         self.trailing = trailing()
     }
 
     var body: some View {
-        HStack(alignment: .firstTextBaseline) {
+        HStack(alignment: .firstTextBaseline, spacing: 8) {
+            if let glyph {
+                Image(systemName: glyph)
+                    .font(.subheadline.weight(.semibold))
+                    .foregroundStyle(tint)
+            }
             Text(title).font(Theme.display(.title3))
             Spacer()
             trailing
@@ -51,5 +66,7 @@ struct SectionHeader<Trailing: View>: View {
 }
 
 extension SectionHeader where Trailing == EmptyView {
-    init(_ title: String) { self.init(title) { EmptyView() } }
+    init(_ title: String, glyph: String? = nil, tint: Color = Theme.moss) {
+        self.init(title, glyph: glyph, tint: tint) { EmptyView() }
+    }
 }

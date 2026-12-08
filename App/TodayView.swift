@@ -42,7 +42,7 @@ struct TodayView: View {
                     Divider()
 
                     VStack(alignment: .leading, spacing: 14) {
-                        SectionHeader("Diaper")
+                        SectionHeader("Diaper", glyph: Glyph.pee, tint: Theme.pee)
                         DiaperPad(onLog: log, onCustom: { editing = .newDiaper($0) })
                     }
                     .padding(.vertical, 24)
@@ -50,7 +50,7 @@ struct TodayView: View {
                     Divider()
 
                     VStack(alignment: .leading, spacing: 6) {
-                        SectionHeader("Log") {
+                        SectionHeader("Log", glyph: "list.bullet", tint: Theme.bark) {
                             DaySummaryText(
                                 feeds: todayFeeds.count,
                                 pee: todayDiapers.filter(\.pee).count,
@@ -198,13 +198,23 @@ struct DiaperPad: View {
                     }
                     .frame(maxWidth: .infinity, minHeight: 64)
                 }
-                .buttonStyle(.line)
+                .buttonStyle(kind.buttonStyle)
                 .contextMenu {
                     Button("Log at a Different Time…", systemImage: "clock") { onCustom(kind) }
                 }
                 .accessibilityLabel("Log \(kind.title.lowercased())")
                 .accessibilityHint("Touch and hold to pick a different time")
             }
+        }
+    }
+}
+
+private extension DiaperKind {
+    var buttonStyle: LineButtonStyle {
+        switch self {
+        case .pee: .tinted(Theme.pee)
+        case .poop: .tinted(Theme.poop)
+        case .both: .tinted(Theme.pee, Theme.poop)
         }
     }
 }

@@ -4,9 +4,9 @@ A native SwiftUI app for iPhone (iOS 26+) that logs pee and poop diapers and tim
 on each side. Everything is stored on the device (SwiftData in an App Group; no iCloud, no server).
 
 The look is quiet and warm: charcoal on soft paper, regular-weight New York serif for headings and
-numbers, hairlines between sections instead of cards, and SF Symbols glyphs instead of emoji. Color is
-used only where it means something: moss for the suggested next side, berry for a timer that is
-running, sand and bark for pee and poop. Charts use charcoal for the left side and stone for the right.
+numbers, hairlines between sections instead of cards, and SF Symbols glyphs instead of emoji. Each
+woodland color stands for one thing and shows up wherever that thing does: pine for the left side,
+amber for the right, rain blue for pee, bark for poop, berry for a running timer and moss for actions.
 The palette, type, glyphs and the drawn sprig all live in `Shared/Theme.swift`.
 
 ## What's in it

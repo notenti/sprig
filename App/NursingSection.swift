@@ -51,8 +51,8 @@ struct NursingSection: View {
             }
             .frame(maxWidth: .infinity)
         } else {
-            SectionHeader("Nursing") {
-                Text("Next: \(suggested.name)").foregroundStyle(Theme.moss)
+            SectionHeader("Nursing", glyph: Glyph.feed, tint: Theme.berry) {
+                Text("Next: \(suggested.name)").foregroundStyle(Theme.color(suggested))
             }
         }
     }
@@ -69,6 +69,7 @@ struct NursingSection: View {
             VStack(spacing: 4) {
                 Text(side.letter)
                     .font(.system(size: 38, weight: .regular, design: .serif))
+                    .foregroundStyle(running ? Theme.paper : Theme.color(side))
                 Group {
                     if feed != nil {
                         Text(Fmt.clock(seconds)).monospacedDigit()
@@ -83,10 +84,10 @@ struct NursingSection: View {
             .frame(width: 120, height: 120)
             .background {
                 if running {
-                    Circle().fill(Theme.ink)
+                    Circle().fill(Theme.color(side))
                 } else {
-                    Circle().fill(Theme.wash)
-                    if isNext { Circle().strokeBorder(Theme.moss, lineWidth: 1.5) }
+                    Circle().fill(Theme.tint(Theme.color(side)))
+                    if isNext { Circle().strokeBorder(Theme.color(side), lineWidth: 1.5) }
                 }
             }
             .contentShape(.circle)

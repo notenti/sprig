@@ -84,7 +84,7 @@ private struct ActivityButtons: View {
             }
             .buttonStyle(.borderedProminent)
         }
-        .tint(Theme.ink)
+        .tint(Theme.moss)
         .font(.caption.weight(.medium))
         .labelStyle(.titleAndIcon)
         .buttonBorderShape(.roundedRectangle(radius: 4))

@@ -119,7 +119,7 @@ struct DailyFeedingCard: View {
                             .foregroundStyle(by: .value("Side", "Right"))
                     } else {
                         BarMark(x: .value("Day", b.day, unit: .day), y: .value("Feeds", b.feeds))
-                            .foregroundStyle(Theme.ink)
+                            .foregroundStyle(Theme.moss)
                     }
                 }
                 .opacity(selected == nil ? 1 : 0.55)
@@ -348,7 +348,7 @@ struct HeatmapCard: View {
 
     var body: some View {
         let cells = Stats.heatmap(interval, feeds: feeds, diapers: diapers, metric: metric)
-        let base = metric == .nursing ? Theme.ink : Theme.poop
+        let base = metric == .nursing ? Theme.moss : Theme.poop
         let maxValue = max(cells.map(\.value).max() ?? 1, 1)
 
         InsightCard("Time of day", subtitle: metric == .nursing ? "Minutes nursing in each hour" : "Diapers in each hour") {
