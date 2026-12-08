@@ -209,7 +209,9 @@ struct Hills: View {
                               control2: CGPoint(x: cx + halfWidth * 0.35, y: base))
                 path.closeSubpath()
                 let color = tint ?? Theme.color(side)
-                g.fill(path, with: .color(color.opacity(value > 0 ? 1 : 0.35)))
+                // On a solid button one color draws both, so ease it back to sit with the label.
+                let strong = tint == nil ? 1.0 : 0.72
+                g.fill(path, with: .color(color.opacity(value > 0 ? strong : 0.3)))
             }
             g.fill(Path(CGRect(x: 0, y: base, width: w, height: max(1, h * 0.06))),
                    with: .color((tint ?? Theme.ink).opacity(0.25)))
