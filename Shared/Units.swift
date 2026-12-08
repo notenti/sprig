@@ -65,12 +65,31 @@ enum Units {
 
     /// "54.5 cm" or "21.5 in"
     static func length(_ cm: Double) -> String {
-        usesMetric ? "\(num(cm, 1)) cm" : "\(num(inches(fromCM: cm), 2)) in"
+        // Inches to the nearest 0.05, so 58.4 cm reads 23 in while a typed 21.25 stays exact.
+        usesMetric ? "\(num(cm, 1)) cm" : "\(num((inches(fromCM: cm) * 20).rounded() / 20, 2)) in"
     }
 
     /// "37.8 °C" or "100.1 °F"
     static func temperature(_ c: Double) -> String {
         usesMetric ? "\(num(c, 1)) °C" : "\(num(fahrenheit(fromC: c), 1)) °F"
+    }
+
+    /// A signed change: "+6 oz", "+1 lb 2 oz", "+170 g", "+1.2 kg".
+    static func weightChange(_ kg: Double) -> String {
+        let sign = kg < 0 ? "−" : "+"
+        if usesMetric {
+            let g = abs(kg) * 1000
+            return g < 1000 ? "\(sign)\(num(g, 0)) g" : "\(sign)\(num(g / 1000, 2)) kg"
+        }
+        let totalOz = Int((abs(pounds(fromKG: kg)) * 16).rounded())
+        let lb = totalOz / 16, oz = totalOz % 16
+        if lb == 0 { return "\(sign)\(oz) oz" }
+        return oz == 0 ? "\(sign)\(lb) lb" : "\(sign)\(lb) lb \(oz) oz"
+    }
+
+    /// A signed change: "+1.5 cm" or "+0.5 in".
+    static func lengthChange(_ cm: Double) -> String {
+        (cm < 0 ? "−" : "+") + length(abs(cm))
     }
 
     static var volumeUnit: String { usesMetric ? "mL" : "oz" }

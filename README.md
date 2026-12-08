@@ -20,6 +20,8 @@ as one variable font under the SIL Open Font License (`Shared/Fonts/Allo-OFL.txt
   Pumping (each side and how long), medicine (name and dose, with recent ones one tap away),
   temperature (with the method, and a fever flag at 100.4 °F / 38 °C) and growth (weight, length,
   head) each show their last entry. Today's log.
+- **Growth**: weight, length and head charts over time, each with the latest value and the change
+  since the previous measurement (drag to read any point), and every measurement listed below.
 - **Units**: Settings › Units, automatic from the region or set to metric or US.
 - **History**: everything grouped by day, tap to edit, swipe to delete, filter (all, feeds, diapers,
   pumping, health), CSV export.

@@ -2,18 +2,19 @@ import SwiftUI
 
 /// The app's places, listed in the sidebar.
 enum Destination: String, CaseIterable, Identifiable {
-    case today, history, insights, settings
+    case today, history, insights, growth, settings
 
     var id: Self { self }
 
     /// The main places, listed at the top of the sidebar. Settings sits at the bottom.
-    static let places: [Destination] = [.today, .history, .insights]
+    static let places: [Destination] = [.today, .history, .insights, .growth]
 
     var title: String {
         switch self {
         case .today: "Today"
         case .history: "History"
         case .insights: "Insights"
+        case .growth: "Growth"
         case .settings: "Settings"
         }
     }
@@ -23,6 +24,7 @@ enum Destination: String, CaseIterable, Identifiable {
         case .today: "sun.horizon"
         case .history: "list.bullet"
         case .insights: "chart.bar.xaxis"
+        case .growth: "ruler"
         case .settings: "gearshape"
         }
     }
@@ -100,6 +102,7 @@ struct SidebarContainer: View {
         case .today: TodayView()
         case .history: HistoryView()
         case .insights: InsightsView()
+        case .growth: GrowthView()
         case .settings: SettingsView()
         }
     }

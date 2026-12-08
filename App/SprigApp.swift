@@ -18,6 +18,8 @@ struct SprigApp: App {
             #if DEBUG
             if CommandLine.arguments.contains("-accessoryGallery") {
                 AccessoryGallery()
+            } else if CommandLine.arguments.contains("-growthPreview") {
+                GrowthView().modelContainer(GrowthPreview.container)
             } else {
                 RootView()
                     .task {
