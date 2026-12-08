@@ -8,6 +8,7 @@ struct NursingLiveActivity: Widget {
         ActivityConfiguration(for: NursingActivityAttributes.self) { context in
             NursingLockScreenView(state: context.state)
                 .padding(16)
+                .activityBackgroundTint(Theme.paper)
                 .activitySystemActionForegroundColor(Theme.feed)
         } dynamicIsland: { context in
             let state = context.state
@@ -102,7 +103,7 @@ struct NursingLockScreenView: View {
                         .font(.subheadline.weight(.semibold))
                         .foregroundStyle(.secondary)
                     TotalTimerText(state: state)
-                        .font(.system(size: 34, weight: .semibold, design: .rounded))
+                        .font(.system(size: 34, weight: .semibold, design: .serif))
                 }
                 Spacer()
                 HStack(spacing: 16) {

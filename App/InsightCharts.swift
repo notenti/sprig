@@ -22,7 +22,7 @@ struct InsightCard<Accessory: View, Content: View>: View {
         VStack(alignment: .leading, spacing: 14) {
             HStack(alignment: .center) {
                 VStack(alignment: .leading, spacing: 2) {
-                    Text(title).font(.headline)
+                    Text(title).font(Theme.display(.headline)).foregroundStyle(Theme.ink)
                     if let subtitle { Text(subtitle).font(.caption).foregroundStyle(.secondary) }
                 }
                 Spacer()
@@ -428,7 +428,7 @@ struct SideBalanceCard: View {
                                 let frame = geo[anchor]
                                 VStack(spacing: 0) {
                                     Text(leftShare, format: .percent.precision(.fractionLength(0)))
-                                        .font(.system(.title3, design: .rounded, weight: .bold))
+                                        .font(.system(.title3, design: .serif, weight: .bold))
                                     Text("left").font(.caption2).foregroundStyle(.secondary)
                                 }
                                 .position(x: frame.midX, y: frame.midY)

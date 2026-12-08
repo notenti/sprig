@@ -5,6 +5,7 @@ import AppIntents
 @main
 struct SprigApp: App {
     init() {
+        Self.styleNavigationBars()
         #if DEBUG
         if CommandLine.arguments.contains("-seedSampleData") {
             SampleData.loadIfEmpty(into: Tracker.shared.context)
@@ -22,6 +23,20 @@ struct SprigApp: App {
         }
         .modelContainer(SharedStore.container)
     }
+
+    /// Large and inline navigation titles in New York serif, in Sprig's ink color.
+    private static func styleNavigationBars() {
+        func serif(_ style: UIFont.TextStyle, _ weight: UIFont.Weight) -> UIFont {
+            let base = UIFont.preferredFont(forTextStyle: style)
+            let descriptor = (base.fontDescriptor.withDesign(.serif) ?? base.fontDescriptor)
+                .addingAttributes([.traits: [UIFontDescriptor.TraitKey.weight: weight]])
+            return UIFont(descriptor: descriptor, size: 0)
+        }
+        let ink = UIColor(Theme.ink)
+        let bar = UINavigationBar.appearance()
+        bar.largeTitleTextAttributes = [.font: serif(.largeTitle, .bold), .foregroundColor: ink]
+        bar.titleTextAttributes = [.font: serif(.headline, .semibold), .foregroundColor: ink]
+    }
 }
 
 struct RootView: View {
@@ -38,6 +53,7 @@ struct RootView: View {
             }
         }
         .tabBarMinimizeBehavior(.onScrollDown)
+        .tint(Theme.left)
     }
 }
 

@@ -26,7 +26,7 @@ struct InsightsView: View {
                     content
                 }
             }
-            .background(Color(.systemGroupedBackground))
+            .background(Theme.paper)
             .navigationTitle("Insights")
         }
     }
@@ -119,7 +119,7 @@ private struct PeriodNavigator: View {
 
             VStack(spacing: 2) {
                 Text(period.title(for: interval))
-                    .font(.headline)
+                    .font(Theme.display(.headline))
                     .contentTransition(.numericText())
                 if !isCurrent {
                     Button("Jump to now") { withAnimation(.snappy) { anchor = .now } }
@@ -224,7 +224,7 @@ private struct StatTile: View {
                 Text(title).font(.caption.weight(.medium)).foregroundStyle(.secondary)
             }
             Text(value)
-                .font(.system(.title2, design: .rounded, weight: .semibold))
+                .font(.system(.title2, design: .serif, weight: .semibold))
                 .monospacedDigit()
                 .contentTransition(.numericText())
             Text(delta ?? " ")
@@ -235,6 +235,6 @@ private struct StatTile: View {
         }
         .frame(maxWidth: .infinity, alignment: .leading)
         .padding(14)
-        .background(Color(.secondarySystemGroupedBackground), in: .rect(cornerRadius: 18))
+        .background(Theme.card, in: .rect(cornerRadius: 18))
     }
 }

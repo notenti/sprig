@@ -74,7 +74,7 @@ struct TodayView: View {
                 .padding(.horizontal)
                 .padding(.bottom, 24)
             }
-            .background(Color(.systemGroupedBackground))
+            .background(Theme.paper)
             .navigationTitle("Today")
             .toolbar {
                 ToolbarItem(placement: .topBarTrailing) {
@@ -120,7 +120,7 @@ private struct SectionTitle: View {
 
     var body: some View {
         HStack(alignment: .firstTextBaseline) {
-            Text(title).font(.title3.weight(.semibold))
+            Text(title).font(Theme.display(.title3)).foregroundStyle(Theme.ink)
             Spacer()
             if let hint { Text(hint).font(.caption).foregroundStyle(.secondary) }
         }
@@ -159,7 +159,7 @@ struct SinceStrip: View {
                 badge?.font(.caption)
             }
             Text(value)
-                .font(.system(.subheadline, design: .rounded, weight: .semibold))
+                .font(.system(.subheadline, design: .serif, weight: .semibold))
                 .lineLimit(1)
                 .minimumScaleFactor(0.7)
                 .contentTransition(.numericText())
@@ -176,7 +176,7 @@ struct SideBadge: View {
 
     var body: some View {
         Text(side.letter)
-            .font(.system(size: size * 0.6, weight: .bold, design: .rounded))
+            .font(.system(size: size * 0.6, weight: .bold, design: .serif))
             .foregroundStyle(.white)
             .frame(width: size, height: size)
             .background(Theme.color(side), in: .circle)

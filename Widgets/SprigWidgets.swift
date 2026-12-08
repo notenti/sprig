@@ -47,7 +47,7 @@ struct SideDot: View {
     var size: CGFloat = 20
     var body: some View {
         Text(side.letter)
-            .font(.system(size: size * 0.58, weight: .bold, design: .rounded))
+            .font(.system(size: size * 0.58, weight: .bold, design: .serif))
             .foregroundStyle(.white)
             .frame(width: size, height: size)
             .background(Theme.color(side), in: .circle)
@@ -99,7 +99,7 @@ struct TileButtonLabel: View {
 
     var body: some View {
         VStack(spacing: 2) {
-            Text(symbol).font(.system(size: 20, weight: .bold, design: .rounded))
+            Text(symbol).font(.system(size: 20, weight: .bold, design: .serif))
             Text(title).font(.caption2.weight(.semibold)).lineLimit(1).minimumScaleFactor(0.7)
         }
         .foregroundStyle(filled ? .white : tint)
@@ -114,7 +114,7 @@ struct StatusWidget: Widget {
     var body: some WidgetConfiguration {
         StaticConfiguration(kind: "SprigStatus", provider: SprigProvider()) { entry in
             StatusWidgetView(entry: entry)
-                .containerBackground(.fill.tertiary, for: .widget)
+                .containerBackground(Theme.paper, for: .widget)
         }
         .configurationDisplayName("Since Last")
         .description("Time since the last feed, pee and poop, and which side is next.")
@@ -145,11 +145,13 @@ struct StatusWidgetView: View {
                     SideDot(side: n.runningSide ?? n.lastSide ?? .left)
                     Text(n.isPaused ? "Paused" : "Nursing").font(.caption.weight(.semibold))
                 }
-                TotalTimerText(state: n).font(.system(.title2, design: .rounded, weight: .semibold))
+                TotalTimerText(state: n).font(.system(.title2, design: .serif, weight: .semibold))
             } else {
                 HStack(spacing: 6) {
                     Text("Next").font(.caption.weight(.semibold)).foregroundStyle(.secondary)
                     SideDot(side: s.nextSide)
+                    Spacer(minLength: 0)
+                    if family == .systemSmall { SprigMark().frame(width: 22, height: 22) }
                 }
                 row(label: "Fed", date: s.lastFeedEnd, tint: Theme.feed, emoji: nil)
             }
@@ -191,14 +193,14 @@ struct StatusWidgetView: View {
             AccessoryWidgetBackground()
             if let n = s.nursing {
                 VStack(spacing: 0) {
-                    Text((n.runningSide ?? n.lastSide ?? .left).letter).font(.system(.headline, design: .rounded, weight: .bold))
+                    Text((n.runningSide ?? n.lastSide ?? .left).letter).font(.system(.headline, design: .serif, weight: .bold))
                     TotalTimerText(state: n).font(.system(size: 10, weight: .semibold)).multilineTextAlignment(.center)
                 }
                 .padding(4)
             } else {
                 VStack(spacing: -2) {
                     Text("Next").font(.system(size: 9, weight: .semibold))
-                    Text(s.nextSide.letter).font(.system(size: 26, weight: .bold, design: .rounded))
+                    Text(s.nextSide.letter).font(.system(size: 26, weight: .bold, design: .serif))
                 }
             }
         }
@@ -296,7 +298,7 @@ struct QuickButtons: View {
     private func sideButton(_ side: Side, _ n: NursingActivityAttributes.ContentState) -> some View {
         Button(intent: NursingTapIntent(side: side)) {
             VStack(spacing: 1) {
-                Text(side.letter).font(.system(size: 18, weight: .bold, design: .rounded))
+                Text(side.letter).font(.system(size: 18, weight: .bold, design: .serif))
                 SideTimerText(side: side, state: n)
                     .font(.caption2.weight(.semibold))
                     .multilineTextAlignment(.center)
@@ -314,7 +316,7 @@ struct QuickLogWidget: Widget {
     var body: some WidgetConfiguration {
         StaticConfiguration(kind: "SprigQuickLog", provider: SprigProvider()) { entry in
             QuickButtons(snapshot: entry.snapshot)
-                .containerBackground(.fill.tertiary, for: .widget)
+                .containerBackground(Theme.paper, for: .widget)
         }
         .configurationDisplayName("Quick Log")
         .description("Log a pee or poop, or run the nursing timer, without opening the app.")

@@ -49,6 +49,8 @@ struct FeedEditor: View {
                     }
                 }
             }
+            .scrollContentBackground(.hidden)
+            .background(Theme.paper)
             .navigationTitle(feed == nil ? "Add Feed" : "Edit Feed")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
@@ -139,6 +141,8 @@ struct DiaperEditor: View {
                     }
                 }
             }
+            .scrollContentBackground(.hidden)
+            .background(Theme.paper)
             .navigationTitle(diaper == nil ? "Add Diaper" : "Edit Diaper")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {

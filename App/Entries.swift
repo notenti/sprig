@@ -82,7 +82,7 @@ struct EntryRow: View {
             ZStack {
                 Circle().fill(Theme.color(feed.firstSide ?? .left).gradient)
                 Text(feed.firstSide?.letter ?? "•")
-                    .font(.system(.headline, design: .rounded, weight: .bold))
+                    .font(.system(.headline, design: .serif, weight: .bold))
                     .foregroundStyle(.white)
             }
         case .diaper(let diaper):
@@ -169,7 +169,7 @@ struct CardBackground: ViewModifier {
     func body(content: Content) -> some View {
         content
             .padding(16)
-            .background(Color(.secondarySystemGroupedBackground), in: .rect(cornerRadius: 22))
+            .background(Theme.card, in: .rect(cornerRadius: 22))
     }
 }
 

@@ -43,15 +43,16 @@ struct NursingCard: View {
                 .textCase(.uppercase)
             if let feed {
                 Text(Fmt.clock(feed.totalSeconds(now: now)))
-                    .font(.system(size: 44, weight: .semibold, design: .rounded))
+                    .font(.system(size: 44, weight: .semibold, design: .serif))
                     .monospacedDigit()
                     .contentTransition(.numericText())
                 Text("Started \(feed.start.formatted(.dateTime.hour().minute()))")
                     .font(.caption)
                     .foregroundStyle(.secondary)
             } else {
+                SprigMark().frame(width: 34, height: 34).padding(.bottom, 2)
                 Text("Tap a side to start")
-                    .font(.title3.weight(.medium))
+                    .font(Theme.display(.title3, .medium))
                 Text("Next up: \(suggested.name)")
                     .font(.caption)
                     .foregroundStyle(Theme.color(suggested))
@@ -71,7 +72,7 @@ struct NursingCard: View {
         } label: {
             VStack(spacing: 2) {
                 Text(side.letter)
-                    .font(.system(size: 42, weight: .bold, design: .rounded))
+                    .font(.system(size: 42, weight: .bold, design: .serif))
                 Group {
                     if feed != nil {
                         Text(Fmt.clock(seconds)).monospacedDigit()

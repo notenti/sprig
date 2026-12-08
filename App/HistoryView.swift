@@ -35,6 +35,7 @@ struct HistoryView: View {
                                 EntryRow(entry: entry)
                             }
                             .buttonStyle(.plain)
+                            .listRowBackground(Theme.card)
                             .swipeActions {
                                 Button("Delete", systemImage: "trash", role: .destructive) {
                                     withAnimation { entry.delete() }
@@ -47,13 +48,19 @@ struct HistoryView: View {
                 }
             }
             .listStyle(.insetGrouped)
+            .scrollContentBackground(.hidden)
+            .background(Theme.paper)
             .overlay {
                 if sections.isEmpty {
-                    ContentUnavailableView(
-                        "Nothing Logged Yet",
-                        systemImage: "list.bullet.rectangle.portrait",
-                        description: Text("Feeds and diapers you log show up here.")
-                    )
+                    ContentUnavailableView {
+                        Label {
+                            Text("Nothing Logged Yet").font(Theme.display(.title2))
+                        } icon: {
+                            SprigMark().frame(width: 64, height: 64)
+                        }
+                    } description: {
+                        Text("Feeds and diapers you log show up here.")
+                    }
                 }
             }
             .navigationTitle("History")
