@@ -58,6 +58,16 @@ struct TodayView: View {
 
                     Divider()
 
+                    CareSection(
+                        running: events.first(where: \.isRunning),
+                        todayTummyTime: todayEvents.filter { $0.kind == .tummyTime },
+                        lastBath: last(.bath),
+                        onEdit: { editing = $0 }
+                    )
+                    .padding(.vertical, 24)
+
+                    Divider()
+
                     VStack(alignment: .leading, spacing: 14) {
                         SectionHeader("Pumping and health", glyph: "heart.text.square", tint: Theme.moss)
                         MoreGrid(last: last) { editing = .newEvent($0) }
@@ -306,5 +316,93 @@ struct MoreGrid: View {
 
     private func tint(_ kind: EventKind) -> Color {
         last(kind)?.isFever == true ? Theme.live : Theme.color(kind)
+    }
+}
+
+/// Tummy time runs as a timer: tap to start, tap again to stop. Bath opens the sheet to log one.
+struct CareSection: View {
+    let running: Event?
+    let todayTummyTime: [Event]
+    let lastBath: Event?
+    let onEdit: (EditTarget) -> Void
+
+    @State private var toggled = 0
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 14) {
+            SectionHeader("Tummy time and bath", glyph: EventKind.tummyTime.glyph, tint: Theme.moss)
+            HStack(spacing: 10) {
+                tummyButton
+                bathButton
+            }
+        }
+        .sensoryFeedback(.impact, trigger: toggled)
+    }
+
+    private var tummyButton: some View {
+        Button {
+            if running != nil { Tracker.shared.stopTummyTime() } else { Tracker.shared.startTummyTime() }
+            toggled += 1
+        } label: {
+            TimelineView(.periodic(from: .now, by: 1)) { context in
+                VStack(alignment: .leading, spacing: 4) {
+                    Label(running != nil ? "Stop tummy time" : "Tummy time",
+                          systemImage: running != nil ? "stop.fill" : EventKind.tummyTime.glyph)
+                        .labelStyle(GlyphLabelStyle(tint: running != nil ? Theme.live : Theme.moss))
+                        .foregroundStyle(Theme.ink)
+                    Text(tummyCaption(now: context.date))
+                        .font(.allo(.footnote))
+                        .foregroundStyle(running != nil ? Theme.live : .secondary)
+                        .monospacedDigit()
+                        .contentTransition(.numericText())
+                        .lineLimit(1)
+                        .minimumScaleFactor(0.85)
+                }
+                .frame(maxWidth: .infinity, alignment: .leading)
+            }
+        }
+        .buttonStyle(running != nil ? LineButtonStyle.tinted(Theme.live) : .line)
+        .contextMenu {
+            Button("Add Past Tummy Time", systemImage: "plus") { onEdit(.newEvent(.tummyTime)) }
+            if let running {
+                Button("Edit Running Timer", systemImage: "pencil") { onEdit(.event(running)) }
+            }
+        }
+        .accessibilityLabel(running != nil ? "Stop tummy time" : "Start tummy time")
+        .accessibilityHint("Touch and hold to add one from earlier")
+    }
+
+    private var bathButton: some View {
+        Button {
+            onEdit(.newEvent(.bath))
+        } label: {
+            TimelineView(.everyMinute) { context in
+                VStack(alignment: .leading, spacing: 4) {
+                    Label("Bath", systemImage: EventKind.bath.glyph)
+                        .labelStyle(GlyphLabelStyle(tint: Theme.moss))
+                        .foregroundStyle(Theme.ink)
+                    Text(lastBath?.summary(now: context.date) ?? "Not logged yet")
+                        .font(.allo(.footnote))
+                        .foregroundStyle(.secondary)
+                        .lineLimit(1)
+                }
+                .frame(maxWidth: .infinity, alignment: .leading)
+            }
+        }
+        .buttonStyle(.line)
+    }
+
+    /// Running: the clock, "3:12". Otherwise today's total: "12m today · 3 times".
+    private func tummyCaption(now: Date) -> String {
+        if let running {
+            let s = Int(running.elapsed(now: now))
+            return s >= 3600
+                ? String(format: "%d:%02d:%02d", s / 3600, s / 60 % 60, s % 60)
+                : String(format: "%d:%02d", s / 60, s % 60)
+        }
+        let done = todayTummyTime.filter { !$0.isRunning }
+        guard !done.isEmpty else { return "Tap to start" }
+        let total = done.reduce(0) { $0 + $1.elapsed() }
+        return "\(Fmt.duration(total)) today · \(done.count) \(done.count == 1 ? "time" : "times")"
     }
 }

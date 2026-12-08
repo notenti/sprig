@@ -4,7 +4,7 @@ import SwiftData
 /// Everything logged besides nursing and diapers. One model with optional fields per kind keeps
 /// the editor, log rows, History and export in one place. Values are stored in metric.
 enum EventKind: String, Codable, CaseIterable, Identifiable, Sendable {
-    case bottle, pump, medicine, temperature, growth
+    case bottle, pump, medicine, temperature, growth, tummyTime, bath
 
     var id: String { rawValue }
 
@@ -15,6 +15,8 @@ enum EventKind: String, Codable, CaseIterable, Identifiable, Sendable {
         case .medicine: "Medicine"
         case .temperature: "Temperature"
         case .growth: "Growth"
+        case .tummyTime: "Tummy time"
+        case .bath: "Bath"
         }
     }
 
@@ -34,6 +36,8 @@ enum EventKind: String, Codable, CaseIterable, Identifiable, Sendable {
         case .medicine: "pills.fill"
         case .temperature: "thermometer.medium"
         case .growth: "ruler.fill"
+        case .tummyTime: "teddybear.fill"
+        case .bath: "bathtub.fill"
         }
     }
 }
@@ -62,7 +66,7 @@ final class Event {
     /// Bottle: amount fed.
     var amountML: Double?
     var contentsRaw: String?
-    /// Pumping: amount from each side, and how long it took.
+    /// Pumping and tummy time: how long it took. Tummy time leaves it nil while the timer runs.
     var leftML: Double?
     var rightML: Double?
     var durationSeconds: Double?
@@ -90,6 +94,12 @@ extension Event {
 
     var pumpedML: Double { (leftML ?? 0) + (rightML ?? 0) }
 
+    /// Tummy time with its timer still going.
+    var isRunning: Bool { kind == .tummyTime && durationSeconds == nil }
+
+    /// How long a tummy time lasted, or has lasted so far.
+    func elapsed(now: Date = .now) -> TimeInterval { durationSeconds ?? max(0, now.timeIntervalSince(date)) }
+
     /// 38 °C (100.4 °F) or higher is a fever for a baby.
     var isFever: Bool { (temperatureC ?? 0) >= 38 }
 
@@ -101,6 +111,8 @@ extension Event {
         case .medicine: name.isEmpty ? "Medicine" : name
         case .temperature: temperatureC.map(Units.temperature) ?? "Temperature"
         case .growth: weightKG.map(Units.weight) ?? "Growth"
+        case .tummyTime: isRunning ? "Tummy time, running" : "Tummy time, \(Fmt.duration(elapsed()))"
+        case .bath: "Bath"
         }
     }
 
@@ -122,6 +134,8 @@ extension Event {
         case .growth:
             if let lengthCM { parts.append("Length \(Units.length(lengthCM))") }
             if let headCM { parts.append("Head \(Units.length(headCM))") }
+        case .tummyTime, .bath:
+            break
         }
         var text = parts.joined(separator: " · ")
         if !note.isEmpty { text += text.isEmpty ? note : " — \(note)" }
@@ -137,6 +151,8 @@ extension Event {
         case .medicine: return "\(name.isEmpty ? "Given" : name) · \(ago)"
         case .temperature: return "\(temperatureC.map(Units.temperature) ?? "—") · \(ago)"
         case .growth: return "\(weightKG.map(Units.weight) ?? "Measured") · \(ago)"
+        case .tummyTime: return "\(Fmt.duration(elapsed(now: now))) · \(ago)"
+        case .bath: return ago.prefix(1).uppercased() + ago.dropFirst()
         }
     }
 }
@@ -151,6 +167,8 @@ struct EventDraft {
     var leftML: Double = 0
     var rightML: Double = 0
     var durationMinutes: Int = 15
+    /// The stored length, kept to the second until the minutes stepper is used.
+    private var storedDuration: (seconds: Double, minutes: Int)?
     var name = ""
     var dose = ""
     var temperatureC: Double?
@@ -170,7 +188,12 @@ struct EventDraft {
         contents = e.contents ?? .breastMilk
         leftML = e.leftML ?? 0
         rightML = e.rightML ?? 0
-        durationMinutes = Int(((e.durationSeconds ?? 0) / 60).rounded())
+        // A running tummy time opens at its length so far; saving it stops the timer.
+        let seconds = e.kind == .tummyTime ? e.elapsed() : (e.durationSeconds ?? 0)
+        durationMinutes = max(e.kind == .tummyTime ? 1 : 0, Int((seconds / 60).rounded()))
+        if e.kind == .pump || e.kind == .tummyTime {
+            storedDuration = (seconds, durationMinutes)
+        }
         name = e.name
         dose = e.dose
         temperatureC = e.temperatureC
@@ -183,6 +206,7 @@ struct EventDraft {
     /// A new entry that starts from the last one of its kind (same bottle size, same medicine…).
     init(kind: EventKind, after last: Event?) {
         self.init(kind: kind)
+        if kind == .tummyTime { durationMinutes = 5 }
         guard let last else {
             amountML = Units.usesMetric ? 60 : Units.ml(fromOunces: 2)
             return
@@ -200,9 +224,18 @@ struct EventDraft {
             dose = last.dose
         case .temperature:
             method = last.method ?? .armpit
-        case .growth:
+        case .tummyTime:
+            if let s = last.durationSeconds { durationMinutes = max(1, Int((s / 60).rounded())) }
+        case .growth, .bath:
             break
         }
+    }
+
+    /// Seconds to save: the stored length if the minutes are untouched, so a 40 s session
+    /// doesn't become a minute when only the note changes.
+    var durationSeconds: Double {
+        if let storedDuration, storedDuration.minutes == durationMinutes { return storedDuration.seconds }
+        return Double(durationMinutes) * 60
     }
 
     var canSave: Bool {
@@ -212,6 +245,8 @@ struct EventDraft {
         case .medicine: !name.trimmingCharacters(in: .whitespaces).isEmpty
         case .temperature: (temperatureC ?? 0) > 30 && (temperatureC ?? 0) < 45
         case .growth: weightKG != nil || lengthCM != nil || headCM != nil
+        case .tummyTime: durationMinutes > 0
+        case .bath: true
         }
     }
 
@@ -224,7 +259,7 @@ struct EventDraft {
         e.contentsRaw = kind == .bottle ? contents.rawValue : nil
         e.leftML = kind == .pump ? leftML : nil
         e.rightML = kind == .pump ? rightML : nil
-        e.durationSeconds = kind == .pump ? Double(durationMinutes) * 60 : nil
+        e.durationSeconds = [.pump, .tummyTime].contains(kind) ? durationSeconds : nil
         e.name = kind == .medicine ? name.trimmingCharacters(in: .whitespaces) : ""
         e.dose = kind == .medicine ? dose.trimmingCharacters(in: .whitespaces) : ""
         e.temperatureC = kind == .temperature ? temperatureC : nil

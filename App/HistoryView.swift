@@ -4,7 +4,7 @@ import UniformTypeIdentifiers
 
 struct HistoryView: View {
     enum Filter: String, CaseIterable, Identifiable {
-        case all = "All", feeds = "Feeds", diapers = "Diapers", pumping = "Pumping", health = "Health"
+        case all = "All", feeds = "Feeds", diapers = "Diapers", pumping = "Pumping", health = "Health", care = "Care"
         var id: String { rawValue }
     }
 
@@ -26,6 +26,7 @@ struct HistoryView: View {
                 case .diapers: false
                 case .pumping: e.kind == .pump
                 case .health: [.medicine, .temperature, .growth].contains(e.kind)
+                case .care: [.tummyTime, .bath].contains(e.kind)
                 }
             }
         )

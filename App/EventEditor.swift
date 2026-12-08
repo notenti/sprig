@@ -1,7 +1,7 @@
 import SwiftUI
 import SwiftData
 
-/// Add or edit a bottle, pumping, medicine, temperature or growth entry.
+/// Add or edit a bottle, pumping, medicine, temperature, growth, tummy time or bath entry.
 /// Typed numbers are kept as text in the display units and converted to metric on save.
 struct EventEditor: View {
     let event: Event?
@@ -56,7 +56,7 @@ struct EventEditor: View {
                         }
                         .pickerStyle(.segmented)
                     }
-                    DatePicker(kind == .pump ? "Started" : "Time", selection: $draft.date, in: ...Date.now)
+                    DatePicker([.pump, .tummyTime].contains(kind) ? "Started" : "Time", selection: $draft.date, in: ...Date.now)
                 }
 
                 fields
@@ -117,7 +117,7 @@ struct EventEditor: View {
                 VolumeStepper(title: "Right", ml: $draft.rightML)
                 LabeledContent("Total", value: Units.volume(draft.leftML + draft.rightML))
                 Stepper(value: $draft.durationMinutes, in: 0...90) {
-                    LabeledContent("Duration", value: "\(draft.durationMinutes) min")
+                    LabeledContent("Duration", value: Fmt.duration(draft.durationSeconds))
                 }
             } header: {
                 Text("Amount")
@@ -161,6 +161,16 @@ struct EventEditor: View {
             } footer: {
                 Text("Fill in whatever was measured.")
             }
+        case .tummyTime:
+            Section {
+                Stepper(value: $draft.durationMinutes, in: 1...120) {
+                    LabeledContent("Duration", value: Fmt.duration(draft.durationSeconds))
+                }
+            } footer: {
+                if event?.isRunning == true { Text("The timer is running. Saving stops it at this length.") }
+            }
+        case .bath:
+            EmptyView()
         }
     }
 

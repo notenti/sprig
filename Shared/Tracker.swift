@@ -95,6 +95,31 @@ final class Tracker {
         commit()
     }
 
+    // MARK: - Tummy time timer
+
+    /// The tummy time whose timer is running, if any. Only one runs at a time.
+    func runningTummyTime() -> Event? {
+        let raw = EventKind.tummyTime.rawValue
+        var d = FetchDescriptor<Event>(
+            predicate: #Predicate { $0.kindRaw == raw && $0.durationSeconds == nil },
+            sortBy: [SortDescriptor(\.date, order: .reverse)]
+        )
+        d.fetchLimit = 1
+        return try? context.fetch(d).first
+    }
+
+    func startTummyTime(now: Date = .now) {
+        guard runningTummyTime() == nil else { return }
+        context.insert(Event(kind: .tummyTime, date: now))
+        commit()
+    }
+
+    func stopTummyTime(now: Date = .now) {
+        guard let running = runningTummyTime() else { return }
+        running.durationSeconds = max(1, now.timeIntervalSince(running.date))
+        commit()
+    }
+
     // MARK: - Nursing
 
     /// The main side-button behaviour: start, switch to the other side, or pause the running side.

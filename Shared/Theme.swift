@@ -34,12 +34,12 @@ enum Theme {
     static let bottle = heather
     static let pump = clay
 
-    /// Each log type's color. Medicine, temperature and growth share the app accent.
+    /// Each log type's color. Health and care entries share the app accent.
     static func color(_ kind: EventKind) -> Color {
         switch kind {
         case .bottle: bottle
         case .pump: pump
-        case .medicine, .temperature, .growth: moss
+        case .medicine, .temperature, .growth, .tummyTime, .bath: moss
         }
     }
 
