@@ -5,6 +5,8 @@ struct LineButtonStyle: ButtonStyle {
     var prominent = false
     /// Colors for a soft tinted fill; two colors blend left to right.
     var tints: [Color] = []
+    /// Solid fill used when prominent; moss by default.
+    var fill: Color = Theme.moss
     @Environment(\.isEnabled) private var isEnabled
 
     func makeBody(configuration: Configuration) -> some View {
@@ -16,7 +18,7 @@ struct LineButtonStyle: ButtonStyle {
             .background {
                 let shape = RoundedRectangle(cornerRadius: Theme.corner, style: .continuous)
                 if prominent {
-                    shape.fill(Theme.moss)
+                    shape.fill(fill)
                 } else if tints.isEmpty {
                     shape.fill(configuration.isPressed ? Theme.hairline : Theme.wash)
                 } else {
@@ -33,6 +35,7 @@ extension ButtonStyle where Self == LineButtonStyle {
     static var line: LineButtonStyle { LineButtonStyle() }
     static var lineProminent: LineButtonStyle { LineButtonStyle(prominent: true) }
     static func tinted(_ colors: Color...) -> LineButtonStyle { LineButtonStyle(tints: colors) }
+    static func solid(_ color: Color) -> LineButtonStyle { LineButtonStyle(prominent: true, fill: color) }
 }
 
 /// A section's title with optional trailing detail. Sentence case, no eyebrow caps.

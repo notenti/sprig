@@ -34,7 +34,7 @@ struct TodayView: View {
 
                     Divider()
 
-                    NursingSection(feed: activeFeed, suggested: lastFeed?.lastSide?.other ?? .left)
+                    NursingSection(feed: activeFeed, lastFeed: lastFeed)
                         .padding(.vertical, 24)
 
                     Divider()
