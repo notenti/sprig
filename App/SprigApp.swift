@@ -19,7 +19,8 @@ struct SprigApp: App {
             if CommandLine.arguments.contains("-accessoryGallery") {
                 AccessoryGallery()
             } else if CommandLine.arguments.contains("-growthPreview") {
-                GrowthView().modelContainer(GrowthPreview.container)
+                GrowthView(previewProfile: GrowthProfile(birth: .now.addingTimeInterval(-72 * 86_400), sex: .girl))
+                    .modelContainer(GrowthPreview.container)
             } else {
                 RootView()
                     .task {

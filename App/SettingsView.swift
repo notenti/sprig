@@ -9,6 +9,7 @@ struct SettingsView: View {
     var body: some View {
         NavigationStack {
             Form {
+                BabyProfileSection()
                 Section {
                     Picker("Units", selection: $unitSystem) {
                         ForEach(UnitSystem.allCases) { Text($0.title).tag($0) }

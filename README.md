@@ -22,6 +22,9 @@ as one variable font under the SIL Open Font License (`Shared/Fonts/Allo-OFL.txt
   head) each show their last entry. Today's log.
 - **Growth**: weight, length and head charts over time, each with the latest value and the change
   since the previous measurement (drag to read any point), and every measurement listed below.
+  With a birth date and sex (Settings › Baby), each chart shades the WHO Child Growth Standards
+  bands (15th–85th, 3rd–97th, dashed median, birth to 24 months) and shows the percentile. The WHO
+  tables are built into the app from the CDC's copies (`tools/generate_growth_standards.py`).
 - **Units**: Settings › Units, automatic from the region or set to metric or US.
 - **History**: everything grouped by day, tap to edit, swipe to delete, filter (all, feeds, diapers,
   pumping, health), CSV export.
