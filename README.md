@@ -3,7 +3,7 @@
 A native SwiftUI app for iPhone (iOS 26+) that logs pee and poop diapers and times breastfeeding
 on each side. Everything is stored on the device (SwiftData in an App Group; no iCloud, no server).
 
-The look is quiet and warm: charcoal on soft paper, [Allo](https://github.com/joshpuckett/allo), a rounded sans by Josh Puckett, for
+The look is quiet and warm: charcoal on white, [Allo](https://github.com/joshpuckett/allo), a rounded sans by Josh Puckett, for
 all text, hairlines between sections instead of cards, and SF Symbols glyphs instead of emoji. Each
 woodland color stands for one thing and shows up wherever that thing does: pine for the left side,
 amber for the right, rain blue for pee, bark for poop, berry for a running timer and moss for actions.

@@ -1,7 +1,7 @@
 import SwiftUI
 import UIKit
 
-/// Sprig's design system: warm charcoal on paper, hairlines instead of cards, glyphs instead of
+/// Sprig's design system: warm charcoal on white, hairlines instead of cards, glyphs instead of
 /// emoji, and woodland colors that each stand for one thing and show up wherever that thing does.
 enum Theme {
     // Woodland accents. Each has one job.
@@ -12,7 +12,7 @@ enum Theme {
     static let rain = dynamic(light: 0x3F7BAA, dark: 0x82B2D8)   // pee
     static let bark = dynamic(light: 0x7A5A3E, dark: 0xA88363)   // poop
 
-    // Warm neutrals: charcoal on soft paper instead of pure black on pure white.
+    // Neutrals: warm charcoal on white, the Claude docs page background.
     static let ink = dynamic(light: 0x2F2D29, dark: 0xECE9E1)
     static let stone = dynamic(light: 0xB2ADA3, dark: 0x6F6B63)  // second series in charts
     static let paper = dynamic(light: 0xFFFFFF, dark: 0x151515)   // the Claude docs page background
