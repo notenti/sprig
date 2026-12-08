@@ -58,42 +58,6 @@ struct SideDot: View {
     }
 }
 
-/// Elapsed time since a date that keeps ticking on its own.
-struct AgoText: View {
-    let date: Date?
-    var body: some View {
-        if let date {
-            // Live-updating elapsed time, minute precision ("1 hr, 20 min").
-            Text(.currentDate, format: .offset(to: date, allowedFields: [.day, .hour, .minute], maxFieldCount: 2, sign: .never))
-        } else {
-            Text("—")
-        }
-    }
-}
-
-struct SideTimerText: View {
-    let side: Side
-    let state: NursingActivityAttributes.ContentState
-    var body: some View {
-        if let start = state.timerStart(side) {
-            Text(start, style: .timer).monospacedDigit()
-        } else {
-            Text(Fmt.clock(state.before(side))).monospacedDigit()
-        }
-    }
-}
-
-struct TotalTimerText: View {
-    let state: NursingActivityAttributes.ContentState
-    var body: some View {
-        if let start = state.totalTimerStart {
-            Text(start, style: .timer).monospacedDigit()
-        } else {
-            Text(Fmt.clock(state.totalBefore)).monospacedDigit()
-        }
-    }
-}
-
 struct TileButtonLabel<Icon: View>: View {
     let title: String
     var filled = false
@@ -254,63 +218,17 @@ struct StatusWidgetView: View {
     private var circular: some View {
         ZStack {
             AccessoryWidgetBackground()
-            if let n = s.nursing {
-                VStack(spacing: 0) {
-                    Text((n.runningSide ?? n.lastSide ?? .left).letter).font(.allo(.headline))
-                    TotalTimerText(state: n).font(.allo(size: 10, .semibold)).multilineTextAlignment(.center)
-                }
-                .padding(4)
-            } else {
-                VStack(spacing: -2) {
-                    Text("Start").font(.allo(size: 9, .semibold))
-                    Text(s.nextSide.letter).font(.allo(size: 26, .regular))
-                }
-            }
+            AccessoryCircularView(snapshot: s)
         }
-        .widgetLabel {
-            AgoText(date: s.lastFeedEnd)
-        }
+        .widgetLabel { AccessoryCircularLabel(snapshot: s) }
     }
 
     private var rectangular: some View {
-        VStack(alignment: .leading, spacing: 1) {
-            if let n = s.nursing {
-                HStack(spacing: 4) {
-                    let side = n.runningSide ?? n.lastSide ?? .left
-                    Text(n.isPaused ? "Paused \(side.letter)" : "On \(side.name)").font(.allo(.headline))
-                    SideTimerText(side: side, state: n).font(.allo(.headline))
-                }
-            } else {
-                HStack(spacing: 4) {
-                    Text("Fed").font(.allo(.headline))
-                    AgoText(date: s.lastFeedEnd).font(.allo(.headline))
-                }
-                Text("Start \(s.nextSide.name) · ended there")
-                    .font(.allo(.caption))
-            }
-            HStack(spacing: 4) {
-                Image(systemName: Glyph.pee)
-                AgoText(date: s.lastPee)
-            }
-            .font(.allo(.caption))
-            HStack(spacing: 4) {
-                Image(systemName: Glyph.poop).imageScale(.small)
-                AgoText(date: s.lastPoop)
-            }
-            .font(.allo(.caption))
-        }
-        .frame(maxWidth: .infinity, alignment: .leading)
-        .lineLimit(1)
+        AccessoryRectangularView(snapshot: s, now: entry.date)
     }
 
-    @ViewBuilder private var inline: some View {
-        if let n = s.nursing {
-            Text("Nursing \((n.runningSide ?? .left).letter) · \(n.isPaused ? "paused" : "running")")
-        } else if let fed = s.lastFeedEnd {
-            Text("Start \(s.nextSide.letter) · fed \(fed, style: .relative) ago")
-        } else {
-            Text("Sprig · no feeds yet")
-        }
+    private var inline: some View {
+        AccessoryInlineView(snapshot: s, now: entry.date)
     }
 }
 

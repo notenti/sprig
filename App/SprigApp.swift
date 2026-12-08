@@ -15,11 +15,23 @@ struct SprigApp: App {
 
     var body: some Scene {
         WindowGroup {
+            #if DEBUG
+            if CommandLine.arguments.contains("-accessoryGallery") {
+                AccessoryGallery()
+            } else {
+                RootView()
+                    .task {
+                        Tracker.shared.publishWidgetSnapshot()
+                        Tracker.shared.syncLiveActivity()
+                    }
+            }
+            #else
             RootView()
                 .task {
                     Tracker.shared.publishWidgetSnapshot()
                     Tracker.shared.syncLiveActivity()
                 }
+            #endif
         }
         .modelContainer(SharedStore.container)
     }
