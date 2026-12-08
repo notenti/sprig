@@ -1,0 +1,207 @@
+import Foundation
+import SwiftData
+import WidgetKit
+#if !WIDGET_EXTENSION
+import ActivityKit
+#endif
+
+/// Every change to the log goes through here, so the UI, widgets and Live Activity stay in step.
+/// App Intents that change data are `LiveActivityIntent`s, which the system runs in the app's
+/// process, so this is the only writer to the store.
+@MainActor
+final class Tracker {
+    static let shared = Tracker()
+
+    let context: ModelContext
+
+    private init() {
+        context = SharedStore.container.mainContext
+    }
+
+    // MARK: - Queries
+
+    func activeFeed() -> Feed? {
+        var d = FetchDescriptor<Feed>(
+            predicate: #Predicate { $0.end == nil },
+            sortBy: [SortDescriptor(\.start, order: .reverse)]
+        )
+        d.fetchLimit = 1
+        return try? context.fetch(d).first
+    }
+
+    func lastFinishedFeed() -> Feed? {
+        var d = FetchDescriptor<Feed>(
+            predicate: #Predicate { $0.end != nil },
+            sortBy: [SortDescriptor(\.start, order: .reverse)]
+        )
+        d.fetchLimit = 1
+        return try? context.fetch(d).first
+    }
+
+    /// The side to offer first: the opposite of where the last session ended.
+    var suggestedSide: Side { lastFinishedFeed()?.lastSide?.other ?? .left }
+
+    // MARK: - Diapers
+
+    @discardableResult
+    func logDiaper(_ kind: DiaperKind, at date: Date = .now, note: String = "") -> Diaper {
+        let diaper = Diaper(kind: kind, date: date, note: note)
+        context.insert(diaper)
+        commit()
+        return diaper
+    }
+
+    func saveDiaper(_ existing: Diaper?, kind: DiaperKind, date: Date, note: String) {
+        if let existing {
+            existing.kind = kind
+            existing.date = date
+            existing.note = note
+            commit()
+        } else {
+            logDiaper(kind, at: date, note: note)
+        }
+    }
+
+    func delete(_ diaper: Diaper) {
+        context.delete(diaper)
+        commit()
+    }
+
+    // MARK: - Nursing
+
+    /// The main side-button behaviour: start, switch to the other side, or pause the running side.
+    func tap(_ side: Side, now: Date = .now) {
+        guard let feed = activeFeed() else { return begin(side, now: now) }
+        if let running = feed.runningSegment {
+            running.end = now
+            if running.side != side { addSegment(side, to: feed, at: now) }
+        } else {
+            addSegment(side, to: feed, at: now)
+        }
+        commit()
+    }
+
+    /// Start or switch to a side, never pausing (for Siri and Shortcuts).
+    func start(_ side: Side, now: Date = .now) {
+        guard let feed = activeFeed() else { return begin(side, now: now) }
+        if let running = feed.runningSegment {
+            if running.side == side { return }
+            running.end = now
+        }
+        addSegment(side, to: feed, at: now)
+        commit()
+    }
+
+    func pauseOrResume(now: Date = .now) {
+        guard let feed = activeFeed() else { return }
+        if let running = feed.runningSegment {
+            running.end = now
+        } else {
+            addSegment(feed.lastSide ?? suggestedSide, to: feed, at: now)
+        }
+        commit()
+    }
+
+    func finish(now: Date = .now) {
+        guard let feed = activeFeed() else { return }
+        feed.runningSegment?.end = now
+        if feed.totalSeconds(now: now) < 1 {
+            context.delete(feed)
+        } else {
+            feed.end = feed.orderedSegments.last?.end ?? now
+        }
+        commit()
+    }
+
+    func discardActiveFeed() {
+        guard let feed = activeFeed() else { return }
+        context.delete(feed)
+        commit()
+    }
+
+    /// Create or rewrite a finished feed from per-side durations (manual entry and edits).
+    func saveFeed(_ existing: Feed?, start: Date, firstSide: Side,
+                  left: TimeInterval, right: TimeInterval, note: String) {
+        let feed: Feed
+        if let existing {
+            feed = existing
+            for segment in feed.segments { context.delete(segment) }
+            feed.segments = []
+        } else {
+            feed = Feed(start: start)
+            context.insert(feed)
+        }
+        var t = start
+        for side in [firstSide, firstSide.other] {
+            let secs = side == .left ? left : right
+            guard secs > 0 else { continue }
+            addSegment(side, to: feed, at: t, end: t.addingTimeInterval(secs))
+            t = t.addingTimeInterval(secs)
+        }
+        feed.start = start
+        feed.end = t
+        feed.note = note
+        commit()
+    }
+
+    func delete(_ feed: Feed) {
+        context.delete(feed)
+        commit()
+    }
+
+    private func begin(_ side: Side, now: Date) {
+        let feed = Feed(start: now)
+        context.insert(feed)
+        addSegment(side, to: feed, at: now)
+        commit()
+    }
+
+    private func addSegment(_ side: Side, to feed: Feed, at date: Date, end: Date? = nil) {
+        let segment = FeedSegment(side: side, start: date, end: end)
+        context.insert(segment)
+        feed.segments.append(segment)
+    }
+
+    // MARK: - Persist and fan out
+
+    func commit() {
+        do { try context.save() } catch { print("Sprig save failed: \(error)") }
+        publishWidgetSnapshot()
+        #if !WIDGET_EXTENSION
+        syncLiveActivity()
+        #endif
+    }
+
+    /// Hand the widgets a fresh snapshot and ask them to redraw.
+    func publishWidgetSnapshot() {
+        WidgetSnapshot.make(context: context).write()
+        WidgetCenter.shared.reloadAllTimelines()
+    }
+
+    #if !WIDGET_EXTENSION
+    /// Start, update or end the nursing Live Activity to match the store.
+    func syncLiveActivity() {
+        let feed = activeFeed()
+        let state = feed.map(NursingActivityAttributes.ContentState.init(feed:))
+        let startedAt = feed?.start ?? .now
+        Task {
+            let current = Activity<NursingActivityAttributes>.activities
+            if let state {
+                let content = ActivityContent(state: state, staleDate: nil)
+                if let activity = current.first {
+                    await activity.update(content)
+                } else if ActivityAuthorizationInfo().areActivitiesEnabled {
+                    _ = try? Activity.request(
+                        attributes: NursingActivityAttributes(startedAt: startedAt),
+                        content: content
+                    )
+                }
+            } else {
+                for activity in current {
+                    await activity.end(nil, dismissalPolicy: .immediate)
+                }
+            }
+        }
+    }
+    #endif
+}

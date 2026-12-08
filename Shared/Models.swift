@@ -1,0 +1,175 @@
+import Foundation
+import SwiftData
+
+// MARK: - Value enums
+
+enum Side: String, Codable, CaseIterable, Identifiable, Sendable {
+    case left, right
+
+    var id: String { rawValue }
+    var other: Side { self == .left ? .right : .left }
+    var letter: String { self == .left ? "L" : "R" }
+    var name: String { self == .left ? "Left" : "Right" }
+}
+
+enum DiaperKind: String, Codable, CaseIterable, Identifiable, Sendable {
+    case pee, poop, both
+
+    var id: String { rawValue }
+
+    init(pee: Bool, poop: Bool) {
+        switch (pee, poop) {
+        case (true, true): self = .both
+        case (false, true): self = .poop
+        default: self = .pee
+        }
+    }
+
+    var hasPee: Bool { self != .poop }
+    var hasPoop: Bool { self != .pee }
+
+    var title: String {
+        switch self {
+        case .pee: "Pee"
+        case .poop: "Poop"
+        case .both: "Pee + Poop"
+        }
+    }
+
+    var shortTitle: String { self == .both ? "Both" : title }
+
+    var emoji: String {
+        switch self {
+        case .pee: "💧"
+        case .poop: "💩"
+        case .both: "💧💩"
+        }
+    }
+}
+
+// MARK: - Persistent models
+
+@Model
+final class Diaper {
+    var id: UUID = UUID()
+    var date: Date = Date.now
+    var pee: Bool = true
+    var poop: Bool = false
+    var note: String = ""
+
+    init(kind: DiaperKind, date: Date = .now, note: String = "") {
+        self.date = date
+        self.pee = kind.hasPee
+        self.poop = kind.hasPoop
+        self.note = note
+    }
+
+    var kind: DiaperKind {
+        get { DiaperKind(pee: pee, poop: poop) }
+        set {
+            pee = newValue.hasPee
+            poop = newValue.hasPoop
+        }
+    }
+}
+
+/// One nursing session. A session is made of one or more timed segments on a side;
+/// time between segments (a pause) is not counted.
+@Model
+final class Feed {
+    var id: UUID = UUID()
+    var start: Date = Date.now
+    /// `nil` while the session is in progress.
+    var end: Date?
+    var note: String = ""
+
+    @Relationship(deleteRule: .cascade, inverse: \FeedSegment.feed)
+    var segments: [FeedSegment] = []
+
+    init(start: Date = .now) {
+        self.start = start
+    }
+}
+
+@Model
+final class FeedSegment {
+    var sideRaw: String = Side.left.rawValue
+    var start: Date = Date.now
+    /// `nil` while this side is the one currently running.
+    var end: Date?
+    var feed: Feed?
+
+    init(side: Side, start: Date, end: Date? = nil) {
+        self.sideRaw = side.rawValue
+        self.start = start
+        self.end = end
+    }
+
+    var side: Side { Side(rawValue: sideRaw) ?? .left }
+
+    func seconds(now: Date = .now) -> TimeInterval {
+        max(0, (end ?? now).timeIntervalSince(start))
+    }
+}
+
+extension Feed {
+    var orderedSegments: [FeedSegment] { segments.sorted { $0.start < $1.start } }
+    var isActive: Bool { end == nil }
+    var runningSegment: FeedSegment? { segments.first { $0.end == nil } }
+    var runningSide: Side? { runningSegment?.side }
+    var isPaused: Bool { isActive && runningSegment == nil }
+    var firstSide: Side? { orderedSegments.first?.side }
+    var lastSide: Side? { orderedSegments.last?.side }
+
+    func seconds(_ side: Side, now: Date = .now) -> TimeInterval {
+        segments.filter { $0.side == side }.reduce(0) { $0 + $1.seconds(now: now) }
+    }
+
+    func totalSeconds(now: Date = .now) -> TimeInterval {
+        seconds(.left, now: now) + seconds(.right, now: now)
+    }
+
+    func record(now: Date = .now) -> FeedRecord {
+        FeedRecord(
+            id: id,
+            start: start,
+            end: end ?? now,
+            segments: orderedSegments.map {
+                SegmentRecord(side: $0.side, start: $0.start, end: $0.end ?? now)
+            }
+        )
+    }
+}
+
+extension Diaper {
+    var record: DiaperRecord { DiaperRecord(id: id, date: date, pee: pee, poop: poop) }
+}
+
+// MARK: - Plain value records (used for stats, charts and export)
+
+struct SegmentRecord: Hashable, Sendable {
+    var side: Side
+    var start: Date
+    var end: Date
+    var seconds: TimeInterval { max(0, end.timeIntervalSince(start)) }
+}
+
+struct FeedRecord: Identifiable, Hashable, Sendable {
+    var id: UUID
+    var start: Date
+    var end: Date
+    var segments: [SegmentRecord]
+
+    func seconds(_ side: Side) -> TimeInterval {
+        segments.filter { $0.side == side }.reduce(0) { $0 + $1.seconds }
+    }
+    var totalSeconds: TimeInterval { segments.reduce(0) { $0 + $1.seconds } }
+    var firstSide: Side? { segments.first?.side }
+}
+
+struct DiaperRecord: Identifiable, Hashable, Sendable {
+    var id: UUID
+    var date: Date
+    var pee: Bool
+    var poop: Bool
+}

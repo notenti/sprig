@@ -1,0 +1,162 @@
+import SwiftUI
+import SwiftData
+import UniformTypeIdentifiers
+
+struct HistoryView: View {
+    enum Filter: String, CaseIterable, Identifiable {
+        case all = "All", feeds = "Feeds", diapers = "Diapers"
+        var id: String { rawValue }
+    }
+
+    @Query(sort: \Feed.start, order: .reverse) private var feeds: [Feed]
+    @Query(sort: \Diaper.date, order: .reverse) private var diapers: [Diaper]
+    @State private var filter: Filter = .all
+    @State private var editing: EditTarget?
+
+    private var sections: [(day: Date, entries: [LogEntry])] {
+        let cal = Calendar.current
+        let entries = LogEntry.merge(
+            feeds: filter == .diapers ? [] : feeds,
+            diapers: filter == .feeds ? [] : diapers
+        )
+        let grouped = Dictionary(grouping: entries) { cal.startOfDay(for: $0.date) }
+        return grouped.keys.sorted(by: >).map { ($0, grouped[$0]!) }
+    }
+
+    var body: some View {
+        NavigationStack {
+            List {
+                ForEach(sections, id: \.day) { section in
+                    Section {
+                        ForEach(section.entries) { entry in
+                            Button {
+                                editing = entry.editTarget
+                            } label: {
+                                EntryRow(entry: entry)
+                            }
+                            .buttonStyle(.plain)
+                            .swipeActions {
+                                Button("Delete", systemImage: "trash", role: .destructive) {
+                                    withAnimation { entry.delete() }
+                                }
+                            }
+                        }
+                    } header: {
+                        DayHeader(day: section.day, entries: section.entries)
+                    }
+                }
+            }
+            .listStyle(.insetGrouped)
+            .overlay {
+                if sections.isEmpty {
+                    ContentUnavailableView(
+                        "Nothing Logged Yet",
+                        systemImage: "list.bullet.rectangle.portrait",
+                        description: Text("Feeds and diapers you log show up here.")
+                    )
+                }
+            }
+            .navigationTitle("History")
+            .toolbar {
+                ToolbarItem(placement: .topBarLeading) {
+                    Picker("Show", selection: $filter) {
+                        ForEach(Filter.allCases) { Text($0.rawValue).tag($0) }
+                    }
+                    .pickerStyle(.menu)
+                }
+                ToolbarItem(placement: .topBarTrailing) {
+                    Menu {
+                        ShareLink(
+                            item: CSVExport(
+                                feeds: feeds.filter { !$0.isActive }.map { $0.record() },
+                                notes: Dictionary(uniqueKeysWithValues: feeds.map { ($0.id, $0.note) }),
+                                diapers: diapers.map(\.record),
+                                diaperNotes: Dictionary(uniqueKeysWithValues: diapers.map { ($0.id, $0.note) })
+                            ),
+                            preview: SharePreview("Sprig export", image: Image(systemName: "tablecells"))
+                        ) {
+                            Label("Export CSV", systemImage: "square.and.arrow.up")
+                        }
+                        #if DEBUG
+                        Button("Load Sample Data", systemImage: "wand.and.stars") {
+                            SampleData.load(into: Tracker.shared.context)
+                        }
+                        #endif
+                    } label: {
+                        Label("More", systemImage: "ellipsis")
+                    }
+                }
+            }
+            .sheet(item: $editing) { EditorSheet(target: $0) }
+        }
+    }
+}
+
+private struct DayHeader: View {
+    let day: Date
+    let entries: [LogEntry]
+
+    var body: some View {
+        HStack {
+            Text(title)
+            Spacer()
+            Text(summary).textCase(nil).monospacedDigit()
+        }
+    }
+
+    private var title: String {
+        let cal = Calendar.current
+        if cal.isDateInToday(day) { return "Today" }
+        if cal.isDateInYesterday(day) { return "Yesterday" }
+        return day.formatted(.dateTime.weekday(.wide).month().day())
+    }
+
+    private var summary: String {
+        var feeds = 0, pee = 0, poop = 0
+        for entry in entries {
+            switch entry {
+            case .feed: feeds += 1
+            case .diaper(let d):
+                if d.pee { pee += 1 }
+                if d.poop { poop += 1 }
+            }
+        }
+        return "\(feeds) feeds · \(pee) 💧 · \(poop) 💩"
+    }
+}
+
+/// All data as a CSV file, built only when the user actually shares it.
+struct CSVExport: Transferable {
+    let feeds: [FeedRecord]
+    let notes: [UUID: String]
+    let diapers: [DiaperRecord]
+    let diaperNotes: [UUID: String]
+
+    static var transferRepresentation: some TransferRepresentation {
+        DataRepresentation(exportedContentType: .commaSeparatedText) { export in
+            Data(export.csv.utf8)
+        }
+        .suggestedFileName("sprig-export.csv")
+    }
+
+    var csv: String {
+        let iso = ISO8601DateFormatter()
+        iso.timeZone = .current
+        func esc(_ s: String) -> String { "\"\(s.replacingOccurrences(of: "\"", with: "\"\""))\"" }
+        var rows = ["type,start,end,left_minutes,right_minutes,first_side,pee,poop,note"]
+        for f in feeds {
+            rows.append([
+                "feed", iso.string(from: f.start), iso.string(from: f.end),
+                String(format: "%.1f", f.seconds(.left) / 60), String(format: "%.1f", f.seconds(.right) / 60),
+                f.firstSide?.rawValue ?? "", "", "", esc(notes[f.id] ?? ""),
+            ].joined(separator: ","))
+        }
+        for d in diapers {
+            rows.append([
+                "diaper", iso.string(from: d.date), "", "", "", "",
+                d.pee ? "1" : "0", d.poop ? "1" : "0", esc(diaperNotes[d.id] ?? ""),
+            ].joined(separator: ","))
+        }
+        return rows.joined(separator: "\n")
+    }
+}
