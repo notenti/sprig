@@ -2,11 +2,13 @@ import SwiftUI
 import SwiftData
 
 struct TodayView: View {
-    @Query(sort: \Feed.start, order: .reverse) private var feeds: [Feed]
-    @Query(sort: \Diaper.date, order: .reverse) private var diapers: [Diaper]
-    @Query(sort: \Event.date, order: .reverse) private var events: [Event]
+    @Query(sort: \Feed.start, order: .reverse, animation: .snappy) private var feeds: [Feed]
+    @Query(sort: \Diaper.date, order: .reverse, animation: .snappy) private var diapers: [Diaper]
+    @Query(sort: \Event.date, order: .reverse, animation: .snappy) private var events: [Event]
 
     @State private var editing: EditTarget?
+    @AppStorage(SprigSettings.todayKindsKey, store: SprigSettings.defaults)
+    private var todayKinds = SprigSettings.defaultTodayKinds
 
     private var activeFeed: Feed? { feeds.first { $0.isActive } }
     private var lastFeed: Feed? { feeds.first { !$0.isActive } }
@@ -25,6 +27,16 @@ struct TodayView: View {
     }
     private func last(_ kind: EventKind) -> Event? { events.first { $0.kind == kind } }
 
+    /// The rows chosen in Settings, plus any type logged today or still running.
+    private var rows: [EventKind] {
+        let chosen = SprigSettings.todayKinds(todayKinds)
+        let logged = Set(todayEvents.map(\.kind))
+        let running = events.contains(where: \.isRunning)
+        return SprigSettings.todayOptionalKinds.filter {
+            chosen.contains($0) || logged.contains($0) || ($0 == .tummyTime && running)
+        }
+    }
+
     var body: some View {
         NavigationStack {
             ScrollView {
@@ -40,43 +52,39 @@ struct TodayView: View {
 
                     Divider()
 
-                    NursingSection(feed: activeFeed, lastFeed: lastFeed)
-                        .padding(.vertical, 24)
-
-                    Divider()
-
-                    BottleSection(last: last(.bottle)) { editing = .newEvent(.bottle, $0) }
-                        .padding(.vertical, 24)
-
-                    Divider()
-
-                    QuickSection(kind: .pump, last: last(.pump)) { editing = .newEvent(.pump) }
-
-                    Divider()
-
-                    VStack(alignment: .leading, spacing: 14) {
-                        SectionHeader("Diaper", glyph: Glyph.pee, tint: Theme.pee)
-                        DiaperPad { editing = .newDiaper($0) }
-                    }
+                    NursingSection(
+                        feed: activeFeed,
+                        lastFeed: lastFeed,
+                        lastBottle: last(.bottle),
+                        onBottle: { editing = .newEvent(.bottle) }
+                    )
                     .padding(.vertical, 24)
 
                     Divider()
 
-                    TummyTimeSection(
-                        running: events.first(where: \.isRunning),
-                        today: todayEvents.filter { $0.kind == .tummyTime },
-                        onEdit: { editing = $0 }
-                    )
+                    DiaperSection(last: diapers.first) { editing = .newDiaper($0) }
+                        .padding(.vertical, 24)
 
                     Divider()
 
-                    ForEach([EventKind.bath, .medicine, .temperature, .growth]) { kind in
-                        QuickSection(kind: kind, last: last(kind)) { editing = .newEvent(kind) }
+                    ForEach(rows) { kind in
+                        Group {
+                            if kind == .tummyTime {
+                                TummyTimeSection(
+                                    running: events.first(where: \.isRunning),
+                                    today: todayEvents.filter { $0.kind == .tummyTime },
+                                    onEdit: { editing = $0 }
+                                )
+                            } else {
+                                QuickSection(kind: kind, last: last(kind)) { editing = .newEvent(kind) }
+                            }
+                        }
+                        .transition(.opacity.combined(with: .move(edge: .top)))
                         Divider()
                     }
 
                     VStack(alignment: .leading, spacing: 6) {
-                        SectionHeader("Log", glyph: "list.bullet", tint: Theme.bark) {
+                        SectionHeader("Log", glyph: "list.bullet", tint: Theme.ink) {
                             DaySummaryText(
                                 feeds: todayFeeds.count + todayEvents.filter { $0.kind == .bottle }.count,
                                 pee: todayDiapers.filter(\.pee).count,
@@ -97,6 +105,10 @@ struct TodayView: View {
                                     EntryRow(entry: entry).padding(.vertical, 12)
                                 }
                                 .buttonStyle(.plain)
+                                .transition(.asymmetric(
+                                    insertion: .scale(scale: 0.92, anchor: .top).combined(with: .opacity),
+                                    removal: .opacity
+                                ))
                                 .contextMenu {
                                     Button("Delete", systemImage: "trash", role: .destructive) {
                                         withAnimation { entry.delete() }
@@ -252,31 +264,25 @@ private extension DiaperKind {
     }
 }
 
-/// Log a bottle: one button per contents, with the last bottle in the header.
-struct BottleSection: View {
-    let last: Event?
-    let onPick: (BottleContents) -> Void
+/// Pee, poop or both, with the last diaper under the title.
+struct DiaperSection: View {
+    let last: Diaper?
+    let onPick: (DiaperKind) -> Void
 
     var body: some View {
         VStack(alignment: .leading, spacing: 14) {
-            SectionHeader("Bottle", glyph: EventKind.bottle.glyph, tint: Theme.bottle) {
-                if let last {
-                    TimelineView(.everyMinute) { context in
-                        Text("Last \(last.summary(now: context.date))")
-                    }
+            VStack(alignment: .leading, spacing: 4) {
+                SectionHeader("Diaper", glyph: Glyph.pee, tint: Theme.pee, bounce: last?.date)
+                TimelineView(.everyMinute) { context in
+                    Text(last.map { "\(DiaperKind(pee: $0.pee, poop: $0.poop).title) · \(Fmt.ago($0.date, now: context.date))" }
+                         ?? "Not logged yet")
+                        .font(.allo(.footnote))
+                        .foregroundStyle(.secondary)
+                        .monospacedDigit()
+                        .contentTransition(.numericText())
                 }
             }
-            HStack(spacing: 10) {
-                ForEach(BottleContents.allCases) { contents in
-                    Button {
-                        onPick(contents)
-                    } label: {
-                        Text(contents.title).frame(maxWidth: .infinity, minHeight: 28)
-                    }
-                    .buttonStyle(.tinted(Theme.bottle))
-                    .accessibilityLabel("Log a bottle of \(contents.title.lowercased())")
-                }
-            }
+            DiaperPad(onPick: onPick)
         }
     }
 }
@@ -292,10 +298,12 @@ struct QuickSection: View {
             QuickRow(
                 kind: kind,
                 caption: last?.summary(now: context.date) ?? "Not logged yet",
-                alert: last?.isFever == true
+                alert: last?.isFever == true,
+                bounce: last?.date
             ) {
                 Button("Log", action: onLog)
-                    .buttonStyle(.tinted(Theme.color(kind)))
+                    // Pumping keeps its clay; everything else is a plain moss action.
+                    .buttonStyle(.tinted(kind == .pump ? Theme.pump : Theme.moss))
                     .accessibilityLabel("Log \(kind.title.lowercased())")
             }
         }
@@ -312,7 +320,8 @@ struct TummyTimeSection: View {
 
     var body: some View {
         TimelineView(.periodic(from: .now, by: running == nil ? 60 : 1)) { context in
-            QuickRow(kind: .tummyTime, caption: caption(now: context.date), alert: running != nil) {
+            QuickRow(kind: .tummyTime, caption: caption(now: context.date), alert: running != nil,
+                     bounce: today.first?.date, breathing: running != nil) {
                 Button(running == nil ? "Start" : "Stop") {
                     if running != nil { Tracker.shared.stopTummyTime() } else { Tracker.shared.startTummyTime() }
                     toggled += 1
@@ -350,12 +359,16 @@ private struct QuickRow<Action: View>: View {
     let kind: EventKind
     let caption: String
     var alert = false
+    var bounce: Date? = nil
+    /// A slow breathe on the glyph while a timer runs.
+    var breathing = false
     @ViewBuilder let action: () -> Action
 
     var body: some View {
         HStack(alignment: .center, spacing: 16) {
             VStack(alignment: .leading, spacing: 4) {
-                SectionHeader(kind.title, glyph: kind.glyph, tint: alert ? Theme.live : Theme.color(kind))
+                SectionHeader(kind.title, glyph: kind.glyph, tint: alert ? Theme.live : Theme.color(kind), bounce: bounce)
+                    .symbolEffect(.breathe.pulse, isActive: breathing)
                 Text(caption)
                     .font(.allo(.footnote))
                     .foregroundStyle(alert ? Theme.live : .secondary)

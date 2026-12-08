@@ -43,12 +43,16 @@ struct SectionHeader<Trailing: View>: View {
     let title: String
     var glyph: String? = nil
     var tint: Color = Theme.moss
+    /// The glyph gives a little hop whenever this changes, such as the time of the latest entry.
+    var bounce: Date? = nil
     let trailing: Trailing
 
-    init(_ title: String, glyph: String? = nil, tint: Color = Theme.moss, @ViewBuilder trailing: () -> Trailing) {
+    init(_ title: String, glyph: String? = nil, tint: Color = Theme.moss, bounce: Date? = nil,
+         @ViewBuilder trailing: () -> Trailing) {
         self.title = title
         self.glyph = glyph
         self.tint = tint
+        self.bounce = bounce
         self.trailing = trailing()
     }
 
@@ -58,6 +62,7 @@ struct SectionHeader<Trailing: View>: View {
                 Image(systemName: glyph)
                     .font(.allo(.subheadline, .semibold))
                     .foregroundStyle(tint)
+                    .symbolEffect(.bounce.up, options: .speed(1.4), value: bounce)
             }
             Text(title).font(Theme.display(.title3))
             Spacer()
@@ -69,7 +74,7 @@ struct SectionHeader<Trailing: View>: View {
 }
 
 extension SectionHeader where Trailing == EmptyView {
-    init(_ title: String, glyph: String? = nil, tint: Color = Theme.moss) {
-        self.init(title, glyph: glyph, tint: tint) { EmptyView() }
+    init(_ title: String, glyph: String? = nil, tint: Color = Theme.moss, bounce: Date? = nil) {
+        self.init(title, glyph: glyph, tint: tint, bounce: bounce) { EmptyView() }
     }
 }

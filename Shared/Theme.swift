@@ -39,7 +39,8 @@ enum Theme {
         switch kind {
         case .bottle: bottle
         case .pump: pump
-        case .medicine, .temperature, .growth, .tummyTime, .bath: moss
+        // Care and health stay in plain ink, so moss keeps meaning "do this".
+        case .medicine, .temperature, .growth, .tummyTime, .bath: ink
         }
     }
 

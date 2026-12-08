@@ -10,6 +10,21 @@ enum SprigSettings {
     /// (time and amount) instead of logging right away.
     static let widgetAsksAmountKey = "widgetAsksAmount"
     static var widgetAsksAmount: Bool { defaults.bool(forKey: widgetAsksAmountKey) }
+
+    /// The single-action rows Today shows under Feed and Diaper, as comma-separated `EventKind` raw values.
+    /// The rest stay in the + menu, and show up anyway on a day they were logged.
+    static let todayKindsKey = "todayKinds"
+    static let defaultTodayKinds = "pump,tummyTime"
+    /// Bottles live in the Feed section, so they are never a row of their own.
+    static let todayOptionalKinds: [EventKind] = [.pump, .tummyTime, .bath, .medicine, .temperature, .growth]
+
+    static func todayKinds(_ raw: String) -> Set<EventKind> {
+        Set(raw.split(separator: ",").compactMap { EventKind(rawValue: String($0)) })
+    }
+
+    static func todayKindsRaw(_ kinds: Set<EventKind>) -> String {
+        todayOptionalKinds.filter(kinds.contains).map(\.rawValue).joined(separator: ",")
+    }
 }
 
 /// Requests from outside the app (widgets, controls) for something to show once it is open.

@@ -1,11 +1,14 @@
 import SwiftUI
 
-/// Breastfeeding. Each feed starts on the side the last one finished on, so the sides take turns leading.
+/// Feeding: nursing on either side, or a bottle. Each nursing feed starts on the side the last one finished on, so the sides take turns leading.
 /// Idle, it shows how the last feed went and which side to start on. While feeding, it leads with the
 /// side in use and its time; the other side keeps its own time. Tap a side to switch, the running one to pause.
 struct NursingSection: View {
     let feed: Feed?
     let lastFeed: Feed?
+    var lastBottle: Event? = nil
+    /// Opens the bottle sheet, where the contents and amount are chosen.
+    var onBottle: () -> Void = {}
 
     @State private var tick = 0
     @State private var confirmDiscard = false
@@ -30,11 +33,33 @@ struct NursingSection: View {
 
     // MARK: Idle
 
+    /// Whichever came last, nursing or a bottle.
+    private var latest: Date? {
+        [lastFeed?.end, lastBottle?.date].compactMap { $0 }.max()
+    }
+
+    private func caption(now: Date) -> String {
+        if let lastBottle, lastBottle.date >= (lastFeed?.end ?? .distantPast) {
+            let contents = lastBottle.contents.map { " of \($0.title.lowercased())" } ?? ""
+            let amount = lastBottle.amountML.map(Units.volume) ?? "Bottle"
+            return "\(amount)\(contents) · \(Fmt.ago(lastBottle.date, now: now))"
+        }
+        if let lastFeed {
+            return "Nursed \(Fmt.duration(lastFeed.totalSeconds())) · \(Fmt.ago(lastFeed.end ?? lastFeed.start, now: now))"
+        }
+        return "Not logged yet"
+    }
+
     private var idle: some View {
         VStack(alignment: .leading, spacing: 16) {
-            SectionHeader("Nursing", glyph: Glyph.feed, tint: Theme.berry) {
-                if let lastFeed {
-                    Text("Last at \(lastFeed.start.formatted(.dateTime.hour().minute()))")
+            VStack(alignment: .leading, spacing: 4) {
+                SectionHeader("Feed", glyph: Glyph.feed, tint: Theme.ink, bounce: latest)
+                TimelineView(.everyMinute) { context in
+                    Text(caption(now: context.date))
+                        .font(.allo(.footnote))
+                        .foregroundStyle(.secondary)
+                        .monospacedDigit()
+                        .contentTransition(.numericText())
                 }
             }
 
@@ -45,7 +70,7 @@ struct NursingSection: View {
                         if let first = lastFeed.firstSide { Text("Started \(first.name)") }
                         Spacer()
                         if let last = lastFeed.lastSide {
-                            Text("Finished \(last.name) · \(Fmt.duration(lastFeed.totalSeconds()))")
+                            Text("Finished \(last.name)")
                         }
                     }
                     .font(.allo(.footnote))
@@ -55,19 +80,20 @@ struct NursingSection: View {
 
             HStack(spacing: 10) {
                 Button { start(next) } label: {
-                    HStack(spacing: 12) {
-                        Text(next.letter)
-                            .font(.allo(size: 30, .medium))
+                    HStack(spacing: 10) {
+                        Image(systemName: "play.fill")
+                            .font(.allo(.subheadline))
+                            .symbolEffect(.wiggle.forward, options: .repeat(.periodic(delay: 6)), isActive: true)
                         VStack(alignment: .leading, spacing: 1) {
                             Text("Start \(next.name)")
                                 .font(.allo(.body, .semibold))
-                            Text(lastFeed == nil ? "First feed" : "Finished here last time")
+                            Text(lastFeed == nil ? "First feed" : "Up next")
                                 .font(.allo(.footnote))
                                 .opacity(0.8)
                         }
+                        .lineLimit(1)
+                        .minimumScaleFactor(0.8)
                         Spacer(minLength: 0)
-                        Image(systemName: "play.fill")
-                            .font(.allo(.subheadline))
                     }
                     .frame(maxWidth: .infinity, minHeight: 52)
                 }
@@ -89,6 +115,24 @@ struct NursingSection: View {
                 }
                 .buttonStyle(.tinted(Theme.color(next.other)))
                 .accessibilityLabel("Start \(next.other.name.lowercased()) side instead")
+
+                Button(action: onBottle) {
+                    VStack(spacing: 2) {
+                        Image(systemName: EventKind.bottle.glyph)
+                            .font(.allo(size: 20, .medium))
+                            .foregroundStyle(Theme.bottle)
+                            .frame(height: 26)
+                            .symbolEffect(.bounce, value: lastBottle?.date)
+                        Text("Bottle")
+                            .font(.allo(.footnote))
+                            .foregroundStyle(.secondary)
+                    }
+                    .frame(width: 64)
+                    .frame(minHeight: 52)
+                }
+                .buttonStyle(.tinted(Theme.bottle))
+                .accessibilityLabel("Log a bottle")
+                .accessibilityHint("Opens a sheet to pick the contents and amount")
             }
             .fixedSize(horizontal: false, vertical: true)
         }

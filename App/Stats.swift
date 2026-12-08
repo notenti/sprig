@@ -48,11 +48,14 @@ struct DayBucket: Identifiable {
     var day: Date
     var leftMin = 0.0
     var rightMin = 0.0
+    /// Nursing sessions started this day.
     var feeds = 0
+    var bottles = 0
     var pee = 0
     var poop = 0
     var id: Date { day }
     var totalMin: Double { leftMin + rightMin }
+    var allFeeds: Int { feeds + bottles }
 }
 
 struct HourBucket: Identifiable {
@@ -74,14 +77,20 @@ struct HeatCell: Identifiable {
 
 struct Summary {
     var days: Double
+    /// Nursing sessions plus bottles.
     var feeds = 0
+    var nursing = 0
+    var bottles = 0
     var leftSec = 0.0
     var rightSec = 0.0
+    var diapers = 0
     var pee = 0
     var poop = 0
     var avgFeedSec: Double?
     var avgIntervalSec: Double?
     var longestStretchSec: Double?
+    /// Longest run without a poop diaper that ends in the period (the current run counts too).
+    var longestPoopGapSec: Double?
 
     var totalSec: Double { leftSec + rightSec }
     var isEmpty: Bool { feeds == 0 && pee == 0 && poop == 0 && totalSec == 0 }
@@ -115,10 +124,14 @@ enum Stats {
 
     static func hourStart(_ d: Date) -> Date { calendar.dateInterval(of: .hour, for: d)?.start ?? d }
 
-    static func summary(_ i: DateInterval, feeds: [FeedRecord], diapers: [DiaperRecord], now: Date) -> Summary {
+    /// `bottles` are bottle feed times: they count as feeds and break up the gaps between them.
+    static func summary(_ i: DateInterval, feeds: [FeedRecord], bottles: [Date] = [], diapers: [DiaperRecord], now: Date) -> Summary {
         var s = Summary(days: elapsedDays(i, now: now))
         let inPeriod = feeds.filter { contains(i, $0.start) }.sorted { $0.start < $1.start }
-        s.feeds = inPeriod.count
+        let bottlesIn = bottles.filter { contains(i, $0) }
+        s.nursing = inPeriod.count
+        s.bottles = bottlesIn.count
+        s.feeds = s.nursing + s.bottles
         for f in feeds {
             for seg in f.segments {
                 let o = overlap(seg, i)
@@ -126,20 +139,29 @@ enum Stats {
             }
         }
         let ds = diapers.filter { contains(i, $0.date) }
+        s.diapers = ds.count
         s.pee = ds.filter(\.pee).count
         s.poop = ds.filter(\.poop).count
         if !inPeriod.isEmpty {
             s.avgFeedSec = inPeriod.map(\.totalSeconds).reduce(0, +) / Double(inPeriod.count)
         }
-        if inPeriod.count > 1 {
-            let gaps = zip(inPeriod.dropFirst(), inPeriod).map { $0.start.timeIntervalSince($1.start) }
-            s.avgIntervalSec = gaps.reduce(0, +) / Double(gaps.count)
-            s.longestStretchSec = zip(inPeriod.dropFirst(), inPeriod).map { $0.start.timeIntervalSince($1.end) }.max()
+        // Every feed as a span; a bottle is an instant.
+        let spans = (inPeriod.map { ($0.start, $0.end) } + bottlesIn.map { ($0, $0) }).sorted { $0.0 < $1.0 }
+        if spans.count > 1 {
+            let pairs = zip(spans.dropFirst(), spans)
+            s.avgIntervalSec = pairs.map { $0.0.timeIntervalSince($1.0) }.reduce(0, +) / Double(spans.count - 1)
+            s.longestStretchSec = pairs.map { $0.0.timeIntervalSince($1.1) }.max()
         }
+        // Gaps that end in the period, starting from the last poop before it, plus the one still open.
+        let poops = diapers.filter(\.poop).map(\.date).sorted()
+        var poopGaps = zip(poops.dropFirst(), poops).filter { contains(i, $0.0) }.map { $0.0.timeIntervalSince($0.1) }
+        let openEnd = min(i.end, now)
+        if openEnd > i.start, let last = poops.last(where: { $0 < openEnd }) { poopGaps.append(openEnd.timeIntervalSince(last)) }
+        s.longestPoopGapSec = poopGaps.max()
         return s
     }
 
-    static func days(_ i: DateInterval, feeds: [FeedRecord], diapers: [DiaperRecord]) -> [DayBucket] {
+    static func days(_ i: DateInterval, feeds: [FeedRecord], bottles: [Date] = [], diapers: [DiaperRecord]) -> [DayBucket] {
         var buckets: [Date: DayBucket] = [:]
         var order: [Date] = []
         var d = i.start
@@ -157,6 +179,7 @@ enum Stats {
                 }
             }
         }
+        for b in bottles where contains(i, b) { buckets[key(b)]?.bottles += 1 }
         for dp in diapers where contains(i, dp.date) {
             if dp.pee { buckets[key(dp.date)]?.pee += 1 }
             if dp.poop { buckets[key(dp.date)]?.poop += 1 }
@@ -333,6 +356,7 @@ struct CareDay: Identifiable {
 struct CareTotals {
     var tummySec = 0.0
     var tummySessions = 0
+    var longestTummySec = 0.0
     var baths = 0
     var isEmpty: Bool { tummySessions == 0 && baths == 0 }
 }
@@ -351,7 +375,13 @@ extension Stats {
     static func care(_ i: DateInterval, _ records: [CareRecord]) -> CareTotals {
         var t = CareTotals()
         for r in records where contains(i, r.date) {
-            if r.kind == .tummyTime { t.tummySec += r.seconds; t.tummySessions += 1 } else { t.baths += 1 }
+            if r.kind == .tummyTime {
+                t.tummySec += r.seconds
+                t.tummySessions += 1
+                t.longestTummySec = max(t.longestTummySec, r.seconds)
+            } else {
+                t.baths += 1
+            }
         }
         return t
     }

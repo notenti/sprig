@@ -6,22 +6,27 @@ on each side. Everything is stored on the device (SwiftData in an App Group; no 
 The look is quiet and warm: charcoal on white, [Allo](https://github.com/joshpuckett/allo), a rounded sans by Josh Puckett, for
 all text, hairlines between sections instead of cards, and SF Symbols glyphs instead of emoji. Each
 woodland color stands for one thing and shows up wherever that thing does: pine for the left side,
-amber for the right, rain blue for pee, bark for poop, berry for a running timer and moss for actions.
+amber for the right, rain blue for pee, bark for poop, heather for bottles, clay for pumping, berry
+for a running timer and moss for actions. Care and health (tummy time, baths, medicine, temperature,
+growth) stay in plain ink so the color keeps its meaning. Motion is small and playful: a glyph hops
+when its entry is logged, the teddy bear breathes while tummy time runs, chart bars rise into place
+and the Insights tab underline slides. Reduce Motion turns it off.
 The palette, type, glyphs and the drawn sprig all live in `Shared/Theme.swift`. Allo is bundled
 as one variable font under the SIL Open Font License (`Shared/Fonts/Allo-OFL.txt`).
 
 ## What's in it
-- **Today**: time since the last feed, pee and poop; nursing, where each feed starts on the side
-  the last one finished on, so the sides take turns leading. Between feeds it shows the last feed's
-  sides in order with their times and a Start button for the next side; while feeding it leads with
-  the side in use and its time, and each side keeps its own clock (tap a side to switch, the running
-  side to pause). Bottles (breast milk or formula, with the amount) count as a feed for "since"
-  but don't change which breast is next. Diaper buttons open a sheet to set the time and amount.
-  Tummy time is a timer (tap to start and stop; it keeps running with the app closed) with today's
-  total, and bath logs a time and note. Touch and hold tummy time to add one from earlier.
-  Pumping (each side and how long), medicine (name and dose, with recent ones one tap away),
-  temperature (with the method, and a fever flag at 100.4 °F / 38 °C) and growth (weight, length,
-  head) each show their last entry. Today's log.
+- **Today**: time since the last feed, pee and poop, then one section per log type, each with its
+  last entry under the title. **Feed** holds both kinds of feeding: nursing, where each feed starts
+  on the side the last one finished on (a big Start button for that side, a smaller one for the
+  other), and a Bottle button whose sheet picks breast milk or formula and the amount. While nursing
+  it leads with the side in use and its time, and each side keeps its own clock (tap a side to
+  switch, the running side to pause). Bottles count as a feed but don't change which breast is next.
+  **Diaper** buttons open a sheet to set the time and amount. Below them, one row per type with a
+  single button on the right: pumping, tummy time (a timer that keeps running with the app closed;
+  touch and hold to add one from earlier), bath, medicine, temperature (with a fever flag at
+  100.4 °F / 38 °C) and growth. Settings › Show on Today picks which rows appear (pumping and tummy
+  time by default); hidden ones are still in the + menu and show up on a day they're logged.
+  Today's log is at the bottom.
 - **Growth**: weight, length and head charts over time, each with the latest value and the change
   since the previous measurement (drag to read any point), and every measurement listed below.
   With a birth date and sex (Settings › Baby), each chart shades the WHO Child Growth Standards
@@ -30,12 +35,15 @@ as one variable font under the SIL Open Font License (`Shared/Fonts/Allo-OFL.txt
 - **Units**: Settings › Units, automatic from the region or set to metric or US.
 - **History**: everything grouped by day, tap to edit, swipe to delete, filter (all, feeds, diapers,
   pumping, health, care), CSV export.
-- **Insights** (Swift Charts), by Day / Week / Month with swipe or arrows to move between periods:
-  summary stats compared with the previous period, feeding, diapers, bottle and pumped volume,
-  and tummy time
-  by day, a time-of-day
-  heatmap, a "typical day" hourly profile, a 24 h timeline for a single day, and left vs right
-  balance. Tap or drag on a chart to see exact values.
+- **Insights** (Swift Charts), in three tabs, by Day / Week / Month with swipe or arrows to move
+  between periods. Each tab has its own summary compared with the previous period, and its own charts:
+  - **Feeding**: feeds a day (nursing and bottles together), nursing time, average nursing and gap,
+    bottle and pumped volume, longest stretch; feeding by day as Feeds, Time on each side or bottle
+    Volume; pumping by day; a time-of-day heatmap; a typical day; left vs right balance.
+  - **Diapers**: diapers, pee and poop a day and the longest run without a poop; diapers by day,
+    heatmap and typical day.
+  - **Care**: tummy time a day, sessions, longest session and baths; tummy time by day.
+  A single day shows a 24 h timeline for the tab instead. Tap or drag on a chart to see exact values.
 - **Widgets**: "Since Last" (small, medium with buttons, Lock Screen circular / rectangular /
   inline) and "Quick Log" (small 2×2 buttons). Between feeds they say which side to start on and
   show the last feed (a bottle when it is newer, counted in the day's feeds); while nursing they show the side in use and its time, and the buttons become
@@ -65,3 +73,21 @@ Debug builds can load 45 days of sample data: History → ⋯ → Load Sample Da
 - `Shared/Intents.swift`: App Intents are `LiveActivityIntent`s, so widget, control and Live
   Activity buttons run inside the app's process.
 - `App/Stats.swift`: pure aggregation (per hour, per day, heatmap, summaries) behind the charts.
+
+## Working on Sprig with Claude Code desktop
+Most of Sprig was built in the Code tab of the Claude desktop app. A few things that make that
+loop quick:
+- **Watch it in the iOS Simulator panel.** Ask Claude to run the app and it builds, launches it in
+  the simulator beside the conversation, and checks its own work with screenshots and taps. You can
+  tap along in the same panel.
+- **Jump straight to a screen** with a launch argument (Debug builds): `-insightsPreview` opens
+  Insights on in-memory sample data, `-growthPreview` does the same for Growth, `-accessoryGallery`
+  shows every Lock Screen widget size, and `-seedSampleData` fills the real store with 45 days of
+  data. The previews never touch what you've logged, so they're the safe way to check charts.
+- **Run `xcodegen generate` after adding a file**: the project is generated from `project.yml`,
+  so a new `.swift` file isn't built until it's regenerated. Say so in your request, or Claude
+  will do it when the build can't find a type.
+- **Be specific about what's yours.** If you've logged real entries in the simulator, say so;
+  Claude keeps to its own test entries and deletes them afterwards.
+- **Ask for a critique.** "Take a holistic look at Today and Insights" or a UX review pass is a
+  good way to catch things that grew organically before building more.
