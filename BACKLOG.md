@@ -28,10 +28,12 @@ shown in the units picked in Settings (defaulting to the phone's region).
 - [ ] Medicine reminder: "next dose allowed at" from a minimum interval
 - [x] Insights: tummy time per day, and baths
 - [ ] Tummy time timer in a Live Activity and a widget, like nursing
+- [ ] Running bottle timer in the Live Activity and widgets
 
 ## Today and Insights cleanup
 
 - [x] One Feed section: nursing sides plus a Bottle button; contents picked in the sheet
+- [x] Bottle timer: start a bottle and finish it with the amount, or log one afterwards with a duration
 - [x] Every section shows its last entry under the title; one layout for single-action rows
 - [x] Settings › Show on Today (pumping and tummy time by default); others stay in the + menu
 - [x] Bottles count as feeds in Insights, matching Today and the widgets

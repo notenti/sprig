@@ -52,7 +52,8 @@ struct WidgetSnapshot: Codable, Sendable {
         }
 
         let bottleKind = EventKind.bottle.rawValue
-        var bottle = FetchDescriptor<Event>(predicate: #Predicate { $0.kindRaw == bottleKind },
+        // The last finished bottle; one still being timed has no amount yet.
+        var bottle = FetchDescriptor<Event>(predicate: #Predicate { $0.kindRaw == bottleKind && $0.amountML != nil },
                                             sortBy: [SortDescriptor(\.date, order: .reverse)])
         bottle.fetchLimit = 1
         if let b = try? context.fetch(bottle).first {

@@ -46,6 +46,28 @@ struct EventEditor: View {
 
     private var kind: EventKind { draft.kind }
 
+    /// A timed bottle being finished: the sheet opened from its Done button.
+    private var isFinishingBottle: Bool { kind == .bottle && event?.isRunning == true }
+
+    private var startedLabel: Bool {
+        [.pump, .tummyTime].contains(kind) || (kind == .bottle && draft.durationMinutes > 0)
+    }
+
+    /// Time the bottle as it happens instead: the amount is set when it's done.
+    private var startBottleButton: some View {
+        Button {
+            Tracker.shared.startBottle(draft.contents)
+            saved += 1
+            dismiss()
+        } label: {
+            Label("Start Bottle Timer", systemImage: "timer")
+                .frame(maxWidth: .infinity)
+        }
+        .buttonStyle(.tinted(Theme.bottle))
+        .padding(.top, 12)
+        .accessibilityHint("Starts timing now. Set the amount when it's done.")
+    }
+
     var body: some View {
         NavigationStack {
             Form {
@@ -56,7 +78,11 @@ struct EventEditor: View {
                         }
                         .pickerStyle(.segmented)
                     }
-                    DatePicker([.pump, .tummyTime].contains(kind) ? "Started" : "Time", selection: $draft.date, in: ...Date.now)
+                    DatePicker(startedLabel ? "Started" : "Time", selection: $draft.date, in: ...Date.now)
+                } footer: {
+                    if kind == .bottle && event == nil {
+                        startBottleButton
+                    }
                 }
 
                 fields
@@ -71,7 +97,7 @@ struct EventEditor: View {
                     }
                 }
             }
-            .navigationTitle(event == nil ? "Add \(kind.title)" : "Edit \(kind.title)")
+            .navigationTitle(event == nil ? "Add \(kind.title)" : isFinishingBottle ? "Finish Bottle" : "Edit \(kind.title)")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) {
@@ -108,8 +134,15 @@ struct EventEditor: View {
     @ViewBuilder private var fields: some View {
         switch kind {
         case .bottle:
-            Section("Amount") {
+            Section {
                 VolumeStepper(title: "Fed", ml: $draft.amountML)
+                Stepper(value: $draft.durationMinutes, in: 0...90) {
+                    LabeledContent("Duration", value: draft.durationMinutes == 0 ? "Not timed" : Fmt.duration(draft.durationSeconds))
+                }
+            } header: {
+                Text("Amount")
+            } footer: {
+                if isFinishingBottle { Text("The timer is running. Saving stops it at this length.") }
             }
         case .pump:
             Section {

@@ -25,15 +25,17 @@ struct TodayView: View {
     private var todayEntries: [LogEntry] {
         LogEntry.merge(feeds: todayFeeds, diapers: todayDiapers, events: todayEvents)
     }
-    private func last(_ kind: EventKind) -> Event? { events.first { $0.kind == kind } }
+    /// The latest finished entry of a kind; a timer still going isn't "last".
+    private func last(_ kind: EventKind) -> Event? { events.first { $0.kind == kind && !$0.isRunning } }
+    private func running(_ kind: EventKind) -> Event? { events.first { $0.kind == kind && $0.isRunning } }
 
     /// The rows chosen in Settings, plus any type logged today or still running.
     private var rows: [EventKind] {
         let chosen = SprigSettings.todayKinds(todayKinds)
         let logged = Set(todayEvents.map(\.kind))
-        let running = events.contains(where: \.isRunning)
+        let tummyRunning = running(.tummyTime) != nil
         return SprigSettings.todayOptionalKinds.filter {
-            chosen.contains($0) || logged.contains($0) || ($0 == .tummyTime && running)
+            chosen.contains($0) || logged.contains($0) || ($0 == .tummyTime && tummyRunning)
         }
     }
 
@@ -44,6 +46,7 @@ struct TodayView: View {
                     SinceStrip(
                         lastFeed: lastFeed,
                         lastBottle: last(.bottle)?.date,
+                        runningBottle: running(.bottle),
                         activeFeed: activeFeed,
                         lastPee: diapers.first(where: \.pee)?.date,
                         lastPoop: diapers.first(where: \.poop)?.date
@@ -56,7 +59,9 @@ struct TodayView: View {
                         feed: activeFeed,
                         lastFeed: lastFeed,
                         lastBottle: last(.bottle),
-                        onBottle: { editing = .newEvent(.bottle) }
+                        runningBottle: running(.bottle),
+                        onBottle: { editing = .newEvent(.bottle) },
+                        onFinishBottle: { editing = .event($0) }
                     )
                     .padding(.vertical, 24)
 
@@ -71,7 +76,7 @@ struct TodayView: View {
                         Group {
                             if kind == .tummyTime {
                                 TummyTimeSection(
-                                    running: events.first(where: \.isRunning),
+                                    running: running(.tummyTime),
                                     today: todayEvents.filter { $0.kind == .tummyTime },
                                     onEdit: { editing = $0 }
                                 )
@@ -157,6 +162,7 @@ struct TodayView: View {
 struct SinceStrip: View {
     let lastFeed: Feed?
     var lastBottle: Date? = nil
+    var runningBottle: Event? = nil
     let activeFeed: Feed?
     let lastPee: Date?
     let lastPoop: Date?
@@ -165,12 +171,12 @@ struct SinceStrip: View {
         TimelineView(.everyMinute) { context in
             HStack(spacing: 0) {
                 column(
-                    value: activeFeed != nil ? "Now" : Fmt.since(lastFedAt, now: context.date),
-                    valueColor: activeFeed != nil ? Theme.live : Theme.ink
+                    value: feedingNow ? "Now" : Fmt.since(lastFedAt, now: context.date),
+                    valueColor: feedingNow ? Theme.live : Theme.ink
                 ) {
                     HStack(spacing: 4) {
-                        Text(activeFeed != nil ? "Feeding" : bottleIsLatest ? "Since bottle" : "Since feed")
-                        if !bottleIsLatest,
+                        Text(activeFeed != nil ? "Feeding" : runningBottle != nil ? "Bottle" : bottleIsLatest ? "Since bottle" : "Since feed")
+                        if !bottleIsLatest, runningBottle == nil || activeFeed != nil,
                            let side = activeFeed.map({ $0.runningSide ?? $0.lastSide }) ?? lastFeed?.lastSide {
                             Text("· \(side.letter)")
                         }
@@ -188,6 +194,8 @@ struct SinceStrip: View {
             .fixedSize(horizontal: false, vertical: true)
         }
     }
+
+    private var feedingNow: Bool { activeFeed != nil || runningBottle != nil }
 
     /// A bottle counts as a feed for "since", but doesn't change which breast is next.
     private var bottleIsLatest: Bool {

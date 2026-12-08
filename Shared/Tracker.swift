@@ -73,10 +73,12 @@ final class Tracker {
 
     // MARK: - Bottle, pumping, medicine, temperature, growth
 
+    /// The latest finished entry of a kind (a bottle still being timed doesn't count).
     func lastEvent(_ kind: EventKind) -> Event? {
         let raw = kind.rawValue
+        let isBottle = kind == .bottle
         var d = FetchDescriptor<Event>(
-            predicate: #Predicate { $0.kindRaw == raw },
+            predicate: #Predicate { $0.kindRaw == raw && (!isBottle || $0.amountML != nil) },
             sortBy: [SortDescriptor(\.date, order: .reverse)]
         )
         d.fetchLimit = 1
@@ -117,6 +119,33 @@ final class Tracker {
     func stopTummyTime(now: Date = .now) {
         guard let running = runningTummyTime() else { return }
         running.durationSeconds = max(1, now.timeIntervalSince(running.date))
+        commit()
+    }
+
+    // MARK: - Bottle timer
+
+    /// The bottle being timed, if any. It has no amount until it's finished in the bottle sheet.
+    func runningBottle() -> Event? {
+        let raw = EventKind.bottle.rawValue
+        var d = FetchDescriptor<Event>(
+            predicate: #Predicate { $0.kindRaw == raw && $0.amountML == nil },
+            sortBy: [SortDescriptor(\.date, order: .reverse)]
+        )
+        d.fetchLimit = 1
+        return try? context.fetch(d).first
+    }
+
+    func startBottle(_ contents: BottleContents, now: Date = .now) {
+        guard runningBottle() == nil else { return }
+        let e = Event(kind: .bottle, date: now)
+        e.contentsRaw = contents.rawValue
+        context.insert(e)
+        commit()
+    }
+
+    func discardBottle() {
+        guard let running = runningBottle() else { return }
+        context.delete(running)
         commit()
     }
 

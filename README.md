@@ -21,6 +21,8 @@ as one variable font under the SIL Open Font License (`Shared/Fonts/Allo-OFL.txt
   other), and a Bottle button whose sheet picks breast milk or formula and the amount. While nursing
   it leads with the side in use and its time, and each side keeps its own clock (tap a side to
   switch, the running side to pause). Bottles count as a feed but don't change which breast is next.
+  A bottle can be logged afterwards (with an optional duration) or timed: **Start Bottle Timer** in
+  the sheet turns the Feed section into a running bottle clock, and **Done** asks for the amount.
   **Diaper** buttons open a sheet to set the time and amount. Below them, one row per type with a
   single button on the right: pumping, tummy time (a timer that keeps running with the app closed;
   touch and hold to add one from earlier), bath, medicine, temperature (with a fever flag at

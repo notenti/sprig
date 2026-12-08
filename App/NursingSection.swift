@@ -7,11 +7,16 @@ struct NursingSection: View {
     let feed: Feed?
     let lastFeed: Feed?
     var lastBottle: Event? = nil
-    /// Opens the bottle sheet, where the contents and amount are chosen.
+    /// A bottle being timed. Finishing it opens the bottle sheet for the amount.
+    var runningBottle: Event? = nil
+    /// Opens the bottle sheet, where the contents and amount are chosen, or a timer started.
     var onBottle: () -> Void = {}
+    var onFinishBottle: (Event) -> Void = { _ in }
 
     @State private var tick = 0
     @State private var confirmDiscard = false
+    @State private var confirmDiscardBottle = false
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     private var next: Side { lastFeed?.nextStartSide ?? .left }
 
@@ -21,6 +26,11 @@ struct NursingSection: View {
                 TimelineView(.periodic(from: .now, by: 1)) { context in
                     active(feed, now: context.date)
                 }
+            } else if let runningBottle {
+                TimelineView(.periodic(from: .now, by: 1)) { context in
+                    bottleActive(runningBottle, now: context.date)
+                }
+                .transition(.blurReplace)
             } else {
                 idle
             }
@@ -28,6 +38,9 @@ struct NursingSection: View {
         .sensoryFeedback(.impact(weight: .medium), trigger: tick)
         .confirmationDialog("Discard this feed?", isPresented: $confirmDiscard, titleVisibility: .visible) {
             Button("Discard Feed", role: .destructive) { withAnimation { Tracker.shared.discardActiveFeed() } }
+        }
+        .confirmationDialog("Discard this bottle?", isPresented: $confirmDiscardBottle, titleVisibility: .visible) {
+            Button("Discard Bottle", role: .destructive) { withAnimation { Tracker.shared.discardBottle() } }
         }
     }
 
@@ -141,6 +154,68 @@ struct NursingSection: View {
     private func start(_ side: Side) {
         withAnimation(.snappy) { Tracker.shared.tap(side) }
         tick += 1
+    }
+
+    // MARK: Bottle being timed
+
+    private func bottleActive(_ bottle: Event, now: Date) -> some View {
+        VStack(alignment: .leading, spacing: 16) {
+            HStack(alignment: .bottom) {
+                VStack(alignment: .leading, spacing: 2) {
+                    HStack(spacing: 6) {
+                        Circle().fill(Theme.live).frame(width: 7, height: 7)
+                        Text("Bottle\(bottle.contents.map { " of \($0.title.lowercased())" } ?? "")")
+                    }
+                    .font(.allo(.subheadline, .semibold))
+                    .foregroundStyle(Theme.bottle)
+                    Text(Fmt.clock(bottle.elapsed(now: now)))
+                        .font(Theme.figure(44))
+                        .monospacedDigit()
+                        .contentTransition(.numericText())
+                }
+                Spacer()
+                tippingBottle
+                    .padding(.bottom, 8)
+            }
+            .accessibilityElement(children: .combine)
+
+            Text("Started \(bottle.date.formatted(.dateTime.hour().minute()))")
+                .font(.allo(.footnote))
+                .foregroundStyle(.secondary)
+
+            HStack(spacing: 10) {
+                Button {
+                    onFinishBottle(bottle)
+                } label: {
+                    Label("Done", systemImage: "checkmark")
+                        .frame(maxWidth: .infinity, maxHeight: .infinity)
+                }
+                .buttonStyle(.solid(Theme.bottle))
+                .accessibilityHint("Stops the timer and asks how much was fed")
+
+                Menu {
+                    Button("Discard Bottle", systemImage: "trash", role: .destructive) { confirmDiscardBottle = true }
+                } label: {
+                    Image(systemName: "ellipsis")
+                        .frame(width: 20)
+                        .frame(maxHeight: .infinity)
+                }
+                .buttonStyle(.line)
+                .accessibilityLabel("More")
+            }
+            .fixedSize(horizontal: false, vertical: true)
+        }
+    }
+
+    /// The bottle tips back and forth while it's being fed. Still with Reduce Motion.
+    private var tippingBottle: some View {
+        Image(systemName: EventKind.bottle.glyph)
+            .font(.allo(size: 34, .medium))
+            .foregroundStyle(Theme.bottle)
+            .phaseAnimator(reduceMotion ? [0.0] : [-24.0, -8.0]) { view, angle in
+                view.rotationEffect(.degrees(angle), anchor: .bottom)
+            } animation: { _ in .easeInOut(duration: 1.1) }
+            .accessibilityHidden(true)
     }
 
     // MARK: Active

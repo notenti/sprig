@@ -142,7 +142,16 @@ struct EditorSheet: View {
         case .newFeed: FeedEditor(feed: nil)
         case .diaper(let d): DiaperEditor(diaper: d, kind: d.kind)
         case .newDiaper(let k): DiaperEditor(diaper: nil, kind: k)
-        case .event(let e): EventEditor(event: e, draft: EventDraft(e))
+        case .event(let e):
+            EventEditor(event: e, draft: {
+                var draft = EventDraft(e)
+                // A timed bottle has no amount until it's finished: start from the last bottle's.
+                if e.kind == .bottle, e.isRunning {
+                    draft.amountML = Tracker.shared.lastEvent(.bottle)?.amountML
+                        ?? (Units.usesMetric ? 60 : Units.ml(fromOunces: 2))
+                }
+                return draft
+            }())
         case .newEvent(let k, let contents):
             EventEditor(event: nil, draft: {
                 var draft = EventDraft(kind: k, after: Tracker.shared.lastEvent(k))

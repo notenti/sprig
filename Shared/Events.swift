@@ -63,10 +63,10 @@ final class Event {
     var date: Date = Date.now
     var note: String = ""
 
-    /// Bottle: amount fed.
+    /// Bottle: amount fed. Nil while a timed bottle is still going; set when it's finished.
     var amountML: Double?
     var contentsRaw: String?
-    /// Pumping and tummy time: how long it took. Tummy time leaves it nil while the timer runs.
+    /// Pumping, tummy time and timed bottles: how long it took. Tummy time leaves it nil while the timer runs.
     var leftML: Double?
     var rightML: Double?
     var durationSeconds: Double?
@@ -94,10 +94,17 @@ extension Event {
 
     var pumpedML: Double { (leftML ?? 0) + (rightML ?? 0) }
 
-    /// Tummy time with its timer still going.
-    var isRunning: Bool { kind == .tummyTime && durationSeconds == nil }
+    /// Tummy time or a bottle with its timer still going. A running bottle has no amount yet:
+    /// every finished bottle has one, so older entries never look like timers.
+    var isRunning: Bool {
+        switch kind {
+        case .tummyTime: durationSeconds == nil
+        case .bottle: amountML == nil
+        default: false
+        }
+    }
 
-    /// How long a tummy time lasted, or has lasted so far.
+    /// How long a tummy time or timed bottle lasted, or has lasted so far.
     func elapsed(now: Date = .now) -> TimeInterval { durationSeconds ?? max(0, now.timeIntervalSince(date)) }
 
     /// 38 °C (100.4 °F) or higher is a fever for a baby.
@@ -106,7 +113,7 @@ extension Event {
     /// One line for log rows: "Bottle, 3 oz", "Pumped 4 oz", "Tylenol", "100.4 °F", "Growth".
     var title: String {
         switch kind {
-        case .bottle: amountML.map { "Bottle, \(Units.volume($0))" } ?? "Bottle"
+        case .bottle: isRunning ? "Bottle, running" : amountML.map { "Bottle, \(Units.volume($0))" } ?? "Bottle"
         case .pump: "Pumped \(Units.volume(pumpedML))"
         case .medicine: name.isEmpty ? "Medicine" : name
         case .temperature: temperatureC.map(Units.temperature) ?? "Temperature"
@@ -122,6 +129,7 @@ extension Event {
         switch kind {
         case .bottle:
             if let contents { parts.append(contents.title) }
+            if !isRunning, let durationSeconds, durationSeconds > 0 { parts.append(Fmt.duration(durationSeconds)) }
         case .pump:
             if let leftML, leftML > 0 { parts.append("L \(Units.volume(leftML))") }
             if let rightML, rightML > 0 { parts.append("R \(Units.volume(rightML))") }
@@ -146,7 +154,7 @@ extension Event {
     func summary(now: Date = .now) -> String {
         let ago = Fmt.ago(date, now: now)
         switch kind {
-        case .bottle: return "\(amountML.map(Units.volume) ?? "Bottle") · \(ago)"
+        case .bottle: return isRunning ? "Running · \(Fmt.duration(elapsed(now: now)))" : "\(amountML.map(Units.volume) ?? "Bottle") · \(ago)"
         case .pump: return "\(Units.volume(pumpedML)) · \(ago)"
         case .medicine: return "\(name.isEmpty ? "Given" : name) · \(ago)"
         case .temperature: return "\(temperatureC.map(Units.temperature) ?? "—") · \(ago)"
@@ -188,10 +196,10 @@ struct EventDraft {
         contents = e.contents ?? .breastMilk
         leftML = e.leftML ?? 0
         rightML = e.rightML ?? 0
-        // A running tummy time opens at its length so far; saving it stops the timer.
-        let seconds = e.kind == .tummyTime ? e.elapsed() : (e.durationSeconds ?? 0)
-        durationMinutes = max(e.kind == .tummyTime ? 1 : 0, Int((seconds / 60).rounded()))
-        if e.kind == .pump || e.kind == .tummyTime {
+        // A running timer opens at its length so far; saving it stops the timer.
+        let seconds = e.isRunning ? e.elapsed() : (e.durationSeconds ?? 0)
+        durationMinutes = max(e.kind == .tummyTime || e.isRunning ? 1 : 0, Int((seconds / 60).rounded()))
+        if [.pump, .tummyTime, .bottle].contains(e.kind) {
             storedDuration = (seconds, durationMinutes)
         }
         name = e.name
@@ -207,6 +215,8 @@ struct EventDraft {
     init(kind: EventKind, after last: Event?) {
         self.init(kind: kind)
         if kind == .tummyTime { durationMinutes = 5 }
+        // A bottle logged afterwards isn't timed unless a length is set.
+        if kind == .bottle { durationMinutes = 0 }
         guard let last else {
             amountML = Units.usesMetric ? 60 : Units.ml(fromOunces: 2)
             return
@@ -259,7 +269,12 @@ struct EventDraft {
         e.contentsRaw = kind == .bottle ? contents.rawValue : nil
         e.leftML = kind == .pump ? leftML : nil
         e.rightML = kind == .pump ? rightML : nil
-        e.durationSeconds = [.pump, .tummyTime].contains(kind) ? durationSeconds : nil
+        switch kind {
+        case .pump, .tummyTime: e.durationSeconds = durationSeconds
+        // A bottle's length is optional: zero means it wasn't timed.
+        case .bottle: e.durationSeconds = durationSeconds > 0 ? durationSeconds : nil
+        default: e.durationSeconds = nil
+        }
         e.name = kind == .medicine ? name.trimmingCharacters(in: .whitespaces) : ""
         e.dose = kind == .medicine ? dose.trimmingCharacters(in: .whitespaces) : ""
         e.temperatureC = kind == .temperature ? temperatureC : nil
