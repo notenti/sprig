@@ -79,7 +79,7 @@ struct SidebarContainer: View {
                 }
                 .offset(x: offset)
         }
-        .background(Theme.wash.ignoresSafeArea())
+        .background(Theme.sidebar.ignoresSafeArea())
         .simultaneousGesture(swipe)
     }
 

@@ -106,46 +106,12 @@ struct EntryRow: View {
             if !f.note.isEmpty { text += " — \(f.note)" }
             return text
         case .diaper(let d):
-            return d.note.isEmpty ? nil : d.note
-        }
-    }
-}
-
-/// Short-lived confirmation with an undo action.
-struct Toast: Identifiable, Equatable {
-    let id = UUID()
-    let message: String
-    let undo: (@MainActor () -> Void)?
-
-    static func == (a: Toast, b: Toast) -> Bool { a.id == b.id }
-}
-
-struct ToastView: View {
-    @Binding var toast: Toast?
-
-    var body: some View {
-        if let toast {
-            HStack(spacing: 16) {
-                Text(toast.message).font(.allo(.subheadline, .medium))
-                if let undo = toast.undo {
-                    Button("Undo") {
-                        undo()
-                        self.toast = nil
-                    }
-                    .font(.allo(.subheadline, .semibold))
-                }
-            }
-            .foregroundStyle(Theme.paper)
-            .tint(Theme.paper)
-            .padding(.horizontal, 18)
-            .padding(.vertical, 12)
-            .background(Theme.ink, in: .rect(cornerRadius: Theme.corner, style: .continuous))
-            .padding(.bottom, 12)
-            .transition(.move(edge: .bottom).combined(with: .opacity))
-            .task(id: toast.id) {
-                try? await Task.sleep(for: .seconds(4))
-                withAnimation { self.toast = nil }
-            }
+            var parts: [String] = []
+            if let a = d.peeAmount, d.pee { parts.append(d.poop ? "\(a.title) pee" : a.title) }
+            if let a = d.poopAmount, d.poop { parts.append(d.pee ? "\(a.title.lowercased()) poop" : a.title) }
+            var text = parts.joined(separator: ", ")
+            if !d.note.isEmpty { text += text.isEmpty ? d.note : " — \(d.note)" }
+            return text.isEmpty ? nil : text
         }
     }
 }

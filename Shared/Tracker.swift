@@ -44,21 +44,25 @@ final class Tracker {
     // MARK: - Diapers
 
     @discardableResult
-    func logDiaper(_ kind: DiaperKind, at date: Date = .now, note: String = "") -> Diaper {
-        let diaper = Diaper(kind: kind, date: date, note: note)
+    func logDiaper(_ kind: DiaperKind, at date: Date = .now, note: String = "",
+                   peeAmount: DiaperAmount? = nil, poopAmount: DiaperAmount? = nil) -> Diaper {
+        let diaper = Diaper(kind: kind, date: date, note: note, peeAmount: peeAmount, poopAmount: poopAmount)
         context.insert(diaper)
         commit()
         return diaper
     }
 
-    func saveDiaper(_ existing: Diaper?, kind: DiaperKind, date: Date, note: String) {
+    func saveDiaper(_ existing: Diaper?, kind: DiaperKind, date: Date, note: String,
+                    peeAmount: DiaperAmount?, poopAmount: DiaperAmount?) {
         if let existing {
             existing.kind = kind
             existing.date = date
             existing.note = note
+            existing.peeAmount = kind.hasPee ? peeAmount : nil
+            existing.poopAmount = kind.hasPoop ? poopAmount : nil
             commit()
         } else {
-            logDiaper(kind, at: date, note: note)
+            logDiaper(kind, at: date, note: note, peeAmount: peeAmount, poopAmount: poopAmount)
         }
     }
 

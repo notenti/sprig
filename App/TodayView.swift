@@ -6,8 +6,6 @@ struct TodayView: View {
     @Query(sort: \Diaper.date, order: .reverse) private var diapers: [Diaper]
 
     @State private var editing: EditTarget?
-    @State private var toast: Toast?
-    @State private var diaperTick = 0
 
     private var activeFeed: Feed? { feeds.first { $0.isActive } }
     private var lastFeed: Feed? { feeds.first { !$0.isActive } }
@@ -43,7 +41,7 @@ struct TodayView: View {
 
                     VStack(alignment: .leading, spacing: 14) {
                         SectionHeader("Diaper", glyph: Glyph.pee, tint: Theme.pee)
-                        DiaperPad(onLog: log, onCustom: { editing = .newDiaper($0) })
+                        DiaperPad { editing = .newDiaper($0) }
                     }
                     .padding(.vertical, 24)
 
@@ -101,19 +99,9 @@ struct TodayView: View {
                 }
             }
             .sheet(item: $editing) { EditorSheet(target: $0) }
-            .overlay(alignment: .bottom) { ToastView(toast: $toast) }
-            .animation(.snappy, value: toast)
-            .sensoryFeedback(.success, trigger: diaperTick)
         }
     }
 
-    private func log(_ kind: DiaperKind) {
-        let diaper = withAnimation { Tracker.shared.logDiaper(kind) }
-        diaperTick += 1
-        toast = Toast(message: "Logged \(kind.title.lowercased())") {
-            withAnimation { Tracker.shared.delete(diaper) }
-        }
-    }
 }
 
 /// Time since the last feed, pee and poop: three columns split by hairlines, refreshed every minute.
@@ -184,14 +172,14 @@ struct GlyphLabelStyle: LabelStyle {
 }
 
 struct DiaperPad: View {
-    let onLog: (DiaperKind) -> Void
-    let onCustom: (DiaperKind) -> Void
+    /// Opens the diaper sheet, where the time and amount are set before saving.
+    let onPick: (DiaperKind) -> Void
 
     var body: some View {
         HStack(spacing: 10) {
             ForEach(DiaperKind.allCases) { kind in
                 Button {
-                    onLog(kind)
+                    onPick(kind)
                 } label: {
                     VStack(spacing: 8) {
                         DiaperGlyph(kind: kind).font(.allo(.title3)).frame(height: 26)
@@ -200,11 +188,8 @@ struct DiaperPad: View {
                     .frame(maxWidth: .infinity, minHeight: 64)
                 }
                 .buttonStyle(kind.buttonStyle)
-                .contextMenu {
-                    Button("Log at a Different Time…", systemImage: "clock") { onCustom(kind) }
-                }
                 .accessibilityLabel("Log \(kind.title.lowercased())")
-                .accessibilityHint("Touch and hold to pick a different time")
+                .accessibilityHint("Opens a sheet to set the time and amount")
             }
         }
     }

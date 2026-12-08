@@ -47,6 +47,20 @@ enum DiaperKind: String, Codable, CaseIterable, Identifiable, Sendable {
     }
 }
 
+/// How big a pee or poop was. Not recorded on older diapers.
+enum DiaperAmount: Int, Codable, CaseIterable, Identifiable, Sendable {
+    case small, medium, large
+
+    var id: Int { rawValue }
+    var title: String {
+        switch self {
+        case .small: "Small"
+        case .medium: "Medium"
+        case .large: "Large"
+        }
+    }
+}
+
 // MARK: - Persistent models
 
 @Model
@@ -56,12 +70,27 @@ final class Diaper {
     var pee: Bool = true
     var poop: Bool = false
     var note: String = ""
+    var peeAmountRaw: Int?
+    var poopAmountRaw: Int?
 
-    init(kind: DiaperKind, date: Date = .now, note: String = "") {
+    init(kind: DiaperKind, date: Date = .now, note: String = "",
+         peeAmount: DiaperAmount? = nil, poopAmount: DiaperAmount? = nil) {
         self.date = date
         self.pee = kind.hasPee
         self.poop = kind.hasPoop
         self.note = note
+        self.peeAmount = kind.hasPee ? peeAmount : nil
+        self.poopAmount = kind.hasPoop ? poopAmount : nil
+    }
+
+    var peeAmount: DiaperAmount? {
+        get { peeAmountRaw.flatMap(DiaperAmount.init(rawValue:)) }
+        set { peeAmountRaw = newValue?.rawValue }
+    }
+
+    var poopAmount: DiaperAmount? {
+        get { poopAmountRaw.flatMap(DiaperAmount.init(rawValue:)) }
+        set { poopAmountRaw = newValue?.rawValue }
     }
 
     var kind: DiaperKind {

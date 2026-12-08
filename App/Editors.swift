@@ -108,12 +108,17 @@ struct DiaperEditor: View {
     @State private var kind: DiaperKind
     @State private var date: Date
     @State private var note: String
+    @State private var peeAmount: DiaperAmount
+    @State private var poopAmount: DiaperAmount
+    @State private var saved = 0
 
     init(diaper: Diaper?, kind: DiaperKind) {
         self.diaper = diaper
         _kind = State(initialValue: kind)
         _date = State(initialValue: diaper?.date ?? .now)
         _note = State(initialValue: diaper?.note ?? "")
+        _peeAmount = State(initialValue: diaper?.peeAmount ?? .medium)
+        _poopAmount = State(initialValue: diaper?.poopAmount ?? .medium)
     }
 
     var body: some View {
@@ -125,6 +130,10 @@ struct DiaperEditor: View {
                     }
                     .pickerStyle(.segmented)
                     DatePicker("Time", selection: $date, in: ...Date.now)
+                }
+                Section("Amount") {
+                    if kind.hasPee { AmountPicker(title: "Pee", tint: Theme.pee, amount: $peeAmount) }
+                    if kind.hasPoop { AmountPicker(title: "Poop", tint: Theme.poop, amount: $poopAmount) }
                 }
                 Section("Note") {
                     TextField("Optional (color, rash, …)", text: $note, axis: .vertical)
@@ -146,12 +155,34 @@ struct DiaperEditor: View {
                 }
                 ToolbarItem(placement: .confirmationAction) {
                     Button("Save", systemImage: "checkmark") {
-                        Tracker.shared.saveDiaper(diaper, kind: kind, date: date, note: note)
+                        Tracker.shared.saveDiaper(diaper, kind: kind, date: date, note: note,
+                                                  peeAmount: peeAmount, poopAmount: poopAmount)
+                        saved += 1
                         dismiss()
                     }
                 }
             }
         }
-        .presentationDetents([.medium, .large])
+        .presentationDetents([.large])
+        .sensoryFeedback(.success, trigger: saved)
+    }
+}
+
+/// Small / Medium / Large for one part of a diaper, labeled with its glyph.
+private struct AmountPicker: View {
+    let title: String
+    let tint: Color
+    @Binding var amount: DiaperAmount
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 8) {
+            Text(title).foregroundStyle(tint).font(.allo(.subheadline, .medium))
+            Picker(title, selection: $amount) {
+                ForEach(DiaperAmount.allCases) { Text($0.title).tag($0) }
+            }
+            .pickerStyle(.segmented)
+            .labelsHidden()
+        }
+        .padding(.vertical, 2)
     }
 }

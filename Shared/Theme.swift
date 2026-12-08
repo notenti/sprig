@@ -16,6 +16,7 @@ enum Theme {
     static let ink = dynamic(light: 0x2F2D29, dark: 0xECE9E1)
     static let stone = dynamic(light: 0xB2ADA3, dark: 0x6F6B63)  // second series in charts
     static let paper = dynamic(light: 0xFFFFFF, dark: 0x151515)   // the Claude docs page background
+    static let sidebar = dynamic(light: 0xF3F3F2, dark: 0x1C1C1C)  // grey off-white behind the sidebar
     static let wash = dynamic(light: 0xF1EFE8, dark: 0x292826)   // quiet fill behind controls
     static let hairline = dynamic(light: 0xE3E0D7, dark: 0x3A3834)
 
