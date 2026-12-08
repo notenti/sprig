@@ -298,7 +298,7 @@ extension Event {
     /// Bottles and pumping sessions only.
     var volumeRecord: VolumeRecord? {
         switch kind {
-        case .bottle: VolumeRecord(date: date, kind: .bottle, contents: contents, ml: amountML ?? 0)
+        case .bottle: amountML.map { VolumeRecord(date: date, kind: .bottle, contents: contents, ml: $0) }
         case .pump: VolumeRecord(date: date, kind: .pump, contents: nil, ml: pumpedML)
         default: nil
         }

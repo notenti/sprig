@@ -146,7 +146,7 @@ private struct DayHeader: View {
                 if d.pee { pee += 1 }
                 if d.poop { poop += 1 }
             case .event(let e):
-                if e.kind == .bottle { feeds += 1 }
+                if e.kind == .bottle && !e.isRunning { feeds += 1 }
             }
         }
         return (feeds, pee, poop)

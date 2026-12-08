@@ -91,7 +91,7 @@ struct TodayView: View {
                     VStack(alignment: .leading, spacing: 6) {
                         SectionHeader("Log", glyph: "list.bullet", tint: Theme.ink) {
                             DaySummaryText(
-                                feeds: todayFeeds.count + todayEvents.filter { $0.kind == .bottle }.count,
+                                feeds: todayFeeds.count + todayEvents.filter { $0.kind == .bottle && !$0.isRunning }.count,
                                 pee: todayDiapers.filter(\.pee).count,
                                 poop: todayDiapers.filter(\.poop).count
                             )
