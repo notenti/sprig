@@ -152,7 +152,8 @@ struct SinceStrip: View {
                         Text(activeFeed != nil ? "Feeding" : runningBottle != nil ? "Bottle" : bottleIsLatest ? "Since bottle" : "Since feed")
                         if !bottleIsLatest, runningBottle == nil || activeFeed != nil,
                            let side = activeFeed.map({ $0.runningSide ?? $0.lastSide }) ?? lastFeed?.lastSide {
-                            Text("· \(side.letter)")
+                            Text("·")
+                            Hills(side: side, size: 10)
                         }
                     }
                 }

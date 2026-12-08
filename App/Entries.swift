@@ -98,7 +98,7 @@ struct EntryIcon: View {
             if feed.isActive {
                 Image(systemName: "circle.fill").font(.allo(size: 9)).foregroundStyle(Theme.live)
             } else {
-                SideLetter(side: feed.firstSide ?? .left, font: .allo(.body, .semibold))
+                Hills(feed: feed, size: 15)
             }
         case .diaper(let diaper):
             DiaperGlyph(kind: diaper.kind).font(.allo(.footnote))
@@ -124,7 +124,7 @@ extension LogEntry {
         case .feed(let f):
             let first = f.firstSide ?? .left
             let sides = [first, first.other].filter { f.seconds($0) > 0 }
-            var text = sides.map { "\($0.letter) \(Fmt.duration(f.seconds($0)))" }.joined(separator: " · ")
+            var text = sides.map { "\($0.name) \(Fmt.duration(f.seconds($0)))" }.joined(separator: " · ")
             if !f.note.isEmpty { text += " — \(f.note)" }
             return text
         case .diaper(let d):

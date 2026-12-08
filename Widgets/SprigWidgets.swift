@@ -51,9 +51,7 @@ struct SideDot: View {
     let side: Side
     var size: CGFloat = 20
     var body: some View {
-        Text(side.letter)
-            .font(.allo(size: size * 0.75, .semibold))
-            .foregroundStyle(Theme.color(side))
+        Hills(side: side, size: size * 0.7)
             .widgetAccentable()
     }
 }
@@ -176,7 +174,7 @@ struct StatusWidgetView: View {
                 .font(Theme.figure(28))
                 .foregroundStyle(Theme.ink)
             HStack(spacing: 4) {
-                Text(side.other.letter).fontWeight(.semibold).foregroundStyle(Theme.color(side.other))
+                Hills(side: side.other, size: 9)
                 SideTimerText(side: side.other, state: n)
                 Text("· total")
                 // A live timer text takes all the width it's offered, so it goes last.
@@ -273,9 +271,7 @@ struct QuickButtons: View {
                         let isNext = side == snapshot.nextSide
                         Button(intent: NursingTapIntent(side: side)) {
                             TileButtonLabel(title: isNext ? "Start" : side.name, filled: isNext, tint: Theme.color(side)) {
-                                Text(side.letter)
-                                    .font(.allo(.title3, .semibold))
-                                    .foregroundStyle(isNext ? Theme.paper : Theme.color(side))
+                                Hills(side: side, size: 16, tint: isNext ? Theme.paper : nil)
                             }
                         }
                     }
@@ -289,7 +285,7 @@ struct QuickButtons: View {
         Button(intent: NursingTapIntent(side: side)) {
             TileButtonLabel(title: "", filled: n.runningSide == side, tint: Theme.color(side)) {
                 VStack(spacing: 1) {
-                    Text(side.letter).font(.allo(.body, .semibold))
+                    Hills(side: side, size: 12, tint: n.runningSide == side ? Theme.paper : nil)
                     SideTimerText(side: side, state: n)
                         .font(.allo(.caption2))
                         .multilineTextAlignment(.center)

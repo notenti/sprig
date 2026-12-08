@@ -17,7 +17,7 @@ struct SideRunBar: View {
             HStack(spacing: gap) {
                 ForEach(Array(runs.enumerated()), id: \.offset) { _, run in
                     HStack(spacing: 3) {
-                        Text(run.side.letter).fontWeight(.semibold)
+                        Hills(side: run.side, size: 9)
                         Text(Fmt.duration(run.seconds))
                     }
                     .font(font)

@@ -68,7 +68,7 @@ private struct ActivityButtons: View {
         let other = (state.runningSide ?? state.lastSide ?? .left).other
         HStack(spacing: 8) {
             Button(intent: NursingTapIntent(side: other)) {
-                Label("Switch to \(other.letter)", systemImage: "arrow.left.arrow.right")
+                Label("Switch to \(other.name)", systemImage: "arrow.left.arrow.right")
                     .frame(maxWidth: .infinity)
             }
             .buttonStyle(.bordered)

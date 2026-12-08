@@ -153,15 +153,70 @@ struct DiaperGlyph: View {
     }
 }
 
-/// A side as a letter in its color.
-struct SideLetter: View {
-    let side: Side
-    var font: Font = .allo(.body, .semibold)
+/// The two sides as twin hills: left on the left, right on the right, each as tall as its share
+/// of the feed. A single side stands tall with the other one low and faint. Drawn with Canvas so it
+/// works in the app, widgets and the Live Activity.
+struct Hills: View {
+    var left: Double
+    var right: Double
+    /// Height in points; the glyph is 1.8 times as wide.
+    var size: CGFloat = 16
+    /// One color for both hills, for use on a solid button.
+    var tint: Color? = nil
+    private var label: String
+
+    init(left: Double, right: Double, size: CGFloat = 16, tint: Color? = nil) {
+        self.left = left
+        self.right = right
+        self.size = size
+        self.tint = tint
+        label = [(Side.left, left), (Side.right, right)].filter { $0.1 > 0 }
+            .map { "\($0.0.name) \(Fmt.duration($0.1))" }.joined(separator: ", ")
+    }
+
+    /// One side, as in "start on this side".
+    init(side: Side, size: CGFloat = 16, tint: Color? = nil) {
+        self.init(left: side == .left ? 1 : 0, right: side == .right ? 1 : 0, size: size, tint: tint)
+        label = side.name
+    }
+
+    /// A feed, each hill as tall as the time on that side.
+    init(feed: Feed, size: CGFloat = 16, tint: Color? = nil) {
+        self.init(left: feed.seconds(.left), right: feed.seconds(.right), size: size, tint: tint)
+    }
+
     var body: some View {
-        Text(side.letter)
-            .font(font)
-            .foregroundStyle(Theme.color(side))
-            .accessibilityLabel(side.name)
+        let left = left, right = right, tint = tint
+        Canvas { g, sz in
+            let w = sz.width, h = sz.height
+            let base = h * 0.94
+            let top = max(left, right, 0.0001)
+            let halfWidth = w * 0.31
+            // The shorter hill goes on top so a lopsided feed still shows both.
+            let hills = [(Side.left, left, w * 0.32), (Side.right, right, w * 0.68)]
+                .sorted { $0.1 > $1.1 }
+            for (side, value, cx) in hills {
+                let share = value / top
+                let apex = base - h * (0.34 + 0.52 * share)
+                // A soft mound: flat at the top, easing out to the ground on each side.
+                var path = Path()
+                path.move(to: CGPoint(x: cx - halfWidth, y: base))
+                path.addCurve(to: CGPoint(x: cx, y: apex),
+                              control1: CGPoint(x: cx - halfWidth * 0.35, y: base),
+                              control2: CGPoint(x: cx - halfWidth * 0.8, y: apex))
+                path.addCurve(to: CGPoint(x: cx + halfWidth, y: base),
+                              control1: CGPoint(x: cx + halfWidth * 0.8, y: apex),
+                              control2: CGPoint(x: cx + halfWidth * 0.35, y: base))
+                path.closeSubpath()
+                let color = tint ?? Theme.color(side)
+                g.fill(path, with: .color(color.opacity(value > 0 ? 1 : 0.35)))
+            }
+            g.fill(Path(CGRect(x: 0, y: base, width: w, height: max(1, h * 0.06))),
+                   with: .color((tint ?? Theme.ink).opacity(0.25)))
+        }
+        .frame(width: size * 1.8, height: size)
+        .accessibilityElement()
+        .accessibilityLabel(label)
     }
 }
 

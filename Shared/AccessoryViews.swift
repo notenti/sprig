@@ -56,7 +56,7 @@ struct AccessoryCircularView: View {
             VStack(spacing: 0) {
                 HStack(spacing: 2) {
                     if n.isPaused { Image(systemName: "pause.fill").font(.system(size: 9)) }
-                    Text(n.currentSide.letter).font(.allo(.headline))
+                    Hills(side: n.currentSide, size: 12)
                 }
                 SideTimerText(side: n.currentSide, state: n)
                     .font(.allo(size: 11, .semibold))
@@ -66,7 +66,7 @@ struct AccessoryCircularView: View {
         } else {
             VStack(spacing: -2) {
                 Text("Start").font(.allo(size: 10, .semibold))
-                Text(snapshot.nextSide.letter).font(.allo(size: 26, .medium))
+                Hills(side: snapshot.nextSide, size: 18).padding(.top, 3)
             }
         }
     }
@@ -98,7 +98,7 @@ struct AccessoryRectangularView: View {
                 }
                 .font(.allo(.headline))
                 HStack(spacing: 3) {
-                    Text(n.currentSide.other.letter).fontWeight(.semibold)
+                    Hills(side: n.currentSide.other, size: 8)
                     SideTimerText(side: n.currentSide.other, state: n)
                     Text("· total")
                     // A live timer takes all the width it is offered, so it goes last.
@@ -128,14 +128,14 @@ struct AccessoryRectangularView: View {
         .minimumScaleFactor(0.8)
     }
 
-    /// "Fed 3h 50m ago · ended L" — why this side is next — or "Bottle 3 oz · 20m ago" when a
+    /// "Fed 3h 50m ago · ended left" — why this side is next — or "Bottle 3 oz · 20m ago" when a
     /// bottle came after it.
     private var lastFeedLine: String {
         if snapshot.bottleIsLatest {
             return "\(snapshot.lastBottleTitle) · \(Fmt.ago(snapshot.lastBottle, now: now))"
         }
         guard let end = snapshot.lastFeedEnd else { return "No feeds yet" }
-        let ended = snapshot.lastFeedSide.map { " · ended \($0.letter)" } ?? ""
+        let ended = snapshot.lastFeedSide.map { " · ended \($0.name.lowercased())" } ?? ""
         return "Fed \(Fmt.ago(end, now: now))\(ended)"
     }
 }
