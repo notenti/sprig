@@ -49,8 +49,6 @@ struct FeedEditor: View {
                     }
                 }
             }
-            .scrollContentBackground(.hidden)
-            .background(Theme.paper)
             .navigationTitle(feed == nil ? "Add Feed" : "Edit Feed")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
@@ -92,7 +90,6 @@ private struct MinuteStepper: View {
     var body: some View {
         Stepper(value: $minutes, in: 0...180) {
             HStack {
-                SideBadge(side: side, size: 22)
                 Text(side.name)
                 Spacer()
                 Text("\(minutes) min")
@@ -124,7 +121,7 @@ struct DiaperEditor: View {
             Form {
                 Section {
                     Picker("Type", selection: $kind) {
-                        ForEach(DiaperKind.allCases) { Text(verbatim: "\($0.emoji) \($0.shortTitle)").tag($0) }
+                        ForEach(DiaperKind.allCases) { Text($0.shortTitle).tag($0) }
                     }
                     .pickerStyle(.segmented)
                     DatePicker("Time", selection: $date, in: ...Date.now)
@@ -141,8 +138,6 @@ struct DiaperEditor: View {
                     }
                 }
             }
-            .scrollContentBackground(.hidden)
-            .background(Theme.paper)
             .navigationTitle(diaper == nil ? "Add Diaper" : "Edit Diaper")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {

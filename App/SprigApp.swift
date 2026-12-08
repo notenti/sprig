@@ -53,7 +53,8 @@ struct RootView: View {
             }
         }
         .tabBarMinimizeBehavior(.onScrollDown)
-        .tint(Theme.left)
+        .tint(Theme.moss)
+        .foregroundStyle(Theme.ink)
     }
 }
 

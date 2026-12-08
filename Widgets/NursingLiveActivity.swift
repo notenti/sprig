@@ -8,8 +8,7 @@ struct NursingLiveActivity: Widget {
         ActivityConfiguration(for: NursingActivityAttributes.self) { context in
             NursingLockScreenView(state: context.state)
                 .padding(16)
-                .activityBackgroundTint(Theme.paper)
-                .activitySystemActionForegroundColor(Theme.feed)
+                .activitySystemActionForegroundColor(Theme.ink)
         } dynamicIsland: { context in
             let state = context.state
             let current = state.runningSide ?? state.lastSide ?? .left
@@ -35,12 +34,12 @@ struct NursingLiveActivity: Widget {
             } compactTrailing: {
                 SideTimerText(side: current, state: state)
                     .font(.caption.weight(.semibold))
-                    .foregroundStyle(Theme.color(current))
+                    .foregroundStyle(state.isPaused ? Color.secondary : Theme.live)
                     .frame(maxWidth: 46)
             } minimal: {
                 SideDot(side: current, size: 22)
             }
-            .keylineTint(Theme.color(current))
+            .keylineTint(Theme.live)
         }
     }
 }
@@ -71,24 +70,24 @@ private struct ActivityButtons: View {
                 Label("Switch to \(other.letter)", systemImage: "arrow.left.arrow.right")
                     .frame(maxWidth: .infinity)
             }
-            .tint(Theme.color(other))
+            .buttonStyle(.bordered)
 
             Button(intent: PauseResumeNursingIntent()) {
                 Label(state.isPaused ? "Resume" : "Pause", systemImage: state.isPaused ? "play.fill" : "pause.fill")
                     .frame(maxWidth: .infinity)
             }
-            .tint(.gray)
+            .buttonStyle(.bordered)
 
             Button(intent: FinishNursingIntent()) {
                 Label("Done", systemImage: "checkmark")
                     .frame(maxWidth: .infinity)
             }
-            .tint(Theme.feed)
+            .buttonStyle(.borderedProminent)
         }
-        .font(.caption.weight(.semibold))
+        .tint(Theme.ink)
+        .font(.caption.weight(.medium))
         .labelStyle(.titleAndIcon)
-        .buttonStyle(.borderedProminent)
-        .buttonBorderShape(.capsule)
+        .buttonBorderShape(.roundedRectangle(radius: 4))
     }
 }
 
@@ -99,11 +98,11 @@ struct NursingLockScreenView: View {
         VStack(spacing: 12) {
             HStack(alignment: .center) {
                 VStack(alignment: .leading, spacing: 2) {
-                    Text(state.isPaused ? "Nursing · paused" : "Nursing")
-                        .font(.subheadline.weight(.semibold))
+                    Text(state.isPaused ? "Nursing, paused" : "Nursing")
+                        .font(.subheadline)
                         .foregroundStyle(.secondary)
                     TotalTimerText(state: state)
-                        .font(.system(size: 34, weight: .semibold, design: .serif))
+                        .font(Theme.figure(34))
                 }
                 Spacer()
                 HStack(spacing: 16) {

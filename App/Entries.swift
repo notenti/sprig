@@ -61,9 +61,10 @@ struct EntryRow: View {
     var body: some View {
         HStack(spacing: 14) {
             icon
-                .frame(width: 40, height: 40)
+                .font(.body.weight(.semibold))
+                .frame(width: 28)
             VStack(alignment: .leading, spacing: 2) {
-                Text(title).font(.body.weight(.medium))
+                Text(title)
                 if let detail { Text(detail).font(.subheadline).foregroundStyle(.secondary) }
             }
             Spacer()
@@ -79,23 +80,19 @@ struct EntryRow: View {
     @ViewBuilder private var icon: some View {
         switch entry {
         case .feed(let feed):
-            ZStack {
-                Circle().fill(Theme.color(feed.firstSide ?? .left).gradient)
-                Text(feed.firstSide?.letter ?? "•")
-                    .font(.system(.headline, design: .serif, weight: .bold))
-                    .foregroundStyle(.white)
+            if feed.isActive {
+                Image(systemName: "circle.fill").font(.system(size: 9)).foregroundStyle(Theme.live)
+            } else {
+                SideLetter(side: feed.firstSide ?? .left, font: .system(.body, design: .serif, weight: .medium))
             }
         case .diaper(let diaper):
-            ZStack {
-                Circle().fill(Color(.tertiarySystemFill))
-                Text(diaper.kind.emoji).font(diaper.kind == .both ? .caption : .title3)
-            }
+            DiaperGlyph(kind: diaper.kind).font(.footnote)
         }
     }
 
     private var title: String {
         switch entry {
-        case .feed(let f): f.isActive ? "Nursing now" : "Nursing · \(Fmt.duration(f.totalSeconds()))"
+        case .feed(let f): f.isActive ? "Nursing now" : "Nursing, \(Fmt.duration(f.totalSeconds()))"
         case .diaper(let d): d.kind.title
         }
     }
@@ -138,9 +135,11 @@ struct ToastView: View {
                     .font(.subheadline.weight(.semibold))
                 }
             }
-            .padding(.horizontal, 20)
+            .foregroundStyle(Theme.paper)
+            .tint(Theme.paper)
+            .padding(.horizontal, 18)
             .padding(.vertical, 12)
-            .glassEffect(.regular, in: .capsule)
+            .background(Theme.ink, in: .rect(cornerRadius: Theme.corner, style: .continuous))
             .padding(.bottom, 12)
             .transition(.move(edge: .bottom).combined(with: .opacity))
             .task(id: toast.id) {
@@ -162,17 +161,4 @@ struct EditorSheet: View {
         case .newDiaper(let k): DiaperEditor(diaper: nil, kind: k)
         }
     }
-}
-
-/// Grouped card surface used across screens.
-struct CardBackground: ViewModifier {
-    func body(content: Content) -> some View {
-        content
-            .padding(16)
-            .background(Theme.card, in: .rect(cornerRadius: 22))
-    }
-}
-
-extension View {
-    func card() -> some View { modifier(CardBackground()) }
 }

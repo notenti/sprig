@@ -19,7 +19,7 @@ struct InsightsView: View {
                     } actions: {
                         #if DEBUG
                         Button("Load Sample Data") { SampleData.load(into: Tracker.shared.context) }
-                            .buttonStyle(.glassProminent)
+                            .buttonStyle(.lineProminent)
                         #endif
                     }
                 } else {
@@ -35,6 +35,11 @@ struct InsightsView: View {
         let now = Date.now
         let interval = period.interval(containing: anchor)
         let previous = period.interval(containing: period.shift(anchor, by: -1))
+        // Today so far is compared with yesterday up to the same time of day, not all of yesterday.
+        let isPartialDay = period == .day && interval.contains(now)
+        let comparison = isPartialDay
+            ? DateInterval(start: previous.start, duration: now.timeIntervalSince(interval.start))
+            : previous
         // Only turn the feeds and diapers near the visible periods into records.
         let window = DateInterval(start: previous.start.addingTimeInterval(-86_400), end: interval.end)
         let feedRecords = feeds
@@ -44,18 +49,26 @@ struct InsightsView: View {
             .filter { $0.date >= window.start && $0.date < window.end }
             .map(\.record)
         let summary = Stats.summary(interval, feeds: feedRecords, diapers: diaperRecords, now: now)
-        let previousSummary = Stats.summary(previous, feeds: feedRecords, diapers: diaperRecords, now: now)
+        let previousSummary = Stats.summary(comparison, feeds: feedRecords, diapers: diaperRecords, now: now)
 
         return ScrollView {
-            VStack(spacing: 16) {
-                Picker("Period", selection: $period.animation(.snappy)) {
-                    ForEach(Period.allCases) { Text($0.rawValue).tag($0) }
+            VStack(spacing: 0) {
+                VStack(spacing: 14) {
+                    Picker("Period", selection: $period.animation(.snappy)) {
+                        ForEach(Period.allCases) { Text($0.rawValue).tag($0) }
+                    }
+                    .pickerStyle(.segmented)
+
+                    PeriodNavigator(period: period, interval: interval, anchor: $anchor)
                 }
-                .pickerStyle(.segmented)
+                .padding(.bottom, 8)
 
-                PeriodNavigator(period: period, interval: interval, anchor: $anchor)
-
-                SummaryGrid(period: period, summary: summary, previous: previousSummary)
+                SummaryGrid(
+                    period: period,
+                    summary: summary,
+                    previous: previousSummary,
+                    comparisonName: isPartialDay ? "this time yesterday" : period.previousName
+                )
 
                 if period == .day {
                     DayTimelineCard(day: interval, feeds: feedRecords, diapers: diaperRecords)
@@ -66,14 +79,9 @@ struct InsightsView: View {
                         averaged: false
                     )
                 } else {
-                    DailyFeedingCard(
-                        period: period, interval: interval,
-                        buckets: Stats.days(interval, feeds: feedRecords, diapers: diaperRecords)
-                    )
-                    DailyDiaperCard(
-                        period: period, interval: interval,
-                        buckets: Stats.days(interval, feeds: feedRecords, diapers: diaperRecords)
-                    )
+                    let days = Stats.days(interval, feeds: feedRecords, diapers: diaperRecords)
+                    DailyFeedingCard(period: period, interval: interval, buckets: days)
+                    DailyDiaperCard(period: period, interval: interval, buckets: days)
                     HeatmapCard(interval: interval, feeds: feedRecords, diapers: diaperRecords)
                     HourlyCard(
                         title: "A typical day",
@@ -85,8 +93,8 @@ struct InsightsView: View {
 
                 SideBalanceCard(summary: summary, feeds: feedRecords.filter { Stats.contains(interval, $0.start) })
             }
-            .padding(.horizontal)
-            .padding(.bottom, 24)
+            .padding(.horizontal, 20)
+            .padding(.bottom, 32)
         }
         .contentMargins(.top, 8, for: .scrollContent)
         .gesture(
@@ -111,9 +119,7 @@ private struct PeriodNavigator: View {
             Button("Previous", systemImage: "chevron.left") {
                 withAnimation(.snappy) { anchor = period.shift(anchor, by: -1) }
             }
-            .labelStyle(.iconOnly)
-            .buttonStyle(.glass)
-            .buttonBorderShape(.circle)
+            .frame(width: 44, height: 44)
 
             Spacer()
 
@@ -123,7 +129,7 @@ private struct PeriodNavigator: View {
                     .contentTransition(.numericText())
                 if !isCurrent {
                     Button("Jump to now") { withAnimation(.snappy) { anchor = .now } }
-                        .font(.caption)
+                        .font(.footnote)
                 }
             }
 
@@ -132,11 +138,12 @@ private struct PeriodNavigator: View {
             Button("Next", systemImage: "chevron.right") {
                 withAnimation(.snappy) { anchor = period.shift(anchor, by: 1) }
             }
-            .labelStyle(.iconOnly)
-            .buttonStyle(.glass)
-            .buttonBorderShape(.circle)
+            .frame(width: 44, height: 44)
             .disabled(isCurrent)
         }
+        .labelStyle(.iconOnly)
+        .buttonStyle(.plain)
+        .foregroundStyle(Theme.ink)
     }
 }
 
@@ -144,6 +151,7 @@ private struct SummaryGrid: View {
     let period: Period
     let summary: Summary
     let previous: Summary
+    let comparisonName: String
 
     var body: some View {
         let perDay = period != .day
@@ -151,90 +159,98 @@ private struct SummaryGrid: View {
         let div = perDay ? s.days : 1
         let pdiv = perDay ? p.days : 1
 
-        LazyVGrid(columns: [GridItem(.flexible(), spacing: 10), GridItem(.flexible(), spacing: 10)], spacing: 10) {
-            StatTile(
-                title: perDay ? "Feeds / day" : "Feeds",
-                value: Fmt.number(Double(s.feeds) / div),
-                delta: delta(Double(s.feeds) / div, Double(p.feeds) / pdiv) { Fmt.number($0) },
-                tint: Theme.feed
+        VStack(spacing: 0) {
+            Divider()
+            row(
+                Stat(title: perDay ? "Feeds a day" : "Feeds",
+                     value: Fmt.number(Double(s.feeds) / div),
+                     delta: delta(Double(s.feeds) / div, Double(p.feeds) / pdiv) { Fmt.number($0) }),
+                Stat(title: perDay ? "Nursing a day" : "Nursing",
+                     value: Fmt.duration(s.totalSec / div),
+                     delta: delta(s.totalSec / div, p.totalSec / pdiv, minimum: 60) { Fmt.duration($0) })
             )
-            StatTile(
-                title: perDay ? "Nursing / day" : "Nursing",
-                value: Fmt.duration(s.totalSec / div),
-                delta: delta(s.totalSec / div, p.totalSec / pdiv, minimum: 60) { Fmt.duration($0) },
-                tint: Theme.left
+            Divider()
+            row(
+                Stat(title: "Average feed",
+                     value: s.avgFeedSec.map(Fmt.duration) ?? "—",
+                     delta: delta(s.avgFeedSec, p.avgFeedSec, minimum: 60) { Fmt.duration($0) }),
+                Stat(title: "Average gap",
+                     value: s.avgIntervalSec.map(Fmt.duration) ?? "—",
+                     delta: delta(s.avgIntervalSec, p.avgIntervalSec, minimum: 60) { Fmt.duration($0) })
             )
-            StatTile(
-                title: "Avg feed",
-                value: s.avgFeedSec.map(Fmt.duration) ?? "—",
-                delta: delta(s.avgFeedSec, p.avgFeedSec, minimum: 60) { Fmt.duration($0) },
-                tint: Theme.right
+            Divider()
+            row(
+                Stat(title: perDay ? "Pee a day" : "Pee", glyph: Glyph.pee, tint: Theme.pee,
+                     value: Fmt.number(Double(s.pee) / div),
+                     delta: delta(Double(s.pee) / div, Double(p.pee) / pdiv) { Fmt.number($0) }),
+                Stat(title: perDay ? "Poop a day" : "Poop", glyph: Glyph.poop, tint: Theme.poop,
+                     value: Fmt.number(Double(s.poop) / div),
+                     delta: delta(Double(s.poop) / div, Double(p.poop) / pdiv) { Fmt.number($0) })
             )
-            StatTile(
-                title: "Avg time between",
-                value: s.avgIntervalSec.map(Fmt.duration) ?? "—",
-                delta: delta(s.avgIntervalSec, p.avgIntervalSec, minimum: 60) { Fmt.duration($0) },
-                tint: Theme.right
-            )
-            StatTile(
-                title: perDay ? "Pee / day" : "Pee",
-                value: Fmt.number(Double(s.pee) / div),
-                delta: delta(Double(s.pee) / div, Double(p.pee) / pdiv) { Fmt.number($0) },
-                tint: Theme.pee
-            )
-            StatTile(
-                title: perDay ? "Poop / day" : "Poop",
-                value: Fmt.number(Double(s.poop) / div),
-                delta: delta(Double(s.poop) / div, Double(p.poop) / pdiv) { Fmt.number($0) },
-                tint: Theme.poop
-            )
-        }
-
-        if let stretch = s.longestStretchSec {
-            HStack {
-                Label("Longest stretch between feeds", systemImage: "moon.zzz.fill")
-                    .font(.subheadline)
-                    .foregroundStyle(.secondary)
-                Spacer()
-                Text(Fmt.duration(stretch)).font(.subheadline.weight(.semibold)).monospacedDigit()
+            Divider()
+            if let stretch = s.longestStretchSec {
+                HStack {
+                    Label("Longest stretch between feeds", systemImage: Glyph.stretch)
+                        .foregroundStyle(.secondary)
+                    Spacer()
+                    Text(Fmt.duration(stretch)).monospacedDigit()
+                }
+                .font(.subheadline)
+                .padding(.vertical, 14)
+                Divider()
             }
-            .card()
         }
+        .padding(.bottom, 12)
+    }
+
+    private struct Stat {
+        let title: String
+        var glyph: String? = nil
+        var tint: Color = Theme.ink
+        let value: String
+        let delta: String?
+    }
+
+    private func row(_ a: Stat, _ b: Stat) -> some View {
+        HStack(spacing: 0) {
+            cell(a)
+            Divider().padding(.trailing, 16)
+            cell(b)
+        }
+        .fixedSize(horizontal: false, vertical: true)
+    }
+
+    private func cell(_ stat: Stat) -> some View {
+        VStack(alignment: .leading, spacing: 4) {
+            Text(stat.value)
+                .font(Theme.figure(28))
+                .contentTransition(.numericText())
+            HStack(spacing: 4) {
+                if let glyph = stat.glyph {
+                    Image(systemName: glyph)
+                        .imageScale(glyph == Glyph.poop ? .small : .medium)
+                        .foregroundStyle(stat.tint)
+                }
+                Text(stat.title)
+            }
+            .font(.footnote)
+            .foregroundStyle(.secondary)
+            Text(stat.delta ?? " ")
+                .font(.caption)
+                .foregroundStyle(.tertiary)
+                .lineLimit(1)
+                .minimumScaleFactor(0.8)
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .padding(.vertical, 14)
+        .accessibilityElement(children: .combine)
     }
 
     private func delta(_ now: Double?, _ before: Double?, minimum: Double = 0.05,
                        format: (Double) -> String) -> String? {
         guard !previous.isEmpty, let now, let before else { return nil }
         let d = now - before
-        if abs(d) < minimum { return "Same as \(period.previousName)" }
-        return "\(d > 0 ? "▲" : "▼") \(format(abs(d))) vs \(period.previousName)"
-    }
-}
-
-private struct StatTile: View {
-    let title: String
-    let value: String
-    let delta: String?
-    let tint: Color
-
-    var body: some View {
-        VStack(alignment: .leading, spacing: 4) {
-            HStack(spacing: 6) {
-                Circle().fill(tint).frame(width: 7, height: 7)
-                Text(title).font(.caption.weight(.medium)).foregroundStyle(.secondary)
-            }
-            Text(value)
-                .font(.system(.title2, design: .serif, weight: .semibold))
-                .monospacedDigit()
-                .contentTransition(.numericText())
-            Text(delta ?? " ")
-                .font(.caption2)
-                .foregroundStyle(.tertiary)
-                .lineLimit(1)
-                .minimumScaleFactor(0.8)
-        }
-        .frame(maxWidth: .infinity, alignment: .leading)
-        .padding(14)
-        .background(Theme.card, in: .rect(cornerRadius: 18))
+        if abs(d) < minimum { return "Same as \(comparisonName)" }
+        return "\(d > 0 ? "+" : "−")\(format(abs(d))) vs \(comparisonName)"
     }
 }

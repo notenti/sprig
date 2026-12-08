@@ -47,10 +47,8 @@ struct SideDot: View {
     var size: CGFloat = 20
     var body: some View {
         Text(side.letter)
-            .font(.system(size: size * 0.58, weight: .bold, design: .serif))
-            .foregroundStyle(.white)
-            .frame(width: size, height: size)
-            .background(Theme.color(side), in: .circle)
+            .font(.system(size: size * 0.75, weight: .semibold))
+            .foregroundStyle(Theme.color(side))
             .widgetAccentable()
     }
 }
@@ -91,20 +89,29 @@ struct TotalTimerText: View {
     }
 }
 
-struct TileButtonLabel: View {
+struct TileButtonLabel<Icon: View>: View {
     let title: String
-    let symbol: String
-    let tint: Color
     var filled = false
+    let icon: Icon
+
+    init(title: String, filled: Bool = false, @ViewBuilder icon: () -> Icon) {
+        self.title = title
+        self.filled = filled
+        self.icon = icon()
+    }
 
     var body: some View {
-        VStack(spacing: 2) {
-            Text(symbol).font(.system(size: 20, weight: .bold, design: .serif))
-            Text(title).font(.caption2.weight(.semibold)).lineLimit(1).minimumScaleFactor(0.7)
+        VStack(spacing: 4) {
+            icon.font(.system(size: 18))
+            if !title.isEmpty {
+                Text(title).font(.caption2).lineLimit(1).minimumScaleFactor(0.7)
+            }
         }
-        .foregroundStyle(filled ? .white : tint)
+        .foregroundStyle(filled ? Theme.paper : Theme.ink)
         .frame(maxWidth: .infinity, maxHeight: .infinity)
-        .background(filled ? tint : tint.opacity(0.16), in: .rect(cornerRadius: 14))
+        .background {
+            RoundedRectangle(cornerRadius: Theme.corner, style: .continuous).fill(filled ? Theme.ink : Theme.wash)
+        }
     }
 }
 
@@ -143,31 +150,30 @@ struct StatusWidgetView: View {
             if let n = s.nursing {
                 HStack(spacing: 6) {
                     SideDot(side: n.runningSide ?? n.lastSide ?? .left)
-                    Text(n.isPaused ? "Paused" : "Nursing").font(.caption.weight(.semibold))
+                    Text(n.isPaused ? "Paused" : "Nursing").font(.caption).foregroundStyle(.secondary)
                 }
-                TotalTimerText(state: n).font(.system(.title2, design: .serif, weight: .semibold))
+                TotalTimerText(state: n).font(Theme.figure(24))
             } else {
-                HStack(spacing: 6) {
-                    Text("Next").font(.caption.weight(.semibold)).foregroundStyle(.secondary)
-                    SideDot(side: s.nextSide)
-                    Spacer(minLength: 0)
-                    if family == .systemSmall { SprigMark().frame(width: 22, height: 22) }
+                HStack(spacing: 4) {
+                    Text("Next").foregroundStyle(.secondary)
+                    Text(s.nextSide.name).foregroundStyle(Theme.moss)
                 }
-                row(label: "Fed", date: s.lastFeedEnd, tint: Theme.feed, emoji: nil)
+                .font(.caption)
+                row(date: s.lastFeedEnd) { Text("Fed").foregroundStyle(.secondary) }
             }
-            row(label: nil, date: s.lastPee, tint: Theme.pee, emoji: "💧")
-            row(label: nil, date: s.lastPoop, tint: Theme.poop, emoji: "💩")
+            row(date: s.lastPee) { Image(systemName: Glyph.pee).foregroundStyle(Theme.pee) }
+            row(date: s.lastPoop) { Image(systemName: Glyph.poop).imageScale(.small).foregroundStyle(Theme.poop) }
             Spacer(minLength: 0)
         }
         .frame(maxWidth: .infinity, alignment: .leading)
     }
 
-    private func row(label: String?, date: Date?, tint: Color, emoji: String?) -> some View {
+    private func row<Lead: View>(date: Date?, @ViewBuilder lead: () -> Lead) -> some View {
         HStack(spacing: 6) {
-            if let emoji { Text(emoji).font(.caption) }
-            if let label { Text(label).font(.caption.weight(.semibold)).foregroundStyle(tint) }
+            lead().font(.caption).frame(minWidth: 14, alignment: .leading)
             AgoText(date: date)
-                .font(.subheadline.weight(.semibold))
+                .font(.subheadline)
+                .monospacedDigit()
                 .lineLimit(1)
                 .minimumScaleFactor(0.6)
         }
@@ -177,7 +183,7 @@ struct StatusWidgetView: View {
         HStack(spacing: 14) {
             VStack(alignment: .leading, spacing: 6) {
                 small
-                Text("Today: \(s.todayFeeds) feeds · \(s.todayPee)💧 \(s.todayPoop)💩")
+                DaySummaryText(feeds: s.todayFeeds, pee: s.todayPee, poop: s.todayPoop)
                     .font(.caption2)
                     .foregroundStyle(.secondary)
                     .lineLimit(1)
@@ -193,14 +199,14 @@ struct StatusWidgetView: View {
             AccessoryWidgetBackground()
             if let n = s.nursing {
                 VStack(spacing: 0) {
-                    Text((n.runningSide ?? n.lastSide ?? .left).letter).font(.system(.headline, design: .serif, weight: .bold))
+                    Text((n.runningSide ?? n.lastSide ?? .left).letter).font(.headline)
                     TotalTimerText(state: n).font(.system(size: 10, weight: .semibold)).multilineTextAlignment(.center)
                 }
                 .padding(4)
             } else {
                 VStack(spacing: -2) {
                     Text("Next").font(.system(size: 9, weight: .semibold))
-                    Text(s.nextSide.letter).font(.system(size: 26, weight: .bold, design: .serif))
+                    Text(s.nextSide.letter).font(.system(size: 26, weight: .regular, design: .serif))
                 }
             }
         }
@@ -225,12 +231,12 @@ struct StatusWidgetView: View {
                     .font(.caption)
             }
             HStack(spacing: 4) {
-                Text("💧")
+                Image(systemName: Glyph.pee)
                 AgoText(date: s.lastPee)
             }
             .font(.caption)
             HStack(spacing: 4) {
-                Text("💩")
+                Image(systemName: Glyph.poop).imageScale(.small)
                 AgoText(date: s.lastPoop)
             }
             .font(.caption)
@@ -263,30 +269,31 @@ struct QuickButtons: View {
                 }
                 GridRow {
                     Button(intent: PauseResumeNursingIntent()) {
-                        TileButtonLabel(title: n.isPaused ? "Resume" : "Pause", symbol: n.isPaused ? "▶︎" : "❙❙", tint: .secondary)
+                        TileButtonLabel(title: n.isPaused ? "Resume" : "Pause") {
+                            Image(systemName: n.isPaused ? "play.fill" : "pause.fill")
+                        }
                     }
                     Button(intent: FinishNursingIntent()) {
-                        TileButtonLabel(title: "Done", symbol: "✓", tint: Theme.feed, filled: true)
+                        TileButtonLabel(title: "Done", filled: true) { Image(systemName: "checkmark") }
                     }
                 }
             } else {
                 GridRow {
                     Button(intent: LogDiaperIntent(kind: .pee)) {
-                        TileButtonLabel(title: "Pee", symbol: "💧", tint: Theme.pee)
+                        TileButtonLabel(title: "Pee") { DiaperGlyph(kind: .pee) }
                     }
                     Button(intent: LogDiaperIntent(kind: .poop)) {
-                        TileButtonLabel(title: "Poop", symbol: "💩", tint: Theme.poop)
+                        TileButtonLabel(title: "Poop") { DiaperGlyph(kind: .poop) }
                     }
                 }
                 GridRow {
                     ForEach(Side.allCases) { side in
                         Button(intent: NursingTapIntent(side: side)) {
-                            TileButtonLabel(
-                                title: side == snapshot.nextSide ? "Start · next" : "Start",
-                                symbol: side.letter,
-                                tint: Theme.color(side),
-                                filled: side == snapshot.nextSide
-                            )
+                            TileButtonLabel(title: side == snapshot.nextSide ? "Next" : side.name) {
+                                Text(side.letter)
+                                    .fontDesign(.serif)
+                                    .foregroundStyle(side == snapshot.nextSide ? Theme.moss : Theme.ink)
+                            }
                         }
                     }
                 }
@@ -297,15 +304,14 @@ struct QuickButtons: View {
 
     private func sideButton(_ side: Side, _ n: NursingActivityAttributes.ContentState) -> some View {
         Button(intent: NursingTapIntent(side: side)) {
-            VStack(spacing: 1) {
-                Text(side.letter).font(.system(size: 18, weight: .bold, design: .serif))
-                SideTimerText(side: side, state: n)
-                    .font(.caption2.weight(.semibold))
-                    .multilineTextAlignment(.center)
+            TileButtonLabel(title: "", filled: n.runningSide == side) {
+                VStack(spacing: 1) {
+                    Text(side.letter).fontDesign(.serif)
+                    SideTimerText(side: side, state: n)
+                        .font(.caption2)
+                        .multilineTextAlignment(.center)
+                }
             }
-            .foregroundStyle(n.runningSide == side ? .white : Theme.color(side))
-            .frame(maxWidth: .infinity, maxHeight: .infinity)
-            .background(n.runningSide == side ? Theme.color(side) : Theme.color(side).opacity(0.16), in: .rect(cornerRadius: 14))
         }
     }
 }

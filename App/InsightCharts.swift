@@ -19,18 +19,19 @@ struct InsightCard<Accessory: View, Content: View>: View {
     }
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 14) {
+        VStack(alignment: .leading, spacing: 16) {
             HStack(alignment: .center) {
                 VStack(alignment: .leading, spacing: 2) {
-                    Text(title).font(Theme.display(.headline)).foregroundStyle(Theme.ink)
-                    if let subtitle { Text(subtitle).font(.caption).foregroundStyle(.secondary) }
+                    Text(title).font(Theme.display(.title3))
+                    if let subtitle { Text(subtitle).font(.footnote).foregroundStyle(.secondary) }
                 }
                 Spacer()
                 accessory
             }
             content
         }
-        .card()
+        .padding(.vertical, 24)
+        .overlay(alignment: .bottom) { Divider() }
     }
 }
 
@@ -46,16 +47,16 @@ private struct Callout: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 3) {
-            Text(title).font(.caption2.weight(.semibold)).foregroundStyle(.secondary)
+            Text(title).font(.caption2).foregroundStyle(.secondary)
             ForEach(Array(lines.enumerated()), id: \.offset) { _, line in
                 HStack(spacing: 5) {
-                    Circle().fill(line.0).frame(width: 6, height: 6)
+                    Rectangle().fill(line.0).frame(width: 6, height: 6)
                     Text(line.1).font(.caption.weight(.medium)).monospacedDigit()
                 }
             }
         }
         .padding(8)
-        .background(.regularMaterial, in: .rect(cornerRadius: 10))
+        .background(Theme.wash, in: .rect(cornerRadius: 8, style: .continuous))
     }
 }
 
@@ -118,10 +119,9 @@ struct DailyFeedingCard: View {
                             .foregroundStyle(by: .value("Side", "Right"))
                     } else {
                         BarMark(x: .value("Day", b.day, unit: .day), y: .value("Feeds", b.feeds))
-                            .foregroundStyle(Theme.feed.gradient)
+                            .foregroundStyle(Theme.ink)
                     }
                 }
-                .cornerRadius(4)
                 .opacity(selected == nil ? 1 : 0.55)
 
                 if let s = selected {
@@ -132,7 +132,7 @@ struct DailyFeedingCard: View {
                             Callout(
                                 title: s.day.formatted(.dateTime.weekday().month().day()),
                                 lines: [
-                                    (Theme.feed, "\(s.feeds) feeds · \(Fmt.duration(s.totalMin * 60))"),
+                                    (Theme.ink, "\(s.feeds) feeds · \(Fmt.duration(s.totalMin * 60))"),
                                     (Theme.left, "Left \(Fmt.duration(s.leftMin * 60))"),
                                     (Theme.right, "Right \(Fmt.duration(s.rightMin * 60))"),
                                 ]
@@ -175,7 +175,6 @@ struct DailyDiaperCard: View {
                     BarMark(x: .value("Day", b.day, unit: .day), y: .value("Count", b.poop))
                         .foregroundStyle(by: .value("Type", "Poop"))
                 }
-                .cornerRadius(4)
                 .opacity(selected == nil ? 1 : 0.55)
 
                 if let s = selected {
@@ -249,7 +248,6 @@ struct HourlyCard: View {
                             .foregroundStyle(by: .value("Series", "Poop"))
                     }
                 }
-                .cornerRadius(3)
                 .opacity(selected == nil ? 1 : 0.55)
 
                 if let s = selected {
@@ -288,7 +286,7 @@ struct HourlyCard: View {
         case .nursing:
             [(Theme.left, "Left \(Fmt.duration(b.leftMin * 60))"),
              (Theme.right, "Right \(Fmt.duration(b.rightMin * 60))"),
-             (Theme.feed, "\(Fmt.number(b.feeds)) feeds started")]
+             (Theme.ink, "\(Fmt.number(b.feeds)) feeds started")]
         case .diapers:
             [(Theme.pee, "\(Fmt.number(b.pee)) pee"), (Theme.poop, "\(Fmt.number(b.poop)) poop")]
         }
@@ -316,12 +314,11 @@ struct DayTimelineCard: View {
                         height: .ratio(0.6)
                     )
                     .foregroundStyle(by: .value("Side", s.side.name))
-                    .cornerRadius(3)
-                }
+                                    }
                 ForEach(dayDiapers) { d in
                     PointMark(x: .value("Time", d.date), y: .value("Lane", "Diapers"))
                         .symbol {
-                            Text(d.pee && d.poop ? "💧💩" : (d.poop ? "💩" : "💧")).font(.system(size: 13))
+                            DiaperGlyph(kind: DiaperKind(pee: d.pee, poop: d.poop)).font(.system(size: 11))
                         }
                 }
             }
@@ -351,7 +348,7 @@ struct HeatmapCard: View {
 
     var body: some View {
         let cells = Stats.heatmap(interval, feeds: feeds, diapers: diapers, metric: metric)
-        let base = metric == .nursing ? Theme.right : Theme.pee
+        let base = metric == .nursing ? Theme.ink : Theme.poop
         let maxValue = max(cells.map(\.value).max() ?? 1, 1)
 
         InsightCard("Time of day", subtitle: metric == .nursing ? "Minutes nursing in each hour" : "Diapers in each hour") {
@@ -368,8 +365,7 @@ struct HeatmapCard: View {
                     yStart: .value("Hour", -Double(c.hour) - 0.06),
                     yEnd: .value("Hour", -Double(c.hour) - 0.94)
                 )
-                .foregroundStyle(base.opacity(0.18 + 0.82 * min(1, c.value / maxValue)))
-                .cornerRadius(2)
+                .foregroundStyle(base.opacity(0.08 + 0.82 * min(1, c.value / maxValue)))
             }
             .chartXScale(domain: interval.start...interval.end)
             .chartYScale(domain: -24...0)
@@ -405,55 +401,46 @@ struct SideBalanceCard: View {
     var body: some View {
         let total = summary.totalSec
         let leftShare = total > 0 ? summary.leftSec / total : 0
-        let startedLeft = feeds.filter { $0.firstSide == .left }.count
-        let startedRight = feeds.filter { $0.firstSide == .right }.count
 
-        InsightCard("Left vs right", subtitle: "Share of nursing time") {
+        InsightCard("Left and right", subtitle: "Share of nursing time") {
             if total == 0 {
                 Text("No nursing in this period.")
                     .foregroundStyle(.secondary)
             } else {
-                HStack(spacing: 22) {
-                    Chart {
-                        SectorMark(angle: .value("Time", summary.leftSec), innerRadius: .ratio(0.64), angularInset: 2)
-                            .foregroundStyle(Theme.left)
-                            .cornerRadius(5)
-                        SectorMark(angle: .value("Time", summary.rightSec), innerRadius: .ratio(0.64), angularInset: 2)
-                            .foregroundStyle(Theme.right)
-                            .cornerRadius(5)
-                    }
-                    .chartBackground { proxy in
-                        GeometryReader { geo in
-                            if let anchor = proxy.plotFrame {
-                                let frame = geo[anchor]
-                                VStack(spacing: 0) {
-                                    Text(leftShare, format: .percent.precision(.fractionLength(0)))
-                                        .font(.system(.title3, design: .serif, weight: .bold))
-                                    Text("left").font(.caption2).foregroundStyle(.secondary)
-                                }
-                                .position(x: frame.midX, y: frame.midY)
-                            }
+                VStack(spacing: 12) {
+                    GeometryReader { geo in
+                        HStack(spacing: 2) {
+                            Capsule().fill(Theme.left).frame(width: max(0, (geo.size.width - 2) * leftShare))
+                            Capsule().fill(Theme.right)
                         }
                     }
-                    .frame(width: 128, height: 128)
+                    .frame(height: 8)
+                    .accessibilityHidden(true)
 
-                    VStack(alignment: .leading, spacing: 12) {
-                        legendRow(.left, seconds: summary.leftSec, started: startedLeft)
-                        legendRow(.right, seconds: summary.rightSec, started: startedRight)
+                    HStack(alignment: .top) {
+                        column(.left, share: leftShare, seconds: summary.leftSec)
+                        Spacer()
+                        column(.right, share: 1 - leftShare, seconds: summary.rightSec)
                     }
-                    Spacer(minLength: 0)
                 }
             }
         }
     }
 
-    private func legendRow(_ side: Side, seconds: Double, started: Int) -> some View {
-        HStack(alignment: .top, spacing: 10) {
-            SideBadge(side: side, size: 24)
-            VStack(alignment: .leading, spacing: 2) {
-                Text(Fmt.duration(seconds)).font(.headline).monospacedDigit()
-                Text("Started on \(started)×").font(.caption).foregroundStyle(.secondary)
+    private func column(_ side: Side, share: Double, seconds: Double) -> some View {
+        let started = feeds.filter { $0.firstSide == side }.count
+        return VStack(alignment: side == .left ? .leading : .trailing, spacing: 2) {
+            HStack(spacing: 6) {
+                if side == .right { Text(side.name).foregroundStyle(.secondary) }
+                Text(share, format: .percent.precision(.fractionLength(0)))
+                    .font(Theme.figure(28))
+                if side == .left { Text(side.name).foregroundStyle(.secondary) }
             }
+            Text("\(Fmt.duration(seconds)) · started \(started)×")
+                .font(.footnote)
+                .foregroundStyle(.secondary)
+                .monospacedDigit()
         }
+        .accessibilityElement(children: .combine)
     }
 }

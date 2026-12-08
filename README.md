@@ -3,9 +3,11 @@
 A native SwiftUI app for iPhone (iOS 26+) that logs pee and poop diapers and times breastfeeding
 on each side. Everything is stored on the device (SwiftData in an App Group; no iCloud, no server).
 
-The look is a rowan sprig: leaf green for the left side, rowan-berry red for the right, honey and
-bark for diapers, New York serif headings on warm paper, and a deep forest palette in dark mode.
-The palette, type and the drawn sprig all live in `Shared/Theme.swift`.
+The look is quiet and warm: charcoal on soft paper, regular-weight New York serif for headings and
+numbers, hairlines between sections instead of cards, and SF Symbols glyphs instead of emoji. Color is
+used only where it means something: moss for the suggested next side, berry for a timer that is
+running, sand and bark for pee and poop. Charts use charcoal for the left side and stone for the right.
+The palette, type, glyphs and the drawn sprig all live in `Shared/Theme.swift`.
 
 ## What's in it
 - **Today**: time since the last feed, pee and poop; a nursing timer with a separate clock for each

@@ -35,7 +35,9 @@ struct HistoryView: View {
                                 EntryRow(entry: entry)
                             }
                             .buttonStyle(.plain)
-                            .listRowBackground(Theme.card)
+                            .listRowBackground(Theme.paper)
+                            .listRowInsets(EdgeInsets(top: 10, leading: 20, bottom: 10, trailing: 20))
+                            .alignmentGuide(.listRowSeparatorLeading) { _ in 42 }
                             .swipeActions {
                                 Button("Delete", systemImage: "trash", role: .destructive) {
                                     withAnimation { entry.delete() }
@@ -47,14 +49,14 @@ struct HistoryView: View {
                     }
                 }
             }
-            .listStyle(.insetGrouped)
+            .listStyle(.plain)
             .scrollContentBackground(.hidden)
             .background(Theme.paper)
             .overlay {
                 if sections.isEmpty {
                     ContentUnavailableView {
                         Label {
-                            Text("Nothing Logged Yet").font(Theme.display(.title2))
+                            Text("Nothing Logged Yet")
                         } icon: {
                             SprigMark().frame(width: 64, height: 64)
                         }
@@ -104,11 +106,15 @@ private struct DayHeader: View {
     let entries: [LogEntry]
 
     var body: some View {
-        HStack {
-            Text(title)
+        HStack(alignment: .firstTextBaseline) {
+            Text(title).font(Theme.display(.headline)).foregroundStyle(Theme.ink)
             Spacer()
-            Text(summary).textCase(nil).monospacedDigit()
+            DaySummaryText(feeds: counts.feeds, pee: counts.pee, poop: counts.poop)
+                .font(.footnote)
+                .foregroundStyle(.secondary)
         }
+        .textCase(nil)
+        .padding(.top, 8)
     }
 
     private var title: String {
@@ -118,7 +124,7 @@ private struct DayHeader: View {
         return day.formatted(.dateTime.weekday(.wide).month().day())
     }
 
-    private var summary: String {
+    private var counts: (feeds: Int, pee: Int, poop: Int) {
         var feeds = 0, pee = 0, poop = 0
         for entry in entries {
             switch entry {
@@ -128,7 +134,7 @@ private struct DayHeader: View {
                 if d.poop { poop += 1 }
             }
         }
-        return "\(feeds) feeds · \(pee) 💧 · \(poop) 💩"
+        return (feeds, pee, poop)
     }
 }
 

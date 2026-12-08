@@ -1,30 +1,42 @@
 import SwiftUI
 import UIKit
 
-/// Sprig's palette: a rowan sprig — leaf green, rowan-berry red, honey, bark — on warm paper.
-/// Every color adapts to dark mode (deep forest instead of paper).
+/// Sprig's design system: black and white, hairlines instead of cards, glyphs instead of emoji,
+/// and a few woodland colors used only where they carry meaning.
 enum Theme {
-    // Sides: left is the leaf, right is the berry.
-    static let left = dynamic(light: 0x5B8A4C, dark: 0x6E9F5B)    // leaf
-    static let right = dynamic(light: 0xC2453B, dark: 0xD65E4D)   // rowan berry
-    static let pee = dynamic(light: 0xD99B2B, dark: 0xE9B655)     // honey
-    static let poop = dynamic(light: 0x8B6142, dark: 0xB48862)    // bark
-    static let feed = dynamic(light: 0x9A4E6E, dark: 0xC77A99)    // plum blossom
+    // Woodland accents. Each has one job.
+    static let moss = dynamic(light: 0x4E6B43, dark: 0x93B285)   // interactive accent, "next side"
+    static let berry = dynamic(light: 0xA6402E, dark: 0xD9705B)  // something running right now
+    static let sand = dynamic(light: 0xB4955A, dark: 0xD9C08E)   // pee
+    static let bark = dynamic(light: 0x6B5440, dark: 0x8A6F56)   // poop
 
-    // Surfaces and ink
-    static let paper = dynamic(light: 0xF4F0E4, dark: 0x131711)   // page background
-    static let card = dynamic(light: 0xFFFDF7, dark: 0x1F251C)    // raised cards
-    static let ink = dynamic(light: 0x26331F, dark: 0xEDEBE0)     // headings
-    static let stem = dynamic(light: 0x6E7F4F, dark: 0x9AAB78)    // muted green for small accents
+    // Warm neutrals: charcoal on soft paper instead of pure black on pure white.
+    static let ink = dynamic(light: 0x2F2D29, dark: 0xECE9E1)
+    static let stone = dynamic(light: 0xB2ADA3, dark: 0x6F6B63)  // second series in charts
+    static let paper = dynamic(light: 0xFAF9F5, dark: 0x1E1D1B)
+    static let wash = dynamic(light: 0xF1EFE8, dark: 0x292826)   // quiet fill behind controls
+    static let hairline = dynamic(light: 0xE3E0D7, dark: 0x3A3834)
+
+    /// Soft corner for controls. Content sections stay flat.
+    static let corner: CGFloat = 10
+
+    // Semantic roles
+    static let left = ink
+    static let right = stone
+    static let pee = sand
+    static let poop = bark
+    static let live = berry
 
     static func color(_ side: Side) -> Color { side == .left ? left : right }
 
-    /// Serif display type for titles and big numbers (New York).
-    static func display(_ style: Font.TextStyle, _ weight: Font.Weight = .semibold) -> Font {
+    /// Serif display type for titles and section headings.
+    static func display(_ style: Font.TextStyle, _ weight: Font.Weight = .medium) -> Font {
         .system(style, design: .serif, weight: weight)
     }
-    static func display(size: CGFloat, _ weight: Font.Weight = .semibold) -> Font {
-        .system(size: size, weight: weight, design: .serif)
+
+    /// Big numbers: regular-weight serif with tabular digits so timers don't jitter.
+    static func figure(_ size: CGFloat, _ weight: Font.Weight = .regular) -> Font {
+        .system(size: size, weight: weight, design: .serif).monospacedDigit()
     }
 
     private static func dynamic(light: UInt32, dark: UInt32) -> Color {
@@ -40,11 +52,48 @@ private extension UIColor {
     }
 }
 
+// MARK: - Glyphs (SF Symbols, never emoji)
+
+enum Glyph {
+    static let pee = "drop.fill"
+    static let poop = "circle.fill"
+    static let feed = "timer"
+    static let stretch = "moon.zzz"
+}
+
+/// The pee and/or poop glyph for a diaper, in its woodland color.
+struct DiaperGlyph: View {
+    let kind: DiaperKind
+    var body: some View {
+        HStack(spacing: 2) {
+            if kind.hasPee { Image(systemName: Glyph.pee).foregroundStyle(Theme.pee) }
+            if kind.hasPoop {
+                Image(systemName: Glyph.poop)
+                    .imageScale(.small)
+                    .foregroundStyle(Theme.poop)
+            }
+        }
+        .accessibilityLabel(kind.title)
+    }
+}
+
+/// A side as a plain letter: L in ink, R in stone.
+struct SideLetter: View {
+    let side: Side
+    var font: Font = .body.weight(.semibold)
+    var body: some View {
+        Text(side.letter)
+            .font(font)
+            .foregroundStyle(Theme.color(side))
+            .accessibilityLabel(side.name)
+    }
+}
+
 /// A small rowan sprig — a curved stem, alternating leaves and a cluster of berries.
 /// Drawn with Canvas so it works in the app and in widgets.
 struct SprigMark: View {
-    var leaf: Color = Theme.left
-    var berry: Color = Theme.right
+    var leaf: Color = Theme.moss
+    var berry: Color = Theme.berry
 
     var body: some View {
         Canvas { ctx, size in
@@ -87,6 +136,30 @@ struct SprigMark: View {
     }
 }
 
+/// "4 feeds · 6 pee · 1 poop", with glyphs standing in for the words pee and poop.
+struct DaySummaryText: View {
+    let feeds: Int
+    let pee: Int
+    let poop: Int
+
+    var body: some View {
+        HStack(spacing: 10) {
+            Text("\(feeds) feeds")
+            HStack(spacing: 3) {
+                Image(systemName: Glyph.pee).foregroundStyle(Theme.pee)
+                Text("\(pee)")
+            }
+            HStack(spacing: 3) {
+                Image(systemName: Glyph.poop).imageScale(.small).foregroundStyle(Theme.poop)
+                Text("\(poop)")
+            }
+        }
+        .monospacedDigit()
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel("\(feeds) feeds, \(pee) pee, \(poop) poop")
+    }
+}
+
 enum Fmt {
     /// "45m", "1h 5m", "2h"
     static func duration(_ seconds: TimeInterval) -> String {
@@ -115,6 +188,12 @@ enum Fmt {
         let h = total / 60, m = total % 60
         if h == 0 { return "\(m)m ago" }
         return m == 0 ? "\(h)h ago" : "\(h)h \(m)m ago"
+    }
+
+    /// "just now", "25m", "1h 20m": elapsed time without the word "ago", for labelled columns.
+    static func since(_ date: Date?, now: Date = .now) -> String {
+        let text = ago(date, now: now)
+        return text.hasSuffix(" ago") ? String(text.dropLast(4)) : text
     }
 
     static func axisMinutes(_ minutes: Double) -> String {

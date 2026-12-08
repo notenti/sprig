@@ -2,7 +2,7 @@ import SwiftUI
 
 /// Breastfeeding timer with a separate clock per side.
 /// Tap a side to start it, tap the other side to switch, tap the running side to pause.
-struct NursingCard: View {
+struct NursingSection: View {
     let feed: Feed?
     let suggested: Side
 
@@ -12,21 +12,18 @@ struct NursingCard: View {
     var body: some View {
         TimelineView(.periodic(from: .now, by: 1)) { context in
             let now = context.date
-            VStack(spacing: 18) {
+            VStack(spacing: 22) {
                 header(now: now)
 
-                GlassEffectContainer(spacing: 30) {
-                    HStack(spacing: 30) {
-                        ForEach(Side.allCases) { side in
-                            sideButton(side, now: now)
-                        }
+                HStack(spacing: 28) {
+                    ForEach(Side.allCases) { side in
+                        sideButton(side, now: now)
                     }
                 }
+                .frame(maxWidth: .infinity)
 
                 footer
             }
-            .frame(maxWidth: .infinity)
-            .card()
         }
         .sensoryFeedback(.impact(weight: .medium), trigger: tick)
         .confirmationDialog("Discard this feed?", isPresented: $confirmDiscard, titleVisibility: .visible) {
@@ -36,26 +33,26 @@ struct NursingCard: View {
 
     @ViewBuilder
     private func header(now: Date) -> some View {
-        VStack(spacing: 4) {
-            Text(feed == nil ? "Nursing" : (feed!.isPaused ? "Paused" : "Nursing"))
-                .font(.subheadline.weight(.semibold))
-                .foregroundStyle(.secondary)
-                .textCase(.uppercase)
-            if let feed {
+        if let feed {
+            VStack(spacing: 4) {
                 Text(Fmt.clock(feed.totalSeconds(now: now)))
-                    .font(.system(size: 44, weight: .semibold, design: .serif))
-                    .monospacedDigit()
+                    .font(Theme.figure(52))
                     .contentTransition(.numericText())
-                Text("Started \(feed.start.formatted(.dateTime.hour().minute()))")
-                    .font(.caption)
-                    .foregroundStyle(.secondary)
-            } else {
-                SprigMark().frame(width: 34, height: 34).padding(.bottom, 2)
-                Text("Tap a side to start")
-                    .font(Theme.display(.title3, .medium))
-                Text("Next up: \(suggested.name)")
-                    .font(.caption)
-                    .foregroundStyle(Theme.color(suggested))
+                HStack(spacing: 6) {
+                    if feed.isPaused {
+                        Text("Paused")
+                    } else {
+                        Circle().fill(Theme.live).frame(width: 6, height: 6)
+                        Text("Started \(feed.start.formatted(.dateTime.hour().minute()))")
+                    }
+                }
+                .font(.footnote)
+                .foregroundStyle(.secondary)
+            }
+            .frame(maxWidth: .infinity)
+        } else {
+            SectionHeader("Nursing") {
+                Text("Next: \(suggested.name)").foregroundStyle(Theme.moss)
             }
         }
     }
@@ -63,82 +60,77 @@ struct NursingCard: View {
     private func sideButton(_ side: Side, now: Date) -> some View {
         let running = feed?.runningSide == side
         let seconds = feed?.seconds(side, now: now) ?? 0
-        let color = Theme.color(side)
         let isNext = feed == nil && side == suggested
 
         return Button {
             withAnimation(.snappy) { Tracker.shared.tap(side) }
             tick += 1
         } label: {
-            VStack(spacing: 2) {
+            VStack(spacing: 4) {
                 Text(side.letter)
-                    .font(.system(size: 42, weight: .bold, design: .serif))
+                    .font(.system(size: 38, weight: .regular, design: .serif))
                 Group {
                     if feed != nil {
                         Text(Fmt.clock(seconds)).monospacedDigit()
                     } else {
-                        Text(isNext ? "Next" : side.name)
+                        Text(side.name)
                     }
                 }
-                .font(.subheadline.weight(.semibold))
-                Image(systemName: running ? "pause.fill" : "play.fill")
-                    .font(.caption2)
-                    .opacity(feed == nil ? 0 : 0.8)
+                .font(.footnote)
+                .foregroundStyle(running ? Theme.paper.opacity(0.8) : .secondary)
             }
-            .foregroundStyle(running ? .white : color)
-            .frame(width: 126, height: 126)
+            .foregroundStyle(running ? Theme.paper : Theme.ink)
+            .frame(width: 120, height: 120)
+            .background {
+                if running {
+                    Circle().fill(Theme.ink)
+                } else {
+                    Circle().fill(Theme.wash)
+                    if isNext { Circle().strokeBorder(Theme.moss, lineWidth: 1.5) }
+                }
+            }
             .contentShape(.circle)
         }
         .buttonStyle(.plain)
-        .glassEffect(
-            running ? .regular.tint(color).interactive() : .regular.tint(color.opacity(0.12)).interactive(),
-            in: .circle
-        )
-        .overlay {
-            if isNext {
-                Circle().strokeBorder(color, lineWidth: 2.5).padding(-5)
-            }
-        }
-        .scaleEffect(running ? 1.04 : 1)
         .accessibilityLabel("\(side.name) side")
-        .accessibilityValue(feed == nil ? "" : (running ? "Running, \(Fmt.duration(seconds))" : Fmt.duration(seconds)))
+        .accessibilityValue(feed == nil ? (isNext ? "Suggested next" : "") : (running ? "Running, \(Fmt.duration(seconds))" : Fmt.duration(seconds)))
         .accessibilityHint(running ? "Pauses the timer" : "Starts timing this side")
     }
 
     @ViewBuilder
     private var footer: some View {
         if let feed {
-            HStack(spacing: 12) {
+            HStack(spacing: 10) {
                 Button {
                     withAnimation(.snappy) { Tracker.shared.pauseOrResume() }
                     tick += 1
                 } label: {
                     Label(feed.isPaused ? "Resume" : "Pause",
                           systemImage: feed.isPaused ? "play.fill" : "pause.fill")
-                        .frame(maxWidth: .infinity)
+                        .frame(maxWidth: .infinity, maxHeight: .infinity)
                 }
-                .buttonStyle(.glass)
+                .buttonStyle(.line)
 
                 Button {
                     withAnimation(.snappy) { Tracker.shared.finish() }
                     tick += 1
                 } label: {
                     Label("Done", systemImage: "checkmark")
-                        .frame(maxWidth: .infinity)
+                        .frame(maxWidth: .infinity, maxHeight: .infinity)
                 }
-                .buttonStyle(.glassProminent)
-                .tint(Theme.feed)
+                .buttonStyle(.lineProminent)
 
                 Menu {
                     Button("Discard Feed", systemImage: "trash", role: .destructive) { confirmDiscard = true }
                 } label: {
                     Image(systemName: "ellipsis")
-                        .frame(width: 22, height: 22)
+                        .frame(width: 20)
+                        .frame(maxHeight: .infinity)
                 }
-                .buttonStyle(.glass)
-                .buttonBorderShape(.circle)
+                .buttonStyle(.line)
+                .accessibilityLabel("More")
             }
-            .controlSize(.large)
+            .fixedSize(horizontal: false, vertical: true)
         }
     }
 }
