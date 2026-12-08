@@ -241,3 +241,73 @@ enum Stats {
         return Array(cells.values)
     }
 }
+
+// MARK: - Bottle and pump volumes
+
+/// A bottle or pumping session reduced to what the charts need.
+struct VolumeRecord {
+    let date: Date
+    let kind: EventKind
+    let contents: BottleContents?
+    let ml: Double
+}
+
+struct VolumeDay: Identifiable {
+    var day: Date
+    var breastMilkML = 0.0
+    var formulaML = 0.0
+    var pumpedML = 0.0
+    var bottles = 0
+    var pumps = 0
+    var id: Date { day }
+    var bottleML: Double { breastMilkML + formulaML }
+}
+
+struct VolumeTotals {
+    var bottleML = 0.0
+    var pumpedML = 0.0
+    var bottles = 0
+    var pumps = 0
+    var isEmpty: Bool { bottles == 0 && pumps == 0 }
+}
+
+extension Event {
+    /// Bottles and pumping sessions only.
+    var volumeRecord: VolumeRecord? {
+        switch kind {
+        case .bottle: VolumeRecord(date: date, kind: .bottle, contents: contents, ml: amountML ?? 0)
+        case .pump: VolumeRecord(date: date, kind: .pump, contents: nil, ml: pumpedML)
+        default: nil
+        }
+    }
+}
+
+extension Stats {
+    static func volumes(_ i: DateInterval, _ records: [VolumeRecord]) -> VolumeTotals {
+        var t = VolumeTotals()
+        for r in records where contains(i, r.date) {
+            if r.kind == .bottle { t.bottleML += r.ml; t.bottles += 1 } else { t.pumpedML += r.ml; t.pumps += 1 }
+        }
+        return t
+    }
+
+    static func volumeDays(_ i: DateInterval, _ records: [VolumeRecord]) -> [VolumeDay] {
+        var buckets: [Date: VolumeDay] = [:]
+        var order: [Date] = []
+        var d = i.start
+        while d < i.end {
+            buckets[d] = VolumeDay(day: d)
+            order.append(d)
+            d = calendar.date(byAdding: .day, value: 1, to: d) ?? i.end
+        }
+        for r in records where contains(i, r.date) {
+            let k = calendar.startOfDay(for: r.date)
+            switch (r.kind, r.contents) {
+            case (.pump, _): buckets[k]?.pumpedML += r.ml; buckets[k]?.pumps += 1
+            case (_, .formula): buckets[k]?.formulaML += r.ml; buckets[k]?.bottles += 1
+            default: buckets[k]?.breastMilkML += r.ml; buckets[k]?.bottles += 1
+            }
+        }
+        return order.compactMap { buckets[$0] }
+    }
+}

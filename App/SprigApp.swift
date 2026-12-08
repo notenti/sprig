@@ -18,6 +18,8 @@ struct SprigApp: App {
             #if DEBUG
             if CommandLine.arguments.contains("-accessoryGallery") {
                 AccessoryGallery()
+            } else if CommandLine.arguments.contains("-insightsPreview") {
+                InsightsView().modelContainer(SampleData.previewContainer)
             } else if CommandLine.arguments.contains("-growthPreview") {
                 GrowthView(previewProfile: GrowthProfile(birth: .now.addingTimeInterval(-72 * 86_400), sex: .girl))
                     .modelContainer(GrowthPreview.container)

@@ -4,6 +4,7 @@ import SwiftData
 struct InsightsView: View {
     @Query(sort: \Feed.start) private var feeds: [Feed]
     @Query(sort: \Diaper.date) private var diapers: [Diaper]
+    @Query(sort: \Event.date) private var events: [Event]
 
     @State private var period: Period = .week
     @State private var anchor: Date = .now
@@ -11,7 +12,7 @@ struct InsightsView: View {
     var body: some View {
         NavigationStack {
             Group {
-                if feeds.isEmpty && diapers.isEmpty {
+                if feeds.isEmpty && diapers.isEmpty && !events.contains(where: { $0.volumeRecord != nil }) {
                     ContentUnavailableView {
                         Label("No Data Yet", systemImage: "chart.bar.xaxis")
                     } description: {
@@ -51,6 +52,11 @@ struct InsightsView: View {
             .map(\.record)
         let summary = Stats.summary(interval, feeds: feedRecords, diapers: diaperRecords, now: now)
         let previousSummary = Stats.summary(comparison, feeds: feedRecords, diapers: diaperRecords, now: now)
+        let volumeRecords = events
+            .filter { $0.date >= window.start && $0.date < window.end }
+            .compactMap(\.volumeRecord)
+        let volumes = Stats.volumes(interval, volumeRecords)
+        let previousVolumes = Stats.volumes(comparison, volumeRecords)
 
         return ScrollView {
             VStack(spacing: 0) {
@@ -68,6 +74,8 @@ struct InsightsView: View {
                     period: period,
                     summary: summary,
                     previous: previousSummary,
+                    volumes: volumes,
+                    previousVolumes: previousVolumes,
                     comparisonName: isPartialDay ? "this time yesterday" : period.previousName
                 )
 
@@ -83,6 +91,9 @@ struct InsightsView: View {
                     let days = Stats.days(interval, feeds: feedRecords, diapers: diaperRecords)
                     DailyFeedingCard(period: period, interval: interval, buckets: days)
                     DailyDiaperCard(period: period, interval: interval, buckets: days)
+                    if !volumes.isEmpty {
+                        DailyVolumeCard(period: period, interval: interval, buckets: Stats.volumeDays(interval, volumeRecords))
+                    }
                     HeatmapCard(interval: interval, feeds: feedRecords, diapers: diaperRecords)
                     HourlyCard(
                         title: "A typical day",
@@ -152,6 +163,8 @@ private struct SummaryGrid: View {
     let period: Period
     let summary: Summary
     let previous: Summary
+    var volumes = VolumeTotals()
+    var previousVolumes = VolumeTotals()
     let comparisonName: String
 
     var body: some View {
@@ -189,6 +202,18 @@ private struct SummaryGrid: View {
                      delta: delta(Double(s.poop) / div, Double(p.poop) / pdiv) { Fmt.number($0) })
             )
             Divider()
+            if !volumes.isEmpty || !previousVolumes.isEmpty {
+                let v = volumes, pv = previousVolumes
+                row(
+                    Stat(title: perDay ? "Bottle a day" : "Bottle", glyph: EventKind.bottle.glyph, tint: Theme.bottle,
+                         value: v.bottles == 0 ? "—" : Units.volume(v.bottleML / div),
+                         delta: v.bottles == 0 ? nil : volumeDelta(v.bottleML / div, pv.bottleML / pdiv, had: pv.bottles > 0)),
+                    Stat(title: perDay ? "Pumped a day" : "Pumped", glyph: EventKind.pump.glyph, tint: Theme.pump,
+                         value: v.pumps == 0 ? "—" : Units.volume(v.pumpedML / div),
+                         delta: v.pumps == 0 ? nil : volumeDelta(v.pumpedML / div, pv.pumpedML / pdiv, had: pv.pumps > 0))
+                )
+                Divider()
+            }
             if let stretch = s.longestStretchSec {
                 HStack {
                     Label {
@@ -248,6 +273,15 @@ private struct SummaryGrid: View {
         .frame(maxWidth: .infinity, alignment: .leading)
         .padding(.vertical, 14)
         .accessibilityElement(children: .combine)
+    }
+
+    /// Volume deltas compare like with like: no delta when the earlier period had none logged.
+    private func volumeDelta(_ now: Double, _ before: Double, had: Bool) -> String? {
+        guard had else { return nil }
+        let d = now - before
+        // Less than 1 mL or 0.1 oz reads as the same.
+        if abs(d) < (Units.usesMetric ? 1 : Units.ml(fromOunces: 0.05)) { return "Same as \(comparisonName)" }
+        return "\(d > 0 ? "+" : "−")\(Units.volume(abs(d))) vs \(comparisonName)"
     }
 
     private func delta(_ now: Double?, _ before: Double?, minimum: Double = 0.05,

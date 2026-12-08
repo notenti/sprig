@@ -29,7 +29,8 @@ as one variable font under the SIL Open Font License (`Shared/Fonts/Allo-OFL.txt
 - **History**: everything grouped by day, tap to edit, swipe to delete, filter (all, feeds, diapers,
   pumping, health), CSV export.
 - **Insights** (Swift Charts), by Day / Week / Month with swipe or arrows to move between periods:
-  summary stats compared with the previous period, feeding and diapers by day, a time-of-day
+  summary stats compared with the previous period, feeding, diapers, bottle and pumped volume
+  by day, a time-of-day
   heatmap, a "typical day" hourly profile, a 24 h timeline for a single day, and left vs right
   balance. Tap or drag on a chart to see exact values.
 - **Widgets**: "Since Last" (small, medium with buttons, Lock Screen circular / rectangular /

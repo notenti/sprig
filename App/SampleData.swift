@@ -56,7 +56,36 @@ enum SampleData {
                 context.insert(Diaper(kind: kind, date: date))
             }
         }
-        Tracker.shared.commit()
+        // An evening bottle most days, sometimes formula, and two or three pumping sessions.
+        for d in 0...days {
+            let day = cal.date(byAdding: .day, value: d, to: firstDay)!
+            for _ in 0..<Int.random(in: 0...2) {
+                let date = day.addingTimeInterval(Double.random(in: 17...22) * 3600)
+                guard date < now.addingTimeInterval(-600) else { continue }
+                let bottle = Event(kind: .bottle, date: date)
+                bottle.contentsRaw = (Double.random(in: 0...1) < 0.25 ? BottleContents.formula : .breastMilk).rawValue
+                bottle.amountML = (Double.random(in: 2...4.5) * 2).rounded() / 2 * Units.mlPerOunce
+                context.insert(bottle)
+            }
+            for _ in 0..<Int.random(in: 2...3) {
+                let date = day.addingTimeInterval(Double.random(in: 6...23) * 3600)
+                guard date < now.addingTimeInterval(-600) else { continue }
+                let pump = Event(kind: .pump, date: date)
+                pump.leftML = Double.random(in: 30...90).rounded()
+                pump.rightML = Double.random(in: 30...90).rounded()
+                pump.durationSeconds = Double.random(in: 10...20).rounded() * 60
+                context.insert(pump)
+            }
+        }
+        if context === Tracker.shared.context { Tracker.shared.commit() } else { try? context.save() }
     }
+
+    /// Insights with 45 days of sample data in memory, leaving the real store alone (`-insightsPreview`).
+    @MainActor static let previewContainer: ModelContainer = {
+        let container = try! ModelContainer(for: SharedStore.schema,
+                                            configurations: ModelConfiguration(isStoredInMemoryOnly: true))
+        load(into: container.mainContext)
+        return container
+    }()
 }
 #endif

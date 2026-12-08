@@ -515,3 +515,97 @@ struct SideBalanceCard: View {
         .accessibilityElement(children: .combine)
     }
 }
+
+// MARK: - Bottle and pump volume by day
+
+/// Formula sits on top of breast milk in a lighter step of the same heather, so the bar reads as one bottle total.
+private let formulaTint = Theme.bottle.mix(with: .white, by: 0.45)
+
+struct DailyVolumeCard: View {
+    enum Metric: String, CaseIterable, Identifiable {
+        case bottle = "Bottle", pumped = "Pumped"
+        var id: String { rawValue }
+    }
+
+    let period: Period
+    let interval: DateInterval
+    let buckets: [VolumeDay]
+
+    @State private var metric: Metric = .bottle
+    @State private var selection: Date?
+
+    private var hasBottles: Bool { buckets.contains { $0.bottles > 0 } }
+    private var hasPumps: Bool { buckets.contains { $0.pumps > 0 } }
+    /// Show the one that has data when only one does.
+    private var shown: Metric { hasBottles && hasPumps ? metric : (hasPumps ? .pumped : .bottle) }
+
+    private var selected: VolumeDay? {
+        guard let selection else { return nil }
+        return buckets.first { Calendar.current.isDate($0.day, inSameDayAs: selection) }
+    }
+
+    /// Chart values are in the display unit, so the axis reads 0, 5, 10 oz or 0, 100, 200 mL.
+    private func display(_ ml: Double) -> Double { Units.usesMetric ? ml : Units.ounces(fromML: ml) }
+    private var unit: String { Units.usesMetric ? "mL" : "oz" }
+
+    var body: some View {
+        InsightCard(
+            hasBottles && hasPumps ? "Bottles and pumping" : (hasPumps ? "Pumping" : "Bottles"),
+            subtitle: shown == .bottle ? "Total \(unit) a day by bottle contents" : "Total \(unit) pumped a day"
+        ) {
+            if hasBottles && hasPumps {
+                Picker("Metric", selection: $metric.animation(.snappy)) {
+                    ForEach(Metric.allCases) { Text($0.rawValue).tag($0) }
+                }
+                .pickerStyle(.segmented)
+                .fixedSize()
+            }
+        } content: {
+            Chart {
+                ForEach(buckets) { b in
+                    if shown == .bottle {
+                        BarMark(x: .value("Day", b.day, unit: .day), y: .value("Volume", display(b.breastMilkML)))
+                            .foregroundStyle(by: .value("Contents", "Breast milk"))
+                        BarMark(x: .value("Day", b.day, unit: .day), y: .value("Volume", display(b.formulaML)))
+                            .foregroundStyle(by: .value("Contents", "Formula"))
+                    } else {
+                        BarMark(x: .value("Day", b.day, unit: .day), y: .value("Volume", display(b.pumpedML)))
+                            .foregroundStyle(by: .value("Contents", "Pumped"))
+                    }
+                }
+                .opacity(selected == nil ? 1 : 0.55)
+
+                if let s = selected {
+                    RuleMark(x: .value("Day", s.day, unit: .day))
+                        .foregroundStyle(Color.primary.opacity(0.15))
+                        .zIndex(-1)
+                        .annotation(position: .top, spacing: 4, overflowResolution: .init(x: .fit(to: .chart), y: .disabled)) {
+                            Callout(title: s.day.formatted(.dateTime.weekday().month().day()), lines: lines(s))
+                        }
+                }
+            }
+            .chartForegroundStyleScale(
+                domain: shown == .bottle ? ["Breast milk", "Formula"] : ["Pumped"],
+                range: shown == .bottle ? [Theme.bottle, formulaTint] : [Theme.pump]
+            )
+            .chartXScale(domain: interval.start...interval.end)
+            .chartXAxis { dayAxis(period) }
+            .chartYAxis { countAxis() }
+            .chartLegend(shown == .bottle ? .visible : .hidden)
+            .chartXSelection(value: $selection)
+            .frame(height: 200)
+            .sensoryFeedback(.selection, trigger: selected?.day)
+        }
+    }
+
+    private func lines(_ s: VolumeDay) -> [(Color, String)] {
+        if shown == .pumped {
+            return [(Theme.pump, "\(Units.volume(s.pumpedML)) · \(s.pumps) \(s.pumps == 1 ? "session" : "sessions")")]
+        }
+        return [
+            (Theme.ink, "\(Units.volume(s.bottleML)) · \(s.bottles) \(s.bottles == 1 ? "bottle" : "bottles")"),
+            (Theme.bottle, "Breast milk \(Units.volume(s.breastMilkML))"),
+            (formulaTint, "Formula \(Units.volume(s.formulaML))"),
+        ]
+    }
+}
