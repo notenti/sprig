@@ -5,7 +5,7 @@ import SwiftData
 enum SharedStore {
     static let appGroup = "group.dev.local.sprig"
 
-    static let schema = Schema([Feed.self, FeedSegment.self, Diaper.self])
+    static let schema = Schema([Feed.self, FeedSegment.self, Diaper.self, Event.self])
 
     static let storeURL: URL = {
         let fm = FileManager.default

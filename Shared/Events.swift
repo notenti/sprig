@@ -1,0 +1,236 @@
+import Foundation
+import SwiftData
+
+/// Everything logged besides nursing and diapers. One model with optional fields per kind keeps
+/// the editor, log rows, History and export in one place. Values are stored in metric.
+enum EventKind: String, Codable, CaseIterable, Identifiable, Sendable {
+    case bottle, pump, medicine, temperature, growth
+
+    var id: String { rawValue }
+
+    var title: String {
+        switch self {
+        case .bottle: "Bottle"
+        case .pump: "Pumping"
+        case .medicine: "Medicine"
+        case .temperature: "Temperature"
+        case .growth: "Growth"
+        }
+    }
+
+    /// Short label for buttons.
+    var shortTitle: String {
+        switch self {
+        case .pump: "Pump"
+        case .temperature: "Temp"
+        default: title
+        }
+    }
+
+    var glyph: String {
+        switch self {
+        case .bottle: "waterbottle.fill"
+        case .pump: "drop.halffull"
+        case .medicine: "pills.fill"
+        case .temperature: "thermometer.medium"
+        case .growth: "ruler.fill"
+        }
+    }
+}
+
+enum BottleContents: String, Codable, CaseIterable, Identifiable, Sendable {
+    case breastMilk, formula
+
+    var id: String { rawValue }
+    var title: String { self == .breastMilk ? "Breast milk" : "Formula" }
+}
+
+enum TemperatureMethod: String, Codable, CaseIterable, Identifiable, Sendable {
+    case rectal, armpit, ear, forehead
+
+    var id: String { rawValue }
+    var title: String { rawValue.capitalized }
+}
+
+@Model
+final class Event {
+    var id: UUID = UUID()
+    var kindRaw: String = EventKind.bottle.rawValue
+    var date: Date = Date.now
+    var note: String = ""
+
+    /// Bottle: amount fed.
+    var amountML: Double?
+    var contentsRaw: String?
+    /// Pumping: amount from each side, and how long it took.
+    var leftML: Double?
+    var rightML: Double?
+    var durationSeconds: Double?
+    /// Medicine.
+    var name: String = ""
+    var dose: String = ""
+    /// Temperature.
+    var temperatureC: Double?
+    var methodRaw: String?
+    /// Growth.
+    var weightKG: Double?
+    var lengthCM: Double?
+    var headCM: Double?
+
+    init(kind: EventKind, date: Date = .now) {
+        self.kindRaw = kind.rawValue
+        self.date = date
+    }
+}
+
+extension Event {
+    var kind: EventKind { EventKind(rawValue: kindRaw) ?? .bottle }
+    var contents: BottleContents? { contentsRaw.flatMap(BottleContents.init(rawValue:)) }
+    var method: TemperatureMethod? { methodRaw.flatMap(TemperatureMethod.init(rawValue:)) }
+
+    var pumpedML: Double { (leftML ?? 0) + (rightML ?? 0) }
+
+    /// 38 °C (100.4 °F) or higher is a fever for a baby.
+    var isFever: Bool { (temperatureC ?? 0) >= 38 }
+
+    /// One line for log rows: "Bottle, 3 oz", "Pumped 4 oz", "Tylenol", "100.4 °F", "Growth".
+    var title: String {
+        switch kind {
+        case .bottle: amountML.map { "Bottle, \(Units.volume($0))" } ?? "Bottle"
+        case .pump: "Pumped \(Units.volume(pumpedML))"
+        case .medicine: name.isEmpty ? "Medicine" : name
+        case .temperature: temperatureC.map(Units.temperature) ?? "Temperature"
+        case .growth: weightKG.map(Units.weight) ?? "Growth"
+        }
+    }
+
+    /// Second line for log rows, or nil.
+    var detail: String? {
+        var parts: [String] = []
+        switch kind {
+        case .bottle:
+            if let contents { parts.append(contents.title) }
+        case .pump:
+            if let leftML, leftML > 0 { parts.append("L \(Units.volume(leftML))") }
+            if let rightML, rightML > 0 { parts.append("R \(Units.volume(rightML))") }
+            if let durationSeconds, durationSeconds > 0 { parts.append(Fmt.duration(durationSeconds)) }
+        case .medicine:
+            if !dose.isEmpty { parts.append(dose) }
+        case .temperature:
+            if isFever { parts.append("Fever") }
+            if let method { parts.append(method.title) }
+        case .growth:
+            if let lengthCM { parts.append("Length \(Units.length(lengthCM))") }
+            if let headCM { parts.append("Head \(Units.length(headCM))") }
+        }
+        var text = parts.joined(separator: " · ")
+        if !note.isEmpty { text += text.isEmpty ? note : " — \(note)" }
+        return text.isEmpty ? nil : text
+    }
+
+    /// What to show under a quick-log button: the last value and how long ago.
+    func summary(now: Date = .now) -> String {
+        let ago = Fmt.ago(date, now: now)
+        switch kind {
+        case .bottle: return "\(amountML.map(Units.volume) ?? "Bottle") · \(ago)"
+        case .pump: return "\(Units.volume(pumpedML)) · \(ago)"
+        case .medicine: return "\(name.isEmpty ? "Given" : name) · \(ago)"
+        case .temperature: return "\(temperatureC.map(Units.temperature) ?? "—") · \(ago)"
+        case .growth: return "\(weightKG.map(Units.weight) ?? "Measured") · \(ago)"
+        }
+    }
+}
+
+/// An editable copy of an event, so Cancel leaves the stored one untouched.
+struct EventDraft {
+    var kind: EventKind
+    var date: Date = .now
+    var note = ""
+    var amountML: Double = 0
+    var contents: BottleContents = .breastMilk
+    var leftML: Double = 0
+    var rightML: Double = 0
+    var durationMinutes: Int = 15
+    var name = ""
+    var dose = ""
+    var temperatureC: Double?
+    var method: TemperatureMethod = .armpit
+    var weightKG: Double?
+    var lengthCM: Double?
+    var headCM: Double?
+
+    init(kind: EventKind) { self.kind = kind }
+
+    /// A copy of an existing event.
+    init(_ e: Event) {
+        kind = e.kind
+        date = e.date
+        note = e.note
+        amountML = e.amountML ?? 0
+        contents = e.contents ?? .breastMilk
+        leftML = e.leftML ?? 0
+        rightML = e.rightML ?? 0
+        durationMinutes = Int(((e.durationSeconds ?? 0) / 60).rounded())
+        name = e.name
+        dose = e.dose
+        temperatureC = e.temperatureC
+        method = e.method ?? .armpit
+        weightKG = e.weightKG
+        lengthCM = e.lengthCM
+        headCM = e.headCM
+    }
+
+    /// A new entry that starts from the last one of its kind (same bottle size, same medicine…).
+    init(kind: EventKind, after last: Event?) {
+        self.init(kind: kind)
+        guard let last else {
+            amountML = Units.usesMetric ? 60 : Units.ml(fromOunces: 2)
+            return
+        }
+        switch kind {
+        case .bottle:
+            amountML = last.amountML ?? 0
+            contents = last.contents ?? .breastMilk
+        case .pump:
+            leftML = last.leftML ?? 0
+            rightML = last.rightML ?? 0
+            durationMinutes = Int(((last.durationSeconds ?? 900) / 60).rounded())
+        case .medicine:
+            name = last.name
+            dose = last.dose
+        case .temperature:
+            method = last.method ?? .armpit
+        case .growth:
+            break
+        }
+    }
+
+    var canSave: Bool {
+        switch kind {
+        case .bottle: amountML > 0
+        case .pump: leftML + rightML > 0
+        case .medicine: !name.trimmingCharacters(in: .whitespaces).isEmpty
+        case .temperature: (temperatureC ?? 0) > 30 && (temperatureC ?? 0) < 45
+        case .growth: weightKG != nil || lengthCM != nil || headCM != nil
+        }
+    }
+
+    func apply(to e: Event) {
+        e.kindRaw = kind.rawValue
+        e.date = date
+        e.note = note
+        // Clear fields that belong to other kinds so an edit never leaves stray values.
+        e.amountML = kind == .bottle ? amountML : nil
+        e.contentsRaw = kind == .bottle ? contents.rawValue : nil
+        e.leftML = kind == .pump ? leftML : nil
+        e.rightML = kind == .pump ? rightML : nil
+        e.durationSeconds = kind == .pump ? Double(durationMinutes) * 60 : nil
+        e.name = kind == .medicine ? name.trimmingCharacters(in: .whitespaces) : ""
+        e.dose = kind == .medicine ? dose.trimmingCharacters(in: .whitespaces) : ""
+        e.temperatureC = kind == .temperature ? temperatureC : nil
+        e.methodRaw = kind == .temperature ? method.rawValue : nil
+        e.weightKG = kind == .growth ? weightKG : nil
+        e.lengthCM = kind == .growth ? lengthCM : nil
+        e.headCM = kind == .growth ? headCM : nil
+    }
+}

@@ -3,10 +3,23 @@ import SwiftUI
 struct SettingsView: View {
     @AppStorage(SprigSettings.widgetAsksAmountKey, store: SprigSettings.defaults)
     private var widgetAsksAmount = false
+    @AppStorage(Units.key, store: SprigSettings.defaults)
+    private var unitSystem: UnitSystem = .automatic
 
     var body: some View {
         NavigationStack {
             Form {
+                Section {
+                    Picker("Units", selection: $unitSystem) {
+                        ForEach(UnitSystem.allCases) { Text($0.title).tag($0) }
+                    }
+                } footer: {
+                    Text(unitSystem == .automatic
+                         ? "Following this iPhone's region: \(Units.usesMetric ? "mL, kg, cm and °C" : "oz, lb, inches and °F")."
+                         : "Bottles, weights and temperatures show in \(Units.usesMetric ? "mL, kg, cm and °C" : "oz, lb, inches and °F").")
+                    .font(.allo(.footnote))
+                    .foregroundStyle(.secondary)
+                }
                 Section {
                     Toggle("Ask for amount", isOn: $widgetAsksAmount)
                 } header: {

@@ -4,20 +4,30 @@ import UniformTypeIdentifiers
 
 struct HistoryView: View {
     enum Filter: String, CaseIterable, Identifiable {
-        case all = "All", feeds = "Feeds", diapers = "Diapers"
+        case all = "All", feeds = "Feeds", diapers = "Diapers", pumping = "Pumping", health = "Health"
         var id: String { rawValue }
     }
 
     @Query(sort: \Feed.start, order: .reverse) private var feeds: [Feed]
     @Query(sort: \Diaper.date, order: .reverse) private var diapers: [Diaper]
+    @Query(sort: \Event.date, order: .reverse) private var events: [Event]
     @State private var filter: Filter = .all
     @State private var editing: EditTarget?
 
     private var sections: [(day: Date, entries: [LogEntry])] {
         let cal = Calendar.current
         let entries = LogEntry.merge(
-            feeds: filter == .diapers ? [] : feeds,
-            diapers: filter == .feeds ? [] : diapers
+            feeds: [.all, .feeds].contains(filter) ? feeds : [],
+            diapers: [.all, .diapers].contains(filter) ? diapers : [],
+            events: events.filter { e in
+                switch filter {
+                case .all: true
+                case .feeds: e.kind == .bottle
+                case .diapers: false
+                case .pumping: e.kind == .pump
+                case .health: [.medicine, .temperature, .growth].contains(e.kind)
+                }
+            }
         )
         let grouped = Dictionary(grouping: entries) { cal.startOfDay(for: $0.date) }
         return grouped.keys.sorted(by: >).map { ($0, grouped[$0]!) }
@@ -61,7 +71,7 @@ struct HistoryView: View {
                             SprigMark().frame(width: 64, height: 64)
                         }
                     } description: {
-                        Text("Feeds and diapers you log show up here.")
+                        Text("Everything you log shows up here.")
                     }
                 }
             }
@@ -81,7 +91,8 @@ struct HistoryView: View {
                                 feeds: feeds.filter { !$0.isActive }.map { $0.record() },
                                 notes: Dictionary(uniqueKeysWithValues: feeds.map { ($0.id, $0.note) }),
                                 diapers: diapers.map(\.record),
-                                diaperNotes: Dictionary(uniqueKeysWithValues: diapers.map { ($0.id, $0.note) })
+                                diaperNotes: Dictionary(uniqueKeysWithValues: diapers.map { ($0.id, $0.note) }),
+                                events: events.map(EventRecord.init)
                             ),
                             preview: SharePreview("Sprig export", image: Image(systemName: "tablecells"))
                         ) {
@@ -133,6 +144,8 @@ private struct DayHeader: View {
             case .diaper(let d):
                 if d.pee { pee += 1 }
                 if d.poop { poop += 1 }
+            case .event(let e):
+                if e.kind == .bottle { feeds += 1 }
             }
         }
         return (feeds, pee, poop)
@@ -145,6 +158,7 @@ struct CSVExport: Transferable {
     let notes: [UUID: String]
     let diapers: [DiaperRecord]
     let diaperNotes: [UUID: String]
+    var events: [EventRecord] = []
 
     static var transferRepresentation: some TransferRepresentation {
         DataRepresentation(exportedContentType: .commaSeparatedText) { export in
@@ -157,7 +171,10 @@ struct CSVExport: Transferable {
         let iso = ISO8601DateFormatter()
         iso.timeZone = .current
         func esc(_ s: String) -> String { "\"\(s.replacingOccurrences(of: "\"", with: "\"\""))\"" }
-        var rows = ["type,start,end,left_minutes,right_minutes,first_side,pee,poop,note"]
+        // Event columns come last so older imports of the first nine columns keep working.
+        var rows = ["type,start,end,left_minutes,right_minutes,first_side,pee,poop,note,"
+                    + "amount_ml,left_ml,right_ml,contents,medicine,dose,temperature_c,method,weight_kg,length_cm,head_cm"]
+        func n(_ v: Double?) -> String { v.map { String(format: "%.2f", $0) } ?? "" }
         for f in feeds {
             rows.append([
                 "feed", iso.string(from: f.start), iso.string(from: f.end),
@@ -171,6 +188,28 @@ struct CSVExport: Transferable {
                 d.pee ? "1" : "0", d.poop ? "1" : "0", esc(diaperNotes[d.id] ?? ""),
             ].joined(separator: ","))
         }
+        for e in events {
+            let end = e.durationSeconds.map { iso.string(from: e.date.addingTimeInterval($0)) } ?? ""
+            rows.append([
+                e.kind, iso.string(from: e.date), end, "", "", "", "", "", esc(e.note),
+                n(e.amountML), n(e.leftML), n(e.rightML), e.contents, esc(e.name), esc(e.dose),
+                n(e.temperatureC), e.method, n(e.weightKG), n(e.lengthCM), n(e.headCM),
+            ].joined(separator: ","))
+        }
         return rows.joined(separator: "\n")
+    }
+}
+
+/// A plain copy of an event for export, so the file can be built off the main actor.
+struct EventRecord: Sendable {
+    var kind, note, contents, name, dose, method: String
+    var date: Date
+    var amountML, leftML, rightML, durationSeconds, temperatureC, weightKG, lengthCM, headCM: Double?
+
+    init(_ e: Event) {
+        kind = e.kindRaw; note = e.note; contents = e.contentsRaw ?? ""; name = e.name; dose = e.dose
+        method = e.methodRaw ?? ""; date = e.date
+        amountML = e.amountML; leftML = e.leftML; rightML = e.rightML; durationSeconds = e.durationSeconds
+        temperatureC = e.temperatureC; weightKG = e.weightKG; lengthCM = e.lengthCM; headCM = e.headCM
     }
 }

@@ -1,15 +1,17 @@
 import SwiftUI
 import SwiftData
 
-/// A feed or a diaper, for mixed lists.
+/// A feed, a diaper or another event, for mixed lists.
 enum LogEntry: Identifiable {
     case feed(Feed)
     case diaper(Diaper)
+    case event(Event)
 
     var id: String {
         switch self {
         case .feed(let f): "feed-\(f.id)"
         case .diaper(let d): "diaper-\(d.id)"
+        case .event(let e): "event-\(e.id)"
         }
     }
 
@@ -17,6 +19,7 @@ enum LogEntry: Identifiable {
         switch self {
         case .feed(let f): f.start
         case .diaper(let d): d.date
+        case .event(let e): e.date
         }
     }
 
@@ -24,6 +27,7 @@ enum LogEntry: Identifiable {
         switch self {
         case .feed(let f): f.isActive ? nil : .feed(f)
         case .diaper(let d): .diaper(d)
+        case .event(let e): .event(e)
         }
     }
 
@@ -31,11 +35,13 @@ enum LogEntry: Identifiable {
         switch self {
         case .feed(let f): Tracker.shared.delete(f)
         case .diaper(let d): Tracker.shared.delete(d)
+        case .event(let e): Tracker.shared.delete(e)
         }
     }
 
-    static func merge(feeds: [Feed], diapers: [Diaper]) -> [LogEntry] {
-        (feeds.map(LogEntry.feed) + diapers.map(LogEntry.diaper)).sorted { $0.date > $1.date }
+    static func merge(feeds: [Feed], diapers: [Diaper], events: [Event] = []) -> [LogEntry] {
+        (feeds.map(LogEntry.feed) + diapers.map(LogEntry.diaper) + events.map(LogEntry.event))
+            .sorted { $0.date > $1.date }
     }
 }
 
@@ -44,6 +50,8 @@ enum EditTarget: Identifiable {
     case diaper(Diaper)
     case newFeed
     case newDiaper(DiaperKind)
+    case event(Event)
+    case newEvent(EventKind, BottleContents? = nil)
 
     var id: String {
         switch self {
@@ -51,6 +59,8 @@ enum EditTarget: Identifiable {
         case .diaper(let d): "diaper-\(d.id)"
         case .newFeed: "new-feed"
         case .newDiaper(let k): "new-diaper-\(k.rawValue)"
+        case .event(let e): "event-\(e.id)"
+        case .newEvent(let k, let c): "new-\(k.rawValue)-\(c?.rawValue ?? "")"
         }
     }
 }
@@ -87,6 +97,10 @@ struct EntryRow: View {
             }
         case .diaper(let diaper):
             DiaperGlyph(kind: diaper.kind).font(.allo(.footnote))
+        case .event(let event):
+            Image(systemName: event.kind.glyph)
+                .font(.allo(.subheadline))
+                .foregroundStyle(event.isFever ? Theme.live : Theme.color(event.kind))
         }
     }
 
@@ -94,6 +108,7 @@ struct EntryRow: View {
         switch entry {
         case .feed(let f): f.isActive ? "Nursing now" : "Nursing, \(Fmt.duration(f.totalSeconds()))"
         case .diaper(let d): d.kind.title
+        case .event(let e): e.title
         }
     }
 
@@ -112,6 +127,8 @@ struct EntryRow: View {
             var text = parts.joined(separator: ", ")
             if !d.note.isEmpty { text += text.isEmpty ? d.note : " — \(d.note)" }
             return text.isEmpty ? nil : text
+        case .event(let e):
+            return e.detail
         }
     }
 }
@@ -125,6 +142,13 @@ struct EditorSheet: View {
         case .newFeed: FeedEditor(feed: nil)
         case .diaper(let d): DiaperEditor(diaper: d, kind: d.kind)
         case .newDiaper(let k): DiaperEditor(diaper: nil, kind: k)
+        case .event(let e): EventEditor(event: e, draft: EventDraft(e))
+        case .newEvent(let k, let contents):
+            EventEditor(event: nil, draft: {
+                var draft = EventDraft(kind: k, after: Tracker.shared.lastEvent(k))
+                if let contents { draft.contents = contents }
+                return draft
+            }())
         }
     }
 }

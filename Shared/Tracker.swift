@@ -71,6 +71,30 @@ final class Tracker {
         commit()
     }
 
+    // MARK: - Bottle, pumping, medicine, temperature, growth
+
+    func lastEvent(_ kind: EventKind) -> Event? {
+        let raw = kind.rawValue
+        var d = FetchDescriptor<Event>(
+            predicate: #Predicate { $0.kindRaw == raw },
+            sortBy: [SortDescriptor(\.date, order: .reverse)]
+        )
+        d.fetchLimit = 1
+        return try? context.fetch(d).first
+    }
+
+    func saveEvent(_ existing: Event?, from draft: EventDraft) {
+        let event = existing ?? Event(kind: draft.kind, date: draft.date)
+        if existing == nil { context.insert(event) }
+        draft.apply(to: event)
+        commit()
+    }
+
+    func delete(_ event: Event) {
+        context.delete(event)
+        commit()
+    }
+
     // MARK: - Nursing
 
     /// The main side-button behaviour: start, switch to the other side, or pause the running side.

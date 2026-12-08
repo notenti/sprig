@@ -15,8 +15,14 @@ as one variable font under the SIL Open Font License (`Shared/Fonts/Allo-OFL.txt
   the last one finished on, so the sides take turns leading. Between feeds it shows the last feed's
   sides in order with their times and a Start button for the next side; while feeding it leads with
   the side in use and its time, and each side keeps its own clock (tap a side to switch, the running
-  side to pause). Diaper buttons open a sheet to set the time and amount; today's log.
-- **History**: everything grouped by day, tap to edit, swipe to delete, filter, CSV export.
+  side to pause). Bottles (breast milk or formula, with the amount) count as a feed for "since"
+  but don't change which breast is next. Diaper buttons open a sheet to set the time and amount.
+  Pumping (each side and how long), medicine (name and dose, with recent ones one tap away),
+  temperature (with the method, and a fever flag at 100.4 °F / 38 °C) and growth (weight, length,
+  head) each show their last entry. Today's log.
+- **Units**: Settings › Units, automatic from the region or set to metric or US.
+- **History**: everything grouped by day, tap to edit, swipe to delete, filter (all, feeds, diapers,
+  pumping, health), CSV export.
 - **Insights** (Swift Charts), by Day / Week / Month with swipe or arrows to move between periods:
   summary stats compared with the previous period, feeding and diapers by day, a time-of-day
   heatmap, a "typical day" hourly profile, a 24 h timeline for a single day, and left vs right

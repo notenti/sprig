@@ -11,6 +11,8 @@ enum Theme {
     static let berry = dynamic(light: 0xA6402E, dark: 0xD9705B)  // something running right now
     static let rain = dynamic(light: 0x3F7BAA, dark: 0x82B2D8)   // pee
     static let bark = dynamic(light: 0x7A5A3E, dark: 0xA88363)   // poop
+    static let heather = dynamic(light: 0x7A6596, dark: 0xB3A2D1) // bottle
+    static let clay = dynamic(light: 0xA35D6A, dark: 0xD8939F)   // pumping
 
     // Neutrals: warm charcoal on white, the Claude docs page background.
     static let ink = dynamic(light: 0x2F2D29, dark: 0xECE9E1)
@@ -29,6 +31,17 @@ enum Theme {
     static let pee = rain
     static let poop = bark
     static let live = berry
+    static let bottle = heather
+    static let pump = clay
+
+    /// Each log type's color. Medicine, temperature and growth share the app accent.
+    static func color(_ kind: EventKind) -> Color {
+        switch kind {
+        case .bottle: bottle
+        case .pump: pump
+        case .medicine, .temperature, .growth: moss
+        }
+    }
 
     static func color(_ side: Side) -> Color { side == .left ? left : right }
 
