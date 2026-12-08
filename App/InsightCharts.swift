@@ -609,3 +609,52 @@ struct DailyVolumeCard: View {
         ]
     }
 }
+
+// MARK: - Tummy time by day
+
+struct DailyTummyCard: View {
+    let period: Period
+    let interval: DateInterval
+    let buckets: [CareDay]
+
+    @State private var selection: Date?
+
+    private var selected: CareDay? {
+        guard let selection else { return nil }
+        return buckets.first { Calendar.current.isDate($0.day, inSameDayAs: selection) }
+    }
+
+    private var ticks: [Double] { minuteTicks(upTo: max(buckets.map(\.tummyMin).max() ?? 10, 10)) }
+
+    var body: some View {
+        InsightCard("Tummy time by day", subtitle: "Minutes a day") {
+            Chart {
+                ForEach(buckets) { b in
+                    BarMark(x: .value("Day", b.day, unit: .day), y: .value("Minutes", b.tummyMin))
+                        .foregroundStyle(Theme.moss)
+                }
+                .opacity(selected == nil ? 1 : 0.55)
+
+                if let s = selected {
+                    RuleMark(x: .value("Day", s.day, unit: .day))
+                        .foregroundStyle(Color.primary.opacity(0.15))
+                        .zIndex(-1)
+                        .annotation(position: .top, spacing: 4, overflowResolution: .init(x: .fit(to: .chart), y: .disabled)) {
+                            Callout(
+                                title: s.day.formatted(.dateTime.weekday().month().day()),
+                                lines: [(Theme.moss, "\(Fmt.duration(s.tummySec)) · \(s.tummySessions) \(s.tummySessions == 1 ? "time" : "times")")]
+                                    + (s.baths > 0 ? [(Theme.ink, s.baths == 1 ? "Bath" : "\(s.baths) baths")] : [])
+                            )
+                        }
+                }
+            }
+            .chartXScale(domain: interval.start...interval.end)
+            .chartXAxis { dayAxis(period) }
+            .chartYAxis { minutesAxis(ticks) }
+            .chartYScale(domain: 0...(ticks.last ?? 10))
+            .chartXSelection(value: $selection)
+            .frame(height: 180)
+            .sensoryFeedback(.selection, trigger: selected?.day)
+        }
+    }
+}

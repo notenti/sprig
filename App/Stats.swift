@@ -311,3 +311,69 @@ extension Stats {
         return order.compactMap { buckets[$0] }
     }
 }
+
+// MARK: - Tummy time and baths
+
+struct CareRecord {
+    let date: Date
+    let kind: EventKind
+    /// Tummy time length (so far, if the timer is still running).
+    let seconds: Double
+}
+
+struct CareDay: Identifiable {
+    var day: Date
+    var tummySec = 0.0
+    var tummySessions = 0
+    var baths = 0
+    var id: Date { day }
+    var tummyMin: Double { tummySec / 60 }
+}
+
+struct CareTotals {
+    var tummySec = 0.0
+    var tummySessions = 0
+    var baths = 0
+    var isEmpty: Bool { tummySessions == 0 && baths == 0 }
+}
+
+extension Event {
+    func careRecord(now: Date) -> CareRecord? {
+        switch kind {
+        case .tummyTime: CareRecord(date: date, kind: .tummyTime, seconds: elapsed(now: now))
+        case .bath: CareRecord(date: date, kind: .bath, seconds: 0)
+        default: nil
+        }
+    }
+}
+
+extension Stats {
+    static func care(_ i: DateInterval, _ records: [CareRecord]) -> CareTotals {
+        var t = CareTotals()
+        for r in records where contains(i, r.date) {
+            if r.kind == .tummyTime { t.tummySec += r.seconds; t.tummySessions += 1 } else { t.baths += 1 }
+        }
+        return t
+    }
+
+    static func careDays(_ i: DateInterval, _ records: [CareRecord]) -> [CareDay] {
+        var buckets: [Date: CareDay] = [:]
+        var order: [Date] = []
+        var d = i.start
+        while d < i.end {
+            buckets[d] = CareDay(day: d)
+            order.append(d)
+            d = calendar.date(byAdding: .day, value: 1, to: d) ?? i.end
+        }
+        for r in records where contains(i, r.date) {
+            let k = calendar.startOfDay(for: r.date)
+            if r.kind == .tummyTime {
+                buckets[k]?.tummySec += r.seconds
+                buckets[k]?.tummySessions += 1
+            } else {
+                buckets[k]?.baths += 1
+            }
+        }
+        return order.compactMap { buckets[$0] }
+    }
+}

@@ -77,6 +77,22 @@ enum SampleData {
                 context.insert(pump)
             }
         }
+        // Tummy time two to four times a day, a bath every two or three days.
+        for d in 0...days {
+            let day = cal.date(byAdding: .day, value: d, to: firstDay)!
+            for _ in 0..<Int.random(in: 2...4) {
+                let date = day.addingTimeInterval(Double.random(in: 8...19) * 3600)
+                let minutes = Double.random(in: 2...(3 + Double(d) / 4)).rounded()
+                guard date.addingTimeInterval(minutes * 60) < now else { continue }
+                let tummy = Event(kind: .tummyTime, date: date)
+                tummy.durationSeconds = minutes * 60
+                context.insert(tummy)
+            }
+            let bathTime = day.addingTimeInterval(19 * 3600)
+            if d % Int.random(in: 2...3) == 0, bathTime < now {
+                context.insert(Event(kind: .bath, date: bathTime))
+            }
+        }
         if context === Tracker.shared.context { Tracker.shared.commit() } else { try? context.save() }
     }
 

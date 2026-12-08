@@ -12,7 +12,7 @@ struct InsightsView: View {
     var body: some View {
         NavigationStack {
             Group {
-                if feeds.isEmpty && diapers.isEmpty && !events.contains(where: { $0.volumeRecord != nil }) {
+                if feeds.isEmpty && diapers.isEmpty && events.isEmpty {
                     ContentUnavailableView {
                         Label("No Data Yet", systemImage: "chart.bar.xaxis")
                     } description: {
@@ -57,6 +57,11 @@ struct InsightsView: View {
             .compactMap(\.volumeRecord)
         let volumes = Stats.volumes(interval, volumeRecords)
         let previousVolumes = Stats.volumes(comparison, volumeRecords)
+        let careRecords = events
+            .filter { $0.date >= window.start && $0.date < window.end }
+            .compactMap { $0.careRecord(now: now) }
+        let care = Stats.care(interval, careRecords)
+        let previousCare = Stats.care(comparison, careRecords)
 
         return ScrollView {
             VStack(spacing: 0) {
@@ -76,6 +81,8 @@ struct InsightsView: View {
                     previous: previousSummary,
                     volumes: volumes,
                     previousVolumes: previousVolumes,
+                    care: care,
+                    previousCare: previousCare,
                     comparisonName: isPartialDay ? "this time yesterday" : period.previousName
                 )
 
@@ -93,6 +100,9 @@ struct InsightsView: View {
                     DailyDiaperCard(period: period, interval: interval, buckets: days)
                     if !volumes.isEmpty {
                         DailyVolumeCard(period: period, interval: interval, buckets: Stats.volumeDays(interval, volumeRecords))
+                    }
+                    if care.tummySessions > 0 {
+                        DailyTummyCard(period: period, interval: interval, buckets: Stats.careDays(interval, careRecords))
                     }
                     HeatmapCard(interval: interval, feeds: feedRecords, diapers: diaperRecords)
                     HourlyCard(
@@ -165,6 +175,8 @@ private struct SummaryGrid: View {
     let previous: Summary
     var volumes = VolumeTotals()
     var previousVolumes = VolumeTotals()
+    var care = CareTotals()
+    var previousCare = CareTotals()
     let comparisonName: String
 
     var body: some View {
@@ -211,6 +223,22 @@ private struct SummaryGrid: View {
                     Stat(title: perDay ? "Pumped a day" : "Pumped", glyph: EventKind.pump.glyph, tint: Theme.pump,
                          value: v.pumps == 0 ? "—" : Units.volume(v.pumpedML / div),
                          delta: v.pumps == 0 ? nil : volumeDelta(v.pumpedML / div, pv.pumpedML / pdiv, had: pv.pumps > 0))
+                )
+                Divider()
+            }
+            if !care.isEmpty || !previousCare.isEmpty {
+                let c = care, pc = previousCare
+                row(
+                    Stat(title: perDay ? "Tummy time a day" : "Tummy time", glyph: EventKind.tummyTime.glyph, tint: Theme.moss,
+                         value: c.tummySessions == 0 ? "—" : Fmt.duration(c.tummySec / div),
+                         delta: c.tummySessions == 0 || pc.tummySessions == 0 ? nil
+                            : delta(c.tummySec / div, pc.tummySec / pdiv, minimum: 60) { Fmt.duration($0) }),
+                    // A count for the whole period ("0.3 baths a day" reads oddly), so it is only
+                    // compared when both periods cover the same time: not a week so far vs all of last week.
+                    Stat(title: c.baths == 1 ? "Bath" : "Baths", glyph: EventKind.bath.glyph, tint: Theme.moss,
+                         value: "\(c.baths)",
+                         delta: abs(s.days - p.days) > 0.01 ? nil
+                            : delta(Double(c.baths), Double(pc.baths), minimum: 1) { Fmt.number($0) })
                 )
                 Divider()
             }
