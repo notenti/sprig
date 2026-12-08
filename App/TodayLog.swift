@@ -10,6 +10,8 @@ struct TodayLog: View {
     let onEdit: (EditTarget) -> Void
 
     @State private var showAll = false
+    /// The item the ribbon last jumped to, lit briefly.
+    @State private var highlighted: String?
 
     /// Today shows the last few hours; History has the rest.
     private static let recentWindow: TimeInterval = 6 * 3600
@@ -22,13 +24,16 @@ struct TodayLog: View {
         let items = TimelineItem.build(shown)
         let truncated = shown.count < all.count
 
+        ScrollViewReader { proxy in
         VStack(alignment: .leading, spacing: 0) {
             if all.isEmpty {
                 Text("Nothing logged yet today.")
                     .foregroundStyle(.secondary)
                     .padding(.vertical, 12)
             } else {
-                DayRibbon(feeds: feeds, diapers: diapers, events: events)
+                DayRibbon(feeds: feeds, diapers: diapers, events: events) { date in
+                    jump(to: date, in: all, recentCount: recentCount, proxy: proxy)
+                }
                     .padding(.top, 4)
                     .padding(.bottom, 18)
 
@@ -37,8 +42,10 @@ struct TodayLog: View {
                         item: item,
                         railAbove: i > 0,
                         railBelow: i < items.count - 1 || truncated,
+                        highlighted: highlighted == item.id,
                         onEdit: onEdit
                     )
+                    .id(item.id)
                     .transition(.asymmetric(
                         insertion: .scale(scale: 0.92, anchor: .top).combined(with: .opacity),
                         removal: .opacity
@@ -69,6 +76,27 @@ struct TodayLog: View {
                 }
             }
         }
+        .sensoryFeedback(.selection, trigger: highlighted) { _, new in new != nil }
+        }
+    }
+
+    /// Scrolls to the entry nearest a time on the ribbon, opening the full day if it's hidden.
+    private func jump(to date: Date, in all: [LogEntry], recentCount: Int, proxy: ScrollViewProxy) {
+        guard let target = all.min(by: { $0.distance(to: date) < $1.distance(to: date) }),
+              let index = all.firstIndex(where: { $0.id == target.id }) else { return }
+        let opens = !showAll && index >= recentCount
+        let items = TimelineItem.build(showAll || opens ? all : Array(all.prefix(recentCount)))
+        let itemID = items.first { $0.holds(target.id) }?.id ?? target.id
+        if opens { withAnimation(.snappy) { showAll = true } }
+        Task { @MainActor in
+            if opens { try? await Task.sleep(for: .milliseconds(300)) }
+            withAnimation(.snappy) {
+                proxy.scrollTo(itemID, anchor: .center)
+                highlighted = itemID
+            }
+            try? await Task.sleep(for: .seconds(1.4))
+            if highlighted == itemID { withAnimation(.easeOut(duration: 0.6)) { highlighted = nil } }
+        }
     }
 
     /// Entries from the last six hours, but never fewer than a handful.
@@ -96,6 +124,14 @@ enum TimelineItem: Identifiable {
         switch self {
         case .row(let e): e.id
         case .gap(let id, _, _): id
+        }
+    }
+
+    /// Whether this item shows the entry: its row, or a diaper chip in its gap.
+    func holds(_ entryID: String) -> Bool {
+        switch self {
+        case .row(let e): e.id == entryID
+        case .gap(_, _, let diapers): diapers.contains { LogEntry.diaper($0).id == entryID }
         }
     }
 
@@ -136,18 +172,37 @@ extension LogEntry {
     }
 
     var isFeed: Bool { feedStart != nil }
+
+    /// How far a time is from this entry; zero inside a nursing session.
+    func distance(to date: Date) -> TimeInterval {
+        if case .feed(let f) = self {
+            let end = f.end ?? .now
+            if date >= f.start && date <= end { return 0 }
+            return min(abs(date.timeIntervalSince(f.start)), abs(date.timeIntervalSince(end)))
+        }
+        return abs(date.timeIntervalSince(self.date))
+    }
 }
 
 private struct TimelineItemView: View {
     let item: TimelineItem
     let railAbove: Bool
     let railBelow: Bool
+    var highlighted = false
     let onEdit: (EditTarget) -> Void
 
     var body: some View {
-        switch item {
-        case .row(let entry): row(entry)
-        case .gap(_, let interval, let diapers): gap(interval: interval, diapers: diapers)
+        Group {
+            switch item {
+            case .row(let entry): row(entry)
+            case .gap(_, let interval, let diapers): gap(interval: interval, diapers: diapers)
+            }
+        }
+        .background {
+            Rectangle()
+                .fill(Theme.wash)
+                .padding(.horizontal, -10)
+                .opacity(highlighted ? 1 : 0)
         }
     }
 
@@ -170,7 +225,8 @@ private struct TimelineItemView: View {
                             .font(.allo(feed ? .body : .subheadline, .semibold))
                             .padding(.vertical, 2)
                             .frame(width: TimelineMetrics.railWidth)
-                            .background(Theme.paper)
+                            // Matches whatever is behind the row, so the rail breaks cleanly around the glyph.
+                            .background { ZStack { Theme.paper; Theme.wash.opacity(highlighted ? 1 : 0) } }
                     }
                     .frame(width: TimelineMetrics.railWidth)
                 VStack(alignment: .leading, spacing: 2) {
@@ -310,9 +366,12 @@ struct DayRibbon: View {
     let feeds: [Feed]
     let diapers: [Diaper]
     let events: [Event]
+    /// Called with the time under a tap.
+    var onPick: (Date) -> Void = { _ in }
 
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @State private var sweep = 0.0
+    @State private var width: CGFloat = 1
 
     private static let trackTop: CGFloat = 3
     private static let trackHeight: CGFloat = 12
@@ -330,6 +389,12 @@ struct DayRibbon: View {
                     }
                 hourLabels
             }
+            .contentShape(.rect)
+            .onGeometryChange(for: CGFloat.self) { $0.size.width } action: { width = max($0, 1) }
+            .gesture(SpatialTapGesture().onEnded { tap in
+                let t = min(max(tap.location.x / width, 0), 1)
+                onPick(day.start.addingTimeInterval(day.duration * t))
+            })
         }
         .onAppear {
             guard sweep == 0 else { return }
@@ -337,6 +402,7 @@ struct DayRibbon: View {
         }
         .accessibilityElement()
         .accessibilityLabel(accessibilitySummary)
+        .accessibilityHint("Tap a time to jump to it in the log")
     }
 
     private var hourLabels: some View {

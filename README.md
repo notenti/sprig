@@ -31,7 +31,8 @@ as one variable font under the SIL Open Font License (`Shared/Fonts/Allo-OFL.txt
   Today's log is at the bottom: a ribbon of the day (nursing spans in each side's color, bottle
   ticks, pee and poop dots, a line at now), then a timeline where each feed is a row, the time
   since the previous feed sits on the rail, and diapers tuck into the gap they happened in. It
-  shows the last six hours (at least four entries), with Show all for the rest of the day.
+  shows the last six hours (at least four entries), with Show all for the rest of the day. Tap
+  the ribbon to jump to the entry nearest that time.
 - **Growth**: weight, length and head charts over time, each with the latest value and the change
   since the previous measurement (drag to read any point), and every measurement listed below.
   With a birth date and sex (Settings › Baby), each chart shades the WHO Child Growth Standards
