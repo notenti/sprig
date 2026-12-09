@@ -12,3 +12,8 @@ xcuserdata/
 
 # Personal signing settings
 Config/Local.xcconfig
+
+# Editors
+.vscode/
+.idea/
+*.swp

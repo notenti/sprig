@@ -1,20 +1,12 @@
 # Sprig — a simple baby log
 
+[![iOS](https://github.com/notenti/sprig/actions/workflows/ios.yml/badge.svg)](https://github.com/notenti/sprig/actions/workflows/ios.yml)
+
 A native SwiftUI app for iPhone (iOS 26+) that logs pee and poop diapers and times breastfeeding
 on each side. Everything is stored on the device (SwiftData in an App Group; no iCloud, no server).
 
-The look is quiet and warm: charcoal on white, [Allo](https://github.com/joshpuckett/allo), a rounded sans by Josh Puckett, for
-all text, hairlines between sections instead of cards, and SF Symbols glyphs instead of emoji. Each
-woodland color stands for one thing and shows up wherever that thing does: pine for the left side,
-amber for the right, rain blue for pee, bark for poop, heather for bottles, clay for pumping, berry
-for a running timer and moss for actions. Care and health (tummy time, baths, medicine, temperature,
-growth) stay in plain ink so the color keeps its meaning. The sides are drawn as a bra instead
-of L and R: a single side is one filled cup beside a pale outline, and for a feed each cup fills from
-the bottom by its time there, so a lopsided feed shows at a glance. Motion is small and playful: a glyph hops
-when its entry is logged, the teddy bear breathes while tummy time runs, chart bars rise into place
-and the Insights tab underline slides. Reduce Motion turns it off.
-The palette, type, glyphs and the drawn sprig all live in `Shared/Theme.swift`. Allo is bundled
-as one variable font under the SIL Open Font License (`Shared/Fonts/Allo-OFL.txt`).
+Sprig is iOS-only today. Android and possibly a web version may follow; the data model and design
+language below are the parts meant to carry over.
 
 ## What's in it
 - **Today**: time since the last feed, pee and poop, then one section per log type, each with its
@@ -68,17 +60,35 @@ as one variable font under the SIL Open Font License (`Shared/Fonts/Allo-OFL.txt
   - **Care**: tummy time a day, sessions, longest session and baths; tummy time by day.
   A single day shows a 24 h timeline for the tab instead. Tap or drag on a chart to see exact values.
 - **Widgets**: "Since Last" (small, medium with buttons, Lock Screen circular / rectangular /
-  inline) and "Quick Log" (small 2×2 buttons). Between feeds they say which side to start on and
+  inline) and "Quick Log" (small: Pee, Poop and Both over Left and Right). Between feeds they say which side to start on and
   show the last feed (a bottle when it is newer, counted in the day's feeds); while nursing they show the side in use and its time, and the buttons become
   a remote. Every button shows what it does: ▶ starts a side, ⏸ pauses the running side, ⇄ switches
-  to the other side, ✓ Done saves the feed. Settings › Ask for amount decides whether the Pee and
-  Poop buttons log at once or open Sprig to set the amount.
+  to the other side, ✓ Done saves the feed. Settings › Ask for amount decides whether the Pee,
+  Poop and Both buttons log at once or open Sprig to set the amount.
 - **Live Activity**: Lock Screen and Dynamic Island timers with the same ⏸ / ⇄ / ▶ side buttons and ✓ Done.
 - **Controls** for Control Center, the Lock Screen, or the Action button: Log Pee, Log Poop,
-  Start Nursing. **Siri / Shortcuts**: "Log pee in Sprig", "Start nursing on the left in Sprig",
+  Log Pee + Poop, Start Nursing. **Siri / Shortcuts**: "Log pee in Sprig", "Start nursing on the left in Sprig",
   "Stop nursing in Sprig".
 
+## Design
+The look is quiet and warm: charcoal on white, [Allo](https://github.com/joshpuckett/allo), a rounded sans by Josh Puckett, for
+all text, hairlines between sections instead of cards, and SF Symbols glyphs instead of emoji. Each
+woodland color stands for one thing and shows up wherever that thing does: pine for the left side,
+amber for the right, rain blue for pee, bark for poop, heather for bottles, clay for pumping, berry
+for a running timer and moss for actions. Care and health (tummy time, baths, medicine, temperature,
+growth) stay in plain ink so the color keeps its meaning. The sides are drawn as a bra instead
+of L and R: a single side is one filled cup beside a pale outline, and for a feed each cup fills from
+the bottom by its time there, so a lopsided feed shows at a glance. The last feed's split is one bra
+with each side's time beside its cup, left time on the left, right time on the right. Motion is small and playful: a glyph hops
+when its entry is logged, the teddy bear breathes while tummy time runs, chart bars rise into place
+and the Insights tab underline slides. Reduce Motion turns it off.
+The palette, type, glyphs and the drawn sprig all live in `Shared/Theme.swift`. Allo is bundled
+as one variable font under the SIL Open Font License (`Shared/Fonts/Allo-OFL.txt`).
+
 ## Build
+Needs Xcode 26 or later and [XcodeGen](https://github.com/yonaskolb/XcodeGen). The Xcode project is
+generated from `project.yml` and isn't checked in; regenerate it after adding, removing or renaming
+a file.
 ```
 brew install xcodegen   # once
 xcodegen generate
@@ -90,6 +100,27 @@ the App Group all follow from that prefix. Without the file, Sprig builds for th
 
 Debug builds can load 45 days of sample data: History → ⋯ → Load Sample Data, or launch with
 `-seedSampleData`.
+
+## Repository layout
+| Path | What's there |
+| --- | --- |
+| `App/` | The app target: screens, Insights (`Stats.swift`), sample data |
+| `Shared/` | Compiled into the app and the widgets: models, `Tracker`, intents, theme, units |
+| `Widgets/` | The widget extension: widgets, controls, Live Activity |
+| `Config/` | Shared build settings; your signing goes in the git-ignored `Local.xcconfig` |
+| `tools/` | Scripts that generate checked-in code (WHO growth tables) |
+| `design/` | Design references |
+| `project.yml` | XcodeGen spec for the Xcode project |
+| `BACKLOG.md` | The to-do list |
+
+## Development workflow
+- Work on a branch and open a pull request; it merges into `main` as one squashed commit. No
+  review or CI is required, so a change merges as soon as you merge it.
+- CI (`.github/workflows/ios.yml`) regenerates the project and builds for the simulator when a
+  release tag (`v1.2`, `v1.2.3`) is pushed. To check a branch first, run the iOS workflow by hand
+  from the Actions tab. There's no test target yet; the build is the check.
+- Merged branches are deleted automatically. Dependabot opens at most one pull request a month to
+  bump the CI actions.
 
 ## How it fits together
 - `Shared/Tracker.swift`: the only writer. Every change saves, writes a small widget snapshot JSON

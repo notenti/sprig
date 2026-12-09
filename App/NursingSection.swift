@@ -79,7 +79,7 @@ struct NursingSection: View {
             if let lastFeed {
                 VStack(alignment: .leading, spacing: 6) {
                     SideRunBar(runs: lastFeed.runs())
-                    // The bar is ordered left then right, so the order of sides is said in words.
+                    // The bra shows left and right in place, so the order of sides is said in words.
                     if let first = lastFeed.firstSide, let last = lastFeed.lastSide {
                         Text(first == last ? "Started and finished \(first.name)"
                                            : "Started \(first.name), finished \(last.name)")

@@ -43,6 +43,7 @@ shown in the units picked in Settings (defaulting to the phone's region).
 - [x] Bra cups replace the hills (the hills didn't read as breasts); each cup fills by time on that side
 - [x] Widget and Live Activity buttons say what they do with symbols; side bars put left on the left
 - [x] Poop color and consistency on diapers, shown in the log and exported
+- [x] One-tap Both (pee + poop) on the widgets and as a Control Center control
 - [x] Settings › Show on Today (pumping and tummy time by default); others stay in the + menu
 - [x] Bottles count as feeds in Insights, matching Today and the widgets
 - [x] Insights split into Feeding, Diapers and Care tabs, each with its own summary and charts

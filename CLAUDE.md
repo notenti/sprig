@@ -39,6 +39,14 @@ xcodebuild -project Sprig.xcodeproj -scheme Sprig -destination 'generic/platform
   test entries you add.
 - There is no test target. Verify by building and running.
 
+## Git and CI
+
+- `main` is protected: work on a branch, open a pull request and squash-merge it. Don't force-push
+  or push straight to `main`. No CI check is required, so build locally before merging.
+- CI (`.github/workflows/ios.yml`) runs on `v*` tags (and by hand): `xcodegen generate` and a
+  simulator build with signing off, so a missing `project.yml` entry or a file that only builds
+  with `Local.xcconfig` fails it.
+
 ## Architecture
 
 - **Targets**: `Sprig` (App + Shared) and `SprigWidgets` (Widgets + Shared). Code in `Shared/` is
