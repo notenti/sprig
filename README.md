@@ -16,7 +16,7 @@ language below are the parts meant to carry over.
   and a smaller ▶ button for the other, which asks before starting off-turn), and a Bottle button whose sheet picks breast milk or formula and the amount. While nursing
   the section keeps its title, with when the feed started and **Done** beside it, and each side
   keeps its own clock in a tile (tap a side to switch, the running side to pause). Bottles count as a feed but don't change which breast is next.
-  A bottle can be logged afterwards (with an optional duration) or timed: **Start Bottle Timer** in
+  A bottle can be logged afterwards (with an optional end time) or timed: **Start Bottle Timer** in
   the sheet turns the Feed section into a running bottle clock, and **Done** asks for the amount.
   **Diaper** buttons open a sheet to set the time and amount, plus a poop's color and consistency
   (red, white or black colors show a note to call the pediatrician). Below them, one row per type with a

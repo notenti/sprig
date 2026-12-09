@@ -217,6 +217,8 @@ struct EventDraft {
         if kind == .tummyTime { durationMinutes = 5 }
         // A bottle logged afterwards isn't timed unless a length is set.
         if kind == .bottle { durationMinutes = 0 }
+        // Logged afterwards, so it ends now and started its length ago.
+        defer { if [.pump, .tummyTime].contains(kind) { date = .now.addingTimeInterval(-durationSeconds) } }
         guard let last else {
             amountML = Units.usesMetric ? 60 : Units.ml(fromOunces: 2)
             return
@@ -246,6 +248,16 @@ struct EventDraft {
     var durationSeconds: Double {
         if let storedDuration, storedDuration.minutes == durationMinutes { return storedDuration.seconds }
         return Double(durationMinutes) * 60
+    }
+
+    /// When it ended. Setting it changes the length, never the start; a timed entry keeps at
+    /// least a minute (pumping can be zero, as before).
+    var end: Date {
+        get { date.addingTimeInterval(durationSeconds) }
+        set {
+            let minutes = Int((newValue.timeIntervalSince(date) / 60).rounded())
+            durationMinutes = max(kind == .pump ? 0 : 1, minutes)
+        }
     }
 
     var canSave: Bool {
