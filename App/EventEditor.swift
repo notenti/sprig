@@ -16,6 +16,7 @@ struct EventEditor: View {
     @State private var confirmDelete = false
     @State private var saved = 0
     @FocusState private var firstFieldFocused: Bool
+    @FocusState private var volumeFocus: String?  // the focused volume field's title
 
     @Query(filter: #Predicate<Event> { $0.kindRaw == "medicine" }, sort: \Event.date, order: .reverse)
     private var medicines: [Event]
@@ -126,6 +127,8 @@ struct EventEditor: View {
             if event == nil, [.temperature, .growth].contains(kind) || (kind == .medicine && draft.name.isEmpty) {
                 firstFieldFocused = true
             }
+            // Finishing a timed bottle is mostly about the amount.
+            if isFinishingBottle { volumeFocus = "Fed" }
         }
     }
 
@@ -135,7 +138,7 @@ struct EventEditor: View {
         switch kind {
         case .bottle:
             Section {
-                VolumeStepper(title: "Fed", ml: $draft.amountML)
+                VolumeField(title: "Fed", ml: $draft.amountML, focus: $volumeFocus)
                 Stepper(value: $draft.durationMinutes, in: 0...90) {
                     LabeledContent("Duration", value: draft.durationMinutes == 0 ? "Not timed" : Fmt.duration(draft.durationSeconds))
                 }
@@ -146,8 +149,8 @@ struct EventEditor: View {
             }
         case .pump:
             Section {
-                VolumeStepper(title: "Left", ml: $draft.leftML)
-                VolumeStepper(title: "Right", ml: $draft.rightML)
+                VolumeField(title: "Left", ml: $draft.leftML, focus: $volumeFocus)
+                VolumeField(title: "Right", ml: $draft.rightML, focus: $volumeFocus)
                 LabeledContent("Total", value: Units.volume(draft.leftML + draft.rightML))
                 Stepper(value: $draft.durationMinutes, in: 0...90) {
                     LabeledContent("Duration", value: Fmt.duration(draft.durationSeconds))
@@ -288,31 +291,43 @@ private struct NumberField: View {
     }
 }
 
-/// Steps a volume by 10 mL or half an ounce, showing it in the chosen units.
-private struct VolumeStepper: View {
+/// A typed volume in the chosen units (mL or oz), stored in mL. The stored value only changes
+/// when the text is edited, so an untouched amount keeps its exact metric value.
+private struct VolumeField: View {
     let title: String
     @Binding var ml: Double
+    var focus: FocusState<String?>.Binding
+
+    @State private var text = ""
+    @State private var selection: TextSelection?
+
+    private var isFocused: Bool { focus.wrappedValue == title }
 
     var body: some View {
-        Stepper {
-            HStack {
-                Text(title)
-                Spacer()
-                Text(Units.volume(ml))
-                    .monospacedDigit()
-                    .foregroundStyle(.secondary)
-                    .contentTransition(.numericText())
-            }
-        } onIncrement: {
-            ml = snapped(ml + Units.volumeStepML)
-        } onDecrement: {
-            ml = max(0, snapped(ml - Units.volumeStepML))
+        HStack {
+            Text(title)
+            TextField("0", text: $text, selection: $selection)
+                .keyboardType(.decimalPad)
+                .multilineTextAlignment(.trailing)
+                .monospacedDigit()
+                .focused(focus, equals: title)
+            Text(Units.volumeUnit).foregroundStyle(.secondary)
         }
-    }
-
-    /// Keeps values on the step grid, so 2 oz stays 2 oz rather than drifting by rounding.
-    private func snapped(_ value: Double) -> Double {
-        let step = Units.volumeStepML
-        return (value / step).rounded() * step
+        .contentShape(.rect)
+        .onTapGesture { focus.wrappedValue = title }
+        .onAppear {
+            text = ml > 0 ? EventEditor.text(Units.usesMetric ? ml.rounded() : Units.ounces(fromML: ml)) : ""
+        }
+        .onChange(of: text) {
+            let value = EventEditor.number(text) ?? 0
+            ml = Units.usesMetric ? value : Units.ml(fromOunces: value)
+        }
+        .onChange(of: isFocused) {
+            // Select a prefilled amount so typing replaces it.
+            if isFocused, !text.isEmpty { selection = TextSelection(range: text.startIndex..<text.endIndex) }
+        }
+        .accessibilityElement(children: .combine)
+        .accessibilityLabel(title)
+        .accessibilityValue(ml > 0 ? Units.volume(ml) : "Not set")
     }
 }

@@ -95,6 +95,4 @@ enum Units {
     static var volumeUnit: String { usesMetric ? "mL" : "oz" }
     static var lengthUnit: String { usesMetric ? "cm" : "in" }
     static var temperatureUnit: String { usesMetric ? "°C" : "°F" }
-    /// Step for bottle and pump steppers: 10 mL or half an ounce.
-    static var volumeStepML: Double { usesMetric ? 10 : ml(fromOunces: 0.5) }
 }
