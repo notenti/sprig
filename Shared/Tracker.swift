@@ -45,24 +45,30 @@ final class Tracker {
 
     @discardableResult
     func logDiaper(_ kind: DiaperKind, at date: Date = .now, note: String = "",
-                   peeAmount: DiaperAmount? = nil, poopAmount: DiaperAmount? = nil) -> Diaper {
-        let diaper = Diaper(kind: kind, date: date, note: note, peeAmount: peeAmount, poopAmount: poopAmount)
+                   peeAmount: DiaperAmount? = nil, poopAmount: DiaperAmount? = nil,
+                   poopColor: PoopColor? = nil, poopConsistency: PoopConsistency? = nil) -> Diaper {
+        let diaper = Diaper(kind: kind, date: date, note: note, peeAmount: peeAmount, poopAmount: poopAmount,
+                            poopColor: poopColor, poopConsistency: poopConsistency)
         context.insert(diaper)
         commit()
         return diaper
     }
 
     func saveDiaper(_ existing: Diaper?, kind: DiaperKind, date: Date, note: String,
-                    peeAmount: DiaperAmount?, poopAmount: DiaperAmount?) {
+                    peeAmount: DiaperAmount?, poopAmount: DiaperAmount?,
+                    poopColor: PoopColor?, poopConsistency: PoopConsistency?) {
         if let existing {
             existing.kind = kind
             existing.date = date
             existing.note = note
             existing.peeAmount = kind.hasPee ? peeAmount : nil
             existing.poopAmount = kind.hasPoop ? poopAmount : nil
+            existing.poopColor = kind.hasPoop ? poopColor : nil
+            existing.poopConsistency = kind.hasPoop ? poopConsistency : nil
             commit()
         } else {
-            logDiaper(kind, at: date, note: note, peeAmount: peeAmount, poopAmount: poopAmount)
+            logDiaper(kind, at: date, note: note, peeAmount: peeAmount, poopAmount: poopAmount,
+                      poopColor: poopColor, poopConsistency: poopConsistency)
         }
     }
 

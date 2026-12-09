@@ -61,6 +61,23 @@ enum DiaperAmount: Int, Codable, CaseIterable, Identifiable, Sendable {
     }
 }
 
+/// What a poop looked like. Not recorded on older diapers.
+enum PoopColor: String, Codable, CaseIterable, Identifiable, Sendable {
+    case yellow, green, brown, black, red, white
+
+    var id: String { rawValue }
+    var title: String { rawValue.capitalized }
+    /// Worth a call to the pediatrician (black is normal only in the first few days).
+    var isWarning: Bool { self == .red || self == .white || self == .black }
+}
+
+enum PoopConsistency: String, Codable, CaseIterable, Identifiable, Sendable {
+    case runny, loose, seedy, soft, hard, mucousy
+
+    var id: String { rawValue }
+    var title: String { rawValue.capitalized }
+}
+
 // MARK: - Persistent models
 
 @Model
@@ -72,15 +89,30 @@ final class Diaper {
     var note: String = ""
     var peeAmountRaw: Int?
     var poopAmountRaw: Int?
+    var poopColorRaw: String?
+    var poopConsistencyRaw: String?
 
     init(kind: DiaperKind, date: Date = .now, note: String = "",
-         peeAmount: DiaperAmount? = nil, poopAmount: DiaperAmount? = nil) {
+         peeAmount: DiaperAmount? = nil, poopAmount: DiaperAmount? = nil,
+         poopColor: PoopColor? = nil, poopConsistency: PoopConsistency? = nil) {
         self.date = date
         self.pee = kind.hasPee
         self.poop = kind.hasPoop
         self.note = note
         self.peeAmount = kind.hasPee ? peeAmount : nil
         self.poopAmount = kind.hasPoop ? poopAmount : nil
+        self.poopColor = kind.hasPoop ? poopColor : nil
+        self.poopConsistency = kind.hasPoop ? poopConsistency : nil
+    }
+
+    var poopColor: PoopColor? {
+        get { poopColorRaw.flatMap(PoopColor.init(rawValue:)) }
+        set { poopColorRaw = newValue?.rawValue }
+    }
+
+    var poopConsistency: PoopConsistency? {
+        get { poopConsistencyRaw.flatMap(PoopConsistency.init(rawValue:)) }
+        set { poopConsistencyRaw = newValue?.rawValue }
     }
 
     var peeAmount: DiaperAmount? {
@@ -188,7 +220,10 @@ extension Feed {
 }
 
 extension Diaper {
-    var record: DiaperRecord { DiaperRecord(id: id, date: date, pee: pee, poop: poop) }
+    var record: DiaperRecord {
+        DiaperRecord(id: id, date: date, pee: pee, poop: poop,
+                     poopColor: poopColorRaw ?? "", poopConsistency: poopConsistencyRaw ?? "")
+    }
 }
 
 // MARK: - Plain value records (used for stats, charts and export)
@@ -224,4 +259,6 @@ struct DiaperRecord: Identifiable, Hashable, Sendable {
     var date: Date
     var pee: Bool
     var poop: Bool
+    var poopColor = ""
+    var poopConsistency = ""
 }

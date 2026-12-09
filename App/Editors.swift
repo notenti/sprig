@@ -110,6 +110,8 @@ struct DiaperEditor: View {
     @State private var note: String
     @State private var peeAmount: DiaperAmount
     @State private var poopAmount: DiaperAmount
+    @State private var poopColor: PoopColor?
+    @State private var poopConsistency: PoopConsistency?
     @State private var saved = 0
 
     init(diaper: Diaper?, kind: DiaperKind) {
@@ -119,6 +121,8 @@ struct DiaperEditor: View {
         _note = State(initialValue: diaper?.note ?? "")
         _peeAmount = State(initialValue: diaper?.peeAmount ?? .medium)
         _poopAmount = State(initialValue: diaper?.poopAmount ?? .medium)
+        _poopColor = State(initialValue: diaper?.poopColor)
+        _poopConsistency = State(initialValue: diaper?.poopConsistency)
     }
 
     var body: some View {
@@ -131,12 +135,30 @@ struct DiaperEditor: View {
                     .pickerStyle(.segmented)
                     DatePicker("Time", selection: $date, in: ...Date.now)
                 }
-                Section("Amount") {
-                    if kind.hasPee { AmountPicker(title: "Pee", tint: Theme.pee, amount: $peeAmount) }
-                    if kind.hasPoop { AmountPicker(title: "Poop", tint: Theme.poop, amount: $poopAmount) }
+                if kind.hasPee {
+                    Section("Pee") {
+                        AmountPicker(title: "Amount", amount: $peeAmount)
+                    }
+                }
+                if kind.hasPoop {
+                    Section {
+                        AmountPicker(title: "Amount", amount: $poopAmount)
+                        PoopColorPicker(color: $poopColor)
+                        Picker("Consistency", selection: $poopConsistency) {
+                            Text("Not set").tag(PoopConsistency?.none)
+                            ForEach(PoopConsistency.allCases) { Text($0.title).tag(Optional($0)) }
+                        }
+                        .pickerStyle(.menu)
+                    } header: {
+                        Text("Poop")
+                    } footer: {
+                        if poopColor?.isWarning == true {
+                            Text("Red, white or pale poop is worth a call to your pediatrician. So is black poop after the first few days.")
+                        }
+                    }
                 }
                 Section("Note") {
-                    TextField("Optional (color, rash, …)", text: $note, axis: .vertical)
+                    TextField("Optional (rash, …)", text: $note, axis: .vertical)
                 }
                 if let diaper {
                     Section {
@@ -156,7 +178,8 @@ struct DiaperEditor: View {
                 ToolbarItem(placement: .confirmationAction) {
                     Button("Save", systemImage: "checkmark") {
                         Tracker.shared.saveDiaper(diaper, kind: kind, date: date, note: note,
-                                                  peeAmount: peeAmount, poopAmount: poopAmount)
+                                                  peeAmount: peeAmount, poopAmount: poopAmount,
+                                                  poopColor: poopColor, poopConsistency: poopConsistency)
                         saved += 1
                         dismiss()
                     }
@@ -168,15 +191,14 @@ struct DiaperEditor: View {
     }
 }
 
-/// Small / Medium / Large for one part of a diaper, labeled with its glyph.
+/// Small / Medium / Large for one part of a diaper.
 private struct AmountPicker: View {
     let title: String
-    let tint: Color
     @Binding var amount: DiaperAmount
 
     var body: some View {
         VStack(alignment: .leading, spacing: 8) {
-            Text(title).foregroundStyle(tint).font(.allo(.subheadline, .medium))
+            Text(title).font(.allo(.subheadline, .medium))
             Picker(title, selection: $amount) {
                 ForEach(DiaperAmount.allCases) { Text($0.title).tag($0) }
             }
@@ -185,4 +207,59 @@ private struct AmountPicker: View {
         }
         .padding(.vertical, 2)
     }
+}
+
+/// A row of swatches; tapping the chosen one again clears it.
+private struct PoopColorPicker: View {
+    @Binding var color: PoopColor?
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 6) {
+            HStack {
+                Text("Color").font(.allo(.subheadline, .medium))
+                Spacer()
+                Text(color?.title ?? "Not set").font(.allo(.subheadline)).foregroundStyle(.secondary)
+            }
+            HStack(spacing: 0) {
+                ForEach(PoopColor.allCases) { c in
+                    Button {
+                        color = color == c ? nil : c
+                    } label: {
+                        Circle()
+                            .fill(c.swatch)
+                            .overlay(Circle().strokeBorder(Theme.ink.opacity(0.15), lineWidth: 1))
+                            .overlay {
+                                if color == c {
+                                    Image(systemName: "checkmark")
+                                        .font(.system(size: 12, weight: .bold))
+                                        .foregroundStyle(c.isLight ? Color.black : Color.white)
+                                }
+                            }
+                            .frame(width: 30, height: 30)
+                            .frame(maxWidth: .infinity, minHeight: 44)
+                            .contentShape(Rectangle())
+                    }
+                    .buttonStyle(.plain)
+                    .accessibilityLabel(c.title)
+                    .accessibilityAddTraits(color == c ? .isSelected : [])
+                }
+            }
+        }
+        .padding(.top, 2)
+    }
+}
+
+extension PoopColor {
+    /// The real-world color, the same in light and dark mode.
+    var swatch: Color {
+        switch self {
+        case .yellow: Color(red: 0.85, green: 0.66, blue: 0.17)
+        case .green: Color(red: 0.45, green: 0.53, blue: 0.22)
+        case .brown: Color(red: 0.48, green: 0.32, blue: 0.19)
+        case .black: Color(red: 0.13, green: 0.11, blue: 0.10)
+        case .red: Color(red: 0.70, green: 0.25, blue: 0.18)
+        case .white: Color(red: 0.93, green: 0.90, blue: 0.84)
+        }
+    }
+    var isLight: Bool { self == .yellow || self == .white }
 }

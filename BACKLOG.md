@@ -39,6 +39,7 @@ shown in the units picked in Settings (defaulting to the phone's region).
 - [x] Tap the day ribbon to jump to that part of the log
 - [x] Twin hills instead of L and R, sized by time on each side
 - [x] Widget and Live Activity buttons say what they do with symbols; side bars put left on the left
+- [x] Poop color and consistency on diapers, shown in the log and exported
 - [x] Settings › Show on Today (pumping and tummy time by default); others stay in the + menu
 - [x] Bottles count as feeds in Insights, matching Today and the widgets
 - [x] Insights split into Feeding, Diapers and Care tabs, each with its own summary and charts

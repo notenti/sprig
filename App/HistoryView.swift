@@ -174,7 +174,8 @@ struct CSVExport: Transferable {
         func esc(_ s: String) -> String { "\"\(s.replacingOccurrences(of: "\"", with: "\"\""))\"" }
         // Event columns come last so older imports of the first nine columns keep working.
         var rows = ["type,start,end,left_minutes,right_minutes,first_side,pee,poop,note,"
-                    + "amount_ml,left_ml,right_ml,contents,medicine,dose,temperature_c,method,weight_kg,length_cm,head_cm"]
+                    + "amount_ml,left_ml,right_ml,contents,medicine,dose,temperature_c,method,weight_kg,length_cm,head_cm,"
+                    + "poop_color,poop_consistency"]
         func n(_ v: Double?) -> String { v.map { String(format: "%.2f", $0) } ?? "" }
         for f in feeds {
             rows.append([
@@ -187,6 +188,7 @@ struct CSVExport: Transferable {
             rows.append([
                 "diaper", iso.string(from: d.date), "", "", "", "",
                 d.pee ? "1" : "0", d.poop ? "1" : "0", esc(diaperNotes[d.id] ?? ""),
+                "", "", "", "", "", "", "", "", "", "", "", d.poopColor, d.poopConsistency,
             ].joined(separator: ","))
         }
         for e in events {

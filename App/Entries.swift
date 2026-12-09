@@ -131,6 +131,13 @@ extension LogEntry {
             var parts: [String] = []
             if let a = d.peeAmount, d.pee { parts.append(d.poop ? "\(a.title) pee" : a.title) }
             if let a = d.poopAmount, d.poop { parts.append(d.pee ? "\(a.title.lowercased()) poop" : a.title) }
+            if d.poop {
+                let looks = [d.poopColor?.title, d.poopConsistency?.title].compactMap { $0?.lowercased() }
+                if !looks.isEmpty {
+                    let text = looks.joined(separator: ", ")
+                    parts.append(parts.isEmpty ? text.prefix(1).uppercased() + text.dropFirst() : text)
+                }
+            }
             var text = parts.joined(separator: ", ")
             if !d.note.isEmpty { text += text.isEmpty ? d.note : " — \(d.note)" }
             return text.isEmpty ? nil : text
