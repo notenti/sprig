@@ -50,8 +50,32 @@ struct EventEditor: View {
     /// A timed bottle being finished: the sheet opened from its Done button.
     private var isFinishingBottle: Bool { kind == .bottle && event?.isRunning == true }
 
-    private var startedLabel: Bool {
+    /// A running timer being finished from its Done button.
+    private var isRunning: Bool { event?.isRunning == true }
+
+    /// Pumping and tummy time always have an end; a bottle only once it's timed.
+    private var hasEnd: Bool {
         [.pump, .tummyTime].contains(kind) || (kind == .bottle && draft.durationMinutes > 0)
+    }
+
+    /// Moving the start keeps the end where it was, as two clock times should. A move that
+    /// would leave no length or more than 6 hours (say, to another day) keeps the length instead.
+    private var startBinding: Binding<Date> {
+        Binding {
+            draft.date
+        } set: { start in
+            let end = draft.end
+            draft.date = start
+            let length = end.timeIntervalSince(start)
+            if hasEnd, length >= 60, length <= 6 * 3600 { draft.end = end }
+        }
+    }
+
+    /// Times a bottle logged afterwards: it ended now, or 15 minutes after a start set earlier.
+    private func addBottleEnd() {
+        let now = Date.now
+        if now.timeIntervalSince(draft.date) < 5 * 60 { draft.date = now.addingTimeInterval(-15 * 60) }
+        draft.end = min(draft.date.addingTimeInterval(15 * 60), now)
     }
 
     /// Time the bottle as it happens instead: the amount is set when it's done.
@@ -79,9 +103,27 @@ struct EventEditor: View {
                         }
                         .pickerStyle(.segmented)
                     }
-                    DatePicker(startedLabel ? "Started" : "Time", selection: $draft.date, in: ...Date.now)
+                    DatePicker(hasEnd ? "Started" : "Time", selection: startBinding, in: ...Date.now)
+                    if hasEnd {
+                        DatePicker(selection: $draft.end, in: draft.date...max(draft.date, .now), displayedComponents: .hourAndMinute) {
+                            VStack(alignment: .leading, spacing: 2) {
+                                Text("Ended")
+                                Text(Fmt.duration(draft.durationSeconds))
+                                    .font(.allo(.footnote))
+                                    .monospacedDigit()
+                                    .foregroundStyle(.secondary)
+                            }
+                        }
+                        if kind == .bottle && !isRunning {
+                            Button("Remove end time", systemImage: "xmark") { draft.durationMinutes = 0 }
+                        }
+                    } else if kind == .bottle {
+                        Button("Add end time", systemImage: "clock.badge.checkmark") { addBottleEnd() }
+                    }
                 } footer: {
-                    if kind == .bottle && event == nil {
+                    if isRunning {
+                        Text("The timer is running. Saving stops it at the end time.")
+                    } else if kind == .bottle && event == nil {
                         startBottleButton
                     }
                 }
@@ -139,22 +181,14 @@ struct EventEditor: View {
         case .bottle:
             Section {
                 VolumeField(title: "Fed", ml: $draft.amountML, focus: $volumeFocus)
-                Stepper(value: $draft.durationMinutes, in: 0...90) {
-                    LabeledContent("Duration", value: draft.durationMinutes == 0 ? "Not timed" : Fmt.duration(draft.durationSeconds))
-                }
             } header: {
                 Text("Amount")
-            } footer: {
-                if isFinishingBottle { Text("The timer is running. Saving stops it at this length.") }
             }
         case .pump:
             Section {
                 VolumeField(title: "Left", ml: $draft.leftML, focus: $volumeFocus)
                 VolumeField(title: "Right", ml: $draft.rightML, focus: $volumeFocus)
                 LabeledContent("Total", value: Units.volume(draft.leftML + draft.rightML))
-                Stepper(value: $draft.durationMinutes, in: 0...90) {
-                    LabeledContent("Duration", value: Fmt.duration(draft.durationSeconds))
-                }
             } header: {
                 Text("Amount")
             }
@@ -197,15 +231,7 @@ struct EventEditor: View {
             } footer: {
                 Text("Fill in whatever was measured.")
             }
-        case .tummyTime:
-            Section {
-                Stepper(value: $draft.durationMinutes, in: 1...120) {
-                    LabeledContent("Duration", value: Fmt.duration(draft.durationSeconds))
-                }
-            } footer: {
-                if event?.isRunning == true { Text("The timer is running. Saving stops it at this length.") }
-            }
-        case .bath:
+        case .tummyTime, .bath:
             EmptyView()
         }
     }
