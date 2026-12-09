@@ -66,8 +66,8 @@ language below are the parts meant to carry over.
   A single day shows a 24 h timeline for the tab instead. Tap or drag on a chart to see exact values.
 - **Widgets**: "Since Last" (small, medium with buttons, Lock Screen circular / rectangular /
   inline) and "Quick Log" (small: a big Start button for the side up next that also says how long since the
-  last feed, over round Pee, Poop and Both buttons; the medium Since Last widget also has a small ▶
-  for the other side, which opens Sprig to ask first, as on Today). Between feeds they say which side to start
+  last feed, over round Pee, Poop and Both buttons; the medium Since Last widget has the same buttons beside
+  its status, with a smaller ▶ for the other side, which opens Sprig to ask first, as on Today). Between feeds they say which side to start
   on and show the last feed's sides in order (a bottle when it is newer, counted in the day's feeds); while nursing they show the side in use and its time, and the buttons become
   a remote. Every button shows what it does: ▶ starts a side, ⏸ pauses the running side, ⇄ switches
   to the other side, ✓ Done saves the feed. Settings › Ask for amount decides whether the Pee,
