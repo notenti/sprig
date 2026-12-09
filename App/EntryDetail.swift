@@ -274,13 +274,13 @@ private struct EntryDetailBody: View {
         switch entry {
         case .feed, .event(_) where isBottle:
             let spans = feedSpans
-            let (start, end) = span
+            let start = span.0
             var rows: [ContextRow.Model] = []
             if let prev = spans.last(where: { $0.start < start && $0.id != entry.id }) {
-                rows.append(.init(label: "After the previous feed", value: Fmt.duration(start.timeIntervalSince(prev.end))))
+                rows.append(.init(label: "Since the previous feed", value: Fmt.duration(start.timeIntervalSince(prev.start))))
             }
             if let next = spans.first(where: { $0.start > start && $0.id != entry.id }) {
-                rows.append(.init(label: "Until the next feed", value: Fmt.duration(next.start.timeIntervalSince(end))))
+                rows.append(.init(label: "Until the next feed", value: Fmt.duration(next.start.timeIntervalSince(start))))
             }
             if case .feed = entry, let typical = typicalNursing() {
                 rows.append(.init(label: "Typical feed this week", value: Fmt.duration(typical)))

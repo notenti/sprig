@@ -5,7 +5,7 @@ import SwiftData
 /// change and writes it as a small JSON file in the App Group; widgets only read that file.
 struct WidgetSnapshot: Codable, Sendable {
     var day: Date = Calendar.current.startOfDay(for: .now)
-    var lastFeedEnd: Date?
+    var lastFeedStart: Date?
     var lastFeedSide: Side?
     var nextSide: Side = .left
     /// The last feed's sides in order, so widgets can show how it went.
@@ -21,7 +21,7 @@ struct WidgetSnapshot: Codable, Sendable {
     var nursing: NursingActivityAttributes.ContentState?
 
     static let preview = WidgetSnapshot(
-        lastFeedEnd: .now.addingTimeInterval(-80 * 60), lastFeedSide: .left, nextSide: .left,
+        lastFeedStart: .now.addingTimeInterval(-80 * 60), lastFeedSide: .left, nextSide: .left,
         lastFeedRuns: [SideRun(side: .right, seconds: 7 * 60), SideRun(side: .left, seconds: 11 * 60)],
         lastPee: .now.addingTimeInterval(-25 * 60), lastPoop: .now.addingTimeInterval(-150 * 60),
         todayFeeds: 6, todayPee: 5, todayPoop: 2, nursing: nil
@@ -45,7 +45,7 @@ struct WidgetSnapshot: Codable, Sendable {
         )
         last.fetchLimit = 1
         if let feed = try? context.fetch(last).first {
-            s.lastFeedEnd = feed.end
+            s.lastFeedStart = feed.start
             s.lastFeedSide = feed.lastSide
             s.nextSide = feed.nextStartSide
             s.lastFeedRuns = feed.runs()
@@ -83,11 +83,11 @@ struct WidgetSnapshot: Codable, Sendable {
     /// True when a bottle came after the last nursing session.
     var bottleIsLatest: Bool {
         guard let lastBottle else { return false }
-        return lastBottle > (lastFeedEnd ?? .distantPast)
+        return lastBottle > (lastFeedStart ?? .distantPast)
     }
 
     /// When the baby last ate, by breast or bottle.
-    var lastFedAt: Date? { bottleIsLatest ? lastBottle : lastFeedEnd }
+    var lastFedAt: Date? { bottleIsLatest ? lastBottle : lastFeedStart }
 
     /// "Bottle 3 oz"
     var lastBottleTitle: String { lastBottleML.map { "Bottle \(Units.volume($0))" } ?? "Bottle" }

@@ -17,7 +17,7 @@ struct AccessoryGallery: View {
                                leftBefore: 665.0, rightBefore: 252.0, lastSide: .right)
         var bottle = live
         bottle.nursing = nil
-        bottle.lastFeedEnd = now.addingTimeInterval(-2 * 3600)
+        bottle.lastFeedStart = now.addingTimeInterval(-2 * 3600)
         bottle.lastBottle = now.addingTimeInterval(-20 * 60)
         bottle.lastBottleML = Units.ml(fromOunces: 3)
         let empty = WidgetSnapshot()
