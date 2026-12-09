@@ -32,6 +32,11 @@ struct SprigApp: App {
                     .tint(Theme.moss)
                     .foregroundStyle(Theme.ink)
                     .font(.allo(.body))
+            } else if CommandLine.arguments.contains("-rhythmPreview") {
+                RhythmView()
+                    .tint(Theme.moss)
+                    .foregroundStyle(Theme.ink)
+                    .font(.allo(.body))
             } else if CommandLine.arguments.contains("-growthPreview") {
                 GrowthView(previewProfile: GrowthProfile(birth: .now.addingTimeInterval(-72 * 86_400), sex: .girl))
                     .modelContainer(GrowthPreview.container)

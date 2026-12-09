@@ -48,6 +48,10 @@ language below are the parts meant to carry over.
   With a birth date and sex (Settings › Baby), each chart shades the WHO Child Growth Standards
   bands (15th–85th, 3rd–97th, dashed median, birth to 24 months) and shows the percentile. The WHO
   tables are built into the app from the CDC's copies (`tools/generate_growth_standards.py`).
+- **Rhythm**: a newborn's day and night rhythm (a full feed, a fresh diaper, tummy time and a nap
+  every three hours from 7 am, cluster feeding from 7 pm, a wind-down and bed around 10:30 pm, one
+  night feed) on the day timeline's clock, each block as tall as it lasts. A general guide to look at,
+  not a plan to follow; the times are fixed for now.
 - **Units**: Settings › Units, automatic from the region or set to metric or US.
 - **History**: everything grouped by day (tap a day's header for its timeline), tap to edit, swipe to delete, filter (all, feeds, diapers,
   pumping, health, care), CSV export.
@@ -146,7 +150,7 @@ loop quick:
   the simulator beside the conversation, and checks its own work with screenshots and taps. You can
   tap along in the same panel.
 - **Jump straight to a screen** with a launch argument (Debug builds): `-insightsPreview` opens
-  Insights on in-memory sample data, `-growthPreview` does the same for Growth, `-dayPreview` opens today's timeline, `-todayPreview` opens Today, `-accessoryGallery`
+  Insights on in-memory sample data, `-growthPreview` does the same for Growth, `-rhythmPreview` opens Rhythm, `-dayPreview` opens today's timeline, `-todayPreview` opens Today, `-accessoryGallery`
   shows every Lock Screen widget size, and `-seedSampleData` fills the real store with 45 days of
   data. The previews never touch what you've logged, so they're the safe way to check charts.
 - **Run `xcodegen generate` after adding a file**: the project is generated from `project.yml`,
