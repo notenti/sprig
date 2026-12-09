@@ -120,6 +120,24 @@ private struct DayTimelineContent: View {
     }
 }
 
+// MARK: - Clock
+
+/// The hour scale shared by the day timeline and the rhythm: midnight to midnight, top to bottom.
+enum DayClock {
+    /// Points per hour at the default text size.
+    static let hourHeight: CGFloat = 72
+    /// Night hours, shaded: midnight to 6 am and 7 pm to midnight.
+    static let night: [(Int, Int)] = [(0, 6), (19, 24)]
+
+    static func hourLabel(_ h: Int) -> String {
+        switch h {
+        case 0, 24: "12 am"
+        case 12: "noon"
+        default: "\(h % 12)"
+        }
+    }
+}
+
 // MARK: - Model
 
 struct DayInterval {
@@ -208,7 +226,7 @@ private struct DayCanvas: View {
     let model: DayTimelineModel
     let onOpen: (EntryDetailRequest) -> Void
 
-    @ScaledMetric(relativeTo: .body) private var hourHeight: CGFloat = 72
+    @ScaledMetric(relativeTo: .body) private var hourHeight: CGFloat = DayClock.hourHeight
     @ScaledMetric(relativeTo: .body) private var shortRow: CGFloat = 34
     @ScaledMetric(relativeTo: .body) private var subRow: CGFloat = 30
     @ScaledMetric(relativeTo: .body) private var iconSlot: CGFloat = 24
@@ -359,7 +377,7 @@ private struct DayCanvas: View {
         ForEach(0...24, id: \.self) { h in
             let date = hour(h)
             let nearNow = model.isToday && abs(s.y(date) - s.y(model.now)) < 14
-            Text(Self.hourLabel(h))
+            Text(DayClock.hourLabel(h))
                 .font(.allo(.caption, .medium))
                 .foregroundStyle(model.isToday && date > model.now ? .tertiary : .secondary)
                 .monospacedDigit()
@@ -370,13 +388,6 @@ private struct DayCanvas: View {
         }
     }
 
-    private static func hourLabel(_ h: Int) -> String {
-        switch h {
-        case 0, 24: "12 am"
-        case 12: "noon"
-        default: "\(h % 12)"
-        }
-    }
 
     private func rowButton(_ row: Row) -> some View {
         let entry = row.item.entry
@@ -438,8 +449,8 @@ private struct DayCanvas: View {
         let dayEnd = s.y(model.day.end)
         let nowY = model.isToday ? s.y(model.now) : dayEnd
 
-        // Night, 7 pm to 6 am, a shade darker than the page.
-        for (a, b) in [(0, 6), (19, 24)] {
+        // Night, a shade darker than the page.
+        for (a, b) in DayClock.night {
             let top = s.y(hour(a)), bottom = s.y(hour(b))
             let rect = CGRect(x: x - 14, y: top, width: size.width - x + 14, height: bottom - top)
             g.fill(Path(roundedRect: rect, cornerRadius: 6), with: .color(Theme.wash.opacity(0.45)))

@@ -56,3 +56,8 @@ shown in the units picked in Settings (defaulting to the phone's region).
 - [x] Bottle, pumping and tummy time lengths set with an Ended time instead of a duration stepper
 - [x] Nursing editor: Started, Switched and Ended times instead of minutes per side
 - [x] Editing only a feed's note keeps its recorded sides, pauses and switches
+
+## Rhythm
+
+- [x] Day and night rhythm on the day timeline's clock, with fixed times
+- [ ] Shift the rhythm to the baby's own wake-up and bedtime
