@@ -1,30 +1,50 @@
 import SwiftUI
 
+/// Add or edit a finished nursing feed as clock times: started, switched sides, ended.
+/// Each side's time is the span between them, so the sides always add up to the feed.
 struct FeedEditor: View {
     let feed: Feed?
 
     @Environment(\.dismiss) private var dismiss
     @State private var start: Date
     @State private var firstSide: Side
-    @State private var leftMinutes: Int
-    @State private var rightMinutes: Int
+    @State private var firstSeconds: TimeInterval
+    @State private var secondSeconds: TimeInterval
+    @State private var bothSides: Bool
     @State private var note: String
+    @State private var timesEdited = false
     @State private var confirmDelete = false
 
     init(feed: Feed?) {
         self.feed = feed
-        _start = State(initialValue: feed?.start ?? Date.now.addingTimeInterval(-25 * 60))
-        _firstSide = State(initialValue: feed?.firstSide ?? Tracker.shared.suggestedSide)
-        _leftMinutes = State(initialValue: Int(((feed?.seconds(.left) ?? 0) / 60).rounded()))
-        _rightMinutes = State(initialValue: Int(((feed?.seconds(.right) ?? 0) / 60).rounded()))
+        let first = feed?.firstSide ?? Tracker.shared.suggestedSide
+        _firstSide = State(initialValue: first)
         _note = State(initialValue: feed?.note ?? "")
+        if let feed {
+            let a = feed.seconds(first), b = feed.seconds(first.other)
+            _start = State(initialValue: feed.start)
+            _firstSeconds = State(initialValue: a)
+            _secondSeconds = State(initialValue: b)
+            _bothSides = State(initialValue: b > 0)
+        } else {
+            // Logged afterwards: it ended now, about a typical feed ago, split between the sides.
+            let now = Self.wholeMinute(.now)
+            _start = State(initialValue: now.addingTimeInterval(-24 * 60))
+            _firstSeconds = State(initialValue: 12 * 60)
+            _secondSeconds = State(initialValue: 12 * 60)
+            _bothSides = State(initialValue: true)
+        }
     }
+
+    private var switched: Date { start.addingTimeInterval(firstSeconds) }
+    private var ended: Date { switched.addingTimeInterval(bothSides ? secondSeconds : 0) }
+    private var total: TimeInterval { firstSeconds + (bothSides ? secondSeconds : 0) }
 
     var body: some View {
         NavigationStack {
             Form {
                 Section {
-                    DatePicker("Started", selection: $start, in: ...Date.now)
+                    DatePicker("Started", selection: startBinding, in: ...Date.now)
                     Picker("First side", selection: $firstSide) {
                         ForEach(Side.allCases) { Text($0.name).tag($0) }
                     }
@@ -32,11 +52,27 @@ struct FeedEditor: View {
                 }
 
                 Section {
-                    MinuteStepper(side: .left, minutes: $leftMinutes)
-                    MinuteStepper(side: .right, minutes: $rightMinutes)
-                    LabeledContent("Total", value: Fmt.duration(Double(leftMinutes + rightMinutes) * 60))
-                } header: {
-                    Text("Time on each side")
+                    if bothSides {
+                        timeRow("Switched to \(firstSide.other.name)", side: firstSide, seconds: firstSeconds,
+                                selection: switchedBinding, from: start)
+                        timeRow("Ended", side: firstSide.other, seconds: secondSeconds,
+                                selection: endedBinding, from: switched)
+                        Button("One side only", systemImage: "minus.circle") {
+                            // Keep the feed's start and end; the first side gets all of it.
+                            firstSeconds += secondSeconds
+                            secondSeconds = 0
+                            bothSides = false
+                            timesEdited = true
+                        }
+                    } else {
+                        timeRow("Ended", side: firstSide, seconds: firstSeconds,
+                                selection: endedBinding, from: start)
+                        Button("Add switch to \(firstSide.other.name)", systemImage: "arrow.left.arrow.right") {
+                            addSwitch()
+                        }
+                    }
+                } footer: {
+                    Text("\(Fmt.duration(total)) in all")
                 }
 
                 Section("Note") {
@@ -57,7 +93,7 @@ struct FeedEditor: View {
                 }
                 ToolbarItem(placement: .confirmationAction) {
                     Button("Save", systemImage: "checkmark") { save() }
-                        .disabled(leftMinutes + rightMinutes == 0)
+                        .disabled(total < 60)
                 }
             }
             .confirmationDialog("Delete this feed?", isPresented: $confirmDelete, titleVisibility: .visible) {
@@ -70,34 +106,105 @@ struct FeedEditor: View {
         .presentationDetents([.large])
     }
 
-    private func save() {
-        Tracker.shared.saveFeed(
-            feed,
-            start: start,
-            firstSide: firstSide,
-            left: Double(leftMinutes) * 60,
-            right: Double(rightMinutes) * 60,
-            note: note
-        )
-        dismiss()
-    }
-}
-
-private struct MinuteStepper: View {
-    let side: Side
-    @Binding var minutes: Int
-
-    var body: some View {
-        Stepper(value: $minutes, in: 0...180) {
-            HStack {
-                Text(side.name)
-                Spacer()
-                Text("\(minutes) min")
+    /// A clock time with the side it closes and that side's length beneath, in the side's color.
+    private func timeRow(_ title: String, side: Side, seconds: TimeInterval,
+                         selection: Binding<Date>, from earliest: Date) -> some View {
+        DatePicker(selection: selection, in: earliest...max(earliest, .now), displayedComponents: .hourAndMinute) {
+            VStack(alignment: .leading, spacing: 2) {
+                Text(title)
+                Text("\(side.name) \(Fmt.duration(seconds))")
+                    .font(.allo(.footnote))
                     .monospacedDigit()
-                    .foregroundStyle(.secondary)
-                    .contentTransition(.numericText())
+                    .foregroundStyle(Theme.color(side))
             }
         }
+    }
+
+    // MARK: Times to lengths
+
+    /// Moving the start keeps the later times where they were, unless that would leave the first
+    /// side empty or the feed over 6 hours (say, moved to another day); then the lengths move with it.
+    private var startBinding: Binding<Date> {
+        Binding {
+            start
+        } set: { picked in
+            let new = Self.wholeMinute(picked)
+            let keepSwitch = Self.wholeMinute(switched), keepEnd = Self.wholeMinute(ended)
+            start = new
+            timesEdited = true
+            let first = keepSwitch.timeIntervalSince(new)
+            if first >= 60, keepEnd.timeIntervalSince(new) <= 6 * 3600 {
+                firstSeconds = first
+                if bothSides { secondSeconds = keepEnd.timeIntervalSince(keepSwitch) }
+            }
+        }
+    }
+
+    /// Moving the switch keeps the end where it was.
+    private var switchedBinding: Binding<Date> {
+        Binding {
+            switched
+        } set: { new in
+            let keepEnd = Self.wholeMinute(ended)
+            snapStart()
+            firstSeconds = max(0, Self.wholeMinute(new).timeIntervalSince(start))
+            secondSeconds = max(0, keepEnd.timeIntervalSince(switched))
+            timesEdited = true
+        }
+    }
+
+    private var endedBinding: Binding<Date> {
+        Binding {
+            ended
+        } set: { picked in
+            snapStart()
+            let new = Self.wholeMinute(picked)
+            if bothSides {
+                secondSeconds = max(0, new.timeIntervalSince(switched))
+            } else {
+                firstSeconds = max(0, new.timeIntervalSince(start))
+            }
+            timesEdited = true
+        }
+    }
+
+    /// The pickers set whole minutes, so an edit snaps every time to the minute: otherwise
+    /// 10:21:40 to 10:31 would read as 9m. Untouched feeds keep their exact seconds.
+    private func snapStart() {
+        let keepSwitch = Self.wholeMinute(switched)
+        start = Self.wholeMinute(start)
+        firstSeconds = max(0, keepSwitch.timeIntervalSince(start))
+        secondSeconds = (secondSeconds / 60).rounded() * 60
+    }
+
+    static func wholeMinute(_ date: Date) -> Date {
+        Date(timeIntervalSinceReferenceDate: (date.timeIntervalSinceReferenceDate / 60).rounded(.down) * 60)
+    }
+
+    /// Splits a one-sided feed at its middle minute.
+    private func addSwitch() {
+        let half = ((firstSeconds / 2) / 60).rounded() * 60
+        secondSeconds = firstSeconds - half
+        firstSeconds = half
+        bothSides = true
+        timesEdited = true
+    }
+
+    private func save() {
+        // Only the note changed: leave the recorded sides (with any pauses or extra switches) alone.
+        if let feed, !timesEdited, firstSide == feed.firstSide {
+            Tracker.shared.updateNote(feed, note: note)
+        } else {
+            Tracker.shared.saveFeed(
+                feed,
+                start: start,
+                firstSide: firstSide,
+                left: firstSide == .left ? firstSeconds : (bothSides ? secondSeconds : 0),
+                right: firstSide == .right ? firstSeconds : (bothSides ? secondSeconds : 0),
+                note: note
+            )
+        }
+        dismiss()
     }
 }
 
