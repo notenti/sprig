@@ -109,6 +109,35 @@ struct SideTile<Caption: View>: View {
     }
 }
 
+/// A side button during a feed, shared by the widget and the Live Activity.
+/// The running side pauses, the other side switches, and when paused either side resumes.
+struct NursingSideButton: View {
+    let side: Side
+    let state: NursingActivityAttributes.ContentState
+
+    var body: some View {
+        let running = state.runningSide == side
+        let symbol = running ? "pause.fill" : state.isPaused ? "play.fill" : "arrow.left.arrow.right"
+        Button(intent: NursingTapIntent(side: side)) {
+            SideTile(side: side, symbol: symbol, filled: running) {
+                // A live timer takes all the width it can, so pin it to stay beside its hills.
+                SideTimerText(side: side, state: state).frame(width: 40, alignment: .leading)
+            }
+        }
+        .buttonStyle(.plain)
+    }
+}
+
+/// The finish button during a feed.
+struct NursingDoneButton: View {
+    var body: some View {
+        Button(intent: FinishNursingIntent()) {
+            TileButtonLabel(title: "Done") { Image(systemName: "checkmark") }
+        }
+        .buttonStyle(.plain)
+    }
+}
+
 // MARK: - Status widget (home + lock screen)
 
 struct StatusWidget: Widget {
@@ -273,10 +302,8 @@ struct QuickButtons: View {
                     sideButton(.right, n)
                 }
                 GridRow {
-                    Button(intent: FinishNursingIntent()) {
-                        TileButtonLabel(title: "Done") { Image(systemName: "checkmark") }
-                    }
-                    .gridCellColumns(2)
+                    NursingDoneButton()
+                        .gridCellColumns(2)
                 }
             } else {
                 GridRow {
@@ -302,16 +329,8 @@ struct QuickButtons: View {
         .buttonStyle(.plain)
     }
 
-    /// The running side pauses, the other side switches, and when paused either side resumes.
     private func sideButton(_ side: Side, _ n: NursingActivityAttributes.ContentState) -> some View {
-        let running = n.runningSide == side
-        let symbol = running ? "pause.fill" : n.isPaused ? "play.fill" : "arrow.left.arrow.right"
-        return Button(intent: NursingTapIntent(side: side)) {
-            SideTile(side: side, symbol: symbol, filled: running) {
-                // A live timer takes all the width it can, so pin it to stay beside its hills.
-                SideTimerText(side: side, state: n).frame(width: 40, alignment: .leading)
-            }
-        }
+        NursingSideButton(side: side, state: n)
     }
 }
 
