@@ -113,7 +113,7 @@ struct EntryIcon: View {
 extension LogEntry {
     var title: String {
         switch self {
-        case .feed(let f): f.isActive ? "Nursing now" : "Nursing, \(Fmt.duration(f.totalSeconds()))"
+        case .feed(let f): f.isActive ? "Nursing · \(Fmt.duration(f.totalSeconds()))" : "Nursing, \(Fmt.duration(f.totalSeconds()))"
         case .diaper(let d): d.kind.title
         case .event(let e): e.title
         }

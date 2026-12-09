@@ -7,14 +7,16 @@ struct LineButtonStyle: ButtonStyle {
     var tints: [Color] = []
     /// Solid fill used when prominent; moss by default.
     var fill: Color = Theme.moss
+    /// Less height, for buttons that sit in a header row.
+    var compact = false
     @Environment(\.isEnabled) private var isEnabled
 
     func makeBody(configuration: Configuration) -> some View {
         configuration.label
             .font(.allo(.subheadline, .medium))
             .foregroundStyle(prominent ? Theme.paper : Theme.ink)
-            .padding(.vertical, 12)
-            .padding(.horizontal, 14)
+            .padding(.vertical, compact ? 8 : 12)
+            .padding(.horizontal, compact ? 12 : 14)
             .background {
                 let shape = RoundedRectangle(cornerRadius: Theme.corner, style: .continuous)
                 if prominent {
@@ -78,3 +80,4 @@ extension SectionHeader where Trailing == EmptyView {
         self.init(title, glyph: glyph, tint: tint, bounce: bounce) { EmptyView() }
     }
 }
+
