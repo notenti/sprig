@@ -41,11 +41,11 @@ xcodebuild -project Sprig.xcodeproj -scheme Sprig -destination 'generic/platform
 
 ## Git and CI
 
-- `main` is protected: work on a branch, open a pull request, squash-merge once the `iOS build`
-  check passes. Don't force-push or push straight to `main`.
-- CI (`.github/workflows/ios.yml`) runs `xcodegen generate` and a simulator build with signing
-  off, so a missing `project.yml` entry or a file that only builds with `Local.xcconfig` fails it.
-- If you rename the CI job, update the required check on `main` to match.
+- `main` is protected: work on a branch, open a pull request and squash-merge it. Don't force-push
+  or push straight to `main`. No CI check is required, so build locally before merging.
+- CI (`.github/workflows/ios.yml`) runs on `v*` tags (and by hand): `xcodegen generate` and a
+  simulator build with signing off, so a missing `project.yml` entry or a file that only builds
+  with `Local.xcconfig` fails it.
 
 ## Architecture
 

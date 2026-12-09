@@ -114,10 +114,11 @@ Debug builds can load 45 days of sample data: History → ⋯ → Load Sample Da
 | `BACKLOG.md` | The to-do list |
 
 ## Development workflow
-- `main` is always buildable. Work on a branch and open a pull request; it merges as one squashed
-  commit once CI passes. No review is required, so a solo change merges as soon as it's green.
-- CI (`.github/workflows/ios.yml`) regenerates the project and builds for the simulator on every
-  pull request and push to `main`. There's no test target yet; the build is the check.
+- Work on a branch and open a pull request; it merges into `main` as one squashed commit. No
+  review or CI is required, so a change merges as soon as you merge it.
+- CI (`.github/workflows/ios.yml`) regenerates the project and builds for the simulator when a
+  release tag (`v1.2`, `v1.2.3`) is pushed. To check a branch first, run the iOS workflow by hand
+  from the Actions tab. There's no test target yet; the build is the check.
 - Merged branches are deleted automatically. Dependabot opens at most one pull request a month to
   bump the CI actions.
 
