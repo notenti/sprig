@@ -72,7 +72,7 @@ struct WidgetSnapshot: Codable, Sendable {
         let startOfDay = s.day
         let nursings = (try? context.fetchCount(FetchDescriptor<Feed>(predicate: #Predicate { $0.start >= startOfDay }))) ?? 0
         let bottles = (try? context.fetchCount(FetchDescriptor<Event>(
-            predicate: #Predicate { $0.kindRaw == bottleKind && $0.date >= startOfDay }))) ?? 0
+            predicate: #Predicate { $0.kindRaw == bottleKind && $0.amountML != nil && $0.date >= startOfDay }))) ?? 0
         s.todayFeeds = nursings + bottles
         let diapers = (try? context.fetch(FetchDescriptor<Diaper>(predicate: #Predicate { $0.date >= startOfDay }))) ?? []
         s.todayPee = diapers.filter(\.pee).count

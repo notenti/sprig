@@ -237,7 +237,7 @@ struct DiaperPad: View {
     }
 }
 
-private extension DiaperKind {
+@MainActor private extension DiaperKind {
     var buttonStyle: LineButtonStyle {
         switch self {
         case .pee: .tinted(Theme.pee)

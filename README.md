@@ -55,9 +55,10 @@ as one variable font under the SIL Open Font License (`Shared/Fonts/Allo-OFL.txt
 - **Widgets**: "Since Last" (small, medium with buttons, Lock Screen circular / rectangular /
   inline) and "Quick Log" (small 2×2 buttons). Between feeds they say which side to start on and
   show the last feed (a bottle when it is newer, counted in the day's feeds); while nursing they show the side in use and its time, and the buttons become
-  a remote: per-side timers, Pause, Done. Settings › Ask for amount decides whether the Pee and
+  a remote. Every button shows what it does: ▶ starts a side, ⏸ pauses the running side, ⇄ switches
+  to the other side, ✓ Done saves the feed. Settings › Ask for amount decides whether the Pee and
   Poop buttons log at once or open Sprig to set the amount.
-- **Live Activity**: Lock Screen and Dynamic Island timers with Switch / Pause / Done buttons.
+- **Live Activity**: Lock Screen and Dynamic Island timers with the same ⏸ / ⇄ / ▶ side buttons and ✓ Done.
 - **Controls** for Control Center, the Lock Screen, or the Action button: Log Pee, Log Poop,
   Start Nursing. **Siri / Shortcuts**: "Log pee in Sprig", "Start nursing on the left in Sprig",
   "Stop nursing in Sprig".

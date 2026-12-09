@@ -94,7 +94,7 @@ private func minuteTicks(upTo maxValue: Double) -> [Double] {
     return Array(stride(from: 0, through: top, by: step))
 }
 
-private func minutesAxis(_ ticks: [Double]) -> some AxisContent {
+@MainActor private func minutesAxis(_ ticks: [Double]) -> some AxisContent {
     AxisMarks(position: .leading, values: ticks) { value in
         hairline()
         AxisValueLabel {
@@ -103,7 +103,7 @@ private func minutesAxis(_ ticks: [Double]) -> some AxisContent {
     }
 }
 
-private func countAxis() -> some AxisContent {
+@MainActor private func countAxis() -> some AxisContent {
     AxisMarks(position: .leading, values: .automatic(desiredCount: 4)) { value in
         hairline()
         AxisValueLabel {
@@ -112,7 +112,7 @@ private func countAxis() -> some AxisContent {
     }
 }
 
-private func hourAxis(every hours: Int, grid: Bool = false) -> some AxisContent {
+@MainActor private func hourAxis(every hours: Int, grid: Bool = false) -> some AxisContent {
     AxisMarks(values: .stride(by: .hour, count: hours)) { value in
         if grid { hairline() }
         AxisValueLabel {
@@ -159,7 +159,7 @@ private let formulaTint = Theme.bottle.mix(with: .white, by: 0.45)
 
 // MARK: - Daily bars (week / month)
 
-private func dayAxis(_ period: Period) -> some AxisContent {
+@MainActor private func dayAxis(_ period: Period) -> some AxisContent {
     AxisMarks(values: .stride(by: .day, count: period == .week ? 1 : 7)) { value in
         AxisValueLabel(centered: period == .week) {
             // A label on the 29th would run past the plot's right edge.
