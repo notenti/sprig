@@ -79,15 +79,13 @@ struct NursingSection: View {
             if let lastFeed {
                 VStack(alignment: .leading, spacing: 6) {
                     SideRunBar(runs: lastFeed.runs())
-                    HStack {
-                        if let first = lastFeed.firstSide { Text("Started \(first.name)") }
-                        Spacer()
-                        if let last = lastFeed.lastSide {
-                            Text("Finished \(last.name)")
-                        }
+                    // The bar is ordered left then right, so the order of sides is said in words.
+                    if let first = lastFeed.firstSide, let last = lastFeed.lastSide {
+                        Text(first == last ? "Started and finished \(first.name)"
+                                           : "Started \(first.name), finished \(last.name)")
+                            .font(.allo(.footnote))
+                            .foregroundStyle(.secondary)
                     }
-                    .font(.allo(.footnote))
-                    .foregroundStyle(.secondary)
                 }
             }
 

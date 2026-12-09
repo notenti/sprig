@@ -84,6 +84,31 @@ struct TileButtonLabel<Icon: View>: View {
     }
 }
 
+/// A side button: what tapping does as a symbol on top, then the side's hills and a caption.
+struct SideTile<Caption: View>: View {
+    let side: Side
+    let symbol: String
+    var filled = false
+    @ViewBuilder let caption: Caption
+
+    var body: some View {
+        let color = Theme.color(side)
+        VStack(spacing: 4) {
+            Image(systemName: symbol).font(.allo(size: 18))
+            HStack(spacing: 4) {
+                Hills(side: side, size: 9, tint: filled ? Theme.paper : nil)
+                caption.font(.allo(.caption2)).lineLimit(1).minimumScaleFactor(0.7)
+            }
+        }
+        .foregroundStyle(filled ? Theme.paper : color)
+        .frame(maxWidth: .infinity, maxHeight: .infinity)
+        .background {
+            RoundedRectangle(cornerRadius: Theme.corner, style: .continuous)
+                .fill(filled ? color : Theme.tint(color))
+        }
+    }
+}
+
 // MARK: - Status widget (home + lock screen)
 
 struct StatusWidget: Widget {
@@ -248,14 +273,10 @@ struct QuickButtons: View {
                     sideButton(.right, n)
                 }
                 GridRow {
-                    Button(intent: PauseResumeNursingIntent()) {
-                        TileButtonLabel(title: n.isPaused ? "Resume" : "Pause") {
-                            Image(systemName: n.isPaused ? "play.fill" : "pause.fill")
-                        }
-                    }
                     Button(intent: FinishNursingIntent()) {
-                        TileButtonLabel(title: "Done", filled: true) { Image(systemName: "checkmark") }
+                        TileButtonLabel(title: "Done") { Image(systemName: "checkmark") }
                     }
+                    .gridCellColumns(2)
                 }
             } else {
                 GridRow {
@@ -270,8 +291,8 @@ struct QuickButtons: View {
                     ForEach(Side.allCases) { side in
                         let isNext = side == snapshot.nextSide
                         Button(intent: NursingTapIntent(side: side)) {
-                            TileButtonLabel(title: isNext ? "Start" : side.name, filled: isNext, tint: Theme.color(side)) {
-                                Hills(side: side, size: 16, tint: isNext ? Theme.paper : nil)
+                            SideTile(side: side, symbol: "play.fill", filled: isNext) {
+                                Text(side.name)
                             }
                         }
                     }
@@ -281,15 +302,14 @@ struct QuickButtons: View {
         .buttonStyle(.plain)
     }
 
+    /// The running side pauses, the other side switches, and when paused either side resumes.
     private func sideButton(_ side: Side, _ n: NursingActivityAttributes.ContentState) -> some View {
-        Button(intent: NursingTapIntent(side: side)) {
-            TileButtonLabel(title: "", filled: n.runningSide == side, tint: Theme.color(side)) {
-                VStack(spacing: 1) {
-                    Hills(side: side, size: 12, tint: n.runningSide == side ? Theme.paper : nil)
-                    SideTimerText(side: side, state: n)
-                        .font(.allo(.caption2))
-                        .multilineTextAlignment(.center)
-                }
+        let running = n.runningSide == side
+        let symbol = running ? "pause.fill" : n.isPaused ? "play.fill" : "arrow.left.arrow.right"
+        return Button(intent: NursingTapIntent(side: side)) {
+            SideTile(side: side, symbol: symbol, filled: running) {
+                // A live timer takes all the width it can, so pin it to stay beside its hills.
+                SideTimerText(side: side, state: n).frame(width: 40, alignment: .leading)
             }
         }
     }
