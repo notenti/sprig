@@ -98,7 +98,7 @@ struct AccessoryRectangularView: View {
                 }
                 .font(.allo(.headline))
                 HStack(spacing: 3) {
-                    Hills(side: n.currentSide.other, size: 8)
+                    Hills(side: n.currentSide.other, size: 10)
                     SideTimerText(side: n.currentSide.other, state: n)
                     Text("· total")
                     // A live timer takes all the width it is offered, so it goes last.

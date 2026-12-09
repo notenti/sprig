@@ -196,8 +196,10 @@ struct Hills: View {
             let hills = [(Side.left, left, w * 0.32), (Side.right, right, w * 0.68)]
                 .sorted { $0.1 > $1.1 }
             for (side, value, cx) in hills {
-                let share = value / top
-                let apex = base - h * (0.34 + 0.52 * share)
+                // A side with no time is a low gray hump: the colored hill carries the meaning.
+                let empty = value <= 0
+                let share = empty ? 0 : value / top
+                let apex = base - h * (empty ? 0.3 : 0.34 + 0.6 * share)
                 // A soft mound: flat at the top, easing out to the ground on each side.
                 var path = Path()
                 path.move(to: CGPoint(x: cx - halfWidth, y: base))
@@ -211,10 +213,14 @@ struct Hills: View {
                 let color = tint ?? Theme.color(side)
                 // On a solid button one color draws both, so ease it back to sit with the label.
                 let strong = tint == nil ? 1.0 : 0.72
-                g.fill(path, with: .color(color.opacity(value > 0 ? strong : 0.3)))
+                let fill = empty ? (tint ?? Theme.ink).opacity(0.22) : color.opacity(strong)
+                g.fill(path, with: .color(fill))
             }
-            g.fill(Path(CGRect(x: 0, y: base, width: w, height: max(1, h * 0.06))),
-                   with: .color((tint ?? Theme.ink).opacity(0.25)))
+            // The ground line is noise below about 12 points.
+            if h >= 12 {
+                g.fill(Path(CGRect(x: 0, y: base, width: w, height: max(1, h * 0.06))),
+                       with: .color((tint ?? Theme.ink).opacity(0.25)))
+            }
         }
         .frame(width: size * 1.8, height: size)
         .accessibilityElement()

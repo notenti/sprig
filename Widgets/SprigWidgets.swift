@@ -174,7 +174,7 @@ struct StatusWidgetView: View {
                 .font(Theme.figure(28))
                 .foregroundStyle(Theme.ink)
             HStack(spacing: 4) {
-                Hills(side: side.other, size: 9)
+                Hills(side: side.other, size: 11)
                 SideTimerText(side: side.other, state: n)
                 Text("· total")
                 // A live timer text takes all the width it's offered, so it goes last.

@@ -9,7 +9,16 @@ struct SideRunBar: View {
     var minWidth: CGFloat = 52
     var corner: CGFloat = 6
 
+    /// One chip per side, left on the left, so the bar matches the breast it stands for.
+    private var bySide: [SideRun] {
+        [Side.left, .right].compactMap { side in
+            let seconds = runs.filter { $0.side == side }.reduce(0) { $0 + $1.seconds }
+            return seconds > 0 ? SideRun(side: side, seconds: seconds) : nil
+        }
+    }
+
     var body: some View {
+        let runs = bySide
         let total = max(1, runs.reduce(0) { $0 + $1.seconds })
         GeometryReader { geo in
             let gap: CGFloat = 3
@@ -17,7 +26,7 @@ struct SideRunBar: View {
             HStack(spacing: gap) {
                 ForEach(Array(runs.enumerated()), id: \.offset) { _, run in
                     HStack(spacing: 3) {
-                        Hills(side: run.side, size: 9)
+                        Hills(side: run.side, size: 12)
                         Text(Fmt.duration(run.seconds))
                     }
                     .font(font)
@@ -34,6 +43,6 @@ struct SideRunBar: View {
         .frame(height: height)
         .clipped()
         .accessibilityElement(children: .ignore)
-        .accessibilityLabel(runs.map { "\($0.side.name) \(Fmt.duration($0.seconds))" }.joined(separator: ", then "))
+        .accessibilityLabel(bySide.map { "\($0.side.name) \(Fmt.duration($0.seconds))" }.joined(separator: ", "))
     }
 }
