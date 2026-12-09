@@ -1,8 +1,9 @@
 import SwiftUI
 
 /// Feeding: nursing on either side, or a bottle. Each nursing feed starts on the side the last one finished on, so the sides take turns leading.
-/// Idle, it shows how the last feed went and which side to start on. While feeding, it leads with the
-/// side in use and its time; the other side keeps its own time. Tap a side to switch, the running one to pause.
+/// Idle, it shows how the last feed went and which side to start on. While feeding, it keeps its title
+/// with Done beside it, and each side keeps its own time in a tile. Tap a side to switch, the running one
+/// to pause. The feed's total runs in the strip at the top of Today.
 struct NursingSection: View {
     let feed: Feed?
     let lastFeed: Feed?
@@ -16,6 +17,7 @@ struct NursingSection: View {
     @State private var tick = 0
     @State private var confirmDiscard = false
     @State private var confirmDiscardBottle = false
+    @State private var confirmOtherSide = false
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     private var next: Side { lastFeed?.nextStartSide ?? .left }
@@ -38,6 +40,19 @@ struct NursingSection: View {
         .sensoryFeedback(.impact(weight: .medium), trigger: tick)
         .confirmationDialog("Discard this feed?", isPresented: $confirmDiscard, titleVisibility: .visible) {
             Button("Discard Feed", role: .destructive) { withAnimation { Tracker.shared.discardActiveFeed() } }
+        }
+        .onChange(of: AppRouter.shared.pendingOtherSide, initial: true) { _, side in
+            // A widget's button for the side that isn't up next lands here to ask the same question.
+            guard let side else { return }
+            AppRouter.shared.pendingOtherSide = nil
+            if feed == nil, side == next.other { confirmOtherSide = true }
+        }
+        // Starting off the suggested side is allowed, but asked about, since the sides take turns leading.
+        .confirmationDialog("Start on \(next.other.name)?", isPresented: $confirmOtherSide, titleVisibility: .visible) {
+            Button("Start \(next.other.name)") { start(next.other) }
+            Button("Start \(next.name)") { start(next) }
+        } message: {
+            Text("The last feed finished on \(next.name), so \(next.name) is up next.")
         }
         .confirmationDialog("Discard this bottle?", isPresented: $confirmDiscardBottle, titleVisibility: .visible) {
             Button("Discard Bottle", role: .destructive) { withAnimation { Tracker.shared.discardBottle() } }
@@ -63,29 +78,39 @@ struct NursingSection: View {
         return "Not logged yet"
     }
 
+    /// The last feed's sides in the order they were fed, one a line: "Right 6m" over "then Left 13s".
+    private func runsList(_ runs: [SideRun]) -> some View {
+        VStack(alignment: .trailing, spacing: 2) {
+            ForEach(Array(runs.enumerated()), id: \.offset) { i, run in
+                (i == 0 ? Text("") : Text("then ").foregroundStyle(.secondary))
+                    + Text("\(run.side.name) \(Fmt.duration(run.seconds))").foregroundStyle(Theme.color(run.side))
+            }
+        }
+        .font(.allo(.subheadline, .medium))
+        .monospacedDigit()
+        .lineLimit(1)
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel(runs.map { "\($0.side.name) \(Fmt.duration($0.seconds))" }.joined(separator: ", then "))
+    }
+
     private var idle: some View {
         VStack(alignment: .leading, spacing: 16) {
-            VStack(alignment: .leading, spacing: 4) {
-                SectionHeader("Feed", glyph: Glyph.feed, tint: Theme.ink, bounce: latest)
-                TimelineView(.everyMinute) { context in
-                    Text(caption(now: context.date))
-                        .font(.allo(.footnote))
-                        .foregroundStyle(.secondary)
-                        .monospacedDigit()
-                        .contentTransition(.numericText())
-                }
-            }
-
-            if let lastFeed {
-                VStack(alignment: .leading, spacing: 6) {
-                    SideRunBar(runs: lastFeed.runs())
-                    // The bra shows left and right in place, so the order of sides is said in words.
-                    if let first = lastFeed.firstSide, let last = lastFeed.lastSide {
-                        Text(first == last ? "Started and finished \(first.name)"
-                                           : "Started \(first.name), finished \(last.name)")
+            // Title and when on the left; which sides, in order, on the right.
+            HStack(alignment: .top, spacing: 12) {
+                VStack(alignment: .leading, spacing: 4) {
+                    SectionHeader("Feed", glyph: Glyph.feed, tint: Theme.ink, bounce: latest)
+                    TimelineView(.everyMinute) { context in
+                        Text(caption(now: context.date))
                             .font(.allo(.footnote))
                             .foregroundStyle(.secondary)
+                            .monospacedDigit()
+                            .contentTransition(.numericText())
                     }
+                }
+                Spacer(minLength: 0)
+                if let lastFeed {
+                    runsList(lastFeed.runs())
+                        .padding(.top, 4)
                 }
             }
 
@@ -98,7 +123,7 @@ struct NursingSection: View {
                         VStack(alignment: .leading, spacing: 1) {
                             Text("Start \(next.name)")
                                 .font(.allo(.body, .semibold))
-                            Text(lastFeed == nil ? "First feed" : "Up next")
+                            Text(lastFeed == nil ? "First feed" : "Where you left off")
                                 .font(.allo(.footnote))
                                 .opacity(0.8)
                         }
@@ -110,12 +135,16 @@ struct NursingSection: View {
                 }
                 .buttonStyle(.solid(Theme.color(next)))
                 .accessibilityLabel("Start \(next.name.lowercased()) side")
-                .accessibilityHint("Suggested next side")
+                .accessibilityHint(lastFeed == nil ? "First feed" : "Suggested: the last feed finished on this side")
 
-                Button { start(next.other) } label: {
+                Button {
+                    if lastFeed == nil { start(next.other) } else { confirmOtherSide = true }
+                } label: {
                     VStack(spacing: 2) {
-                        Cups(side: next.other, size: 18)
-                            .padding(.bottom, 2)
+                        Image(systemName: "play.fill")
+                            .font(.allo(size: 15))
+                            .foregroundStyle(Theme.color(next.other))
+                            .frame(height: 26)
                         Text(next.other.name)
                             .font(.allo(.footnote))
                             .foregroundStyle(.secondary)
@@ -125,6 +154,7 @@ struct NursingSection: View {
                 }
                 .buttonStyle(.tinted(Theme.color(next.other)))
                 .accessibilityLabel("Start \(next.other.name.lowercased()) side instead")
+                .accessibilityHint(lastFeed == nil ? "" : "Asks first, since \(next.name.lowercased()) is up next")
 
                 Button(action: onBottle) {
                     VStack(spacing: 2) {
@@ -217,78 +247,91 @@ struct NursingSection: View {
 
     // MARK: Active
 
+    /// The Feed header with Done beside it, then the two sides. Tapping the running side pauses it,
+    /// so there's no separate Pause button.
     private func active(_ feed: Feed, now: Date) -> some View {
-        VStack(alignment: .leading, spacing: 16) {
-            header(feed, now: now)
+        VStack(alignment: .leading, spacing: 14) {
+            HStack(spacing: 8) {
+                feedTitle(feed)
+                Spacer(minLength: 0)
+                HStack(spacing: 8) {
+                    doneButton
+                    moreMenu
+                }
+                .fixedSize()
+            }
 
             HStack(spacing: 10) {
                 ForEach(Side.allCases) { side in
                     sideTile(side, feed: feed, now: now)
                 }
             }
-
-            footer(feed)
         }
     }
 
-    /// Leads with the side in use and its own time; the whole feed's time sits to the side.
-    private func header(_ feed: Feed, now: Date) -> some View {
-        let side = feed.runningSide ?? feed.lastSide ?? next
-        return HStack(alignment: .bottom) {
-            VStack(alignment: .leading, spacing: 2) {
-                HStack(spacing: 6) {
-                    if feed.isPaused {
-                        Image(systemName: "pause.fill").imageScale(.small)
-                        Text("Paused on \(side.name)")
-                    } else {
-                        Circle().fill(Theme.live).frame(width: 7, height: 7)
-                        Text("On \(side.name)")
-                    }
-                }
-                .font(.allo(.subheadline, .semibold))
-                .foregroundStyle(feed.isPaused ? Color.secondary : Theme.color(side))
-                Text(Fmt.clock(feed.seconds(side, now: now)))
-                    .font(Theme.figure(44))
-                    .monospacedDigit()
-                    .contentTransition(.numericText())
-            }
-            Spacer()
-            VStack(alignment: .trailing, spacing: 2) {
-                Text(Fmt.clock(feed.totalSeconds(now: now)))
-                    .font(Theme.figure(20))
-                    .monospacedDigit()
-                    .contentTransition(.numericText())
-                Text("Total since \(feed.start.formatted(.dateTime.hour().minute()))")
-                    .font(.allo(.footnote))
-                    .foregroundStyle(.secondary)
-            }
-            .padding(.bottom, 6)
+    /// "Feed", like the other sections, with when it started (or that it's paused) underneath.
+    private func feedTitle(_ feed: Feed) -> some View {
+        VStack(alignment: .leading, spacing: 4) {
+            SectionHeader("Feed", glyph: Glyph.feed, tint: Theme.ink)
+            Text("\(feed.isPaused ? "Paused" : "Feeding") · started \(feed.start.formatted(.dateTime.hour().minute()))")
+                .font(.allo(.footnote))
+                .foregroundStyle(.secondary)
         }
         .accessibilityElement(children: .combine)
     }
 
+    private var doneButton: some View {
+        Button {
+            withAnimation(.snappy) { Tracker.shared.finish() }
+            tick += 1
+        } label: {
+            Label("Done", systemImage: "checkmark")
+                .frame(maxHeight: .infinity)
+        }
+        .buttonStyle(LineButtonStyle(prominent: true, compact: true))
+    }
+
+    private var moreMenu: some View {
+        Menu {
+            Button("Discard Feed", systemImage: "trash", role: .destructive) { confirmDiscard = true }
+        } label: {
+            Image(systemName: "ellipsis")
+                .frame(width: 18)
+                .frame(maxHeight: .infinity)
+        }
+        .buttonStyle(LineButtonStyle(compact: true))
+        .accessibilityLabel("More")
+    }
+
+    /// A side's cup and name over its time, and what a tap does: switch to it, or pause it.
     private func sideTile(_ side: Side, feed: Feed, now: Date) -> some View {
         let running = feed.runningSide == side
         let seconds = feed.seconds(side, now: now)
         let color = Theme.color(side)
 
         return Button { start(side) } label: {
-            VStack(alignment: .leading, spacing: 6) {
-                HStack {
-                    Text(side.name)
-                        .font(.allo(.subheadline, .semibold))
-                    Spacer()
-                    Image(systemName: running ? "pause.fill" : "play.fill")
-                        .font(.allo(.footnote))
-                        .opacity(0.8)
+            HStack(spacing: 8) {
+                VStack(alignment: .leading, spacing: 2) {
+                    HStack(spacing: 6) {
+                        Cups(side: side, size: 12, tint: running ? Theme.paper : nil)
+                            .frame(width: 12 * Cups.aspect, height: 12)
+                        Text(side.name).font(.allo(.subheadline, .semibold))
+                    }
+                    Text(Fmt.clock(seconds))
+                        .font(Theme.figure(22))
+                        .monospacedDigit()
+                        .contentTransition(.numericText())
+                        .lineLimit(1)
+                        .minimumScaleFactor(0.7)
                 }
-                Text(Fmt.clock(seconds))
-                    .font(Theme.figure(26))
-                    .monospacedDigit()
-                    .contentTransition(.numericText())
+                Spacer(minLength: 0)
+                Image(systemName: running ? "pause.fill" : "play.fill")
+                    .font(.allo(.footnote))
+                    .opacity(0.8)
             }
             .foregroundStyle(running ? Theme.paper : color)
-            .padding(14)
+            .padding(.horizontal, 14)
+            .padding(.vertical, 12)
             .frame(maxWidth: .infinity, alignment: .leading)
             .background {
                 RoundedRectangle(cornerRadius: Theme.corner, style: .continuous)
@@ -297,42 +340,9 @@ struct NursingSection: View {
             .contentShape(.rect)
         }
         .buttonStyle(.plain)
+        .accessibilityElement(children: .ignore)
         .accessibilityLabel("\(side.name) side")
         .accessibilityValue(running ? "Running, \(Fmt.duration(seconds))" : Fmt.duration(seconds))
         .accessibilityHint(running ? "Pauses the timer" : "Switches to this side")
-    }
-
-    private func footer(_ feed: Feed) -> some View {
-        HStack(spacing: 10) {
-            Button {
-                withAnimation(.snappy) { Tracker.shared.pauseOrResume() }
-                tick += 1
-            } label: {
-                Label(feed.isPaused ? "Resume" : "Pause",
-                      systemImage: feed.isPaused ? "play.fill" : "pause.fill")
-                    .frame(maxWidth: .infinity, maxHeight: .infinity)
-            }
-            .buttonStyle(.line)
-
-            Button {
-                withAnimation(.snappy) { Tracker.shared.finish() }
-                tick += 1
-            } label: {
-                Label("Done", systemImage: "checkmark")
-                    .frame(maxWidth: .infinity, maxHeight: .infinity)
-            }
-            .buttonStyle(.lineProminent)
-
-            Menu {
-                Button("Discard Feed", systemImage: "trash", role: .destructive) { confirmDiscard = true }
-            } label: {
-                Image(systemName: "ellipsis")
-                    .frame(width: 20)
-                    .frame(maxHeight: .infinity)
-            }
-            .buttonStyle(.line)
-            .accessibilityLabel("More")
-        }
-        .fixedSize(horizontal: false, vertical: true)
     }
 }

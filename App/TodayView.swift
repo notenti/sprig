@@ -169,10 +169,12 @@ struct SinceStrip: View {
     let lastPoop: Date?
 
     var body: some View {
-        TimelineView(.everyMinute) { context in
+        // Every second while feeding; otherwise on the last feed's own minutes, so "since feed"
+        // turns over on time.
+        TimelineView(.periodic(from: feedingSince ?? lastFedAt ?? .now, by: feedingNow ? 1 : 60)) { context in
             HStack(spacing: 0) {
                 column(
-                    value: feedingNow ? "Now" : Fmt.since(lastFedAt, now: context.date),
+                    value: feedingClock(now: context.date) ?? Fmt.since(lastFedAt, now: context.date),
                     valueColor: feedingNow ? Theme.live : Theme.ink
                 ) {
                     HStack(spacing: 4) {
@@ -199,6 +201,16 @@ struct SinceStrip: View {
 
     private var feedingNow: Bool { activeFeed != nil || runningBottle != nil }
 
+    private var feedingSince: Date? { activeFeed?.start ?? runningBottle?.date }
+
+    /// The feed under way as a running clock: nursing time (pauses left out, so it's Left plus
+    /// Right) or how long the bottle has been going.
+    private func feedingClock(now: Date) -> String? {
+        if let activeFeed { return Fmt.clock(activeFeed.totalSeconds(now: now)) }
+        if let runningBottle { return Fmt.clock(runningBottle.elapsed(now: now)) }
+        return nil
+    }
+
     /// A bottle counts as a feed for "since", but doesn't change which breast is next.
     private var bottleIsLatest: Bool {
         guard activeFeed == nil, let lastBottle else { return false }
@@ -212,6 +224,7 @@ struct SinceStrip: View {
         VStack(alignment: .leading, spacing: 4) {
             Text(value)
                 .font(Theme.figure(22))
+                .monospacedDigit()
                 .foregroundStyle(valueColor)
                 .lineLimit(1)
                 .minimumScaleFactor(0.6)

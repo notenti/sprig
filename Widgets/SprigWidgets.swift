@@ -95,7 +95,7 @@ struct TileButtonLabel<Icon: View>: View {
     }
 }
 
-/// A side button: what tapping does as a symbol on top, then the side's cups and a caption.
+/// A side button: what tapping does as a symbol on top, then the side's name and a caption.
 struct SideTile<Caption: View>: View {
     let side: Side
     let symbol: String
@@ -107,9 +107,12 @@ struct SideTile<Caption: View>: View {
         VStack(spacing: 4) {
             Image(systemName: symbol).font(.allo(size: 18))
             HStack(spacing: 4) {
-                Cups(side: side, size: 9, tint: filled ? Theme.paper : nil)
-                caption.font(.allo(.caption2)).lineLimit(1).minimumScaleFactor(0.7)
+                Text(side.name).fontWeight(.semibold)
+                caption
             }
+            .font(.allo(.caption2))
+            .lineLimit(1)
+            .minimumScaleFactor(0.7)
         }
         .foregroundStyle(filled ? Theme.paper : color)
         .frame(maxWidth: .infinity, maxHeight: .infinity)
@@ -117,6 +120,33 @@ struct SideTile<Caption: View>: View {
             RoundedRectangle(cornerRadius: Theme.corner, style: .continuous)
                 .fill(filled ? color : Theme.tint(color))
         }
+    }
+}
+
+/// Idle side buttons, as on Today: the side up next filled and saying "Start Left", the other side
+/// a softer tile with a play and its name.
+struct StartSideTile: View {
+    let side: Side
+    let suggested: Bool
+
+    var body: some View {
+        let color = Theme.color(side)
+        VStack(spacing: 4) {
+            Image(systemName: "play.fill")
+                .font(.allo(size: suggested ? 18 : 15))
+                .foregroundStyle(suggested ? Theme.paper : color)
+            Text(suggested ? "Start \(side.name)" : side.name)
+                .font(.allo(.caption2, suggested ? .semibold : .regular))
+                .foregroundStyle(suggested ? Theme.paper : .secondary)
+                .lineLimit(1)
+                .minimumScaleFactor(0.7)
+        }
+        .frame(maxWidth: .infinity, maxHeight: .infinity)
+        .background {
+            RoundedRectangle(cornerRadius: Theme.corner, style: .continuous)
+                .fill(suggested ? color : Theme.tint(color))
+        }
+        .accessibilityLabel(suggested ? "Start \(side.name.lowercased()) side" : "Start \(side.name.lowercased()) side instead")
     }
 }
 
@@ -202,7 +232,10 @@ struct StatusWidgetView: View {
             }
             .font(.allo(.headline))
             if let runs = s.lastFeedRuns, !runs.isEmpty {
-                SideRunBar(runs: runs, glyph: 14, font: .allo(.caption))
+                SideRunsText(runs: runs)
+                    .font(.allo(.caption, .medium))
+                    .lineLimit(1)
+                    .minimumScaleFactor(0.7)
             }
             HStack(spacing: 4) {
                 if s.bottleIsLatest {
@@ -239,7 +272,7 @@ struct StatusWidgetView: View {
                 .font(Theme.figure(28))
                 .foregroundStyle(Theme.ink)
             HStack(spacing: 4) {
-                Cups(side: side.other, size: 11)
+                Text(side.other.name)
                 SideTimerText(side: side.other, state: n)
                 Text("· total")
                 // A live timer text takes all the width it's offered, so it goes last.
@@ -327,14 +360,17 @@ struct QuickButtons: View {
                         TileButtonLabel(title: "Both", blend: [Theme.pee, Theme.poop]) { DiaperGlyph(kind: .both) }
                     }
                 }
-                HStack(spacing: 6) {
-                    ForEach(Side.allCases) { side in
-                        let isNext = side == snapshot.nextSide
-                        Button(intent: NursingTapIntent(side: side)) {
-                            SideTile(side: side, symbol: "play.fill", filled: isNext) {
-                                Text(side.name)
-                            }
+                // The side up next spans two diaper tiles; the other side takes the third and asks first.
+                GeometryReader { geo in
+                    let third = (geo.size.width - 12) / 3
+                    HStack(spacing: 6) {
+                        Button(intent: NursingTapIntent(side: snapshot.nextSide)) {
+                            StartSideTile(side: snapshot.nextSide, suggested: true)
                         }
+                        Button(intent: StartOtherSideIntent(side: snapshot.nextSide.other)) {
+                            StartSideTile(side: snapshot.nextSide.other, suggested: false)
+                        }
+                        .frame(width: third)
                     }
                 }
             }

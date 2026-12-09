@@ -56,7 +56,7 @@ struct AccessoryCircularView: View {
             VStack(spacing: 0) {
                 HStack(spacing: 2) {
                     if n.isPaused { Image(systemName: "pause.fill").font(.system(size: 9)) }
-                    Cups(side: n.currentSide, size: 12)
+                    Text(n.currentSide.name).font(.allo(size: 10, .semibold))
                 }
                 SideTimerText(side: n.currentSide, state: n)
                     .font(.allo(size: 11, .semibold))
@@ -64,9 +64,9 @@ struct AccessoryCircularView: View {
             }
             .padding(6)
         } else {
-            VStack(spacing: -2) {
-                Text("Start").font(.allo(size: 10, .semibold))
-                Cups(side: snapshot.nextSide, size: 18).padding(.top, 3)
+            VStack(spacing: 0) {
+                Text("Start").font(.allo(size: 10))
+                Text(snapshot.nextSide.name).font(.allo(size: 13, .semibold))
             }
         }
     }
@@ -98,7 +98,7 @@ struct AccessoryRectangularView: View {
                 }
                 .font(.allo(.headline))
                 HStack(spacing: 3) {
-                    Cups(side: n.currentSide.other, size: 10)
+                    Text(n.currentSide.other.name)
                     SideTimerText(side: n.currentSide.other, state: n)
                     Text("· total")
                     // A live timer takes all the width it is offered, so it goes last.

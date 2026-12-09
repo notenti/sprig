@@ -34,4 +34,6 @@ final class AppRouter {
 
     /// A diaper sheet to open on Today, preset to this type.
     var pendingDiaper: DiaperKind?
+    /// A widget asked to start the side that isn't up next: Today asks first.
+    var pendingOtherSide: Side?
 }

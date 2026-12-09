@@ -82,6 +82,32 @@ struct NursingTapIntent: LiveActivityIntent {
     }
 }
 
+/// A widget's button for the side that isn't up next. Starting off-turn is asked about, so this
+/// opens Sprig to the same question as Today's button. Mid-feed it acts like a side tap.
+struct StartOtherSideIntent: LiveActivityIntent {
+    static let title: LocalizedStringResource = "Start Other Side"
+    static let isDiscoverable = false
+    static let supportedModes: IntentModes = [.background, .foreground(.dynamic)]
+
+    @Parameter(title: "Side")
+    var side: Side
+
+    init() {}
+    init(side: Side) { self.side = side }
+
+    @MainActor
+    func perform() async throws -> some IntentResult {
+        let tracker = Tracker.shared
+        if tracker.activeFeed() != nil || tracker.lastFinishedFeed() == nil || side == tracker.suggestedSide {
+            tracker.tap(side)
+        } else {
+            try await continueInForeground(alwaysConfirm: false)
+            AppRouter.shared.pendingOtherSide = side
+        }
+        return .result()
+    }
+}
+
 struct StartNursingIntent: LiveActivityIntent {
     static let title: LocalizedStringResource = "Start Nursing"
     static let description = IntentDescription("Starts the nursing timer on a side, or switches to it.")
@@ -101,7 +127,7 @@ struct StartNursingIntent: LiveActivityIntent {
 
 struct StartSuggestedNursingIntent: LiveActivityIntent {
     static let title: LocalizedStringResource = "Start Nursing on Next Side"
-    static let description = IntentDescription("Starts the timer on the side opposite to where the last feed ended.")
+    static let description = IntentDescription("Starts the timer on the side the last feed finished on.")
 
     init() {}
 

@@ -9,12 +9,13 @@ Sprig is iOS-only today. Android and possibly a web version may follow; the data
 language below are the parts meant to carry over.
 
 ## What's in it
-- **Today**: time since the last feed, pee and poop, then one section per log type, each with its
-  last entry under the title. **Feed** holds both kinds of feeding: nursing, where each feed starts
-  on the side the last one finished on (a big Start button for that side, a smaller one for the
-  other), and a Bottle button whose sheet picks breast milk or formula and the amount. While nursing
-  it leads with the side in use and its time, and each side keeps its own clock (tap a side to
-  switch, the running side to pause). Bottles count as a feed but don't change which breast is next.
+- **Today**: time since the last feed, pee and poop (while feeding, the first column is the
+  feed's running clock instead), then one section per log type, each with its last entry under
+  the title. **Feed** holds both kinds of feeding: nursing, where each feed starts
+  on the side the last one finished on (a big Start button for that side, "Where you left off",
+  and a smaller ▶ button for the other, which asks before starting off-turn), and a Bottle button whose sheet picks breast milk or formula and the amount. While nursing
+  the section keeps its title, with when the feed started and **Done** beside it, and each side
+  keeps its own clock in a tile (tap a side to switch, the running side to pause). Bottles count as a feed but don't change which breast is next.
   A bottle can be logged afterwards (with an optional duration) or timed: **Start Bottle Timer** in
   the sheet turns the Feed section into a running bottle clock, and **Done** asks for the amount.
   **Diaper** buttons open a sheet to set the time and amount, plus a poop's color and consistency
@@ -60,8 +61,9 @@ language below are the parts meant to carry over.
   - **Care**: tummy time a day, sessions, longest session and baths; tummy time by day.
   A single day shows a 24 h timeline for the tab instead. Tap or drag on a chart to see exact values.
 - **Widgets**: "Since Last" (small, medium with buttons, Lock Screen circular / rectangular /
-  inline) and "Quick Log" (small: Pee, Poop and Both over Left and Right). Between feeds they say which side to start on and
-  show the last feed (a bottle when it is newer, counted in the day's feeds); while nursing they show the side in use and its time, and the buttons become
+  inline) and "Quick Log" (small: Pee, Poop and Both over a wide Start button for the side up next and a small ▶ for
+  the other, which opens Sprig to ask first, as on Today). Between feeds they say which side to start
+  on and show the last feed's sides in order (a bottle when it is newer, counted in the day's feeds); while nursing they show the side in use and its time, and the buttons become
   a remote. Every button shows what it does: ▶ starts a side, ⏸ pauses the running side, ⇄ switches
   to the other side, ✓ Done saves the feed. Settings › Ask for amount decides whether the Pee,
   Poop and Both buttons log at once or open Sprig to set the amount.

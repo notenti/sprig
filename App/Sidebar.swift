@@ -88,6 +88,12 @@ struct SidebarContainer: View {
         }
         .background(Theme.sidebar.ignoresSafeArea())
         .simultaneousGesture(swipe)
+        .onChange(of: AppRouter.shared.pendingOtherSide) { _, side in
+            // A widget's off-turn side button: show Today, which asks first.
+            guard side != nil else { return }
+            destination = .today
+            setOpen(false)
+        }
         .onChange(of: AppRouter.shared.pendingDiaper) { _, kind in
             // A widget asked for the diaper sheet: show Today, which opens it.
             guard kind != nil else { return }
