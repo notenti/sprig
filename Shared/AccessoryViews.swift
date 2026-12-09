@@ -134,9 +134,9 @@ struct AccessoryRectangularView: View {
         if snapshot.bottleIsLatest {
             return "\(snapshot.lastBottleTitle) · \(Fmt.ago(snapshot.lastBottle, now: now))"
         }
-        guard let end = snapshot.lastFeedEnd else { return "No feeds yet" }
+        guard let start = snapshot.lastFeedStart else { return "No feeds yet" }
         let ended = snapshot.lastFeedSide.map { " · ended \($0.name.lowercased())" } ?? ""
-        return "Fed \(Fmt.ago(end, now: now))\(ended)"
+        return "Fed \(Fmt.ago(start, now: now))\(ended)"
     }
 }
 

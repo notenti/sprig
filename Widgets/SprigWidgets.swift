@@ -211,7 +211,7 @@ struct StatusWidgetView: View {
                     Text("\(s.lastBottleTitle) · \(Fmt.ago(s.lastBottle, now: entry.date))")
                 } else {
                     Text("Fed")
-                    Text(Fmt.ago(s.lastFeedEnd, now: entry.date))
+                    Text(Fmt.ago(s.lastFeedStart, now: entry.date))
                 }
             }
             .font(.allo(.caption))

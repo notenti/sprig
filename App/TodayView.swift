@@ -202,10 +202,10 @@ struct SinceStrip: View {
     /// A bottle counts as a feed for "since", but doesn't change which breast is next.
     private var bottleIsLatest: Bool {
         guard activeFeed == nil, let lastBottle else { return false }
-        return lastBottle > (lastFeed?.end ?? .distantPast)
+        return lastBottle > (lastFeed?.start ?? .distantPast)
     }
 
-    private var lastFedAt: Date? { bottleIsLatest ? lastBottle : lastFeed?.end }
+    private var lastFedAt: Date? { bottleIsLatest ? lastBottle : lastFeed?.start }
 
     private func column<Caption: View>(value: String, valueColor: Color = Theme.ink,
                                        @ViewBuilder caption: () -> Caption) -> some View {

@@ -48,17 +48,17 @@ struct NursingSection: View {
 
     /// Whichever came last, nursing or a bottle.
     private var latest: Date? {
-        [lastFeed?.end, lastBottle?.date].compactMap { $0 }.max()
+        [lastFeed?.start, lastBottle?.date].compactMap { $0 }.max()
     }
 
     private func caption(now: Date) -> String {
-        if let lastBottle, lastBottle.date >= (lastFeed?.end ?? .distantPast) {
+        if let lastBottle, lastBottle.date >= (lastFeed?.start ?? .distantPast) {
             let contents = lastBottle.contents.map { " of \($0.title.lowercased())" } ?? ""
             let amount = lastBottle.amountML.map(Units.volume) ?? "Bottle"
             return "\(amount)\(contents) · \(Fmt.ago(lastBottle.date, now: now))"
         }
         if let lastFeed {
-            return "Nursed \(Fmt.duration(lastFeed.totalSeconds())) · \(Fmt.ago(lastFeed.end ?? lastFeed.start, now: now))"
+            return "Nursed \(Fmt.duration(lastFeed.totalSeconds())) · \(Fmt.ago(lastFeed.start, now: now))"
         }
         return "Not logged yet"
     }
