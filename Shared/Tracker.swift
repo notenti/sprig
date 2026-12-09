@@ -232,6 +232,12 @@ final class Tracker {
         commit()
     }
 
+    /// Changes only a feed's note, keeping its recorded sides exactly as they were.
+    func updateNote(_ feed: Feed, note: String) {
+        feed.note = note
+        commit()
+    }
+
     func delete(_ feed: Feed) {
         context.delete(feed)
         commit()
