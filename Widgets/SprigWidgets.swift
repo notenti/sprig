@@ -202,7 +202,7 @@ struct StatusWidgetView: View {
             }
             .font(.allo(.headline))
             if let runs = s.lastFeedRuns, !runs.isEmpty {
-                SideRunBar(runs: runs, height: 18, font: .allo(.caption2), minWidth: 34, corner: 4)
+                SideRunBar(runs: runs, glyph: 14, font: .allo(.caption))
             }
             HStack(spacing: 4) {
                 if s.bottleIsLatest {
