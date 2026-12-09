@@ -33,7 +33,7 @@ shown in the units picked in Settings (defaulting to the phone's region).
 ## Today and Insights cleanup
 
 - [x] One Feed section: nursing sides plus a Bottle button; contents picked in the sheet
-- [x] Bottle timer: start a bottle and finish it with the amount, or log one afterwards with a duration
+- [x] Bottle timer: start a bottle and finish it with the amount, or log one afterwards with an end time
 - [x] Every section shows its last entry under the title; one layout for single-action rows
 - [x] Today's log: day ribbon, feed timeline with gaps and diapers between feeds, last six hours with Show all
 - [x] Tap the day ribbon to jump to that part of the log
@@ -49,3 +49,10 @@ shown in the units picked in Settings (defaulting to the phone's region).
 - [x] Insights split into Feeding, Diapers and Care tabs, each with its own summary and charts
 - [x] Woodland colors only for core things; care and health glyphs in ink
 - [x] Small animations: glyph hops on logging, tummy time breathes, bars grow in, sliding tab underline
+
+## Editors
+
+- [x] Bottle and pumping amounts are typed (mL or oz) instead of stepped
+- [x] Bottle, pumping and tummy time lengths set with an Ended time instead of a duration stepper
+- [x] Nursing editor: Started, Switched and Ended times instead of minutes per side
+- [x] Editing only a feed's note keeps its recorded sides, pauses and switches
