@@ -98,6 +98,12 @@ To run on your iPhone, copy `Config/Local.xcconfig.example` to `Config/Local.xcc
 it), set your Team ID and a bundle ID prefix you own, and run `xcodegen generate`. The bundle IDs and
 the App Group all follow from that prefix. Without the file, Sprig builds for the simulator only.
 
+To ship to TestFlight, run `tools/release.sh`. It archives a Release build, stamps it with a
+time-based build number and uploads it. You need a paid Developer Program team, the app created in
+App Store Connect, and your Apple ID signed in to Xcode (or an API key in `ASC_KEY_PATH`,
+`ASC_KEY_ID` and `ASC_ISSUER_ID`). Testers get it in the TestFlight app once processing finishes.
+TestFlight builds expire after 90 days.
+
 Debug builds can load 45 days of sample data: History → ⋯ → Load Sample Data, or launch with
 `-seedSampleData`.
 
