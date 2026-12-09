@@ -68,14 +68,14 @@ as one variable font under the SIL Open Font License (`Shared/Fonts/Allo-OFL.txt
   - **Care**: tummy time a day, sessions, longest session and baths; tummy time by day.
   A single day shows a 24 h timeline for the tab instead. Tap or drag on a chart to see exact values.
 - **Widgets**: "Since Last" (small, medium with buttons, Lock Screen circular / rectangular /
-  inline) and "Quick Log" (small 2×2 buttons). Between feeds they say which side to start on and
+  inline) and "Quick Log" (small: Pee, Poop and Both over Left and Right). Between feeds they say which side to start on and
   show the last feed (a bottle when it is newer, counted in the day's feeds); while nursing they show the side in use and its time, and the buttons become
   a remote. Every button shows what it does: ▶ starts a side, ⏸ pauses the running side, ⇄ switches
-  to the other side, ✓ Done saves the feed. Settings › Ask for amount decides whether the Pee and
-  Poop buttons log at once or open Sprig to set the amount.
+  to the other side, ✓ Done saves the feed. Settings › Ask for amount decides whether the Pee,
+  Poop and Both buttons log at once or open Sprig to set the amount.
 - **Live Activity**: Lock Screen and Dynamic Island timers with the same ⏸ / ⇄ / ▶ side buttons and ✓ Done.
 - **Controls** for Control Center, the Lock Screen, or the Action button: Log Pee, Log Poop,
-  Start Nursing. **Siri / Shortcuts**: "Log pee in Sprig", "Start nursing on the left in Sprig",
+  Log Pee + Poop, Start Nursing. **Siri / Shortcuts**: "Log pee in Sprig", "Start nursing on the left in Sprig",
   "Stop nursing in Sprig".
 
 ## Build

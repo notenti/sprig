@@ -11,6 +11,7 @@ struct SprigWidgetBundle: WidgetBundle {
         NursingLiveActivity()
         LogPeeControl()
         LogPoopControl()
+        LogPeeAndPoopControl()
         StartNursingControl()
     }
 }
@@ -61,11 +62,15 @@ struct TileButtonLabel<Icon: View>: View {
     var filled = false
     let icon: Icon
     var tint: Color? = nil
+    /// Two or more colors blend left to right, as for Both (pee and poop).
+    var blend: [Color] = []
 
-    init(title: String, filled: Bool = false, tint: Color? = nil, @ViewBuilder icon: () -> Icon) {
+    init(title: String, filled: Bool = false, tint: Color? = nil, blend: [Color] = [],
+         @ViewBuilder icon: () -> Icon) {
         self.title = title
         self.filled = filled
         self.tint = tint
+        self.blend = blend
         self.icon = icon()
     }
 
@@ -79,7 +84,13 @@ struct TileButtonLabel<Icon: View>: View {
         .foregroundStyle(filled ? Theme.paper : Theme.ink)
         .frame(maxWidth: .infinity, maxHeight: .infinity)
         .background {
-            RoundedRectangle(cornerRadius: Theme.corner, style: .continuous).fill(filled ? (tint ?? Theme.moss) : tint.map { Theme.tint($0) } ?? Theme.wash)
+            let shape = RoundedRectangle(cornerRadius: Theme.corner, style: .continuous)
+            if blend.count > 1 && !filled {
+                shape.fill(LinearGradient(colors: blend.map { Theme.tint($0) },
+                                          startPoint: .leading, endPoint: .trailing))
+            } else {
+                shape.fill(filled ? (tint ?? Theme.moss) : tint.map { Theme.tint($0) } ?? Theme.wash)
+            }
         }
     }
 }
@@ -295,26 +306,28 @@ struct QuickButtons: View {
     let snapshot: WidgetSnapshot
 
     var body: some View {
-        Grid(horizontalSpacing: 6, verticalSpacing: 6) {
+        // Rows of equal-width tiles: three diaper kinds over two sides, so no shared columns.
+        VStack(spacing: 6) {
             if let n = snapshot.nursing {
-                GridRow {
+                HStack(spacing: 6) {
                     sideButton(.left, n)
                     sideButton(.right, n)
                 }
-                GridRow {
-                    NursingDoneButton()
-                        .gridCellColumns(2)
-                }
+                NursingDoneButton()
             } else {
-                GridRow {
+                HStack(spacing: 6) {
                     Button(intent: QuickLogDiaperIntent(kind: .pee)) {
                         TileButtonLabel(title: "Pee", tint: Theme.pee) { DiaperGlyph(kind: .pee) }
                     }
                     Button(intent: QuickLogDiaperIntent(kind: .poop)) {
                         TileButtonLabel(title: "Poop", tint: Theme.poop) { DiaperGlyph(kind: .poop) }
                     }
+                    // Most diapers are both, so it gets its own tap rather than two.
+                    Button(intent: QuickLogDiaperIntent(kind: .both)) {
+                        TileButtonLabel(title: "Both", blend: [Theme.pee, Theme.poop]) { DiaperGlyph(kind: .both) }
+                    }
                 }
-                GridRow {
+                HStack(spacing: 6) {
                     ForEach(Side.allCases) { side in
                         let isNext = side == snapshot.nextSide
                         Button(intent: NursingTapIntent(side: side)) {
@@ -344,7 +357,7 @@ struct QuickLogWidget: Widget {
                 .containerBackground(Theme.paper, for: .widget)
         }
         .configurationDisplayName("Quick Log")
-        .description("Log a pee or poop, or run the nursing timer, without opening the app.")
+        .description("Log a pee, poop or both, or run the nursing timer, without opening the app.")
         .supportedFamilies([.systemSmall])
         .contentMarginsDisabled()
     }
@@ -373,6 +386,18 @@ struct LogPoopControl: ControlWidget {
         }
         .displayName("Log Poop")
         .description("Logs a dirty diaper, or opens Sprig to set the amount.")
+    }
+}
+
+struct LogPeeAndPoopControl: ControlWidget {
+    var body: some ControlWidgetConfiguration {
+        StaticControlConfiguration(kind: "dev.local.sprig.control.both") {
+            ControlWidgetButton(action: QuickLogDiaperIntent(kind: .both)) {
+                Label("Log Pee + Poop", systemImage: "drop.circle.fill")
+            }
+        }
+        .displayName("Log Pee + Poop")
+        .description("Logs a wet and dirty diaper, or opens Sprig to set the amount.")
     }
 }
 
