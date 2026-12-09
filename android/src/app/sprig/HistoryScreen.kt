@@ -138,7 +138,44 @@ class HistoryScreen(activity: MainActivity) : Screen(activity) {
     }
 
     private fun moreMenu(anchor: View) {
-        showMenu(anchor, listOf(MenuItem("Export CSV", R.drawable.ic_share) { exportCSV() }))
+        showMenu(anchor, listOf(
+            MenuItem("Export CSV", R.drawable.ic_share) { exportCSV() },
+            MenuItem("Import CSV", R.drawable.ic_add) { importCSV() },
+        ))
+    }
+
+    /** Reads a Sprig CSV (from either app), shows what it would add, and adds it on confirmation. */
+    private fun importCSV() {
+        activity.openDocument { uri ->
+            val text = try {
+                activity.contentResolver.openInputStream(uri)?.use { it.readBytes().toString(Charsets.UTF_8) } ?: ""
+            } catch (t: Throwable) {
+                Toast.makeText(activity, "Couldn't read that file.", Toast.LENGTH_LONG).show(); return@openDocument
+            }
+            val batch = try { Csv.parse(text) } catch (t: Throwable) {
+                Toast.makeText(activity, "That doesn't look like a Sprig export.", Toast.LENGTH_LONG).show(); return@openDocument
+            }
+            if (batch.isEmpty) {
+                Toast.makeText(activity, if (batch.duplicates > 0) "Everything in that file is already in Sprig." else "Nothing to import in that file.",
+                    Toast.LENGTH_LONG).show()
+                return@openDocument
+            }
+            val parts = listOfNotNull(
+                batch.feeds.size.takeIf { it > 0 }?.let { "$it ${if (it == 1) "feed" else "feeds"}" },
+                batch.diapers.size.takeIf { it > 0 }?.let { "$it ${if (it == 1) "diaper" else "diapers"}" },
+                batch.events.size.takeIf { it > 0 }?.let { "$it other ${if (it == 1) "entry" else "entries"}" },
+            )
+            val notes = mutableListOf<String>()
+            if (batch.duplicates > 0) notes.add("${batch.duplicates} already in Sprig will be skipped.")
+            if (batch.skipped > 0) notes.add("${batch.skipped} rows can't be read and will be skipped.")
+            notes.add("Diaper amounts aren't in CSV exports, so imported diapers have none.")
+            android.app.AlertDialog.Builder(activity)
+                .setTitle("Add ${parts.joinToString(", ")}?")
+                .setMessage(notes.joinToString("\n\n"))
+                .setPositiveButton("Import") { _, _ -> Tracker.importEntries(batch); Toast.makeText(activity, "Imported", Toast.LENGTH_SHORT).show() }
+                .setNegativeButton("Cancel", null)
+                .show()
+        }
     }
 
     private fun exportCSV() {
@@ -189,6 +226,112 @@ object Csv {
             ).joinToString(","))
         }
         return rows.joinToString("\n")
+    }
+
+    /** What an import would add. */
+    class Batch(val feeds: List<Feed>, val diapers: List<Diaper>, val events: List<Event>, val duplicates: Int, val skipped: Int) {
+        val isEmpty get() = feeds.isEmpty() && diapers.isEmpty() && events.isEmpty()
+    }
+
+    /** Splits CSV text into rows of fields (quoted fields may hold commas, quotes and newlines). */
+    fun rows(text: String): List<List<String>> {
+        val out = mutableListOf<List<String>>()
+        var row = mutableListOf<String>()
+        val field = StringBuilder()
+        var quoted = false
+        var i = 0
+        while (i < text.length) {
+            val c = text[i]
+            if (quoted) {
+                if (c == '"') {
+                    if (i + 1 < text.length && text[i + 1] == '"') { field.append('"'); i++ } else quoted = false
+                } else field.append(c)
+            } else when (c) {
+                '"' -> quoted = true
+                ',' -> { row.add(field.toString()); field.setLength(0) }
+                '\r' -> {}
+                '\n' -> { row.add(field.toString()); field.setLength(0); out.add(row); row = mutableListOf() }
+                else -> field.append(c)
+            }
+            i++
+        }
+        if (field.isNotEmpty() || row.isNotEmpty()) { row.add(field.toString()); out.add(row) }
+        return out
+    }
+
+    /**
+     * Reads a Sprig export into new entries. Rows already in Sprig (same kind, same start to the
+     * second) are left out, as are timers still running on the other phone and rows it can't read.
+     */
+    fun parse(text: String): Batch {
+        val all = rows(text.removePrefix("\uFEFF"))
+        val header = all.firstOrNull()?.map { it.trim() } ?: error("empty")
+        require("type" in header && "start" in header) { "not a Sprig export" }
+        val col = header.withIndex().associate { it.value to it.index }
+        fun key(type: String, ms: Long) = "$type|${ms / 1000}"
+        val existing = HashSet<String>()
+        Tracker.feeds.forEach { existing.add(key("feed", it.start)) }
+        Tracker.diapers.forEach { existing.add(key("diaper", it.date)) }
+        Tracker.events.forEach { existing.add(key(it.kind.raw, it.date)) }
+        val feeds = mutableListOf<Feed>()
+        val diapers = mutableListOf<Diaper>()
+        val events = mutableListOf<Event>()
+        var dup = 0
+        var skipped = 0
+        for (r in all.drop(1)) {
+            if (r.all { it.isBlank() }) continue
+            fun f(name: String) = col[name]?.let { r.getOrNull(it) }?.trim() ?: ""
+            fun d(name: String) = f(name).toDoubleOrNull()
+            fun t(name: String): Long? = f(name).takeIf { it.isNotEmpty() }?.let {
+                try { java.time.OffsetDateTime.parse(it).toInstant().toEpochMilli() } catch (e: Exception) { null }
+            }
+            val type = f("type")
+            val start = t("start")
+            if (start == null) { skipped++; continue }
+            if (!existing.add(key(type, start))) { dup++; continue }
+            when (type) {
+                "feed" -> {
+                    val first = Side.of(f("first_side").ifEmpty { "left" })
+                    val mins = mapOf(Side.LEFT to (d("left_minutes") ?: 0.0), Side.RIGHT to (d("right_minutes") ?: 0.0))
+                    val feed = Feed(start = start, note = f("note"))
+                    var at = start
+                    for (side in listOf(first, first.other)) {
+                        val ms = ((mins[side] ?: 0.0) * 60_000).toLong()
+                        if (ms <= 0) continue
+                        feed.segments.add(Segment(side = side, start = at, end = at + ms))
+                        at += ms
+                    }
+                    if (feed.segments.isEmpty()) { skipped++; continue }
+                    // Keep the exported end (it includes pauses) when it's sensible.
+                    feed.end = t("end")?.takeIf { it >= at } ?: at
+                    feeds.add(feed)
+                }
+                "diaper" -> {
+                    val pee = f("pee") == "1"
+                    val poop = f("poop") == "1"
+                    if (!pee && !poop) { skipped++; continue }
+                    diapers.add(Diaper(date = start, pee = pee, poop = poop, note = f("note"),
+                        poopColor = if (poop) PoopColor.of(f("poop_color")) else null,
+                        poopConsistency = if (poop) PoopConsistency.of(f("poop_consistency")) else null))
+                }
+                else -> {
+                    val kind = EventKind.of(type)
+                    if (kind == null) { skipped++; continue }
+                    val end = t("end")
+                    val e = Event(kind = kind, date = start, note = f("note"),
+                        amountML = d("amount_ml"), contents = BottleContents.of(f("contents")),
+                        leftML = d("left_ml"), rightML = d("right_ml"),
+                        durationSeconds = end?.let { (it - start) / 1000.0 },
+                        name = f("medicine"), dose = f("dose"), temperatureC = d("temperature_c"),
+                        method = TemperatureMethod.of(f("method")),
+                        weightKG = d("weight_kg"), lengthCM = d("length_cm"), headCM = d("head_cm"))
+                    // A timer still running on the other phone isn't finished: leave it there.
+                    if (e.isRunning) { skipped++; continue }
+                    events.add(e)
+                }
+            }
+        }
+        return Batch(feeds, diapers, events, dup, skipped)
     }
 }
 

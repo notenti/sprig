@@ -81,7 +81,7 @@ as one variable font under the SIL Open Font License (`Shared/Fonts/Allo-OFL.txt
 ## Android
 
 `android/` holds a native Android version (Kotlin, Android 8.0+) with the same design and rules:
-Today, the day view, History with CSV export, Insights, Growth with the WHO bands, Settings, a
+Today, the day view, History with CSV export and import (to bring an iPhone log over), Insights, Growth with the WHO bands, Settings, a
 running-timer notification with Pause / Switch / Done, and a home screen widget. It builds with
 `android/build.sh` and installs as an APK. See `android/README.md`.
 

@@ -15,7 +15,13 @@ phone (no account, no cloud, no analytics, no network permission, Android backup
 To update, install the newer APK over the old one: the log is kept. Uninstalling deletes the log,
 so export a CSV first (History › ⋯ › Export CSV).
 
-The iPhone and Android apps don't sync (nothing leaves either phone). Each keeps its own log.
+The iPhone and Android apps don't sync (nothing leaves either phone). Each keeps its own log. To
+bring a log across, export a CSV on one (History › ⋯ › Export CSV) and import it on the other
+(History › ⋯ › Import CSV). An import only adds entries; it never changes or removes any. Entries
+already there (same kind, same start time) are skipped, so importing the same file twice is safe,
+and nothing is written until you've seen the counts and tapped Import. CSV exports don't carry
+diaper amounts, so imported diapers have none, and a timer still running on the other phone is
+left out.
 
 ## What's in it
 
@@ -29,7 +35,8 @@ The iPhone and Android apps don't sync (nothing leaves either phone). Each keeps
 - **Day**: tap the day's counts beside Log, or a day in History, for that day's ribbon and every
   entry with the time since the previous feed. Arrows move a day at a time.
 - **History**: everything by day, filter (all, feeds, diapers, pumping, health, care), tap to edit,
-  touch and hold to delete, and Export CSV (the same columns as the iOS export).
+  touch and hold to delete, Export CSV (the same columns as the iOS export) and Import CSV (from
+either app).
 - **Insights**: Feeding, Diapers and Care, by day, week or month, each compared with the previous
   period. Per-day figures divide by the days elapsed so far. Charts: feeds (nursing and bottles),
   time on each side, bottle and pumped volume, left and right balance, diapers, tummy time. Days

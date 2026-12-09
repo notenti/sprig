@@ -310,6 +310,15 @@ class MainActivity : Activity() {
         startActivityForResult(intent, 2)
     }
 
+    /** Asks for a file to read (the system file picker). */
+    fun openDocument(then: (android.net.Uri) -> Unit) {
+        onDocument = then
+        val intent = Intent(Intent.ACTION_OPEN_DOCUMENT).addCategory(Intent.CATEGORY_OPENABLE).setType("*/*")
+            .putExtra(Intent.EXTRA_MIME_TYPES, arrayOf("text/csv", "text/comma-separated-values", "text/plain", "application/csv"))
+        @Suppress("DEPRECATION")
+        startActivityForResult(intent, 2)
+    }
+
     @Deprecated("Plain Activity result")
     override fun onActivityResult(requestCode: Int, resultCode: Int, data: Intent?) {
         @Suppress("DEPRECATION")

@@ -70,6 +70,30 @@ class Shots {
         File(out, "csv.txt").writeText(Csv.export())
     }
 
+    /** Export, wipe, import: the log comes back the same, and importing it again adds nothing. */
+    @Test
+    fun csvRoundTrip() {
+        Robolectric.buildActivity(MainActivity::class.java).setup()
+        Seed.run()
+        Tracker.saveDiaper(null, DiaperKind.POOP, System.currentTimeMillis() - 90_000, "said \"hi\", then\nslept", null, null, PoopColor.entries.first(), null)
+        val before = Csv.export()
+        val again = Csv.parse(before)
+        check(again.isEmpty && again.skipped == 0) { "re-import would add ${again.feeds.size}/${again.diapers.size}/${again.events.size}, skip ${again.skipped}" }
+        Tracker.feeds.toList().forEach { Tracker.delete(it) }
+        Tracker.diapers.toList().forEach { Tracker.delete(it) }
+        Tracker.events.toList().forEach { Tracker.delete(it) }
+        check(Tracker.feeds.isEmpty() && Tracker.diapers.isEmpty() && Tracker.events.isEmpty())
+        val batch = Csv.parse(before)
+        check(batch.skipped == 0 && batch.duplicates == 0) { "skipped ${batch.skipped}, duplicates ${batch.duplicates}" }
+        Tracker.importEntries(batch)
+        Tracker.reload()
+        val after = Csv.export()
+        val a = Csv.rows(before).drop(1).map { it.joinToString("|") }.sorted()
+        val b = Csv.rows(after).drop(1).map { it.joinToString("|") }.sorted()
+        if (a != b) error("round trip differs:\n" + (a - b.toSet()).take(5).joinToString("\n") + "\n---\n" + (b - a.toSet()).take(5).joinToString("\n"))
+        File(out, "csv-roundtrip.txt").writeText("OK ${a.size} rows")
+    }
+
     @Test
     @Config(qualifiers = "+night")
     fun dark() {

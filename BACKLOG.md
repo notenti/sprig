@@ -57,5 +57,5 @@ shown in the units picked in Settings (defaulting to the phone's region).
 - [ ] Entry detail sheets (context, 7-day chart, notes in place), as on iOS
 - [ ] Hour-scale day timeline with spans to scale
 - [ ] Insights: heatmap and typical day
-- [ ] Import a Sprig CSV (to bring an iPhone log over)
+- [x] Import a Sprig CSV (to bring an iPhone log over)
 - [ ] Quick Log widget (2×2 buttons) and Quick Settings tiles

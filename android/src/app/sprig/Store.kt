@@ -136,6 +136,13 @@ class Store(context: Context) : SQLiteOpenHelper(context, "sprig.db", null, 1) {
     fun deleteDiaper(id: String) = tx { it.delete("diapers", "id = ?", arrayOf(id)) }
     fun deleteEvent(id: String) = tx { it.delete("events", "id = ?", arrayOf(id)) }
 
+    /** Saves many entries in one transaction: all of them, or none if anything fails. */
+    fun saveAll(feeds: List<Feed>, diapers: List<Diaper>, events: List<Event>) = tx {
+        feeds.forEach { save(it) }
+        diapers.forEach { save(it) }
+        events.forEach { save(it) }
+    }
+
     private inline fun tx(block: (SQLiteDatabase) -> Unit) {
         val db = writableDatabase
         db.beginTransaction()

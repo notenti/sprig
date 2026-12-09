@@ -44,7 +44,7 @@ object Tracker {
         reload()
     }
 
-    private fun reload() {
+    fun reload() {
         val s = store ?: return
         feeds = s.loadFeeds()
         diapers = s.loadDiapers()
@@ -218,6 +218,24 @@ object Tracker {
         feeds.remove(feed)
         insertSorted(feeds, feed) { it.start }
         write { it.save(feed) }
+    }
+
+    /** Adds imported entries (never replaces any) in one transaction. */
+    fun importEntries(batch: Csv.Batch) {
+        val s = store ?: return
+        try {
+            s.saveAll(batch.feeds, batch.diapers, batch.events)
+        } catch (t: Throwable) {
+            Log.e("Sprig", "Import failed", t)
+            Toast.makeText(App.context, "Couldn't import. Nothing was added.", Toast.LENGTH_LONG).show()
+            reload()
+            commit()
+            return
+        }
+        feeds.addAll(batch.feeds); feeds.sortByDescending { it.start }
+        diapers.addAll(batch.diapers); diapers.sortByDescending { it.date }
+        events.addAll(batch.events); events.sortByDescending { it.date }
+        commit()
     }
 
     fun delete(feed: Feed) {
