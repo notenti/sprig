@@ -407,12 +407,12 @@ struct QuickButtons: View {
 struct QuickLogWidget: Widget {
     var body: some WidgetConfiguration {
         StaticConfiguration(kind: "SprigQuickLog", provider: SprigProvider()) { entry in
-            QuickButtons(snapshot: entry.snapshot, now: entry.date)
+            QuickLogSmallView(snapshot: entry.snapshot, now: entry.date)
                 .font(.allo(.body))
                 .containerBackground(Theme.paper, for: .widget)
         }
         .configurationDisplayName("Quick Log")
-        .description("Log a pee, poop or both, or run the nursing timer, without opening the app.")
+        .description("Start the side up next, or log a pee, poop or both, without opening the app.")
         .supportedFamilies([.systemSmall])
         .contentMarginsDisabled()
     }
@@ -474,4 +474,151 @@ struct StartNursingControl: ControlWidget {
     StatusWidget()
 } timeline: {
     SprigEntry(date: .now, snapshot: .preview)
+}
+
+/// The small Quick Log widget: one big feed button that also says how long since the last feed,
+/// over a row of round diaper buttons. During a feed the big button pauses or resumes the side in
+/// use and the row switches sides or finishes.
+struct QuickLogSmallView: View {
+    let snapshot: WidgetSnapshot
+    let now: Date
+
+    var body: some View {
+        VStack(spacing: 8) {
+            if let n = snapshot.nursing {
+                nursingButton(n)
+                HStack(alignment: .top, spacing: 0) {
+                    Spacer(minLength: 0)
+                    otherSideButton(n)
+                    Spacer(minLength: 0)
+                    doneButton
+                    Spacer(minLength: 0)
+                }
+            } else {
+                startButton
+                HStack(alignment: .top, spacing: 0) {
+                    diaperButton(.pee, title: "Pee", tint: Theme.pee)
+                    diaperButton(.poop, title: "Poop", tint: Theme.poop)
+                    diaperButton(.both, title: "Both", tint: nil)
+                }
+            }
+        }
+        .padding(10)
+        .buttonStyle(.plain)
+    }
+
+    // MARK: Idle
+
+    private var startButton: some View {
+        let side = snapshot.nextSide
+        return Button(intent: NursingTapIntent(side: side)) {
+            VStack(alignment: .leading, spacing: 2) {
+                HStack(spacing: 5) {
+                    Image(systemName: "play.fill").font(.allo(size: 13))
+                    Text("Start \(side.name)").font(.allo(.headline))
+                }
+                Text(lastFed)
+                    .font(.allo(.caption))
+                    .opacity(0.85)
+            }
+            .lineLimit(1)
+            .minimumScaleFactor(0.7)
+            .foregroundStyle(Theme.paper)
+            .padding(.horizontal, 12)
+            .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .leading)
+            .background(ContainerRelativeShape().fill(Theme.color(side)))
+        }
+        .accessibilityLabel("Start \(side.name.lowercased()) side. \(lastFed)")
+    }
+
+    private var lastFed: String {
+        guard let date = snapshot.lastFedAt else { return "No feeds yet" }
+        return "Fed \(Fmt.ago(date, now: now))"
+    }
+
+    /// A round diaper button. Dims while the tap saves, then shows a check for a few seconds.
+    private func diaperButton(_ kind: DiaperKind, title: String, tint: Color?) -> some View {
+        let logged = snapshot.quickLog.map { $0.kind == kind && $0.isShowing(at: now) } ?? false
+        return Button(intent: QuickLogDiaperIntent(kind: kind)) {
+            RoundAction(title: logged ? "Logged" : title, fill: tint.map { Theme.tint($0) } ?? Theme.wash) {
+                if logged {
+                    Image(systemName: "checkmark").foregroundStyle(Theme.ink)
+                } else {
+                    DiaperGlyph(kind: kind)
+                }
+            }
+            .invalidatableContent()
+        }
+        .accessibilityLabel(logged ? "\(title) logged" : "Log \(title.lowercased())")
+    }
+
+    // MARK: Nursing
+
+    private func nursingButton(_ n: NursingActivityAttributes.ContentState) -> some View {
+        let side = n.runningSide ?? n.lastSide ?? snapshot.nextSide
+        let color = Theme.color(side)
+        return Button(intent: NursingTapIntent(side: side)) {
+            VStack(alignment: .leading, spacing: 0) {
+                HStack(spacing: 5) {
+                    Text(n.isPaused ? "Paused on \(side.name)" : "On \(side.name)")
+                        .font(.allo(.caption, .semibold))
+                    Spacer(minLength: 0)
+                    Image(systemName: n.isPaused ? "play.fill" : "pause.fill").font(.allo(size: 13))
+                }
+                SideTimerText(side: side, state: n)
+                    .font(Theme.figure(28))
+                    .lineLimit(1)
+                    .minimumScaleFactor(0.6)
+            }
+            .foregroundStyle(n.isPaused ? color : Theme.paper)
+            .padding(.horizontal, 12)
+            .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .leading)
+            .background(ContainerRelativeShape().fill(n.isPaused ? Theme.tint(color) : color))
+        }
+        .accessibilityLabel(n.isPaused ? "Resume \(side.name.lowercased()) side" : "Pause \(side.name.lowercased()) side")
+    }
+
+    /// Switches to the other side, or resumes on it when paused.
+    private func otherSideButton(_ n: NursingActivityAttributes.ContentState) -> some View {
+        let side = (n.runningSide ?? n.lastSide ?? snapshot.nextSide).other
+        return Button(intent: NursingTapIntent(side: side)) {
+            RoundAction(title: side.name, fill: Theme.tint(Theme.color(side))) {
+                Image(systemName: n.isPaused ? "play.fill" : "arrow.left.arrow.right")
+                    .foregroundStyle(Theme.color(side))
+            }
+        }
+        .accessibilityLabel(n.isPaused ? "Resume on \(side.name.lowercased()) side" : "Switch to \(side.name.lowercased()) side")
+    }
+
+    private var doneButton: some View {
+        Button(intent: FinishNursingIntent()) {
+            RoundAction(title: "Done", fill: Theme.tint(Theme.moss)) {
+                Image(systemName: "checkmark").foregroundStyle(Theme.moss)
+            }
+        }
+        .accessibilityLabel("Finish feed")
+    }
+}
+
+/// A round button with its name underneath, as in Control Center.
+struct RoundAction<Icon: View>: View {
+    let title: String
+    let fill: Color
+    @ViewBuilder let icon: Icon
+
+    var body: some View {
+        VStack(spacing: 3) {
+            icon
+                .font(.allo(size: 15))
+                .frame(width: 38, height: 38)
+                .background(Circle().fill(fill))
+            Text(title)
+                .font(.allo(.caption2))
+                .foregroundStyle(.secondary)
+                .lineLimit(1)
+                .minimumScaleFactor(0.7)
+        }
+        .frame(maxWidth: .infinity)
+        .contentShape(Rectangle())
+    }
 }
