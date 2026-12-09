@@ -180,7 +180,7 @@ struct SinceStrip: View {
                         if !bottleIsLatest, runningBottle == nil || activeFeed != nil,
                            let side = activeFeed.map({ $0.runningSide ?? $0.lastSide }) ?? lastFeed?.lastSide {
                             Text("·")
-                            Hills(side: side, size: 10)
+                            Cups(side: side, size: 10)
                         }
                     }
                 }

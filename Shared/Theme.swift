@@ -153,15 +153,15 @@ struct DiaperGlyph: View {
     }
 }
 
-/// The two sides as twin hills: left on the left, right on the right, each as tall as its share
-/// of the feed. A single side stands tall with the other one low and faint. Drawn with Canvas so it
-/// works in the app, widgets and the Live Activity.
-struct Hills: View {
+/// The two sides as a bra: left cup on the left, right cup on the right, each filled from the
+/// bottom by its share of the feed (the longer side is full). A side with no time is a pale outline.
+/// Drawn with Canvas so it works in the app, widgets and the Live Activity.
+struct Cups: View {
     var left: Double
     var right: Double
-    /// Height in points; the glyph is 1.8 times as wide.
+    /// Height in points; the glyph is a little under twice as wide.
     var size: CGFloat = 16
-    /// One color for both hills, for use on a solid button.
+    /// One color for both cups, for use on a solid button.
     var tint: Color? = nil
     private var label: String
 
@@ -180,49 +180,62 @@ struct Hills: View {
         label = side.name
     }
 
-    /// A feed, each hill as tall as the time on that side.
+    /// A feed, each cup filled by the time on that side.
     init(feed: Feed, size: CGFloat = 16, tint: Color? = nil) {
         self.init(left: feed.seconds(.left), right: feed.seconds(.right), size: size, tint: tint)
     }
 
+    /// Width over height: two 20-unit cups overlapping by one unit.
+    static let aspect: CGFloat = 39.0 / 20.0
+
     var body: some View {
         let left = left, right = right, tint = tint
         Canvas { g, sz in
-            let w = sz.width, h = sz.height
-            let base = h * 0.94
+            // Drawn on a 39 × 20 grid: each cup has a 20-unit box, the two overlap by one unit.
+            let u = sz.height / 20
+            func p(_ x: CGFloat, _ y: CGFloat, _ dx: CGFloat) -> CGPoint { CGPoint(x: (x + dx) * u, y: y * u) }
             let top = max(left, right, 0.0001)
-            let halfWidth = w * 0.31
-            // The shorter hill goes on top so a lopsided feed still shows both.
-            let hills = [(Side.left, left, w * 0.32), (Side.right, right, w * 0.68)]
-                .sorted { $0.1 > $1.1 }
-            for (side, value, cx) in hills {
-                // A side with no time is a low gray hump: the colored hill carries the meaning.
+            let line = max(1, 1.3 * u)
+
+            for (side, value) in [(Side.left, left), (Side.right, right)] {
+                let mirror = side == .right
+                let dx: CGFloat = mirror ? 19 : 0
+                // x as drawn for the left cup; the right cup mirrors it inside its own box.
+                func q(_ x: CGFloat, _ y: CGFloat) -> CGPoint { p(mirror ? 20 - x : x, y, dx) }
+
+                // The cup: high at the strap, dipping to meet the other cup in the middle.
+                var cup = Path()
+                cup.move(to: q(3, 4.5))
+                cup.addCurve(to: q(19, 11), control1: q(8, 6.5), control2: q(14, 9))
+                cup.addCurve(to: q(10, 18.5), control1: q(17.5, 16), control2: q(14, 18.5))
+                cup.addCurve(to: q(1.8, 9.5), control1: q(5, 18.5), control2: q(1.8, 14.5))
+                cup.addCurve(to: q(3, 4.5), control1: q(1.8, 7.4), control2: q(2.3, 5.8))
+                cup.closeSubpath()
+                var strap = Path()
+                strap.move(to: q(3, 4.6))
+                strap.addLine(to: q(3.8, 0.6))
+
                 let empty = value <= 0
-                let share = empty ? 0 : value / top
-                let apex = base - h * (empty ? 0.3 : 0.34 + 0.6 * share)
-                // A soft mound: flat at the top, easing out to the ground on each side.
-                var path = Path()
-                path.move(to: CGPoint(x: cx - halfWidth, y: base))
-                path.addCurve(to: CGPoint(x: cx, y: apex),
-                              control1: CGPoint(x: cx - halfWidth * 0.35, y: base),
-                              control2: CGPoint(x: cx - halfWidth * 0.8, y: apex))
-                path.addCurve(to: CGPoint(x: cx + halfWidth, y: base),
-                              control1: CGPoint(x: cx + halfWidth * 0.8, y: apex),
-                              control2: CGPoint(x: cx + halfWidth * 0.35, y: base))
-                path.closeSubpath()
                 let color = tint ?? Theme.color(side)
                 // On a solid button one color draws both, so ease it back to sit with the label.
-                let strong = tint == nil ? 1.0 : 0.72
-                let fill = empty ? (tint ?? Theme.ink).opacity(0.22) : color.opacity(strong)
-                g.fill(path, with: .color(fill))
-            }
-            // The ground line is noise below about 12 points.
-            if h >= 12 {
-                g.fill(Path(CGRect(x: 0, y: base, width: w, height: max(1, h * 0.06))),
-                       with: .color((tint ?? Theme.ink).opacity(0.25)))
+                let strong = tint == nil ? 1.0 : 0.85
+                let edge = empty ? color.opacity(0.45) : color.opacity(strong)
+
+                if !empty {
+                    g.fill(cup, with: .color(color.opacity(0.22)))
+                    // Fill from the bottom of the cup (y 18.5) up toward its top (y 4.5).
+                    let share = CGFloat(value / top)
+                    let fillTop = (18.5 - 14 * share) * u
+                    var inner = g
+                    inner.clip(to: cup)
+                    inner.fill(Path(CGRect(x: 0, y: fillTop, width: sz.width, height: sz.height - fillTop)),
+                               with: .color(color.opacity(strong)))
+                }
+                g.stroke(cup, with: .color(edge), style: StrokeStyle(lineWidth: line, lineJoin: .round))
+                g.stroke(strap, with: .color(edge), style: StrokeStyle(lineWidth: line, lineCap: .round))
             }
         }
-        .frame(width: size * 1.8, height: size)
+        .frame(width: size * Self.aspect, height: size)
         .accessibilityElement()
         .accessibilityLabel(label)
     }

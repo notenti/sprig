@@ -98,7 +98,7 @@ struct EntryIcon: View {
             if feed.isActive {
                 Image(systemName: "circle.fill").font(.allo(size: 9)).foregroundStyle(Theme.live)
             } else {
-                Hills(feed: feed, size: 15)
+                Cups(feed: feed, size: 15)
             }
         case .diaper(let diaper):
             DiaperGlyph(kind: diaper.kind).font(.allo(.footnote))

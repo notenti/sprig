@@ -1,0 +1,237 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Sprig: breast icon options</title>
+<style>
+  @font-face { font-family: "Allo"; src: url("../Shared/Fonts/AlloVariable.ttf"); font-weight: 100 900; }
+  :root {
+    --pine: #2F6B5D; --amber: #C07A2B; --ink: #2F2D29; --paper: #FFFFFF;
+    --wash: #F1EFE8; --hairline: #E3E0D7; --secondary: #8A867D; --berry: #A6402E;
+  }
+  .dark {
+    --pine: #7DBDAB; --amber: #E2A45C; --ink: #ECE9E1; --paper: #151515;
+    --wash: #292826; --hairline: #3A3834; --secondary: #8F8B82; --berry: #D9705B;
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; font-family: "Allo", system-ui, sans-serif; background: #E9E7E1; color: #2F2D29; }
+  header { padding: 40px 48px 8px; max-width: 1180px; }
+  header h1 { font-size: 28px; margin: 0 0 6px; font-weight: 700; }
+  header p { margin: 0; color: #6E6A62; font-size: 16px; line-height: 1.45; max-width: 760px; }
+  .option { display: grid; grid-template-columns: 260px 1fr 1fr; gap: 0; margin: 28px 48px; max-width: 1180px;
+            border-radius: 18px; overflow: hidden; box-shadow: 0 1px 0 rgba(0,0,0,.06); }
+  .about { background: #F6F5F1; padding: 24px; }
+  .about .letter { font-size: 13px; font-weight: 700; letter-spacing: .06em; color: #8A867D; }
+  .about h2 { margin: 4px 0 8px; font-size: 22px; }
+  .about p { margin: 0 0 10px; font-size: 14px; line-height: 1.45; color: #55524B; }
+  .about .big { margin-top: 14px; }
+  .panel { background: var(--paper); color: var(--ink); padding: 22px 24px; display: flex; flex-direction: column; gap: 18px; }
+  .label { font-size: 12px; color: var(--secondary); font-weight: 600; letter-spacing: .02em; margin-bottom: 6px; }
+  .row { display: flex; align-items: center; gap: 12px; padding: 10px 0; border-bottom: 1px solid var(--hairline); }
+  .row:last-child { border-bottom: 0; }
+  .row .time { width: 64px; font-size: 13px; color: var(--secondary); font-variant-numeric: tabular-nums; }
+  .row .icon { width: 34px; display: flex; justify-content: center; }
+  .row .title { font-size: 16px; font-weight: 500; }
+  .row .detail { font-size: 13px; color: var(--secondary); }
+  .row .detail .r { color: var(--amber); }
+  .row .detail .l { color: var(--pine); }
+  .buttons { display: grid; grid-template-columns: 1.6fr 1fr; gap: 8px; }
+  .btn { border-radius: 14px; padding: 14px; display: flex; align-items: center; gap: 12px; min-height: 76px; }
+  .btn.next { background: var(--pine); color: var(--paper); }
+  .btn.other { background: color-mix(in srgb, var(--amber) 14%, var(--paper)); color: var(--ink); flex-direction: column; justify-content: center; gap: 6px; font-size: 15px; }
+  .btn .t { font-size: 18px; font-weight: 700; line-height: 1.1; }
+  .btn .s { font-size: 13px; opacity: .85; }
+  .widget { display: flex; gap: 14px; align-items: flex-end; }
+  .wtile { width: 74px; height: 64px; border-radius: 14px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; font-size: 12px; font-weight: 600; }
+  .wtile.l { background: var(--pine); color: var(--paper); }
+  .wtile.r { background: color-mix(in srgb, var(--amber) 16%, var(--paper)); color: var(--amber); }
+  .scale { display: flex; gap: 22px; align-items: flex-end; }
+  .scale div { display: flex; flex-direction: column; align-items: center; gap: 6px; font-size: 11px; color: var(--secondary); }
+  .live { color: var(--berry); }
+  footer { margin: 12px 48px 48px; color: #6E6A62; font-size: 14px; max-width: 1180px; line-height: 1.5; }
+</style>
+</head>
+<body>
+<header>
+  <h1>Breast icons for the sides</h1>
+  <p>Four ways to draw the sides so they read as breasts. Each is shown where the icon actually appears:
+  a log row, the nursing buttons, the widget and a range of sizes. As with the hills now, each side fills
+  from the bottom in proportion to its time (the longer side is full) and the side not used stays a pale outline.
+  Pine is left, amber is right. Light mode on the left of each row, dark on the right.</p>
+</header>
+
+<main id="options"></main>
+
+<footer>
+  What to look at: does it read as breasts at 16 pt in the log without a second look; does the fill still
+  show which side went longer; and does it feel cute rather than clinical, or rude. A is the most direct, B the cutest,
+  C the least explicit, and D is today's hills with a nipple added, for comparison.
+</footer>
+
+<script>
+// ---- shapes -------------------------------------------------------------
+// Each option draws one side into a 20×20 box; pairs sit two boxes side by side.
+// fill: 0..1 of the shape filled from the bottom; color: the side's color.
+
+let uid = 0;
+let KNOCK = "var(--paper)"; // the color a nipple is cut out in, over a filled shape
+
+function shapeSVG(path, nipple, fill, color, extra = "", knock = "var(--paper)") {
+  const id = "c" + (uid++);
+  const y = 20 - 20 * fill;
+  const ghost = fill === 0;
+  return `
+    <clipPath id="${id}"><path d="${path}"/></clipPath>
+    <path d="${path}" fill="${ghost ? "none" : `color-mix(in srgb, ${color} 22%, var(--paper))`}"
+          stroke="${color}" stroke-opacity="${ghost ? .45 : 1}" stroke-width="1.4" stroke-linejoin="round"/>
+    ${fill > 0 ? `<rect x="0" y="${y}" width="20" height="${20 - y}" fill="${color}" clip-path="url(#${id})"/>` : ""}
+    ${nipple && !ghost ? `<circle cx="${nipple[0]}" cy="${nipple[1]}" r="${nipple[2]}"
+          fill="${fill * 20 > 20 - nipple[1] ? knock : color}" fill-opacity="${fill * 20 > 20 - nipple[1] ? .85 : 1}"/>` : ""}
+    ${nipple && ghost ? `<circle cx="${nipple[0]}" cy="${nipple[1]}" r="${nipple[2]}" fill="${color}" fill-opacity=".45"/>` : ""}
+    ${extra}`;
+}
+
+const OPTIONS = [
+  {
+    letter: "A", name: "Chest",
+    about: "Two curves that meet in the middle, open at the top, with a nipple each: the shorthand people draw for breasts. Reads as a chest, not as two shapes.",
+    note: "Risk: the most direct of the set. Fine in a feeding app, but worth her say.",
+    side(fill, color, mirror) {
+      // Fill region is closed by a soft top edge; only the lower curve is outlined.
+      const area = mirror
+        ? "M18 3 C 18.5 12 15.5 18.5 9.5 18.5 C 4.5 18.5 0.5 15 0 10 L 0 3 Z"
+        : "M2 3 C 1.5 12 4.5 18.5 10.5 18.5 C 15.5 18.5 19.5 15 20 10 L 20 3 Z";
+      const curve = mirror
+        ? "M18 3 C 18.5 12 15.5 18.5 9.5 18.5 C 4.5 18.5 0.5 15 0 10"
+        : "M2 3 C 1.5 12 4.5 18.5 10.5 18.5 C 15.5 18.5 19.5 15 20 10";
+      const id = "c" + (uid++);
+      const y = 20 - 20 * fill;
+      const ghost = fill === 0;
+      const nx = mirror ? 9 : 11, ny = 12.6;
+      const covered = fill * 20 > 20 - ny;
+      // The fill fades out toward the top, so there's no edge across the chest.
+      return `
+        <clipPath id="${id}"><path d="${area}"/></clipPath>
+        <linearGradient id="${id}g" x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0.22" stop-color="white" stop-opacity="0"/><stop offset="0.55" stop-color="white" stop-opacity="1"/>
+        </linearGradient>
+        <mask id="${id}m"><rect width="20" height="20" fill="url(#${id}g)"/></mask>
+        <g mask="url(#${id}m)">
+          ${ghost ? "" : `<path d="${area}" fill="color-mix(in srgb, ${color} 22%, var(--paper))"/>`}
+          ${fill > 0 ? `<rect x="0" y="${y}" width="20" height="${20 - y}" fill="${color}" clip-path="url(#${id})"/>` : ""}
+        </g>
+        <path d="${curve}" fill="none" stroke="${color}" stroke-opacity="${ghost ? .45 : 1}" stroke-width="1.5" stroke-linecap="round"/>
+        <circle cx="${nx}" cy="${ny}" r="1.5" fill="${covered ? KNOCK : color}" fill-opacity="${ghost ? .45 : covered ? .9 : 1}"/>`;
+    },
+    gap: 0,
+  },
+  {
+    letter: "B", name: "Round pair",
+    about: "Two soft circles with a nipple each, just touching. The cutest and very legible at small sizes.",
+    note: "Risk: without the open top it can read as eyes or buttons.",
+    side(fill, color, mirror) {
+      const p = "M10 3.2 a6.9 6.9 0 1 0 0.01 0 Z";
+      return shapeSVG(p, [mirror ? 9.2 : 10.8, 12, 1.5], fill, color, "", KNOCK);
+    },
+    gap: -3,
+  },
+  {
+    letter: "C", name: "Bra",
+    about: "Two cups dipping to meet in the middle, straps rising from the outer corners. Unmistakable and the least explicit: playful.",
+    note: "Risk: says underwear more than feeding; no nipple to hint at nursing.",
+    side(fill, color, mirror) {
+      const p = mirror
+        ? "M17 4.5 C 12 6.5 6 9 1 11 C 2.5 16 6 18.5 10 18.5 C 15 18.5 18.2 14.5 18.2 9.5 C 18.2 7.4 17.7 5.8 17 4.5 Z"
+        : "M3 4.5 C 8 6.5 14 9 19 11 C 17.5 16 14 18.5 10 18.5 C 5 18.5 1.8 14.5 1.8 9.5 C 1.8 7.4 2.3 5.8 3 4.5 Z";
+      const strap = mirror
+        ? `<path d="M 17 4.6 L 16.2 0.6" stroke="${color}" stroke-opacity="${fill ? 1 : .45}" stroke-width="1.3" stroke-linecap="round"/>`
+        : `<path d="M 3 4.6 L 3.8 0.6" stroke="${color}" stroke-opacity="${fill ? 1 : .45}" stroke-width="1.3" stroke-linecap="round"/>`;
+      return shapeSVG(p, null, fill, color, strap);
+    },
+    gap: -1,
+  },
+  {
+    letter: "D", name: "Hills + nipple",
+    about: "Today's hills with a nipple at the top of each. The smallest change, kept here to compare against.",
+    note: "Risk: it was the hills that didn't land; a dot may not be enough.",
+    side(fill, color, mirror) {
+      const p = "M1 18 C 4 18 5.5 4 10 4 C 14.5 4 16 18 19 18 Z";
+      return shapeSVG(p, [10, 8, 1.4], fill, color, "", KNOCK);
+    },
+    gap: -4,
+  },
+];
+
+// A pair: left side then right side. Left is the viewer's left, as on the buttons.
+function pair(opt, left, right, h) {
+  const max = Math.max(left, right) || 1;
+  const fl = left / max, fr = right / max;
+  const w = 40 + opt.gap;
+  return `<svg width="${h * w / 20}" height="${h}" viewBox="0 0 ${w} 20" aria-hidden="true">
+    <g>${opt.side(fl, "var(--pine)", false)}</g>
+    <g transform="translate(${20 + opt.gap} 0)">${opt.side(fr, "var(--amber)", true)}</g>
+  </svg>`;
+}
+
+// One side on its own, for a solid button: drawn in the button's foreground.
+function single(opt, side, h, color, background) {
+  KNOCK = background;
+  const svg = `<svg width="${h}" height="${h}" viewBox="0 0 20 20" aria-hidden="true">${opt.side(1, color, side === "right")}</svg>`;
+  KNOCK = "var(--paper)";
+  return svg;
+}
+
+function panel(opt, dark) {
+  return `<section class="panel ${dark ? "dark" : ""}">
+    <div>
+      <div class="label">Log</div>
+      <div class="row"><span class="time">7:22 PM</span><span class="icon">${pair(opt, 10, 8, 16)}</span>
+        <span><div class="title">Nursing, 19m</div><div class="detail"><span class="l">Left 10m</span> · <span class="r">Right 8m</span></div></span></div>
+      <div class="row"><span class="time">4:06 PM</span><span class="icon">${pair(opt, 16, 5, 16)}</span>
+        <span><div class="title">Nursing, 21m</div><div class="detail"><span class="l">Left 16m</span> · <span class="r">Right 5m</span></div></span></div>
+      <div class="row"><span class="time">1:40 PM</span><span class="icon">${pair(opt, 0, 12, 16)}</span>
+        <span><div class="title">Nursing, 12m</div><div class="detail"><span class="r">Right 12m</span></div></span></div>
+    </div>
+    <div>
+      <div class="label">Nursing buttons</div>
+      <div class="buttons">
+        <div class="btn next">${single(opt, "left", 34, "var(--paper)", "var(--pine)")}<div><div class="t">Start Left</div><div class="s">Ended on right</div></div></div>
+        <div class="btn other">${pair(opt, 0, 1, 26)}<span>Right</span></div>
+      </div>
+    </div>
+    <div class="widget">
+      <div>
+        <div class="label">Widget</div>
+        <div style="display:flex; gap:6px">
+          <div class="wtile l">${single(opt, "left", 24, "var(--paper)", "var(--pine)")}Left</div>
+          <div class="wtile r">${single(opt, "right", 24, "var(--amber)", "color-mix(in srgb, var(--amber) 16%, var(--paper))")}Right</div>
+        </div>
+      </div>
+      <div>
+        <div class="label">Sizes</div>
+        <div class="scale">
+          <div>${pair(opt, 1, 1, 12)}12</div>
+          <div>${pair(opt, 1, 1, 16)}16</div>
+          <div>${pair(opt, 1, 1, 24)}24</div>
+          <div>${pair(opt, 1, 1, 40)}40</div>
+        </div>
+      </div>
+    </div>
+  </section>`;
+}
+
+document.getElementById("options").innerHTML = OPTIONS.map(opt => `
+  <article class="option">
+    <div class="about">
+      <div class="letter">OPTION ${opt.letter}</div>
+      <h2>${opt.name}</h2>
+      <p>${opt.about}</p>
+      <p>${opt.note}</p>
+      <div class="big">${pair(opt, 16, 9, 64)}</div>
+    </div>
+    ${panel(opt, false)}
+    ${panel(opt, true)}
+  </article>`).join("");
+</script>
+</body>
+</html>

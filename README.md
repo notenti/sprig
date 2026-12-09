@@ -8,9 +8,9 @@ all text, hairlines between sections instead of cards, and SF Symbols glyphs ins
 woodland color stands for one thing and shows up wherever that thing does: pine for the left side,
 amber for the right, rain blue for pee, bark for poop, heather for bottles, clay for pumping, berry
 for a running timer and moss for actions. Care and health (tummy time, baths, medicine, temperature,
-growth) stay in plain ink so the color keeps its meaning. The sides are drawn as twin hills instead
-of L and R: one hill stands tall for a single side, and for a feed each hill is as tall as its time
-there, so a lopsided feed shows at a glance. Motion is small and playful: a glyph hops
+growth) stay in plain ink so the color keeps its meaning. The sides are drawn as a bra instead
+of L and R: a single side is one filled cup beside a pale outline, and for a feed each cup fills from
+the bottom by its time there, so a lopsided feed shows at a glance. Motion is small and playful: a glyph hops
 when its entry is logged, the teddy bear breathes while tummy time runs, chart bars rise into place
 and the Insights tab underline slides. Reduce Motion turns it off.
 The palette, type, glyphs and the drawn sprig all live in `Shared/Theme.swift`. Allo is bundled

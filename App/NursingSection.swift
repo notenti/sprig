@@ -114,7 +114,7 @@ struct NursingSection: View {
 
                 Button { start(next.other) } label: {
                     VStack(spacing: 2) {
-                        Hills(side: next.other, size: 18)
+                        Cups(side: next.other, size: 18)
                             .padding(.bottom, 2)
                         Text(next.other.name)
                             .font(.allo(.footnote))

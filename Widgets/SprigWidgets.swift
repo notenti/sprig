@@ -51,7 +51,7 @@ struct SideDot: View {
     let side: Side
     var size: CGFloat = 20
     var body: some View {
-        Hills(side: side, size: size * 0.7)
+        Cups(side: side, size: size * 0.7)
             .widgetAccentable()
     }
 }
@@ -84,7 +84,7 @@ struct TileButtonLabel<Icon: View>: View {
     }
 }
 
-/// A side button: what tapping does as a symbol on top, then the side's hills and a caption.
+/// A side button: what tapping does as a symbol on top, then the side's cups and a caption.
 struct SideTile<Caption: View>: View {
     let side: Side
     let symbol: String
@@ -96,7 +96,7 @@ struct SideTile<Caption: View>: View {
         VStack(spacing: 4) {
             Image(systemName: symbol).font(.allo(size: 18))
             HStack(spacing: 4) {
-                Hills(side: side, size: 9, tint: filled ? Theme.paper : nil)
+                Cups(side: side, size: 9, tint: filled ? Theme.paper : nil)
                 caption.font(.allo(.caption2)).lineLimit(1).minimumScaleFactor(0.7)
             }
         }
@@ -120,7 +120,7 @@ struct NursingSideButton: View {
         let symbol = running ? "pause.fill" : state.isPaused ? "play.fill" : "arrow.left.arrow.right"
         Button(intent: NursingTapIntent(side: side)) {
             SideTile(side: side, symbol: symbol, filled: running) {
-                // A live timer takes all the width it can, so pin it to stay beside its hills.
+                // A live timer takes all the width it can, so pin it to stay beside its cups.
                 SideTimerText(side: side, state: state).frame(width: 40, alignment: .leading)
             }
         }
@@ -228,7 +228,7 @@ struct StatusWidgetView: View {
                 .font(Theme.figure(28))
                 .foregroundStyle(Theme.ink)
             HStack(spacing: 4) {
-                Hills(side: side.other, size: 11)
+                Cups(side: side.other, size: 11)
                 SideTimerText(side: side.other, state: n)
                 Text("· total")
                 // A live timer text takes all the width it's offered, so it goes last.
