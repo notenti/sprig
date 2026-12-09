@@ -37,6 +37,8 @@ shown in the units picked in Settings (defaulting to the phone's region).
 - [x] Every section shows its last entry under the title; one layout for single-action rows
 - [x] Today's log: day ribbon, feed timeline with gaps and diapers between feeds, last six hours with Show all
 - [x] Tap the day ribbon to jump to that part of the log
+- [x] Day timeline: midnight to midnight, spans to scale, from Today's Log and History day headers
+- [x] Entry detail sheets (nursing, diaper, bottle) with context and a 7-day chart, opened from the timeline
 - [x] Twin hills instead of L and R, sized by time on each side
 - [x] Widget and Live Activity buttons say what they do with symbols; side bars put left on the left
 - [x] Poop color and consistency on diapers, shown in the log and exported

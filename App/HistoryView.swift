@@ -56,7 +56,13 @@ struct HistoryView: View {
                             }
                         }
                     } header: {
-                        DayHeader(day: section.day, entries: section.entries)
+                        NavigationLink {
+                            DayTimelineView(day: section.day)
+                        } label: {
+                            DayHeader(day: section.day, entries: section.entries)
+                        }
+                        .buttonStyle(.plain)
+                        .accessibilityHint("Opens the day's timeline")
                     }
                 }
             }
@@ -125,7 +131,11 @@ private struct DayHeader: View {
             DaySummaryText(feeds: counts.feeds, pee: counts.pee, poop: counts.poop)
                 .font(.allo(.footnote))
                 .foregroundStyle(.secondary)
+            Image(systemName: "chevron.right")
+                .font(.allo(.caption, .semibold))
+                .foregroundStyle(.tertiary)
         }
+        .contentShape(.rect)
         .textCase(nil)
         .padding(.top, 8)
     }

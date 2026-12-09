@@ -1,0 +1,212 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Sprig: diaper and bottle detail sheets</title>
+<style>
+  /* Allo straight from the app bundle, so the mock uses the real typeface. */
+  @font-face { font-family: "Allo"; src: url("../Shared/Fonts/AlloVariable.ttf") format("truetype"); font-weight: 100 900; }
+
+  :root {
+    --ink: #2F2D29; --muted: #77736A; --stone: #B2ADA3;
+    --paper: #FFFFFF; --wash: #F4F2EC; --hairline: #E8E5DD; --hairline-soft: #F1EFE8;
+    --moss: #4E6B43; --pine: #2F6B5D; --amber: #C07A2B; --amber-text: #9A5F1C;
+    --rain: #3F7BAA; --bark: #7A5A3E; --heather: #7A6596;
+  }
+  * { box-sizing: border-box; margin: 0; }
+  body {
+    font-family: "Allo", "Figtree", system-ui, sans-serif; color: var(--ink);
+    background: #ECEAE5; min-height: 100vh;
+    display: flex; flex-wrap: wrap; gap: 56px; justify-content: center; align-items: flex-start;
+    padding: 48px 24px;
+    font-variant-numeric: tabular-nums;
+  }
+  figure { display: flex; flex-direction: column; gap: 14px; }
+  figcaption { font-size: 14px; font-weight: 500; color: var(--muted); padding-left: 4px; }
+
+  .phone {
+    width: 390px; height: 844px; border-radius: 48px; overflow: hidden;
+    background: #6E6B65; display: flex; flex-direction: column;
+    box-shadow: 0 0 0 10px #1d1c1a, 0 30px 60px rgba(0,0,0,.18);
+  }
+  .status { display: flex; justify-content: space-between; align-items: center; padding: 18px 34px 14px; color: #fff; font: 600 17px system-ui; }
+  .status svg { fill: #fff; }
+  .behind { flex: 1; padding: 0 14px; display: flex; }
+  .behind div { flex: 1; border-radius: 14px 14px 0 0; background: #9D9A94; }
+
+  .sheet { background: var(--paper); border-radius: 28px 28px 0 0; padding: 8px 24px 34px; display: flex; flex-direction: column; }
+  .grabber { width: 36px; height: 5px; border-radius: 3px; background: #D9D5CC; align-self: center; margin-bottom: 10px; }
+
+  .nav { display: flex; justify-content: space-between; align-items: center; height: 40px; }
+  .nav .steps { display: flex; gap: 4px; }
+  .pill { display: inline-flex; align-items: center; gap: 6px; height: 34px; padding: 0 12px; border-radius: 17px; background: var(--wash); font-size: 14px; font-weight: 500; }
+  .pill.edit { font-size: 15px; font-weight: 600; color: var(--moss); padding: 0 14px; }
+
+  .title { padding: 18px 0 20px; }
+  .title h1 { font-size: 30px; font-weight: 600; letter-spacing: -0.02em; line-height: 36px; }
+  .title p { font-size: 16px; color: var(--muted); margin-top: 2px; }
+
+  .facts { display: flex; padding-bottom: 22px; }
+  .facts > div { flex: 1; display: flex; flex-direction: column; gap: 6px; }
+  .label { font-size: 13px; font-weight: 600; color: var(--muted); }
+  .value { font-size: 18px; font-weight: 600; line-height: 22px; display: flex; align-items: center; gap: 8px; }
+  .swatch { width: 18px; height: 18px; border-radius: 50%; flex-shrink: 0; }
+
+  .rows { border-top: 1px solid var(--hairline); }
+  .row { display: flex; justify-content: space-between; align-items: center; min-height: 50px; border-bottom: 1px solid var(--hairline-soft); font-size: 16px; gap: 12px; }
+  .row b { font-weight: 600; }
+  .row .soft { color: var(--muted); font-weight: 400; }
+
+  .chart { padding-top: 16px; display: flex; flex-direction: column; gap: 10px; }
+  .chart svg { display: block; overflow: visible; }
+  .chart text { font-family: "Allo", "Figtree", system-ui, sans-serif; }
+
+  .note { padding-top: 20px; padding-bottom: 24px; display: flex; flex-direction: column; gap: 8px; }
+  .field { height: 48px; border-radius: 12px; background: var(--wash); display: flex; align-items: center; padding: 0 14px; font-size: 16px; color: var(--muted); }
+  .delete { height: 50px; border-radius: 14px; border: 1px solid var(--hairline); display: flex; align-items: center; justify-content: center; gap: 8px; font-size: 16px; font-weight: 600; }
+</style>
+</head>
+<body>
+
+<!-- Shared bits -->
+<svg width="0" height="0" style="position:absolute">
+  <symbol id="chev-l" viewBox="0 0 7 12"><path d="M6 1 1 6l5 5" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+  <symbol id="chev-r" viewBox="0 0 7 12"><path d="M1 1l5 5-5 5" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+  <symbol id="trash" viewBox="0 0 15 16"><path d="M1.5 3.5h12M5.5 3.5V2h4v1.5M3 3.5l.8 10.5a1 1 0 0 0 1 .9h5.4a1 1 0 0 0 1-.9L12 3.5" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+  <symbol id="status-icons" viewBox="0 0 82 22">
+    <path d="M3.7 13H2.5a1 1 0 0 0-1 1v2.5a1 1 0 0 0 1 1h1.2a1 1 0 0 0 1-1V14a1 1 0 0 0-1-1m5.2-2.5H7.7a1 1 0 0 0-1 1v5a1 1 0 0 0 1 1h1.2a1 1 0 0 0 1-1v-5a1 1 0 0 0-1-1M14.1 8h-1.2a1 1 0 0 0-1 1v7.5a1 1 0 0 0 1 1h1.2a1 1 0 0 0 1-1V9a1 1 0 0 0-1-1m5.2-2.5h-1.2a1 1 0 0 0-1 1v10a1 1 0 0 0 1 1h1.2a1 1 0 0 0 1-1v-10a1 1 0 0 0-1-1"/>
+    <path d="M54 11c0-1.4 0-2.1.27-2.63a2.5 2.5 0 0 1 1.1-1.1C55.9 7 56.6 7 58 7h13c1.4 0 2.1 0 2.64.27q.72.37 1.09 1.1C75 8.9 75 9.6 75 11v1c0 1.4 0 2.1-.27 2.64a2.5 2.5 0 0 1-1.1 1.09C73.1 16 72.4 16 71 16H58c-1.4 0-2.1 0-2.63-.27a2.5 2.5 0 0 1-1.1-1.1C54 14.1 54 13.4 54 12z"/>
+  </symbol>
+</svg>
+
+<!-- ───────────── Diaper ───────────── -->
+<figure>
+  <figcaption>Tap a diaper on the timeline: 11:05 am</figcaption>
+  <div class="phone">
+    <div class="status"><span>2:52</span><svg width="82" height="22"><use href="#status-icons"/></svg></div>
+    <div class="behind"><div></div></div>
+    <div class="sheet">
+      <div class="grabber"></div>
+      <div class="nav">
+        <div class="steps">
+          <span class="pill"><svg width="7" height="12"><use href="#chev-l"/></svg>10:32 am</span>
+          <span class="pill">12:26 pm<svg width="7" height="12"><use href="#chev-r"/></svg></span>
+        </div>
+        <span class="pill edit">Edit</span>
+      </div>
+
+      <div class="title">
+        <h1>Dirty diaper</h1>
+        <p>11:05 am, Tuesday</p>
+      </div>
+
+      <div class="facts">
+        <div><span class="label">Color</span><span class="value"><span class="swatch" style="background:#D9A82B"></span>Yellow</span></div>
+        <div><span class="label">Consistency</span><span class="value">Seedy</span></div>
+        <div><span class="label">Amount</span><span class="value">Medium</span></div>
+      </div>
+
+      <div class="rows">
+        <div class="row"><span>Since the last dirty diaper</span><b>18 h 40 m</b></div>
+        <div class="row"><span>Dirty diapers today</span><b>1 <span class="soft">· usual by now 0–2</span></b></div>
+      </div>
+
+      <div class="chart">
+        <span class="label">Dirty diapers, last 7 days</span>
+        <!-- 12 px per diaper; today is outlined because the day isn't over. -->
+        <svg width="342" height="78" viewBox="0 0 342 78">
+          <g fill="#7A5A3E">
+            <rect x="8"   y="16" width="32" height="36" rx="4"/>
+            <rect x="56"  y="28" width="32" height="24" rx="4"/>
+            <rect x="104" y="4"  width="32" height="48" rx="4"/>
+            <rect x="152" y="28" width="32" height="24" rx="4"/>
+            <rect x="200" y="16" width="32" height="36" rx="4"/>
+            <rect x="248" y="28" width="32" height="24" rx="4"/>
+          </g>
+          <rect x="296.75" y="40.75" width="30.5" height="10.5" rx="3.5" fill="#fff" stroke="#7A5A3E" stroke-width="1.5"/>
+          <line x1="0" y1="52.5" x2="342" y2="52.5" stroke="#E8E5DD"/>
+          <g font-size="12" font-weight="600" fill="#2F2D29" text-anchor="middle">
+            <text x="24" y="11">3</text><text x="72" y="23">2</text><text x="120" y="-1">4</text><text x="168" y="23">2</text><text x="216" y="11">3</text><text x="264" y="23">2</text><text x="312" y="35">1</text>
+          </g>
+          <g font-size="12" font-weight="500" fill="#77736A" text-anchor="middle">
+            <text x="24" y="72">Wed</text><text x="72" y="72">Thu</text><text x="120" y="72">Fri</text><text x="168" y="72">Sat</text><text x="216" y="72">Sun</text><text x="264" y="72">Mon</text><text x="312" y="72" fill="#2F2D29" font-weight="600">Today</text>
+          </g>
+        </svg>
+      </div>
+
+      <div class="note"><span class="label">Note</span><div class="field">Add a note</div></div>
+      <div class="delete"><svg width="15" height="16"><use href="#trash"/></svg>Delete this diaper</div>
+    </div>
+  </div>
+</figure>
+
+<!-- ───────────── Bottle ───────────── -->
+<figure>
+  <figcaption>Tap a bottle on the timeline: 8:50 am</figcaption>
+  <div class="phone">
+    <div class="status"><span>2:52</span><svg width="82" height="22"><use href="#status-icons"/></svg></div>
+    <div class="behind"><div></div></div>
+    <div class="sheet">
+      <div class="grabber"></div>
+      <div class="nav">
+        <div class="steps">
+          <span class="pill"><svg width="7" height="12"><use href="#chev-l"/></svg>8:00 am</span>
+          <span class="pill">9:40 am<svg width="7" height="12"><use href="#chev-r"/></svg></span>
+        </div>
+        <span class="pill edit">Edit</span>
+      </div>
+
+      <div class="title">
+        <h1>Bottle, 90 mL</h1>
+        <p>8:50 – 9:05 am, Tuesday</p>
+      </div>
+
+      <div class="facts">
+        <div><span class="label">Contents</span><span class="value"><span class="swatch" style="background:#7A6596; width:10px; height:10px; border-radius:3px"></span>Formula</span></div>
+        <div><span class="label">Amount</span><span class="value">90 mL</span></div>
+        <div><span class="label">Took</span><span class="value">15 m</span></div>
+      </div>
+
+      <div class="rows">
+        <div class="row"><span>After the previous feed</span><b>2 h 45 m</b></div>
+        <div class="row"><span>Until the next feed</span><b>1 h 30 m</b></div>
+        <div class="row"><span class="soft" style="font-size:15px">Bottles don't change which side is next.</span></div>
+      </div>
+
+      <div class="chart">
+        <span class="label">Bottle volume, last 7 days</span>
+        <!-- 0.4 px per mL. Days with no bottle say "none" instead of drawing a zero bar. Today is outlined: the day isn't over. -->
+        <svg width="342" height="86" viewBox="0 0 342 86">
+          <g fill="#7A6596">
+            <rect x="8"   y="60" width="32" height="0"  rx="4"/>
+            <rect x="56"  y="24" width="32" height="36" rx="4"/>
+            <rect x="104" y="60" width="32" height="0"  rx="4"/>
+            <rect x="152" y="12" width="32" height="48" rx="4"/>
+            <rect x="200" y="60" width="32" height="0"  rx="4"/>
+            <rect x="248" y="18" width="32" height="42" rx="4"/>
+          </g>
+          <rect x="296.75" y="24.75" width="30.5" height="34.5" rx="3.5" fill="#fff" stroke="#7A6596" stroke-width="1.5"/>
+          <line x1="0" y1="60.5" x2="342" y2="60.5" stroke="#E8E5DD"/>
+          <g font-size="12" font-weight="600" fill="#2F2D29" text-anchor="middle">
+            <text x="24" y="54" fill="#B2ADA3" font-weight="500">none</text>
+            <text x="72" y="19">90</text>
+            <text x="120" y="54" fill="#B2ADA3" font-weight="500">none</text>
+            <text x="168" y="7">120</text>
+            <text x="216" y="54" fill="#B2ADA3" font-weight="500">none</text>
+            <text x="264" y="13">105</text>
+            <text x="312" y="19">90</text>
+          </g>
+          <g font-size="12" font-weight="500" fill="#77736A" text-anchor="middle">
+            <text x="24" y="80">Wed</text><text x="72" y="80">Thu</text><text x="120" y="80">Fri</text><text x="168" y="80">Sat</text><text x="216" y="80">Sun</text><text x="264" y="80">Mon</text><text x="312" y="80" fill="#2F2D29" font-weight="600">Today</text>
+          </g>
+        </svg>
+      </div>
+
+      <div class="note"><span class="label">Note</span><div class="field">Add a note</div></div>
+      <div class="delete"><svg width="15" height="16"><use href="#trash"/></svg>Delete this bottle</div>
+    </div>
+  </div>
+</figure>
+
+</body>
+</html>

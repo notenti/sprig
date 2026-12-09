@@ -7,6 +7,8 @@ struct TodayView: View {
     @Query(sort: \Event.date, order: .reverse, animation: .snappy) private var events: [Event]
 
     @State private var editing: EditTarget?
+    @State private var detail: EntryDetailRequest?
+    @State private var pendingDetailAction: EntryDetailAction?
     @AppStorage(SprigSettings.todayKindsKey, store: SprigSettings.defaults)
     private var todayKinds = SprigSettings.defaultTodayKinds
 
@@ -33,6 +35,16 @@ struct TodayView: View {
         let tummyRunning = running(.tummyTime) != nil
         return SprigSettings.todayOptionalKinds.filter {
             chosen.contains($0) || logged.contains($0) || ($0 == .tummyTime && tummyRunning)
+        }
+    }
+
+    /// Edit and Delete from the detail sheet wait until it has gone.
+    private func runDetailAction() {
+        guard let action = pendingDetailAction else { return }
+        pendingDetailAction = nil
+        switch action {
+        case .edit(let target): editing = target
+        case .delete(let entry): withAnimation { entry.delete() }
         }
     }
 
@@ -87,16 +99,28 @@ struct TodayView: View {
 
                     VStack(alignment: .leading, spacing: 6) {
                         SectionHeader("Log", glyph: "list.bullet", tint: Theme.ink) {
-                            DaySummaryText(
-                                feeds: todayFeeds.count + todayEvents.filter { $0.kind == .bottle && !$0.isRunning }.count,
-                                pee: todayDiapers.filter(\.pee).count,
-                                poop: todayDiapers.filter(\.poop).count
-                            )
+                            NavigationLink {
+                                DayTimelineView()
+                            } label: {
+                                HStack(spacing: 6) {
+                                    DaySummaryText(
+                                        feeds: todayFeeds.count + todayEvents.filter { $0.kind == .bottle && !$0.isRunning }.count,
+                                        pee: todayDiapers.filter(\.pee).count,
+                                        poop: todayDiapers.filter(\.poop).count
+                                    )
+                                    Image(systemName: "chevron.right")
+                                        .font(.allo(.caption, .semibold))
+                                        .foregroundStyle(.tertiary)
+                                }
+                                .contentShape(.rect)
+                            }
+                            .buttonStyle(.plain)
+                            .accessibilityHint("Opens the full day")
                         }
                         .padding(.bottom, 4)
 
                         TodayLog(feeds: todayFeeds, diapers: todayDiapers, events: todayEvents) {
-                            editing = $0
+                            detail = $0
                         }
                     }
                     .padding(.top, 24)
@@ -121,6 +145,9 @@ struct TodayView: View {
                 }
             }
             .sheet(item: $editing) { EditorSheet(target: $0) }
+            .sheet(item: $detail, onDismiss: runDetailAction) { request in
+                EntryDetailSheet(request: request) { pendingDetailAction = $0 }
+            }
             .onChange(of: AppRouter.shared.pendingDiaper, initial: true) { _, kind in
                 // Opened from a widget's diaper button with "Ask for amount" on.
                 guard let kind else { return }

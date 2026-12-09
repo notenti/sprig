@@ -250,6 +250,13 @@ final class Tracker {
         feed.segments.append(segment)
     }
 
+    // MARK: - Notes
+
+    /// Replaces an entry's note and leaves everything else as it is (the detail sheet's note field).
+    func setNote(_ note: String, on feed: Feed) { feed.note = note; commit() }
+    func setNote(_ note: String, on diaper: Diaper) { diaper.note = note; commit() }
+    func setNote(_ note: String, on event: Event) { event.note = note; commit() }
+
     // MARK: - Persist and fan out
 
     func commit() {

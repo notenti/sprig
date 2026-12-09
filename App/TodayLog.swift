@@ -7,7 +7,8 @@ struct TodayLog: View {
     let feeds: [Feed]
     let diapers: [Diaper]
     let events: [Event]
-    let onEdit: (EditTarget) -> Void
+    /// Opens an entry's detail sheet, with the rest of the day a tap away.
+    let onOpen: (EntryDetailRequest) -> Void
 
     @State private var showAll = false
     /// The item the ribbon last jumped to, lit briefly.
@@ -43,7 +44,11 @@ struct TodayLog: View {
                         railAbove: i > 0,
                         railBelow: i < items.count - 1 || truncated,
                         highlighted: highlighted == item.id,
-                        onEdit: onEdit
+                        onOpen: { entry in
+                            // In time order, so previous and next step back and forward through the day.
+                            let openable = all.reversed().filter { $0.editTarget != nil }
+                            onOpen(EntryDetailRequest(entries: openable, startID: entry.id))
+                        }
                     )
                     .id(item.id)
                     .transition(.asymmetric(
@@ -189,7 +194,7 @@ private struct TimelineItemView: View {
     let railAbove: Bool
     let railBelow: Bool
     var highlighted = false
-    let onEdit: (EditTarget) -> Void
+    let onOpen: (LogEntry) -> Void
 
     var body: some View {
         Group {
@@ -209,7 +214,7 @@ private struct TimelineItemView: View {
     private func row(_ entry: LogEntry) -> some View {
         let feed = entry.isFeed
         return Button {
-            if let target = entry.editTarget { onEdit(target) }
+            if entry.editTarget != nil { onOpen(entry) }
         } label: {
             HStack(spacing: 0) {
                 Text(entry.date, format: .dateTime.hour().minute())
@@ -269,7 +274,7 @@ private struct TimelineItemView: View {
                 }
                 ForEach(diapers) { d in
                     Button {
-                        onEdit(.diaper(d))
+                        onOpen(.diaper(d))
                     } label: {
                         HStack(spacing: 5) {
                             DiaperGlyph(kind: d.kind).font(.allo(size: 11))

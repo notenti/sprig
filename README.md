@@ -35,14 +35,28 @@ as one variable font under the SIL Open Font License (`Shared/Fonts/Allo-OFL.txt
   ticks, pee and poop dots, a line at now), then a timeline where each feed is a row, the time
   since the previous feed sits on the rail, and diapers tuck into the gap they happened in. It
   shows the last six hours (at least four entries), with Show all for the rest of the day. Tap
-  the ribbon to jump to the entry nearest that time.
+  the ribbon to jump to the entry nearest that time. Tap the day's counts beside Log to open the
+  full day.
+- **Day timeline**: one day, midnight to midnight, on a scrolling hour scale. Feeds, bottles,
+  pumping and tummy time draw a bar on the rail as tall as they lasted (nursing in each side's
+  color, care in muted ink); each entry's row carries its usual icon and sits level with its start.
+  Anything that began while a feed or session was still going is listed under it. Night hours are
+  shaded, the rail turns dashed after now, and a running entry is outlined in berry. Arrows move a
+  day at a time. Open it from Today's Log counts or any day header in History.
+- **Entry details**: tapping an entry in Today's log or the day timeline opens it in full: what it was (sides and times,
+  poop color and consistency, bottle contents and amount), how it sits among the others (time since
+  the previous feed and until the next, the week's typical feed length, time since the last pee or
+  poop and the count by that time against the usual range), and the last seven days of the same
+  thing as bars with a dashed average of the days before (today's bar says "so far"). Add a note in
+  place, step to the previous or next entry from the bottom bar, or Edit and Delete. The average leaves out days
+  with nothing of that sort logged, but a logged day with none (no poop, say) counts as zero.
 - **Growth**: weight, length and head charts over time, each with the latest value and the change
   since the previous measurement (drag to read any point), and every measurement listed below.
   With a birth date and sex (Settings › Baby), each chart shades the WHO Child Growth Standards
   bands (15th–85th, 3rd–97th, dashed median, birth to 24 months) and shows the percentile. The WHO
   tables are built into the app from the CDC's copies (`tools/generate_growth_standards.py`).
 - **Units**: Settings › Units, automatic from the region or set to metric or US.
-- **History**: everything grouped by day, tap to edit, swipe to delete, filter (all, feeds, diapers,
+- **History**: everything grouped by day (tap a day's header for its timeline), tap to edit, swipe to delete, filter (all, feeds, diapers,
   pumping, health, care), CSV export.
 - **Insights** (Swift Charts), in three tabs, by Day / Week / Month with swipe or arrows to move
   between periods. Each tab has its own summary compared with the previous period, and its own charts:
@@ -91,7 +105,7 @@ loop quick:
   the simulator beside the conversation, and checks its own work with screenshots and taps. You can
   tap along in the same panel.
 - **Jump straight to a screen** with a launch argument (Debug builds): `-insightsPreview` opens
-  Insights on in-memory sample data, `-growthPreview` does the same for Growth, `-accessoryGallery`
+  Insights on in-memory sample data, `-growthPreview` does the same for Growth, `-dayPreview` opens today's timeline, `-todayPreview` opens Today, `-accessoryGallery`
   shows every Lock Screen widget size, and `-seedSampleData` fills the real store with 45 days of
   data. The previews never touch what you've logged, so they're the safe way to check charts.
 - **Run `xcodegen generate` after adding a file**: the project is generated from `project.yml`,
