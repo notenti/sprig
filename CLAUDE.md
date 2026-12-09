@@ -39,6 +39,13 @@ xcodebuild -project Sprig.xcodeproj -scheme Sprig -destination 'generic/platform
   test entries you add.
 - There is no test target. Verify by building and running.
 
+## Android
+
+`android/` is a Kotlin port with plain Android views (no AndroidX, no Gradle): `android/build.sh`
+builds `android/build/sprig.apk`, and `android/tools/shots/run.sh` screenshots every screen in
+Robolectric (light and dark) without a device. The same three priorities and the data and design
+rules below apply; `Tracker.kt` is its one writer and raw values match iOS. See `android/README.md`.
+
 ## Architecture
 
 - **Targets**: `Sprig` (App + Shared) and `SprigWidgets` (Widgets + Shared). Code in `Shared/` is

@@ -78,6 +78,13 @@ as one variable font under the SIL Open Font License (`Shared/Fonts/Allo-OFL.txt
   Start Nursing. **Siri / Shortcuts**: "Log pee in Sprig", "Start nursing on the left in Sprig",
   "Stop nursing in Sprig".
 
+## Android
+
+`android/` holds a native Android version (Kotlin, Android 8.0+) with the same design and rules:
+Today, the day view, History with CSV export, Insights, Growth with the WHO bands, Settings, a
+running-timer notification with Pause / Switch / Done, and a home screen widget. It builds with
+`android/build.sh` and installs as an APK. See `android/README.md`.
+
 ## Build
 ```
 brew install xcodegen   # once

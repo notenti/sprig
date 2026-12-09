@@ -48,3 +48,14 @@ shown in the units picked in Settings (defaulting to the phone's region).
 - [x] Insights split into Feeding, Diapers and Care tabs, each with its own summary and charts
 - [x] Woodland colors only for core things; care and health glyphs in ink
 - [x] Small animations: glyph hops on logging, tummy time breathes, bars grow in, sliding tab underline
+
+## Android
+
+- [x] Native Android app in `android/`: Today, Day, History, CSV export, Insights, Growth, Settings
+- [x] Running feed, bottle and tummy time in the notification shade with Pause / Switch / Done
+- [x] Home screen widget: since last feed, Start side, Pee, Poop; a remote while nursing
+- [ ] Entry detail sheets (context, 7-day chart, notes in place), as on iOS
+- [ ] Hour-scale day timeline with spans to scale
+- [ ] Insights: heatmap and typical day
+- [ ] Import a Sprig CSV (to bring an iPhone log over)
+- [ ] Quick Log widget (2×2 buttons) and Quick Settings tiles

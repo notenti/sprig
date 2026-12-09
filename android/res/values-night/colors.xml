@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <color name="paper">#151515</color>
+    <color name="ink">#ECE9E1</color>
+    <color name="moss">#93B285</color>
+    <color name="hairline">#3A3834</color>
+    <color name="secondary">#99ECE9E1</color>
+    <color name="pine">#7DBDAB</color>
+    <color name="amber">#E2A45C</color>
+    <color name="berry">#D9705B</color>
+    <color name="rain">#82B2D8</color>
+    <color name="bark">#A88363</color>
+    <color name="wash">#292826</color>
+    <color name="pee_tint">#2182B2D8</color>
+    <color name="poop_tint">#21A88363</color>
+    <color name="heather">#B3A2D1</color>
+</resources>

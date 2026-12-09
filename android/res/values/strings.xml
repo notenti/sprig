@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">Sprig</string>
+    <string name="widget_description">Time since the last feed, the side to start on, and quick buttons.</string>
+</resources>
