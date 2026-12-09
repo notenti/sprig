@@ -58,7 +58,9 @@ struct QuickLogDiaperIntent: LiveActivityIntent {
             try await continueInForeground(alwaysConfirm: false)
             AppRouter.shared.pendingDiaper = kind
         } else {
-            Tracker.shared.logDiaper(kind)
+            let now = Date.now
+            SprigSettings.lastQuickLog = QuickLog(kind: kind, date: now)
+            Tracker.shared.logDiaper(kind, at: now)
         }
         return .result()
     }

@@ -18,12 +18,32 @@ enum SprigSettings {
     /// Bottles live in the Feed section, so they are never a row of their own.
     static let todayOptionalKinds: [EventKind] = [.pump, .tummyTime, .bath, .medicine, .temperature, .growth]
 
+    /// The last diaper logged from a widget or control button, so the widget can say "Logged" for a moment.
+    static let lastQuickLogKey = "lastQuickLog"
+    static var lastQuickLog: QuickLog? {
+        get { defaults.data(forKey: lastQuickLogKey).flatMap { try? JSONDecoder().decode(QuickLog.self, from: $0) } }
+        set { defaults.set(newValue.flatMap { try? JSONEncoder().encode($0) }, forKey: lastQuickLogKey) }
+    }
+
     static func todayKinds(_ raw: String) -> Set<EventKind> {
         Set(raw.split(separator: ",").compactMap { EventKind(rawValue: String($0)) })
     }
 
     static func todayKindsRaw(_ kinds: Set<EventKind>) -> String {
         todayOptionalKinds.filter(kinds.contains).map(\.rawValue).joined(separator: ",")
+    }
+}
+
+/// A diaper logged with one tap from outside the app.
+struct QuickLog: Codable, Sendable, Equatable {
+    var kind: DiaperKind
+    var date: Date
+
+    /// How long the widget shows the tapped tile as "Logged".
+    static let confirmation: TimeInterval = 4
+
+    func isShowing(at now: Date) -> Bool {
+        now >= date && now < date.addingTimeInterval(Self.confirmation)
     }
 }
 

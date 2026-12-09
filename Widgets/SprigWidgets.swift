@@ -38,10 +38,16 @@ struct SprigProvider: TimelineProvider {
         // The app reloads widgets on every change. Between changes, one entry a minute keeps the
         // short "9m" times current; the snapshot is re-read each hour so "today" rolls over at midnight.
         let start = Calendar.current.dateInterval(of: .minute, for: now)?.start ?? now
-        let entries = (0..<60).map { i in
+        var entries = (0..<60).map { i in
             let date = start.addingTimeInterval(Double(i) * 60)
             return SprigEntry(date: max(date, now), snapshot: i == 0 ? snapshot : .read(now: date))
         }
+        // A diaper just logged from a widget shows "Logged" until this entry puts the tile back.
+        if let q = snapshot.quickLog {
+            let back = q.date.addingTimeInterval(QuickLog.confirmation)
+            if back > now { entries.append(SprigEntry(date: back, snapshot: snapshot)) }
+        }
+        entries.sort { $0.date < $1.date }
         completion(Timeline(entries: entries, policy: .atEnd))
     }
 }
@@ -312,7 +318,7 @@ struct StatusWidgetView: View {
                     .lineLimit(1)
                     .minimumScaleFactor(0.7)
             }
-            QuickButtons(snapshot: s)
+            QuickButtons(snapshot: s, now: entry.date)
                 .frame(width: 148)
         }
     }
@@ -337,6 +343,8 @@ struct StatusWidgetView: View {
 /// 2×2 grid of one-tap actions. Turns into a nursing remote while a feed is running.
 struct QuickButtons: View {
     let snapshot: WidgetSnapshot
+    /// The timeline entry's date, which decides whether a just-tapped tile still says "Logged".
+    var now: Date = .now
 
     var body: some View {
         // Rows of equal-width tiles: three diaper kinds over two sides, so no shared columns.
@@ -349,16 +357,10 @@ struct QuickButtons: View {
                 NursingDoneButton()
             } else {
                 HStack(spacing: 6) {
-                    Button(intent: QuickLogDiaperIntent(kind: .pee)) {
-                        TileButtonLabel(title: "Pee", tint: Theme.pee) { DiaperGlyph(kind: .pee) }
-                    }
-                    Button(intent: QuickLogDiaperIntent(kind: .poop)) {
-                        TileButtonLabel(title: "Poop", tint: Theme.poop) { DiaperGlyph(kind: .poop) }
-                    }
+                    diaperButton(.pee, title: "Pee", tint: Theme.pee)
+                    diaperButton(.poop, title: "Poop", tint: Theme.poop)
                     // Most diapers are both, so it gets its own tap rather than two.
-                    Button(intent: QuickLogDiaperIntent(kind: .both)) {
-                        TileButtonLabel(title: "Both", blend: [Theme.pee, Theme.poop]) { DiaperGlyph(kind: .both) }
-                    }
+                    diaperButton(.both, title: "Both", blend: [Theme.pee, Theme.poop])
                 }
                 // The side up next spans two diaper tiles; the other side takes the third and asks first.
                 GeometryReader { geo in
@@ -378,6 +380,23 @@ struct QuickButtons: View {
         .buttonStyle(.plain)
     }
 
+    /// A diaper tile. While the tap is saving the system dims it; once saved it shows a check and
+    /// "Logged" for a few seconds, so a tap that worked looks different from one that missed.
+    private func diaperButton(_ kind: DiaperKind, title: String, tint: Color? = nil, blend: [Color] = []) -> some View {
+        let logged = snapshot.quickLog.map { $0.kind == kind && $0.isShowing(at: now) } ?? false
+        return Button(intent: QuickLogDiaperIntent(kind: kind)) {
+            TileButtonLabel(title: logged ? "Logged" : title, tint: tint, blend: blend) {
+                if logged {
+                    Image(systemName: "checkmark")
+                } else {
+                    DiaperGlyph(kind: kind)
+                }
+            }
+            .invalidatableContent()
+            .accessibilityLabel(logged ? "\(title) logged" : "Log \(title.lowercased())")
+        }
+    }
+
     private func sideButton(_ side: Side, _ n: NursingActivityAttributes.ContentState) -> some View {
         NursingSideButton(side: side, state: n)
     }
@@ -388,7 +407,7 @@ struct QuickButtons: View {
 struct QuickLogWidget: Widget {
     var body: some WidgetConfiguration {
         StaticConfiguration(kind: "SprigQuickLog", provider: SprigProvider()) { entry in
-            QuickButtons(snapshot: entry.snapshot)
+            QuickButtons(snapshot: entry.snapshot, now: entry.date)
                 .font(.allo(.body))
                 .containerBackground(Theme.paper, for: .widget)
         }

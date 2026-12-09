@@ -19,6 +19,8 @@ struct WidgetSnapshot: Codable, Sendable {
     var todayPee = 0
     var todayPoop = 0
     var nursing: NursingActivityAttributes.ContentState?
+    /// A diaper just logged from a widget button, for a brief "Logged" on that tile.
+    var quickLog: QuickLog?
 
     static let preview = WidgetSnapshot(
         lastFeedStart: .now.addingTimeInterval(-80 * 60), lastFeedSide: .left, nextSide: .left,
@@ -77,6 +79,7 @@ struct WidgetSnapshot: Codable, Sendable {
         let diapers = (try? context.fetch(FetchDescriptor<Diaper>(predicate: #Predicate { $0.date >= startOfDay }))) ?? []
         s.todayPee = diapers.filter(\.pee).count
         s.todayPoop = diapers.filter(\.poop).count
+        if let q = SprigSettings.lastQuickLog, q.isShowing(at: now) { s.quickLog = q }
         return s
     }
 

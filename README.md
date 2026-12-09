@@ -66,7 +66,8 @@ language below are the parts meant to carry over.
   on and show the last feed's sides in order (a bottle when it is newer, counted in the day's feeds); while nursing they show the side in use and its time, and the buttons become
   a remote. Every button shows what it does: ▶ starts a side, ⏸ pauses the running side, ⇄ switches
   to the other side, ✓ Done saves the feed. Settings › Ask for amount decides whether the Pee,
-  Poop and Both buttons log at once or open Sprig to set the amount.
+  Poop and Both buttons log at once or open Sprig to set the amount. A tapped diaper button dims
+  while it saves, then shows ✓ Logged for a few seconds.
 - **Live Activity**: Lock Screen and Dynamic Island timers with the same ⏸ / ⇄ / ▶ side buttons and ✓ Done.
 - **Controls** for Control Center, the Lock Screen, or the Action button: Log Pee, Log Poop,
   Log Pee + Poop, Start Nursing. **Siri / Shortcuts**: "Log pee in Sprig", "Start nursing on the left in Sprig",
