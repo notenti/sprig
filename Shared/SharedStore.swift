@@ -3,7 +3,10 @@ import SwiftData
 
 /// The single on-device store, shared by the app and its widget extension through an App Group.
 enum SharedStore {
-    static let appGroup = "group.dev.local.sprig"
+    /// Set per build from SPRIG_ID_PREFIX (Config/Base.xcconfig), so each developer's App Group matches
+    /// their own bundle IDs. Both the app and the widget extension carry it in Info.plist.
+    static let appGroup = Bundle.main.object(forInfoDictionaryKey: "SprigAppGroup") as? String
+        ?? "group.dev.local.sprig"
 
     static let schema = Schema([Feed.self, FeedSegment.self, Diaper.self, Event.self])
 

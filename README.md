@@ -69,9 +69,9 @@ brew install xcodegen   # once
 xcodegen generate
 open Sprig.xcodeproj
 ```
-To run on your iPhone, set your Team on both targets (Sprig and SprigWidgets) and change the bundle
-IDs and the App Group (`group.dev.local.sprig` in `project.yml` and `Shared/SharedStore.swift`) to
-ones under your account.
+To run on your iPhone, copy `Config/Local.xcconfig.example` to `Config/Local.xcconfig` (git ignores
+it), set your Team ID and a bundle ID prefix you own, and run `xcodegen generate`. The bundle IDs and
+the App Group all follow from that prefix. Without the file, Sprig builds for the simulator only.
 
 Debug builds can load 45 days of sample data: History → ⋯ → Load Sample Data, or launch with
 `-seedSampleData`.

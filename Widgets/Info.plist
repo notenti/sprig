@@ -25,6 +25,8 @@
 		<key>NSExtensionPointIdentifier</key>
 		<string>com.apple.widgetkit-extension</string>
 	</dict>
+	<key>SprigAppGroup</key>
+	<string>group.$(SPRIG_ID_PREFIX).sprig</string>
 	<key>UIAppFonts</key>
 	<array>
 		<string>AlloVariable.ttf</string>
