@@ -1,5 +1,4 @@
 // One day, midnight to midnight, laid out to scale for the day timeline. Pure layout, no views.
-// Port of DayTimelineModel and DayCanvas.makePlan in App/DayTimeline.swift.
 import { endOf, eventIsRunning, feedIsActive, isDiaper, isEvent, isFeed } from '../../data/model';
 import { addDays } from '../../data/queries';
 import type { Entry } from '../../data/schema';

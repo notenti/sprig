@@ -1,5 +1,5 @@
 // The pieces the day timeline and the rhythm share: the screen's header, the night shading, the
-// rail, the hour labels and the line at now. Port of DayClock and the drawing in App/DayTimeline.swift.
+// rail, the hour labels and the line at now.
 import { router } from 'expo-router';
 import { useMemo, type ReactNode } from 'react';
 import { Pressable, useWindowDimensions, View } from 'react-native';

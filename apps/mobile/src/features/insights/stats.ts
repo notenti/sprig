@@ -1,5 +1,5 @@
 // Pure aggregation behind Insights: periods, summaries, buckets by day and by hour. No UI.
-// Port of App/Stats.swift and the data half of App/InsightsView.swift. Times are ms.
+// Times are ms.
 import { getCalendars } from 'expo-localization';
 import { elapsed, isDiaper, isEvent, isFeed, pumpedML } from '../../data/model';
 import { addDays, startOfDay } from '../../data/queries';

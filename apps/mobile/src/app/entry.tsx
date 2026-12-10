@@ -1,6 +1,6 @@
 // One entry in full: what it was, how it sits among the feeds and diapers around it, and the last
 // seven days of the same thing, with the rest of its day a tap away. Opened from Today's log and
-// the day timeline. Port of App/EntryDetail.swift.
+// the day timeline.
 import { router, useLocalSearchParams } from 'expo-router';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { Pressable, ScrollView, TextInput, View } from 'react-native';

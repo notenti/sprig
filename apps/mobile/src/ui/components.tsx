@@ -1,5 +1,4 @@
-// Sprig's building blocks: flat buttons, section headers, hairlines, the bra cups. Port of
-// App/Components.swift and the views in Shared/Theme.swift.
+// Sprig's building blocks: flat buttons, section headers, hairlines, the bra cups.
 import * as Haptics from 'expo-haptics';
 import { useEffect, useState, type ReactNode } from 'react';
 import { Pressable, StyleSheet, View, type PressableProps, type StyleProp, type ViewStyle } from 'react-native';

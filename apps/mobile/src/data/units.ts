@@ -1,4 +1,4 @@
-// Metric or US for display and entry. Stored values are always metric. Port of Shared/Units.swift.
+// Metric or US for display and entry. Stored values are always metric.
 import { getLocales } from 'expo-localization';
 import { getSettings } from './settings';
 

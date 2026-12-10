@@ -1,8 +1,8 @@
 import Foundation
 
-// SPIKE: copied from Shared/WidgetSnapshot.swift. The Expo app writes this JSON; make(context:)
-// (SwiftData) and write() are cut, and read() takes the JSON from the App Group's UserDefaults,
-// where ExtensionStorage puts it, instead of a file.
+// The snapshot the widgets draw, written as JSON by the app (src/widgets/ios.ts; dates are seconds
+// since 2001). read() takes it from the App Group's UserDefaults, where ExtensionStorage puts it.
+// Field names must match src/widgets/ios.ts.
 
 /// What the widgets show. The app (the only writer to the store) recomputes this after every
 /// change and writes it as a small JSON file in the App Group; widgets only read that file.

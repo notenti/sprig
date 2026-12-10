@@ -1,0 +1,43 @@
+name: Checks
+
+# Type checks, lint and tests for the TypeScript workspaces, on every pull request and on main.
+# The Worker's tests run real TinyBase clients against it in workerd. The apps themselves are
+# checked by hand on the Android emulator and the iOS Simulator.
+on:
+  pull_request:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: checks-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  checks:
+    name: Type check, lint and test
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: npm
+
+      - name: Install packages
+        run: npm ci
+
+      - name: Type check
+        run: npm run typecheck
+
+      - name: Lint the app
+        run: npx expo lint
+        working-directory: apps/mobile
+
+      - name: Test
+        run: npm test

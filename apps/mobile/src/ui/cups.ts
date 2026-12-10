@@ -1,5 +1,5 @@
 // The two sides drawn as a bra, as an SVG string, so the app (SvgXml) and the Android widget
-// (SvgWidget) draw the same thing. Port of `Cups` in Shared/Theme.swift: left cup on the left,
+// (SvgWidget) draw the same thing: left cup on the left,
 // right on the right, each filled from the bottom by its share of the feed (the longer side is
 // full). A side with no time is a pale outline. Drawn on a 39 × 20 grid.
 import type { Side } from '../data/schema';

@@ -1,5 +1,5 @@
 // WHO Child Growth Standards, birth to 24 months, by the LMS method:
-// z = ((x / M)^L − 1) / (L·S), and back again x = M·(1 + L·S·z)^(1/L). Port of Shared/GrowthStandards.swift.
+// z = ((x / M)^L − 1) / (L·S), and back again x = M·(1 + L·S·z)^(1/L).
 import type { BabySex } from '../../data/schema';
 import { TABLE, type GrowthMetric } from './standardsData';
 

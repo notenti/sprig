@@ -2,8 +2,8 @@
 // profile is three store values. Two phones merge it cell by cell, so this file is the one place that says
 // which cells exist, what each may hold, and which belong to which kind.
 //
-// Raw values match the Swift app's enums exactly. They are stored and exported, and phase 3 imports the Swift
-// data as it is. Amounts are metric: mL, kg, cm, °C. Times are ms since 1970.
+// Raw values came from the original Swift app's enums and never change: they are stored, synced to phones on
+// older builds, and exported. Amounts are metric: mL, kg, cm, °C. Times are ms since 1970.
 
 export const ENTRIES = "entries";
 
@@ -21,7 +21,7 @@ export type Kind = (typeof KINDS)[number];
 export type Side = (typeof SIDES)[number];
 export type BabySex = (typeof BABY_SEXES)[number];
 
-/** A row id: a lowercase UUID. Swift's `uuidString` is uppercase, so phase 3 lowercases it. */
+/** A row id: a lowercase UUID. Always lowercase. */
 export type EntryId = string & { readonly __brand: "EntryId" };
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
 export const isEntryId = (id: string): id is EntryId => UUID.test(id);

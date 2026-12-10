@@ -1,5 +1,5 @@
-// What the widgets show, computed from the log. Port of WidgetSnapshot.make in
-// Shared/WidgetSnapshot.swift. Times are epoch ms here; ios.ts converts them for Swift.
+// What the widgets show, computed from the log. Times are epoch ms here; ios.ts converts them
+// for Swift (targets/widget/WidgetSnapshot.swift).
 import { lastSide, nextStartSide, runningSegment, runs, type SideRun } from '../data/model';
 import { activeFeed, dayCounts, lastEvent, lastFinishedFeed, lastPee, lastPoop, onDay, startOfDay } from '../data/queries';
 import type { Entry, Side } from '../data/schema';

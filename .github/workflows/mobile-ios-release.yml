@@ -1,9 +1,9 @@
 name: iPhone app to TestFlight
 
-# Archives the Expo app with the Swift app's identity and uploads it to TestFlight
+# Archives the iPhone app with its release identity and uploads it to TestFlight
 # (apps/mobile/scripts/release-ios.sh). Runs on mobile-v* tags, or by hand from the Actions tab.
 #
-# Repository secrets: SPRIG_ID_PREFIX and DEVELOPMENT_TEAM (as in Config/Local.xcconfig), and an
+# Repository secrets: SPRIG_ID_PREFIX and DEVELOPMENT_TEAM (as in ~/.config/sprig/release.env), and an
 # App Store Connect API key with the Admin role: ASC_KEY_ID, ASC_ISSUER_ID and ASC_KEY_P8 (the .p8
 # file's contents).
 on:

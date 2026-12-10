@@ -1,10 +1,11 @@
 import AppIntents
 import Foundation
 
-// SPIKE: what the copied widget code needs from the rest of Shared/, without SwiftData, Tracker or
-// the app. The enums are copied from Shared/Models.swift and Shared/Events.swift (raw values must
-// match the JSON). In the Swift app the intents run Tracker in the app's process; here they queue
-// the tap for the Expo app (PendingActions.swift), which writes it through its own Tracker.
+// What the widgets need besides drawing: the entry enums (raw values must match @sprig/shared and
+// the snapshot JSON), the App Group, settings, and the button intents. The diaper intents queue
+// their tap (PendingActions.swift) for the app to write through its Tracker; the nursing ones match
+// the app's own intents in plugins/app-intents by type name, title and parameters, so iOS runs
+// those in the app's process.
 
 enum Side: String, Codable, CaseIterable, Identifiable, Sendable {
     case left, right
@@ -54,7 +55,7 @@ enum EventKind: String, Codable, CaseIterable, Identifiable, Sendable {
     }
 }
 
-/// A diaper logged with one tap from outside the app (copied from Shared/Settings.swift).
+/// A diaper logged with one tap from outside the app.
 struct QuickLog: Codable, Sendable, Equatable {
     var kind: DiaperKind
     var date: Date

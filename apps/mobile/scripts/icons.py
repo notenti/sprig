@@ -1,4 +1,4 @@
-"""Makes the Expo app's icons from the Swift app's icon (App/Assets.xcassets/AppIcon.appiconset).
+"""Makes the app's icons from the 1024 px master, apps/mobile/assets/source/icon.png.
 
     python3 apps/mobile/scripts/icons.py   # needs Pillow
 
@@ -10,7 +10,7 @@ from pathlib import Path
 from PIL import Image, ImageFilter
 
 ROOT = Path(__file__).resolve().parents[3]
-SOURCE = ROOT / "App/Assets.xcassets/AppIcon.appiconset/icon.png"
+SOURCE = ROOT / "apps/mobile/assets/source/icon.png"
 OUT = ROOT / "apps/mobile/assets"
 
 CENTER = (244, 239, 224)  # the gradient at the middle

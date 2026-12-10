@@ -3,10 +3,10 @@ module.exports = (config) => ({
   type: "widget",
   name: "SprigWidgets",
   displayName: "Sprig",
-  // The app's id + ".widgets", as in the Swift app, so a release build keeps the widgets already
-  // on the Home Screen when it replaces that app.
+  // The app's id + ".widgets", as the original Swift app had it, so the widgets people placed
+  // stayed when the release build replaced that app.
   bundleIdentifier: ".widgets",
-  // Same floor as the Swift app's widget, so the copied SwiftUI needs no availability checks.
+  // iOS 26, like the app, so the SwiftUI needs no availability checks.
   deploymentTarget: "26.0",
   entitlements: {
     "com.apple.security.application-groups":

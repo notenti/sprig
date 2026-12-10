@@ -1,7 +1,7 @@
 import SwiftUI
 import UIKit
 
-// SPIKE: copied from Shared/Theme.swift. Cut Cups(feed:), which needs the SwiftData Feed model.
+// The widgets' copy of Sprig's palette, type and glyphs. Colors must match src/ui/palette.ts.
 
 /// Sprig's design system: warm charcoal on white, hairlines instead of cards, glyphs instead of
 /// emoji, and woodland colors that each stand for one thing and show up wherever that thing does.

@@ -1,7 +1,8 @@
 # Sprig
 
-A native SwiftUI baby log for iPhone (iOS 26+, Swift 6). Three things matter, in this order when
-they pull against each other:
+A baby log for iPhone and Android: an Expo app (`apps/mobile/`) with an optional Cloudflare Worker
+(`apps/server/`) that lets two parents share one log. Three things matter, in this order when they
+pull against each other:
 
 1. **Simplicity.** A tired parent, one hand, 3 a.m. The common actions (start a feed, log a diaper)
    are one tap. Don't add a setting, screen or field when a good default will do. New log types go
@@ -9,46 +10,22 @@ they pull against each other:
 2. **Usability.** Big targets, clear state (what's running, which side is next, how long since the
    last feed), nothing that needs explaining. Every widget/Live Activity button says what it does.
 3. **Data.** Logs are the baby's health record: never lose, corrupt or silently reshape them.
-   Everything stays on the device (no iCloud, no server, no analytics). Insights must be honest:
+   The log lives on the phone and works with no account; sharing is opt-in, syncs only to the
+   household's own Durable Object, and there are no analytics. Insights must be honest:
    label units and periods, compare like with like, don't chart what wasn't recorded.
 
-`README.md` describes every feature and the design language; `BACKLOG.md` is the to-do list (tick
-items there when they're done). Read both before larger changes.
+`README.md` describes every feature and the design language, `docs/releasing.md` how builds reach
+phones, and `BACKLOG.md` is the to-do list (tick items there when they're done). Read them before
+larger changes. Sprig began as a SwiftUI app; the Expo app replaced it in place (same iPhone bundle
+id) in December 2026, and its code is gone from the tree (git history has it).
 
-## Build and run
+## The monorepo
 
-The Xcode project is generated from `project.yml` and git-ignored. After adding, removing or
-renaming a file, or editing `project.yml`, regenerate:
-
-```bash
-xcodegen generate
-```
-
-```bash
-xcodebuild -project Sprig.xcodeproj -scheme Sprig -destination 'generic/platform=iOS Simulator' -derivedDataPath build build
-```
-
-- Without `Config/Local.xcconfig` it builds for the simulator only. That file holds the user's
-  Team ID and bundle prefix: never commit it or print its values.
-- Debug launch arguments: `-insightsPreview`, `-growthPreview`, `-historyPreview` (in-memory sample
-  data, safe),
-  `-accessoryGallery` (every Lock Screen widget size), `-seedSampleData` (writes 45 days into the
-  **real** store).
-- Check UI changes in the iOS Simulator with screenshots, in light and dark mode and with Reduce
-  Motion where animation is involved. Use the preview arguments for charts rather than seeding.
-- The simulator store may hold the user's own entries. Don't seed, wipe or edit them; delete any
-  test entries you add.
-- There is no test target. Verify by building and running.
-
-## The TypeScript rewrite (monorepo)
-
-The Expo app and Cloudflare backend that replace the Swift app live beside it as npm workspaces
-(`docs/android-and-sharing-plan.md`):
+npm workspaces (`docs/android-and-sharing-plan.md` is the plan they were built from):
 
 - `apps/mobile/` (Expo), `apps/server/` (Worker), `packages/shared/` (`@sprig/shared`, imported by
   name). Run `npm install` once at the repo root; there is one lockfile, at the root.
-- New code goes under `apps/` or `packages/`, never a new top-level folder. The Mac's disk ignores
-  case, so a folder like `app/` or `shared/` is the Swift app's `App/` or `Shared/`.
+- New code goes under `apps/` or `packages/`, never a new top-level folder.
 - Use the `cf` CLI for Cloudflare (no Wrangler file). Don't deploy without asking.
 
 ### The Expo app (`apps/mobile/`)
@@ -56,12 +33,11 @@ The Expo app and Cloudflare backend that replace the Swift app live beside it as
 - Build and run: README › The Expo app. `android/` and `ios/` come from `npx expo prebuild` and are
   git-ignored; change native config in `app.json` or a config plugin, never in those folders.
 - Android package `com.notenti.sprig`; debug builds keep the standard RN `debug.keystore` (its SHA-1
-  is on the Google OAuth Android client). iOS bundle id `dev.local.sprig.expo`, App Group
+  is on the Google OAuth Android client). iOS debug bundle id `dev.local.sprig.expo`, App Group
   `group.dev.local.sprig.expo`. `SPRIG_RELEASE_PREFIX` (`app.config.js`) gives a release build the
-  Swift app's identity instead, so it replaces that app in place (README › Switching an iPhone
-  over). The App Group is always `group.` + the bundle id. Never install a release-identity build
-  on a device or Simulator: it would replace the Swift app and its data. Never install over, launch or read the Swift app
-  (`dev.local.sprig`) or its data.
+  real identity (`docs/releasing.md`). The App Group is always `group.` + the bundle id. Never
+  install a release-identity build on a device or Simulator yourself: it would replace the
+  family's installed app. Release builds go out only through TestFlight and Play.
 - The log is one TinyBase MergeableStore (`src/data/store.ts`), saved by the incremental SQLite
   persister in `src/data/persister.ts` (a change log plus a snapshot; TinyBase's own JSON persister
   rewrites the whole log on every tap: 187 ms against 17 ms with 18,000 entries).
@@ -91,60 +67,48 @@ The Expo app and Cloudflare backend that replace the Swift app live beside it as
   `CODE_SIGN_IDENTITY=- CODE_SIGN_STYLE=Manual`, not `CODE_SIGNING_ALLOWED=NO`.
 - An iOS form sheet with a scroll view must hold exactly the header (`collapsable={false}`) and
   the scroll view: no wrapper around them (`src/features/editor/Form.tsx`).
-- Check `npx tsc --noEmit` and `npx expo lint`, then the change on the Android emulator and the iOS
-  Simulator, light and dark. Delete test entries you add.
+- Check `npm run typecheck`, `npm test` and `npx expo lint` (in `apps/mobile`), as
+  `.github/workflows/checks.yml` does on every pull request; then the change on the Android
+  emulator and the iOS Simulator, light and dark. Delete test entries you add. The family's real
+  log is on their phones and in the household on the deployed Worker: never touch it.
 
 ## Git and CI
 
 - `main` is protected: work on a branch, open a pull request and squash-merge it. Don't force-push
-  or push straight to `main`. No CI check is required, so build locally before merging.
-- CI (`.github/workflows/ios.yml`) runs on `v*` tags (and by hand): `xcodegen generate` and a
-  simulator build with signing off, so a missing `project.yml` entry or a file that only builds
-  with `Local.xcconfig` fails it.
-- `.github/workflows/mobile-ios-release.yml` uploads the Expo iPhone app to TestFlight on `mobile-v*`
+  or push straight to `main`. The Checks workflow runs on every pull request; it isn't required,
+  so wait for it (and build locally) before merging.
+- `.github/workflows/mobile-ios-release.yml` uploads the iPhone app to TestFlight on `mobile-v*`
   tags (and by hand) through `apps/mobile/scripts/release-ios.sh`, and
   `.github/workflows/mobile-android-release.yml` uploads the Android app to Play's internal track
   (`scripts/release-android.sh`). Pushing such a tag ships both to testers: ask first.
 
-## Architecture
-
-- **Targets**: `Sprig` (App + Shared) and `SprigWidgets` (Widgets + Shared). Code in `Shared/` is
-  compiled into both; anything app-only (ActivityKit, UIKit-heavy code) needs
-  `#if !WIDGET_EXTENSION`.
-- **Store**: SwiftData in the App Group (`Shared/SharedStore.swift`), `cloudKitDatabase: .none`.
-  Models: `Feed` / `FeedSegment` (nursing), `Diaper`, and `Event` (`Shared/Events.swift`), one model
-  for every other kind with optional fields per `EventKind`.
-- **One writer**: every change goes through `Tracker` (`Shared/Tracker.swift`), which saves, writes
-  the widget snapshot, reloads widgets and updates the Live Activity. Never write to the
-  `ModelContext` from a view.
-- **Intents** (`Shared/Intents.swift`) are `LiveActivityIntent`s so widget, control and Live
-  Activity buttons run in the app's process and still go through `Tracker`.
-- **Widgets** read `WidgetSnapshot` JSON from the App Group, not the store.
-- **Stats** (`App/Stats.swift`) is pure aggregation behind Insights; keep it free of UI.
-- **Settings** shared with widgets live in `SprigSettings` (App Group `UserDefaults`).
-
 ## Data rules
 
-- Store values in metric (mL, kg, cm, °C); convert only for display via `Shared/Units.swift`.
-- Model changes must keep existing stores opening: add new properties as optionals or with
-  defaults, and don't rename or retype stored properties or enum raw values (they're persisted and
-  exported). If a real migration is unavoidable, say so and plan it before writing code.
-- A new field or kind needs to reach every place data shows up: editor, log row, History filter,
-  CSV export, sample data (`App/SampleData.swift`) and, if relevant, Insights and widgets.
+- Store values in metric (mL, kg, cm, °C); convert only for display (`src/data/units.ts`).
+- The cell spec in `packages/shared/src/entries.ts` is the schema for every phone and the server.
+  Add cells as optional; never rename or retype a cell or change an enum raw value (they're
+  stored, synced to phones running older builds, and exported). An older build must keep working
+  with a newer phone's rows in the same household. If a real migration is unavoidable, say so and
+  plan it before writing code.
+- A new field or kind needs to reach every place data shows up: the shared cell spec, editor, log
+  row (`src/data/describe.ts`), History filter, CSV export (`src/data/csv.ts`) and, if relevant,
+  Insights, the widgets (Android `src/widgets/android/`, iPhone snapshot `src/widgets/ios.ts`).
 - Bottles count as feeds everywhere (Today, Insights, widgets) but never change the suggested
   nursing side.
-- `Shared/GrowthStandardsData.swift` and the Expo app's `src/features/growth/standardsData.ts` are
-  generated by `tools/generate_growth_standards.py`; don't edit them by hand.
+- `src/features/growth/standardsData.ts` is generated by `scripts/generate_growth_standards.py`;
+  don't edit it by hand.
 - Health thresholds (fever at 100.4 °F / 38 °C, red/white/black poop warnings) are deliberate.
   Don't change them or add medical claims without the user asking.
 
 ## Design rules
 
-- All colors, type, glyphs and the sprig drawing come from `Shared/Theme.swift`. Don't hard-code
-  colors or fonts.
+- All colors, type and glyphs come from `src/ui/palette.ts` and `src/ui/theme.tsx`; the iPhone
+  widgets keep a matching copy in `targets/widget/Theme.swift`. Don't hard-code colors or fonts.
 - Each woodland color has exactly one meaning (pine left, amber right, rain pee, bark poop, heather
   bottle, clay pumping, berry running, moss actions). Care and health stay in ink. Don't reuse a
   color for something else.
-- Hairlines between sections, not cards. SF Symbols, not emoji, in the UI. Allo for all text.
+- Hairlines between sections, not cards. Symbols (the `Icon` glyphs), not emoji, in the UI. Allo
+  for all text.
 - Motion stays small and must respect Reduce Motion.
 - UI copy is short, plain and sentence case.
+

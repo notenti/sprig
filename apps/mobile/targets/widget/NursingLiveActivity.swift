@@ -1,4 +1,4 @@
-// Copied from Widgets/NursingLiveActivity.swift. The app starts, updates and ends the activity
+// The nursing Live Activity. The app starts, updates and ends the activity
 // (modules/live-activity); its buttons are LiveActivityIntents that run in the app
 // (plugins/app-intents/LiveActivityIntents.swift).
 
