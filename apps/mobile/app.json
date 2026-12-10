@@ -38,6 +38,7 @@
     "plugins": [
       "@bacons/apple-targets",
       "./plugins/withAppIntents",
+      "./plugins/withReleaseSigning",
       "expo-apple-authentication",
       [
         "react-native-android-widget",

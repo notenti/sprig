@@ -20,6 +20,10 @@ module.exports = ({ config }) => {
   }
   // scripts/release-ios.sh stamps each upload with the time, as tools/release.sh does for the Swift app.
   if (process.env.SPRIG_BUILD_NUMBER) config.ios.buildNumber = process.env.SPRIG_BUILD_NUMBER;
+  // scripts/release-android.sh: Play needs a rising integer, so minutes since 1970.
+  if (process.env.SPRIG_VERSION_CODE) {
+    config.android = { ...config.android, versionCode: Number(process.env.SPRIG_VERSION_CODE) };
+  }
   const id = config.ios.bundleIdentifier;
   config.ios.entitlements = {
     ...config.ios.entitlements,
