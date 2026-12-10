@@ -148,7 +148,8 @@ The Expo app's Android package is `com.notenti.sprig`. On iOS it stays `dev.loca
 now, separate from the Swift app, so both can be installed side by side. In debug builds,
 Settings › Debug measures save time. Screenshots are in `docs/img/expo/`.
 
-To try sharing before sign-in exists, run the Worker locally (`npx cf dev --port 8787` in
+The app syncs with the household server in `app.json` (`expo.extra.serverUrl`), the deployed
+Worker. To try sharing before sign-in exists, run the Worker locally (`npx cf dev --port 8787` in
 `apps/server`, with a `SESSION_SECRET` of 32+ characters in its git-ignored `.dev.vars`), sign a
 session for a made-up user such as `google:test-a` with that secret (HS256, issuer `sprig`, audience
 `sprig-session`), and paste it into Settings › Sharing in a debug build. On the Android emulator run

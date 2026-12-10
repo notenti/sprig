@@ -11,6 +11,7 @@ import { store } from '../../data/store';
 import * as Tracker from '../../data/tracker';
 import { VALUES, dateFromKey, type BabySex } from '../../data/schema';
 import { DateTimeField, Row, TextField } from '../../features/editor/Form';
+import { SERVER_URL } from '../../sync/config';
 import { debugHousehold, setSession, useSync } from '../../sync/session';
 import { ButtonLabel, Hairline, LineButton, Segmented } from '../../ui/components';
 import { Icon, kindColor, Text, usePalette } from '../../ui/theme';
@@ -172,7 +173,7 @@ const STATUS: Record<string, string> = {
 function Sharing() {
   const c = usePalette();
   const { status, server } = useSync();
-  const [url, setUrl] = useState('http://10.0.2.2:8787');
+  const [url, setUrl] = useState(SERVER_URL);
   const [token, setToken] = useState('');
   return (
     <View style={{ gap: 8 }}>

@@ -115,6 +115,9 @@
     ],
     "experiments": {
       "typedRoutes": false
+    },
+    "extra": {
+      "serverUrl": "https://sprig-sync.otenti-nate.workers.dev"
     }
   }
 }
