@@ -1,11 +1,11 @@
-// Sprig's building blocks: flat buttons, section headers, hairlines, the bra cups.
+// Sprig's building blocks: flat buttons, section headers, hairlines, the split heart.
 import * as Haptics from 'expo-haptics';
 import { useEffect, useState, type ReactNode } from 'react';
 import { Pressable, StyleSheet, View, type PressableProps, type StyleProp, type ViewStyle } from 'react-native';
 import { SvgXml } from 'react-native-svg';
 import type { DiaperKind } from '../data/model';
 import type { Side } from '../data/schema';
-import { cupsSvg, CUPS_ASPECT, sideCupsSvg } from './cups';
+import { heartSvg, sideHeartSvg } from './hearts';
 import { tint } from './palette';
 import { CORNER, Icon, sideColors, Text, Title, usePalette, type Glyph } from './theme';
 
@@ -93,17 +93,17 @@ export function SectionHeader({ title, glyph, tint: glyphTint, trailing }: { tit
   );
 }
 
-/** The two sides as a bra, each cup filled by its time. */
-export function Cups({ left, right, size = 16, tintColor }: { left: number; right: number; size?: number; tintColor?: string }) {
+/** The two sides as a split heart, each half filled by its time. */
+export function SidesHeart({ left, right, size = 16, tintColor }: { left: number; right: number; size?: number; tintColor?: string }) {
   const c = usePalette();
-  return <SvgXml xml={cupsSvg(left, right, sideColors(c), tintColor)} width={size * CUPS_ASPECT} height={size} />;
+  return <SvgXml xml={heartSvg(left, right, sideColors(c), tintColor)} width={size} height={size} />;
 }
 
-export function SideCups({ side, size = 16, tintColor }: { side: Side; size?: number; tintColor?: string }) {
+export function SideHeart({ side, size = 16, tintColor }: { side: Side; size?: number; tintColor?: string }) {
   const c = usePalette();
   return (
     <View accessible accessibilityLabel={side === 'left' ? 'Left' : 'Right'}>
-      <SvgXml xml={sideCupsSvg(side, sideColors(c), tintColor)} width={size * CUPS_ASPECT} height={size} />
+      <SvgXml xml={sideHeartSvg(side, sideColors(c), tintColor)} width={size} height={size} />
     </View>
   );
 }

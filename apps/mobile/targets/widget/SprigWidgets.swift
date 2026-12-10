@@ -59,7 +59,7 @@ struct SideDot: View {
     let side: Side
     var size: CGFloat = 20
     var body: some View {
-        Cups(side: side, size: size * 0.7)
+        SidesHeart(side: side, size: size * 0.9)
             .widgetAccentable()
     }
 }
@@ -141,7 +141,7 @@ struct NursingSideButton: View {
         let symbol = running ? "pause" : state.isPaused ? "play" : "switchSides"
         Button(intent: NursingTapIntent(side: side)) {
             SideTile(side: side, symbol: symbol, filled: running) {
-                // A live timer takes all the width it can, so pin it to stay beside its cups.
+                // A live timer takes all the width it can, so pin it to stay beside its heart.
                 SideTimerText(side: side, state: state).frame(width: 40, alignment: .leading)
             }
         }

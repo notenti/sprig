@@ -169,15 +169,16 @@ struct DiaperGlyph: View {
     }
 }
 
-/// The two sides as a bra: left cup on the left, right cup on the right, each filled from the
-/// bottom by its share of the feed (the longer side is full). A side with no time is a pale outline.
-/// Drawn with Canvas so it works in the app, widgets and the Live Activity.
-struct Cups: View {
+/// The two sides as a split heart: left half on the left, right half on the right, each filled from
+/// the bottom by its share of the feed (the longer side is full). A side with no time is a pale
+/// outline. The same drawing as `feed` in src/ui/glyphs.ts, drawn with Canvas so it can take the
+/// side colors and the fill in the app, widgets and the Live Activity.
+struct SidesHeart: View {
     var left: Double
     var right: Double
-    /// Height in points; the glyph is a little under twice as wide.
+    /// Width and height in points.
     var size: CGFloat = 16
-    /// One color for both cups, for use on a solid button.
+    /// One color for both halves, for use on a solid button.
     var tint: Color? = nil
     private var label: String
 
@@ -196,35 +197,25 @@ struct Cups: View {
         label = side.name
     }
 
-    /// Width over height: two 20-unit cups overlapping by one unit.
-    static let aspect: CGFloat = 39.0 / 20.0
-
     var body: some View {
         let left = left, right = right, tint = tint
         Canvas { g, sz in
-            // Drawn on a 39 × 20 grid: each cup has a 20-unit box, the two overlap by one unit.
-            let u = sz.height / 20
-            func p(_ x: CGFloat, _ y: CGFloat, _ dx: CGFloat) -> CGPoint { CGPoint(x: (x + dx) * u, y: y * u) }
-            let top = max(left, right, 0.0001)
-            let line = max(1, 1.3 * u)
+            // Drawn on the glyphs' 24-point grid.
+            let u = sz.height / 24
+            let most = max(left, right, 0.0001)
+            let line = max(1, 1.75 * u)
 
             for (side, value) in [(Side.left, left), (Side.right, right)] {
+                // x as drawn for the left half; the right half mirrors it about the middle.
                 let mirror = side == .right
-                let dx: CGFloat = mirror ? 19 : 0
-                // x as drawn for the left cup; the right cup mirrors it inside its own box.
-                func q(_ x: CGFloat, _ y: CGFloat) -> CGPoint { p(mirror ? 20 - x : x, y, dx) }
+                func q(_ x: CGFloat, _ y: CGFloat) -> CGPoint { CGPoint(x: (mirror ? 24 - x : x) * u, y: y * u) }
 
-                // The cup: high at the strap, dipping to meet the other cup in the middle.
-                var cup = Path()
-                cup.move(to: q(3, 4.5))
-                cup.addCurve(to: q(19, 11), control1: q(8, 6.5), control2: q(14, 9))
-                cup.addCurve(to: q(10, 18.5), control1: q(17.5, 16), control2: q(14, 18.5))
-                cup.addCurve(to: q(1.8, 9.5), control1: q(5, 18.5), control2: q(1.8, 14.5))
-                cup.addCurve(to: q(3, 4.5), control1: q(1.8, 7.4), control2: q(2.3, 5.8))
-                cup.closeSubpath()
-                var strap = Path()
-                strap.move(to: q(3, 4.6))
-                strap.addLine(to: q(3.8, 0.6))
+                var half = Path()
+                half.move(to: q(12, 7.6))
+                half.addCurve(to: q(7.2, 5), control1: q(11, 5.6), control2: q(8.8, 5))
+                half.addCurve(to: q(3.5, 9.2), control1: q(4.8, 5), control2: q(3.5, 6.9))
+                half.addCurve(to: q(12, 19.5), control1: q(3.5, 13.6), control2: q(8.6, 17))
+                half.closeSubpath()
 
                 let empty = value <= 0
                 let color = tint ?? Theme.color(side)
@@ -233,20 +224,19 @@ struct Cups: View {
                 let edge = empty ? color.opacity(0.45) : color.opacity(strong)
 
                 if !empty {
-                    g.fill(cup, with: .color(color.opacity(0.22)))
-                    // Fill from the bottom of the cup (y 18.5) up toward its top (y 4.5).
-                    let share = CGFloat(value / top)
-                    let fillTop = (18.5 - 14 * share) * u
+                    g.fill(half, with: .color(color.opacity(0.22)))
+                    // Fill from the bottom of the heart (y 19.5) up toward its top (y 5).
+                    let share = CGFloat(value / most)
+                    let fillTop = (19.5 - 14.5 * share) * u
                     var inner = g
-                    inner.clip(to: cup)
+                    inner.clip(to: half)
                     inner.fill(Path(CGRect(x: 0, y: fillTop, width: sz.width, height: sz.height - fillTop)),
                                with: .color(color.opacity(strong)))
                 }
-                g.stroke(cup, with: .color(edge), style: StrokeStyle(lineWidth: line, lineJoin: .round))
-                g.stroke(strap, with: .color(edge), style: StrokeStyle(lineWidth: line, lineCap: .round))
+                g.stroke(half, with: .color(edge), style: StrokeStyle(lineWidth: line, lineJoin: .round))
             }
         }
-        .frame(width: size * Self.aspect, height: size)
+        .frame(width: size, height: size)
         .accessibilityElement()
         .accessibilityLabel(label)
     }

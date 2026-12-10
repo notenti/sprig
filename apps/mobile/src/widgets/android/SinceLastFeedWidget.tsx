@@ -2,7 +2,7 @@ import React from 'react';
 import { FlexWidget, SvgWidget, TextWidget, type HexColor, type WidgetRepresentation } from 'react-native-android-widget';
 import { duration, time } from '../../data/format';
 import { sideName } from '../../data/model';
-import { sideCupsSvg } from '../../ui/cups';
+import { sideHeartSvg } from '../../ui/hearts';
 import { dark, light, type Palette } from '../../ui/palette';
 import { LOG_PEE, LOG_POOP } from '../actions';
 import { lastFedAt, type WidgetState } from '../snapshot';
@@ -40,7 +40,7 @@ function SinceLastFeed({ s, now, c }: { s: WidgetState; now: number; c: Palette 
           style={{ fontSize: 28, fontFamily: FONT, fontWeight: '600', color: hex(nursing ? c.berry : c.ink) }}
         />
         <FlexWidget style={{ flexDirection: 'row', alignItems: 'center' }}>
-          <SvgWidget svg={sideCupsSvg(side, sides)} style={{ width: 23, height: 12, marginRight: 6 }} />
+          <SvgWidget svg={sideHeartSvg(side, sides)} style={{ width: 16, height: 16, marginRight: 6 }} />
           <TextWidget
             text={title}
             style={{ fontSize: 14, fontFamily: FONT, fontWeight: '600', color: hex(side === 'left' ? c.pine : c.amber) }}

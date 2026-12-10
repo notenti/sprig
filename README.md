@@ -64,8 +64,8 @@ symbols instead of emoji. Each woodland color stands for one thing and shows up 
 does: pine for the left side, amber for the right, rain blue for pee, bark for poop, heather for
 bottles, clay for pumping, berry for a running timer and moss for actions. Care and health (tummy
 time, baths, medicine, temperature, growth) stay in plain ink so the color keeps its meaning. The
-sides are drawn as a bra instead of L and R: one filled cup beside a pale outline for a single side,
-and for a feed each cup fills from the bottom by its time there, so a lopsided feed shows at a
+sides are drawn as a split heart instead of L and R: one filled half beside a pale outline for a single
+side, and for a feed each half fills from the bottom by its time there, so a lopsided feed shows at a
 glance. The glyphs are Sprig's own, drawn once (`apps/mobile/src/ui/glyphs.ts`) and the same on
 both phones, in the app, widgets, Live Activity and tab bar: round-capped lines on a 24-point grid,
 solid only for state, like a running timer or the selected tab. Motion is small and respects

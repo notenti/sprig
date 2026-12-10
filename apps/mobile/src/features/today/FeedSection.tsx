@@ -10,7 +10,7 @@ import { elapsed, isPaused, other, runningSide, runs, sideName, sideSeconds, tot
 import type { EventEntry, FeedEntry, Side } from '../../data/schema';
 import * as Tracker from '../../data/tracker';
 import { volume } from '../../data/units';
-import { ButtonLabel, LineButton, SectionHeader, SideCups, tap, useNow } from '../../ui/components';
+import { ButtonLabel, LineButton, SectionHeader, SideHeart, tap, useNow } from '../../ui/components';
 import { tint } from '../../ui/palette';
 import { CORNER, Icon, sideColor, Text, usePalette, useReduceMotion } from '../../ui/theme';
 
@@ -184,7 +184,7 @@ function Active({ feed }: { feed: FeedEntry }) {
   );
 }
 
-/** A side's cup and name over its time, and what a tap does: switch to it, or pause it. */
+/** A side's half-heart and name over its time, and what a tap does: switch to it, or pause it. */
 function SideTile({ side, feed, now }: { side: Side; feed: FeedEntry; now: number }) {
   const c = usePalette();
   const running = runningSide(feed) === side;
@@ -211,7 +211,7 @@ function SideTile({ side, feed, now }: { side: Side; feed: FeedEntry; now: numbe
     >
       <View style={{ flex: 1, gap: 2 }}>
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
-          <SideCups side={side} size={12} tintColor={running ? c.paper : undefined} />
+          <SideHeart side={side} size={17} tintColor={running ? c.paper : undefined} />
           <Text variant="subheadline" weight={600} color={ink}>
             {sideName(side)}
           </Text>

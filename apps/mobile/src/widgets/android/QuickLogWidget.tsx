@@ -2,7 +2,7 @@ import React from 'react';
 import { FlexWidget, SvgWidget, TextWidget, type HexColor, type WidgetRepresentation } from 'react-native-android-widget';
 import { sideName } from '../../data/model';
 import type { Side } from '../../data/schema';
-import { sideCupsSvg } from '../../ui/cups';
+import { sideHeartSvg } from '../../ui/hearts';
 import { dark, light, type Palette } from '../../ui/palette';
 import { FINISH, LOG_BOTH, LOG_PEE, LOG_POOP, PAUSE, startAction } from '../actions';
 import type { WidgetState } from '../snapshot';
@@ -30,7 +30,7 @@ function Pill({ action, label, a11y, color, filled, c, glyph }: { action: string
         justifyContent: 'center',
       }}
     >
-      {glyph && <SvgWidget svg={sideCupsSvg(glyph, { left: filled ? c.paper : c.pine, right: filled ? c.paper : c.amber })} style={{ width: 21, height: 11, marginRight: 6 }} />}
+      {glyph && <SvgWidget svg={sideHeartSvg(glyph, { left: filled ? c.paper : c.pine, right: filled ? c.paper : c.amber })} style={{ width: 15, height: 15, marginRight: 6 }} />}
       <TextWidget text={label} style={{ fontSize: 15, fontFamily: FONT, fontWeight: '600', color: hex(filled ? c.paper : color) }} />
     </FlexWidget>
   );
