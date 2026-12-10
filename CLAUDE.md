@@ -39,6 +39,17 @@ xcodebuild -project Sprig.xcodeproj -scheme Sprig -destination 'generic/platform
   test entries you add.
 - There is no test target. Verify by building and running.
 
+## The TypeScript rewrite (monorepo)
+
+The Expo app and Cloudflare backend that replace the Swift app live beside it as npm workspaces
+(`docs/android-and-sharing-plan.md`):
+
+- `apps/mobile/` (Expo), `apps/server/` (Worker), `packages/shared/` (`@sprig/shared`, imported by
+  name). Run `npm install` once at the repo root; there is one lockfile, at the root.
+- New code goes under `apps/` or `packages/`, never a new top-level folder. The Mac's disk ignores
+  case, so a folder like `app/` or `shared/` is the Swift app's `App/` or `Shared/`.
+- Use the `cf` CLI for Cloudflare (no Wrangler file). Don't deploy without asking.
+
 ## Git and CI
 
 - `main` is protected: work on a branch, open a pull request and squash-merge it. Don't force-push

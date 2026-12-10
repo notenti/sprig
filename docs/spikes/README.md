@@ -4,6 +4,9 @@ Phase 0 of [the plan](../android-and-sharing-plan.md) had to prove the risky par
 rewrite. All three parts are a go. Two side spikes changed how phase 1 and 2 should be built.
 Everything here is throwaway code that the real phases replace.
 
+Paths in these notes are as of commit af055a6. Since then `mobile/` is `apps/mobile/`, `server/` is
+`apps/server/`, and `spikes/` is gone (restore it with `git restore --source af055a6 spikes`).
+
 | Spike | Call | Note |
 | --- | --- | --- |
 | Android widget in TypeScript (`react-native-android-widget`) | Go | [android.md](android.md) |
