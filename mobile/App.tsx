@@ -1,7 +1,7 @@
 import { StatusBar } from 'expo-status-bar';
 import { useEffect, useState } from 'react';
-import { AppState, Button, StyleSheet, Text, View } from 'react-native';
-import { requestWidgetUpdate } from 'react-native-android-widget';
+import { AppState, Button, Platform, StyleSheet, Text, View } from 'react-native';
+import { requestPinWidget, requestWidgetUpdate } from 'react-native-android-widget';
 import { renderSinceLastFeed, WIDGET_NAME } from './widgets/android/SinceLastFeedWidget';
 import { logFeed, nextSide, readState, type FeedState } from './widgets/android/state';
 
@@ -26,6 +26,9 @@ export default function App() {
       <Text>Last feed: {state?.lastFeedAt ? new Date(state.lastFeedAt).toLocaleTimeString() : 'none'}</Text>
       <Text>Last diaper: {state?.lastDiaperAt ? new Date(state.lastDiaperAt).toLocaleTimeString() : 'none'}</Text>
       {state && <Button title={`Feed now (${nextSide(state)})`} onPress={feedNow} />}
+      {Platform.OS === 'android' && (
+        <Button title="Add widget to home screen" onPress={() => requestPinWidget({ widgetName: WIDGET_NAME })} />
+      )}
       <StatusBar style="auto" />
     </View>
   );
