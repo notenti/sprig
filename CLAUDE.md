@@ -50,6 +50,28 @@ The Expo app and Cloudflare backend that replace the Swift app live beside it as
   case, so a folder like `app/` or `shared/` is the Swift app's `App/` or `Shared/`.
 - Use the `cf` CLI for Cloudflare (no Wrangler file). Don't deploy without asking.
 
+### The Expo app (`apps/mobile/`)
+
+- Build and run: README › The Expo app. `android/` and `ios/` come from `npx expo prebuild` and are
+  git-ignored; change native config in `app.json` or a config plugin, never in those folders.
+- Bundle id `dev.local.sprig.expo`, App Group `group.dev.local.sprig.expo`. Never install over,
+  launch or read the Swift app (`dev.local.sprig`) or its data.
+- The log is one TinyBase MergeableStore (`src/data/store.ts`), saved by the incremental SQLite
+  persister in `src/data/persister.ts` (a change log plus a snapshot; TinyBase's own JSON persister
+  rewrites the whole log on every tap: 187 ms against 17 ms with 18,000 entries).
+- One writer: every change goes through `src/data/tracker.ts`, which writes with `setPartialRow`,
+  stores "not set" as null (the server refuses removing a cell) and deletes softly
+  (`deleted: true`). Screens read through `src/data/log.ts` (`useEntries`).
+- Widgets: `src/widgets/publish.ts` redraws them after every change. Android draws
+  `src/widgets/android/` in JS; iOS reuses the SwiftUI widget in `targets/widget/`, fed by the
+  snapshot JSON in `src/widgets/ios.ts` (Swift dates: seconds since 2001).
+- The iOS simulator only gets the App Group when the build is signed: build with
+  `CODE_SIGN_IDENTITY=- CODE_SIGN_STYLE=Manual`, not `CODE_SIGNING_ALLOWED=NO`.
+- An iOS form sheet with a scroll view must hold exactly the header (`collapsable={false}`) and
+  the scroll view: no wrapper around them (`src/features/editor/Form.tsx`).
+- Check `npx tsc --noEmit` and `npx expo lint`, then the change on the Android emulator and the iOS
+  Simulator, light and dark. Delete test entries you add.
+
 ## Git and CI
 
 - `main` is protected: work on a branch, open a pull request and squash-merge it. Don't force-push

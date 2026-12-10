@@ -115,6 +115,39 @@ TestFlight builds expire after 90 days.
 Debug builds can load 45 days of sample data: History → ⋯ → Load Sample Data, or launch with
 `-seedSampleData`.
 
+## The Expo app (Android and iOS)
+`apps/mobile/` is the Expo rewrite (`docs/android-and-sharing-plan.md`): Today, the editors,
+History with CSV export, Settings, and the home-screen widgets on both platforms. It keeps the log
+in a TinyBase store saved to SQLite on the phone and works with no account; sharing with a partner
+comes with the household server.
+
+Needs Node 22+, JDK 17, the Android SDK (platform 36, NDK 28.2) and, for iOS, Xcode with CocoaPods.
+Run `npm install` once at the repo root (one lockfile for every workspace).
+
+```bash
+cd apps/mobile
+npx expo prebuild               # generates the git-ignored android/ and ios/ folders
+npx expo run:android            # debug build on a running emulator or a phone over USB
+npx expo run:ios                # debug build in the iOS Simulator
+npx expo start                  # Metro alone, for a debug build that's already installed
+```
+
+Release APK to sideload on your own Android phone (no Play Store, no EAS):
+
+```bash
+cd apps/mobile/android && ./gradlew assembleRelease
+adb install -r app/build/outputs/apk/release/app-release.apk
+```
+
+Or copy `app-release.apk` to the phone and open it (allow "Install unknown apps" for the app you
+open it with). It's signed with the Expo template's debug key, which is fine for your own phone;
+installing a build signed with a different key needs an uninstall first, which deletes the log, so
+keep using the same machine's key or export the CSV first.
+
+The Expo app's bundle id is `dev.local.sprig.expo`, separate from the Swift app, so both can be
+installed side by side. Settings › Debug (debug builds only) measures save time and connects to a
+local household server. Screenshots are in `docs/img/expo/`.
+
 ## Repository layout
 | Path | What's there |
 | --- | --- |
@@ -125,6 +158,9 @@ Debug builds can load 45 days of sample data: History → ⋯ → Load Sample Da
 | `tools/` | Scripts that generate checked-in code (WHO growth tables) |
 | `design/` | Design references |
 | `project.yml` | XcodeGen spec for the Xcode project |
+| `apps/mobile/` | The Expo app for Android and iOS (`@sprig/mobile`) |
+| `apps/server/` | The Cloudflare Worker for household sync (`@sprig/server`) |
+| `packages/shared/` | The entry schema both use (`@sprig/shared`) |
 | `BACKLOG.md` | The to-do list |
 
 ## Development workflow
