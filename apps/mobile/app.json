@@ -47,6 +47,16 @@
               "targetCellHeight": 2,
               "resizeMode": "horizontal|vertical",
               "updatePeriodMillis": 1800000
+            },
+            {
+              "name": "QuickLog",
+              "label": "Quick Log",
+              "description": "Start the side up next, or log a pee, poop or both",
+              "minWidth": "110dp",
+              "minHeight": "110dp",
+              "targetCellWidth": 2,
+              "targetCellHeight": 2,
+              "resizeMode": "horizontal|vertical"
             }
           ],
           "fonts": [

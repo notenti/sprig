@@ -11,6 +11,7 @@ import { activeFeed, runningEvent, suggestedSide } from './queries';
 import {
   dateKey,
   entryToRow,
+  isEntryId,
   TABLE,
   VALUES,
   type BabySex,
@@ -74,9 +75,11 @@ export function saveDiaper(id: string | null, f: DiaperFields) {
   });
 }
 
-/** One tap from a widget: a diaper now, nothing else set. */
-export function logDiaper(type: DiaperKind, at = Date.now()) {
-  saveDiaper(null, { type, at, note: '', peeAmount: null, poopAmount: null, poopColor: null, poopConsistency: null });
+/** One tap from a widget: a diaper now, nothing else set. With an `id` (a queued iPhone widget
+ *  tap) it is written once: a row with that id already there, even deleted, is left alone. */
+export function logDiaper(type: DiaperKind, at = Date.now(), id?: string) {
+  if (id && (!isEntryId(id) || store.hasRow(TABLE, id))) return;
+  saveDiaper(id ?? null, { type, at, note: '', peeAmount: null, poopAmount: null, poopColor: null, poopConsistency: null });
 }
 
 // MARK: Bottle, pumping, medicine, temperature, growth, tummy time, bath
