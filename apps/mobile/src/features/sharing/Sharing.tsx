@@ -33,7 +33,7 @@ const STATUS = {
 
 const MESSAGES: Record<string, string> = {
   network: 'Couldn’t reach the server. Try again when you’re online.',
-  sign_in_failed: 'Google sign-in didn’t work. Try again.',
+  sign_in_failed: 'Sign-in didn’t work. Try again.',
   provider_disabled: 'This sign-in isn’t turned on yet.',
   invite_not_found: 'That code doesn’t work. Check it, or ask for a new one.',
   invite_expired: 'That code has expired. Ask for a new one.',
@@ -160,20 +160,19 @@ function NoHousehold({ replacesLog }: { replacesLog: boolean }) {
 function Household() {
   const c = usePalette();
   const [invite, setInvite] = useState<{ code: InviteCode; expiresAt: number } | null>(null);
-  const live = invite;
   return (
     <View style={{ gap: 8 }}>
-      {live ? (
+      {invite ? (
         <View style={{ gap: 6, paddingVertical: 8 }}>
-          <Text variant="largeTitle" weight={600} figures selectable accessibilityLabel={`Invite code ${[...live.code].join(' ')}`}>
-            {formatInviteCode(live.code)}
+          <Text variant="largeTitle" weight={600} figures selectable accessibilityLabel={`Invite code ${[...invite.code].join(' ')}`}>
+            {formatInviteCode(invite.code)}
           </Text>
           <Text variant="footnote" tone="secondary">
             Your partner enters this in Sprig › Settings › Sharing. It works once, for 48 hours.
           </Text>
           <LineButton
             look={{ kind: 'tinted', colors: [c.moss] }}
-            onPress={() => Share.share({ message: `Join our baby log in Sprig: Settings › Sharing, code ${formatInviteCode(live.code)}` })}
+            onPress={() => Share.share({ message: `Join our baby log in Sprig: Settings › Sharing, code ${formatInviteCode(invite.code)}` })}
           >
             <ButtonLabel title="Send code" glyph="share" center />
           </LineButton>

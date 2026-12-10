@@ -30,7 +30,7 @@ const KEY = 'sprig.session';
 /** The household this phone's log last synced with. Its log came from there. */
 const SYNCED_KEY = 'sprig.syncedHousehold';
 
-/** `label` is what Settings shows: the Google account's email, or the user id. */
+/** `label` is what Settings shows: the Google or Apple email (maybe Apple's relay address), or the user id. */
 type Account = { server: string; token: string; user: string; label: string };
 type Saved = Account & { household: string | null };
 
@@ -206,7 +206,8 @@ export async function signInApple(server = SERVER_URL) {
 
 function emailIn(jwt: string): string | undefined {
   try {
-    const payload = jwt.split('.')[1].replace(/-/g, '+').replace(/_/g, '/');
+    const part = jwt.split('.')[1].replace(/-/g, '+').replace(/_/g, '/');
+    const payload = part.padEnd(part.length + ((4 - (part.length % 4)) % 4), '=');
     const email = JSON.parse(atob(payload)).email;
     return typeof email === 'string' ? email : undefined;
   } catch {

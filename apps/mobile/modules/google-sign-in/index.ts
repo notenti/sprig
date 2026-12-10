@@ -1,5 +1,5 @@
 // Sign in with Google on Android through Credential Manager (android/…/GoogleSignInModule.kt).
-// iOS has no module yet: Apple sign-in comes with the iPhone app (phase 6).
+// Android only: iPhone signs in with Apple (expo-apple-authentication, src/sync/session.ts).
 import { Platform } from 'react-native';
 import { requireOptionalNativeModule } from 'expo';
 
