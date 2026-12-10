@@ -11,6 +11,7 @@ import { addDays } from '../../data/queries';
 import { ounces, usesMetric, volume, volumeUnit } from '../../data/units';
 import { Card, countAxis, Heatmap, lighter, LinkRow, minutesAxis, number, shortHour, SideBalance, StackedBars, type Bar } from '../../features/insights/charts';
 import * as S from '../../features/insights/stats';
+import { HeaderPill } from '../../features/timeline/Clock';
 import { Hairline, Segmented, useNow } from '../../ui/components';
 import { Icon, Text, usePalette, type Glyph } from '../../ui/theme';
 
@@ -52,9 +53,12 @@ export default function Insights() {
   return (
     <View style={{ flex: 1, backgroundColor: c.paper, paddingTop: insets.top }}>
       <ScrollView contentInsetAdjustmentBehavior="automatic" contentContainerStyle={{ paddingTop: 8, paddingHorizontal: 20, paddingBottom: 32 }}>
-        <Text variant="largeTitle" weight={700} accessibilityRole="header" style={{ marginBottom: 12 }}>
-          Insights
-        </Text>
+        <View style={{ flexDirection: 'row', alignItems: 'center', marginBottom: 12 }}>
+          <Text variant="largeTitle" weight={700} accessibilityRole="header" style={{ flex: 1 }}>
+            Insights
+          </Text>
+          <HeaderPill title="Growth" glyph="growth" onPress={() => router.push('/growth')} />
+        </View>
         {log.length === 0 ? (
           <View style={{ alignItems: 'center', paddingTop: 80, gap: 8 }}>
             <Text variant="title3" weight={600}>
