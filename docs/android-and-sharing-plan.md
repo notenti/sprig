@@ -102,14 +102,15 @@ Each phase ends with something you can install and try.
 - Import her data first (phase 3), check, then switch.
 - Move the Swift app's code out of the repo (it stays in git history).
 
-## Repository layout (proposed)
+## Repository layout
 | Path | What's there |
 | --- | --- |
-| `app/` | The Expo app (TypeScript) |
-| `app/targets/widgets/` | iPhone widgets, Live Activity and controls (Swift, moved from `Widgets/`) |
-| `server/` | The Cloudflare Worker and Durable Object (TypeScript) |
-| `shared/` | Types and the sync protocol, used by both app and server |
-| `ios-legacy/` | The current Swift app, until phase 6 |
+| `package.json` | npm workspaces root: `apps/*` and `packages/*`, one lockfile |
+| `apps/mobile/` | The Expo app (TypeScript) |
+| `apps/mobile/targets/widget/` | iPhone widgets, Live Activity and controls (Swift, copied from `Widgets/`) |
+| `apps/server/` | The Cloudflare Worker and Durable Objects (TypeScript) |
+| `packages/shared/` | `@sprig/shared`: types, schema and the sync API, used by app and server |
+| `App/`, `Shared/`, `Widgets/` | The current Swift app, until phase 6 removes it |
 
 ## Rules that change
 - **CLAUDE.md and README**: "Everything stays on the device" becomes "On your phones and in
