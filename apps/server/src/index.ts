@@ -1,93 +1,106 @@
-import { env } from "cloudflare:workers";
 import {
-	authConfig,
-	issueInvite,
-	issueSession,
-	verifyGoogleIdToken,
-	verifyInvite,
-	verifySession,
-	type AuthConfig,
-	type HouseholdId,
+	ERROR_STATUS,
+	isHouseholdId,
+	parseJoinRequest,
+	parseSignInRequest,
+	PROVIDERS,
+	type ErrorCode,
+	type HouseholdResponse,
+	type MeResponse,
+	type Provider,
+	type SignInResponse,
 	type UserId,
-} from "./auth.ts";
-import { Household, parseRecords, USER_HEADER } from "./household.ts";
+} from "@sprig/shared";
+import { issueSession, parseAuthConfig, verifyIdToken, verifySession, type AuthConfig } from "./auth.ts";
+import { Directory, DIRECTORY } from "./directory.ts";
+import { Household, USER_HEADER } from "./household.ts";
 
-export { Household };
+export { Directory, Household };
 
-type Households = DurableObjectNamespace<Household>;
+const json = <T extends object>(body: T, status = 200) => Response.json(body, { status });
+const fail = (error: ErrorCode) => json({ error }, ERROR_STATUS[error]);
+const noContent = () => new Response(null, { status: 204 });
+const reply = <T extends object>(result: T | { error: ErrorCode }, status = 200) =>
+	"error" in result ? fail(result.error) : json(result, status);
+const readJson = (request: Request): Promise<unknown> => request.json().catch(() => undefined);
 
-const json = (body: unknown, status = 200) => Response.json(body, { status });
-const error = (status: number, message: string) => json({ error: message }, status);
-const readJson = (request: Request) => request.json<Record<string, unknown>>().catch(() => null);
+type Call = { request: Request; user: UserId; directory: DurableObjectStub<Directory>; households: DurableObjectNamespace<Household> };
 
-async function authenticate(request: Request, config: AuthConfig): Promise<UserId | null> {
-	const token = request.headers.get("Authorization")?.match(/^Bearer (.+)$/)?.[1];
-	if (!token) return null;
-	return verifySession(token, config).catch(() => null);
+/** Every endpoint but sign-in, by method and path. Each acts on the caller's own household, which it never names. */
+const ROUTES: Record<string, (call: Call) => Promise<Response>> = {
+	"GET /me": async ({ user, directory }) => json<MeResponse>({ user, household: await directory.householdOf(user) }),
+
+	"POST /household": async ({ user, directory }) => {
+		const { household, created } = await directory.createHousehold(user);
+		return json<HouseholdResponse>({ household }, created ? 201 : 200);
+	},
+
+	"DELETE /household": async ({ user, directory }) => {
+		await directory.deleteHousehold(user);
+		return noContent();
+	},
+
+	"POST /household/invite": async ({ user, directory }) => reply(await directory.createInvite(user)),
+
+	"POST /household/join": async ({ request, user, directory }) => {
+		const code = parseJoinRequest(await readJson(request));
+		return code ? reply(await directory.join(user, code)) : fail("bad_request");
+	},
+
+	"POST /household/leave": async ({ user, directory }) => {
+		const result = await directory.leave(user);
+		return "error" in result ? fail(result.error) : noContent();
+	},
+
+	// The phone's TinyBase synchronizer, forwarded to the caller's household with the verified user attached. The phone
+	// names the household its log belongs to, so a log left over from a household the user left or deleted is turned
+	// away instead of merging into their new one.
+	"GET /household/sync": async ({ request, user, directory, households }) => {
+		if (request.headers.get("Upgrade")?.toLowerCase() !== "websocket") return fail("upgrade_required");
+		const expected = new URL(request.url).searchParams.get("household");
+		if (!isHouseholdId(expected)) return fail("bad_request");
+		const household = await directory.householdOf(user);
+		if (!household) return fail("no_household");
+		if (household !== expected) return fail("household_changed");
+		const forwarded = new Request(new URL(`/${household}`, request.url), request);
+		forwarded.headers.set(USER_HEADER, user);
+		return households.getByName(household).fetch(forwarded);
+	},
+};
+
+const PATHS = new Set(Object.keys(ROUTES).map((route) => route.split(" ")[1]));
+
+async function signIn(provider: Provider, request: Request, config: AuthConfig): Promise<Response> {
+	const body = parseSignInRequest(await readJson(request));
+	if (!body) return fail("bad_request");
+	const verified = await verifyIdToken(provider, body.idToken, config);
+	if ("error" in verified) return fail(verified.error);
+	return json<SignInResponse>({ user: verified.user, ...(await issueSession(verified.user, config)) });
 }
 
-async function handle(request: Request, config: AuthConfig, households: Households): Promise<Response> {
-	const url = new URL(request.url);
-	const method = request.method;
+async function handle(request: Request, env: Env, exports: Cloudflare.Exports): Promise<Response> {
+	const config = parseAuthConfig(env);
+	if (!config) return fail("server_error");
+	const { pathname } = new URL(request.url);
 
-	if (method === "POST" && url.pathname === "/auth/google") {
-		const idToken = (await readJson(request))?.idToken;
-		if (typeof idToken !== "string") return error(400, "idToken required");
-		const user = await verifyGoogleIdToken(idToken, config).catch(() => null);
-		if (!user) return error(401, "invalid Google token");
-		return json({ user, session: await issueSession(user, config) });
-	}
+	const provider = PROVIDERS.find((name) => pathname === `/auth/${name}`);
+	if (provider) return request.method === "POST" ? signIn(provider, request, config) : fail("method_not_allowed");
 
-	const user = await authenticate(request, config);
-	if (!user) return error(401, "sign in required");
+	const route = ROUTES[`${request.method} ${pathname}`];
+	if (!route) return fail(PATHS.has(pathname) ? "method_not_allowed" : "not_found");
 
-	if (method === "POST" && url.pathname === "/households") {
-		const household = crypto.randomUUID() as HouseholdId;
-		await households.getByName(household).addMember(user);
-		return json({ household }, 201);
-	}
-
-	if (method === "POST" && url.pathname === "/join") {
-		const invite = (await readJson(request))?.invite;
-		const household = typeof invite === "string" ? await verifyInvite(invite, config).catch(() => null) : null;
-		if (!household) return error(400, "invalid invite");
-		await households.getByName(household).addMember(user);
-		return json({ household });
-	}
-
-	const match = url.pathname.match(/^\/households\/([0-9a-f-]{36})\/(invites|push|pull|live)$/);
-	if (!match) return error(404, "not found");
-	const id = match[1] as HouseholdId;
-	const household = households.getByName(id);
-
-	switch (`${method} ${match[2]}`) {
-		case "POST invites":
-			if (!(await household.isMember(user))) return error(403, "not a member");
-			return json({ invite: await issueInvite(id, config) }, 201);
-		case "POST push": {
-			const records = parseRecords(await readJson(request));
-			if (!records) return error(400, "invalid records");
-			const result = await household.push(user, records);
-			return result === "forbidden" ? error(403, "not a member") : json(result);
-		}
-		case "GET pull": {
-			const since = Number(url.searchParams.get("since") ?? "0");
-			if (!Number.isSafeInteger(since) || since < 0) return error(400, "invalid cursor");
-			const result = await household.pull(user, since);
-			return result === "forbidden" ? error(403, "not a member") : json(result);
-		}
-		case "GET live": {
-			const forwarded = new Request(request);
-			forwarded.headers.set(USER_HEADER, user);
-			return household.fetch(forwarded);
-		}
-	}
-	return error(405, "method not allowed");
+	const session = request.headers.get("Authorization")?.match(/^Bearer (\S+)$/)?.[1];
+	const user = session && (await verifySession(session, config));
+	if (!user) return fail("unauthorized");
+	return route({ request, user, directory: exports.Directory.getByName(DIRECTORY), households: exports.Household });
 }
 
 export default {
 	// Annotated: cloudflare.config.ts infers Env from this module, so an inferred signature is circular.
-	fetch(request: Request, _env: Env, ctx: ExecutionContext): Promise<Response> {
-		return handle(request, authConfig(env), ctx.exports.Household);
+	fetch(request: Request, env: Env, ctx: ExecutionContext): Promise<Response> {
+		return handle(request, env, ctx.exports).catch((error: unknown) => {
+			console.error(error);
+			return fail("server_error");
+		});
 	},
 } satisfies ExportedHandler<Env>;

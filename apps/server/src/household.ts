@@ -1,122 +1,99 @@
-import { DurableObject } from "cloudflare:workers";
-import type { UserId } from "./auth.ts";
+import { CLOSE_NOT_A_MEMBER, ENTRIES, isUserId, isValidCell, isValidValue, type HouseholdId, type UserId } from "@sprig/shared";
+import { createMergeableStore, type MergeableStore } from "tinybase";
+import { createDurableObjectSqlStoragePersister } from "tinybase/persisters/persister-durable-object-sql-storage";
+import { WsServerDurableObject } from "tinybase/synchronizers/synchronizer-ws-server-durable-object";
+import { DIRECTORY } from "./directory.ts";
 
-/** What a client pushes: one whole record. `updatedAt` is when the edit was made, in ms; `payload` is any JSON. */
-export type SyncRecord = { id: string; updatedAt: number; deleted: boolean; payload: unknown };
-/** What the server holds: the record plus its place in the household's write order. */
-export type StoredRecord = SyncRecord & { seq: number; author: UserId };
-
-export type PushResult = { cursor: number; results: { id: string; applied: boolean; record: StoredRecord }[] };
-export type PullResult = { cursor: number; records: StoredRecord[]; more: boolean };
-export type Forbidden = "forbidden";
-
-/** Set by the Worker after it verifies the session; the Worker overwrites any client-sent value. */
+/** Set by the Worker on the upgrade request it forwards, after it checks the session. It overwrites any client value. */
 export const USER_HEADER = "X-Sprig-User";
 
-const PAGE = 500;
-const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+type Access = { context: { user: UserId } };
+const userOf = (socket: WebSocket) => (socket.deserializeAttachment() as Access | null)?.context.user;
 
-type Row = { id: string; seq: number; updated_at: number; deleted: number; payload: string; author: string };
-
-const toRecord = (row: Row): StoredRecord => ({
-	id: row.id,
-	seq: row.seq,
-	updatedAt: row.updated_at,
-	deleted: row.deleted === 1,
-	payload: JSON.parse(row.payload),
-	author: row.author as UserId,
-});
-
-export function parseRecords(body: unknown): SyncRecord[] | null {
-	const list = (body as { records?: unknown } | null)?.records;
-	if (!Array.isArray(list) || list.length === 0 || list.length > PAGE) return null;
-	const records: SyncRecord[] = [];
-	for (const item of list) {
-		const { id, updatedAt, deleted, payload } = (item ?? {}) as Record<string, unknown>;
-		if (typeof id !== "string" || !UUID.test(id)) return null;
-		if (typeof updatedAt !== "number" || !Number.isSafeInteger(updatedAt) || updatedAt < 0) return null;
-		if (typeof deleted !== "boolean" || payload === undefined) return null;
-		records.push({ id, updatedAt, deleted, payload });
-	}
-	return records;
-}
-
-/** One household: its members and every record, in one SQLite database. All writes run here, in order. */
-export class Household extends DurableObject {
-	private sql = this.ctx.storage.sql;
+/**
+ * One household's log: a TinyBase MergeableStore in this object's SQLite, synced with each member's phone over a
+ * hibernating WebSocket. Every write a phone sends passes through canWriteCell and canWriteValue; a refused write is
+ * corrected on that phone alone, so every phone converges on what the server holds.
+ */
+export class Household extends WsServerDurableObject<Env> {
+	// Assigned in createPersister, which the base constructor calls before this class's fields are initialized.
+	private declare store: MergeableStore;
+	/** A deleted household keeps one row in `sprig_deleted`, so no socket can open on it and re-upload a phone's copy. */
+	private deleted: boolean;
 
 	constructor(ctx: DurableObjectState, env: Env) {
 		super(ctx, env);
-		this.sql.exec("CREATE TABLE IF NOT EXISTS members (user_id TEXT PRIMARY KEY, joined_at INTEGER NOT NULL)");
-		this.sql.exec(`CREATE TABLE IF NOT EXISTS records (
-			id TEXT PRIMARY KEY,
-			seq INTEGER NOT NULL UNIQUE,
-			updated_at INTEGER NOT NULL,
-			deleted INTEGER NOT NULL,
-			payload TEXT NOT NULL,
-			author TEXT NOT NULL
-		)`);
+		ctx.storage.sql.exec("CREATE TABLE IF NOT EXISTS sprig_deleted (at INTEGER NOT NULL)");
+		this.deleted = ctx.storage.sql.exec("SELECT 1 FROM sprig_deleted").toArray().length > 0;
 	}
 
-	addMember(user: UserId): void {
-		this.sql.exec("INSERT OR IGNORE INTO members VALUES (?, ?)", user, Date.now());
+	createPersister() {
+		this.store = createMergeableStore();
+		// No TinyBase schema here: a schema would drop cells it doesn't know when loading old data.
+		return createDurableObjectSqlStoragePersister(this.store, this.ctx.storage.sql, { mode: "fragmented" });
 	}
 
-	isMember(user: UserId): boolean {
-		return this.sql.exec("SELECT 1 FROM members WHERE user_id = ?", user).toArray().length > 0;
+	async authorize(_pathId: string, request: Request): Promise<Access | undefined> {
+		// TinyBase starts the server's own synchronizer on a timer once the store loads, and ignores sync messages
+		// until then, so the first phone on a just-woken household waited out a 1 s request timeout. Yielding once lets
+		// that timer run first.
+		await new Promise((resolve) => setTimeout(resolve, 0));
+		const user = request.headers.get(USER_HEADER);
+		return isUserId(user) && !this.deleted ? { context: { user } } : undefined;
 	}
 
-	push(user: UserId, records: SyncRecord[]): PushResult | Forbidden {
-		if (!this.isMember(user)) return "forbidden";
-		const results = this.ctx.storage.transactionSync(() => records.map((r) => this.write(user, r)));
-		const cursor = this.cursor();
-		if (results.some((r) => r.applied)) {
-			const notice = JSON.stringify({ type: "changed", cursor });
-			for (const ws of this.ctx.getWebSockets()) ws.send(notice);
+	// The Worker checked membership before forwarding the socket, but the user may have left since. Checking again
+	// once the socket is accepted closes that gap: a leave that lands after this check closes the socket (disconnect).
+	onClientId(pathId: string, clientId: string, addedOrRemoved: 1 | -1) {
+		const socket = addedOrRemoved === 1 ? this.ctx.getWebSockets(clientId)[0] : undefined;
+		const user = socket && userOf(socket);
+		if (!socket || !user) return;
+		this.ctx.waitUntil(
+			this.ctx.exports.Directory.getByName(DIRECTORY)
+				.householdOf(user)
+				.then(
+					(household) => household !== (pathId as HouseholdId) && socket.close(CLOSE_NOT_A_MEMBER, "not a member"),
+					() => socket.close(1011, "membership check failed"),
+				),
+		);
+	}
+
+	/** Only valid cells of `entries`. No removals, so deletes stay soft, and an entry's kind never changes. */
+	canWriteCell(_pathId: string, tableId: string, rowId: string, cellId: string, cell: unknown) {
+		if (this.deleted || !isValidCell(tableId, rowId, cellId, cell)) return false;
+		if (cellId !== "kind") return true;
+		const kind = this.store.getCell(ENTRIES, rowId, "kind");
+		return kind === undefined || kind === cell;
+	}
+
+	/** The baby's profile values. Clearing one writes null; removing it is refused. */
+	canWriteValue(_pathId: string, valueId: string, value: unknown) {
+		return !this.deleted && isValidValue(valueId, value);
+	}
+
+	/** Closes the user's sockets after they leave. */
+	disconnect(user: UserId) {
+		for (const socket of this.ctx.getWebSockets()) {
+			if (userOf(socket) === user) socket.close(CLOSE_NOT_A_MEMBER, "not a member");
 		}
-		return { cursor, results };
 	}
 
-	pull(user: UserId, since: number): PullResult | Forbidden {
-		if (!this.isMember(user)) return "forbidden";
-		const rows = this.sql.exec<Row>("SELECT * FROM records WHERE seq > ? ORDER BY seq LIMIT ?", since, PAGE + 1).toArray();
-		const page = rows.slice(0, PAGE);
-		return { cursor: page.at(-1)?.seq ?? since, records: page.map(toRecord), more: rows.length > PAGE };
-	}
-
-	/** Live channel: a "changed" notice after each applied push; the client then pulls. */
-	async fetch(request: Request): Promise<Response> {
-		const user = request.headers.get(USER_HEADER) as UserId | null;
-		if (!user || !this.isMember(user)) return new Response("forbidden", { status: 403 });
-		if (request.headers.get("Upgrade") !== "websocket") return new Response("expected a WebSocket", { status: 426 });
-		const [client, server] = Object.values(new WebSocketPair());
-		this.ctx.acceptWebSocket(server);
-		return new Response(null, { status: 101, webSocket: client });
-	}
-
-	// Last write wins by the edit's own time. An equal time keeps the stored version, so a retried push is a no-op.
-	private write(user: UserId, r: SyncRecord): PushResult["results"][number] {
-		const current = this.sql.exec<Row>("SELECT * FROM records WHERE id = ?", r.id).toArray()[0];
-		if (current && r.updatedAt <= current.updated_at) return { id: r.id, applied: false, record: toRecord(current) };
-		const row = this.sql
-			.exec<Row>(
-				`INSERT INTO records (id, seq, updated_at, deleted, payload, author)
-				VALUES (?, (SELECT COALESCE(MAX(seq), 0) + 1 FROM records), ?, ?, ?, ?)
-				ON CONFLICT (id) DO UPDATE SET
-					seq = excluded.seq, updated_at = excluded.updated_at, deleted = excluded.deleted,
-					payload = excluded.payload, author = excluded.author
-				RETURNING *`,
-				r.id,
-				r.updatedAt,
-				r.deleted ? 1 : 0,
-				JSON.stringify(r.payload),
-				user,
-			)
-			.one();
-		return { id: r.id, applied: true, record: toRecord(row) };
-	}
-
-	private cursor(): number {
-		return this.sql.exec<{ seq: number }>("SELECT COALESCE(MAX(seq), 0) AS seq FROM records").one().seq;
+	/** Deletes the log and leaves the tombstone in one transaction, then closes every socket. Safe to repeat. */
+	wipe() {
+		const sql = this.ctx.storage.sql;
+		this.ctx.storage.transactionSync(() => {
+			// Every table but the tombstone: TinyBase's, whatever their names. `_cf_` and `sqlite_` tables are internal.
+			const tables = sql
+				.exec<{ name: string }>(
+					`SELECT name FROM sqlite_master WHERE type = 'table' AND name != 'sprig_deleted'
+					AND name NOT LIKE '\\_%' ESCAPE '\\' AND name NOT LIKE 'sqlite\\_%' ESCAPE '\\'`,
+				)
+				.toArray();
+			for (const { name } of tables) sql.exec(`DELETE FROM "${name}"`);
+			sql.exec("DELETE FROM sprig_deleted");
+			sql.exec("INSERT INTO sprig_deleted VALUES (?)", Date.now());
+		});
+		this.deleted = true;
+		for (const socket of this.ctx.getWebSockets()) socket.close(CLOSE_NOT_A_MEMBER, "household deleted");
 	}
 }
