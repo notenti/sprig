@@ -101,6 +101,9 @@ The Expo app and Cloudflare backend that replace the Swift app live beside it as
 - CI (`.github/workflows/ios.yml`) runs on `v*` tags (and by hand): `xcodegen generate` and a
   simulator build with signing off, so a missing `project.yml` entry or a file that only builds
   with `Local.xcconfig` fails it.
+- `.github/workflows/mobile-ios-release.yml` uploads the Expo iPhone app to TestFlight on `mobile-v*`
+  tags (and by hand) through `apps/mobile/scripts/release-ios.sh`. Pushing such a tag ships a build
+  to testers: ask first.
 
 ## Architecture
 

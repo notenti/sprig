@@ -205,7 +205,8 @@ A normal build is `dev.local.sprig.expo` and sits beside the Swift app. A releas
 Swift app's identity, so installing it replaces that app in place: same bundle id
 (`<prefix>.sprig`), App Group (`group.<prefix>.sprig`) and widget extension (`<prefix>.sprig.widgets`),
 with the same widget and control kinds. Home Screen widgets and controls stay where they are.
-Version 2.0.0, build 3, is above the Swift app's 1.1 (2). `<prefix>` is `SPRIG_ID_PREFIX` from
+Version 2.0.0 is above the Swift app's 1.1, and build numbers are the upload time, as for the Swift
+app. `<prefix>` is `SPRIG_ID_PREFIX` from
 `Config/Local.xcconfig`. Native code always finds the App Group as `group.` + the app's bundle id.
 
 Once, in Apple's developer site and App Store Connect:
@@ -216,15 +217,16 @@ Once, in Apple's developer site and App Store Connect:
 3. Add `<prefix>.sprig` to the Worker's `APPLE_CLIENT_IDS` secret (comma-separated, keep the dev
    id), and use it as `APNS_TOPIC` (apps/server/README.md).
 
-Each release, from `apps/mobile`:
+Each release goes up with `apps/mobile/scripts/release-ios.sh`, the Expo app's `tools/release.sh`:
+a release prebuild, an archive, and an upload stamped with the time (YYYYMMDD.HHMM). `app.json`
+says the app uses no non-exempt encryption, so App Store Connect doesn't ask.
 
-```bash
-SPRIG_RELEASE_PREFIX=<prefix> npx expo prebuild --platform ios --clean
-```
-
-Then `LANG=en_US.UTF-8 pod install` in `ios/`, open `ios/Sprig.xcworkspace`, pick your team for
-both targets, Product › Archive, and Distribute App › TestFlight. Run a plain `npx expo prebuild
---platform ios --clean` afterwards to go back to the dev identity.
+- **CI** (`.github/workflows/mobile-ios-release.yml`): push a `mobile-v*` tag, or run it from the
+  Actions tab. It needs repository secrets `SPRIG_ID_PREFIX`, `DEVELOPMENT_TEAM` and an App Store
+  Connect API key with the Admin role, so Xcode can make the signing certificates:
+  `ASC_KEY_ID`, `ASC_ISSUER_ID`, `ASC_KEY_P8` (the `.p8` file's contents).
+- **This Mac**: run the script. It reads `Config/Local.xcconfig`, signs with the Apple ID in Xcode
+  (or the `ASC_*` key, if set), and puts the dev identity back in `ios/` when it's done.
 
 On the phone being switched, in this order:
 

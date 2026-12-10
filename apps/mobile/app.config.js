@@ -1,4 +1,4 @@
-// app.json, plus two switches:
+// app.json, plus these switches:
 //
 // - SPRIG_RELEASE_PREFIX (the Swift app's SPRIG_ID_PREFIX, from Config/Local.xcconfig) gives the
 //   iPhone build the Swift app's identity: bundle id <prefix>.sprig, App Group group.<prefix>.sprig,
@@ -18,6 +18,8 @@ module.exports = ({ config }) => {
     }
     config.ios = { ...config.ios, bundleIdentifier: `${prefix}.sprig` };
   }
+  // scripts/release-ios.sh stamps each upload with the time, as tools/release.sh does for the Swift app.
+  if (process.env.SPRIG_BUILD_NUMBER) config.ios.buildNumber = process.env.SPRIG_BUILD_NUMBER;
   const id = config.ios.bundleIdentifier;
   config.ios.entitlements = {
     ...config.ios.entitlements,
