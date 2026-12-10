@@ -4,11 +4,10 @@ import { duration, time } from '../../data/format';
 import { sideName } from '../../data/model';
 import { sideCupsSvg } from '../../ui/cups';
 import { dark, light, type Palette } from '../../ui/palette';
+import { LOG_PEE, LOG_POOP } from '../actions';
 import { lastFedAt, type WidgetState } from '../snapshot';
 
 export const WIDGET_NAME = 'SinceLastFeed';
-export const LOG_PEE = 'LOG_PEE';
-export const LOG_POOP = 'LOG_POOP';
 
 const FONT = 'AlloVariable';
 const hex = (c: string) => c as HexColor;

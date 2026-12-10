@@ -1,0 +1,38 @@
+// What the buttons outside the app do (Android's widgets and feed notification), by id. They write
+// through the Tracker like the app's own buttons.
+import { entries } from '../data/log';
+import { runningSegment } from '../data/model';
+import { activeFeed } from '../data/queries';
+import * as Tracker from '../data/tracker';
+
+export const LOG_PEE = 'LOG_PEE';
+export const LOG_POOP = 'LOG_POOP';
+export const LOG_BOTH = 'LOG_BOTH';
+export const START_LEFT = 'START_LEFT';
+export const START_RIGHT = 'START_RIGHT';
+export const PAUSE = 'PAUSE';
+export const FINISH = 'FINISH';
+
+export const startAction = (side: 'left' | 'right') => (side === 'left' ? START_LEFT : START_RIGHT);
+
+const ACTIONS: Record<string, () => void> = {
+  [LOG_PEE]: () => Tracker.logDiaper('pee'),
+  [LOG_POOP]: () => Tracker.logDiaper('poop'),
+  [LOG_BOTH]: () => Tracker.logDiaper('both'),
+  [START_LEFT]: () => Tracker.start('left'),
+  [START_RIGHT]: () => Tracker.start('right'),
+  // Pauses the running side (the same tap as on Today).
+  [PAUSE]: () => {
+    const feed = activeFeed(entries());
+    const running = feed && runningSegment(feed);
+    if (running) Tracker.tap(running.side);
+  },
+  [FINISH]: () => Tracker.finish(),
+};
+
+/** Runs a button's action. False for an id it doesn't know. */
+export function runAction(id: string | undefined) {
+  const act = id ? ACTIONS[id] : undefined;
+  act?.();
+  return act !== undefined;
+}

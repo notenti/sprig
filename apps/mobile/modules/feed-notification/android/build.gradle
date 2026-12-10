@@ -1,0 +1,18 @@
+plugins {
+  id 'com.android.library'
+  id 'expo-module-gradle-plugin'
+}
+
+group = 'expo.modules.sprig.feednotification'
+version = '1.0.0'
+
+android {
+  namespace 'expo.modules.sprig.feednotification'
+}
+
+dependencies {
+  // HeadlessJsTaskService, for the notification's buttons.
+  implementation 'com.facebook.react:react-android'
+  // 1.17 adds setRequestPromotedOngoing (Android 16's Live Updates).
+  implementation 'androidx.core:core-ktx:1.17.0'
+}

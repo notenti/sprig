@@ -7,6 +7,7 @@ import { getSettings } from '../data/settings';
 import { store } from '../data/store';
 import { QUICK_LOG_NAME, renderQuickLog } from './android/QuickLogWidget';
 import { renderSinceLastFeed, WIDGET_NAME } from './android/SinceLastFeedWidget';
+import { syncFeedNotification } from '../notifications/feed';
 import { writeIOSSnapshot } from './ios';
 import { makeWidgetState } from './snapshot';
 
@@ -16,6 +17,7 @@ export async function publishNow() {
   const state = makeWidgetState(entries());
   if (Platform.OS === 'ios') writeIOSSnapshot(state, getSettings().unitSystem);
   if (Platform.OS === 'android') {
+    syncFeedNotification(state);
     await Promise.all([
       requestWidgetUpdate({ widgetName: WIDGET_NAME, renderWidget: () => renderSinceLastFeed(state) }),
       requestWidgetUpdate({ widgetName: QUICK_LOG_NAME, renderWidget: () => renderQuickLog(state) }),
@@ -35,4 +37,7 @@ export function startPublishing() {
   started = true;
   // Any finished transaction: ours, a widget's, the first load, or one that arrived by sync.
   store.addDidFinishTransactionListener(publishSoon);
+  // And once now: the log loaded before this listened, and the notification may be gone (a
+  // force stop clears it) or the day may have turned.
+  publishSoon();
 }

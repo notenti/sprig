@@ -135,7 +135,12 @@ Log Poop, Log Pee + Poop and Start Nursing controls; their taps (diapers, and st
 pausing and finishing a feed) are queued in the App Group
 (`targets/widget/PendingActions.swift`) and written by the app when it next opens
 (`src/widgets/pending.ts`) at the time they were tapped, each taken off the queue first so a
-replay never logs twice. Starting the side that isn't up next opens the app to ask, as on Today. It keeps the log
+replay never logs twice. Starting the side that isn't up next opens the app to ask, as on Today.
+During a feed Android shows an ongoing notification (`modules/feed-notification`, a small local
+Expo module): the whole feed counting up on its own, the side, and Pause, Switch and Done buttons
+that run as a headless task through the Tracker, with the app open or not. It asks Android 16 to
+promote it to a Live Update (status bar chip), which Android 16 QPR1 (API 36.1) and later do.
+Notification permission is asked the first time a feed starts with the app on screen. It keeps the log
 in a TinyBase store saved to SQLite on the phone and works with no account; sharing with a partner
 comes with the household server.
 
