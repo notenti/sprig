@@ -14,7 +14,10 @@
           "group.dev.local.sprig.expo"
         ]
       },
-      "usesAppleSignIn": true
+      "usesAppleSignIn": true,
+      "infoPlist": {
+        "NSSupportsLiveActivities": true
+      }
     },
     "android": {
       "adaptiveIcon": {
@@ -32,6 +35,7 @@
     "scheme": "sprig",
     "plugins": [
       "@bacons/apple-targets",
+      "./plugins/withAppIntents",
       "expo-apple-authentication",
       [
         "react-native-android-widget",
@@ -70,6 +74,9 @@
         {
           "android": {
             "buildToolsVersion": "36.0.0"
+          },
+          "ios": {
+            "deploymentTarget": "26.0"
           }
         }
       ],

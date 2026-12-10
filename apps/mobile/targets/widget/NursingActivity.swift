@@ -1,8 +1,9 @@
 import ActivityKit
 import Foundation
 
-// SPIKE: copied from Shared/NursingActivity.swift. Cut ContentState(feed:), which needs the
-// SwiftData Feed model. Only ContentState is used here, as the snapshot's running-feed field.
+// Copied from Shared/NursingActivity.swift, without ContentState(feed:), which needs SwiftData.
+// The app's copy (modules/live-activity/ios/NursingActivityAttributes.swift) starts and updates
+// the activity; ActivityKit matches the two by type name and JSON, so keep them the same.
 
 /// Live Activity for a running nursing session (Lock Screen + Dynamic Island).
 struct NursingActivityAttributes: ActivityAttributes, Sendable {
