@@ -66,9 +66,9 @@ symbols instead of emoji. Each woodland color stands for one thing and shows up 
 does: pine for the left side, amber for the right, rain blue for pee, bark for poop, heather for
 bottles, clay for pumping, berry for a running timer and moss for actions. Care and health (tummy
 time, baths, medicine, temperature, growth) stay in plain ink so the color keeps its meaning. The
-sides are drawn as a split heart instead of L and R: one filled half beside a pale outline for a single
-side, and for a feed each half fills from the bottom by its time there, so a lopsided feed shows at a
-glance. The glyphs are Sprig's own, drawn once (`apps/mobile/src/ui/glyphs.ts`) and the same on
+sides are drawn as the nursing glyph's two cups instead of L and R: one filled cup beside a pale
+outline for a single side, and for a feed each cup fills from the bottom by its time there, so a
+lopsided feed shows at a glance. Feeds in general (nursing and bottles together) get a bib. The glyphs are Sprig's own, drawn once (`apps/mobile/src/ui/glyphs.ts`) and the same on
 both phones, in the app, widgets and Live Activity, to one spec: a 24-point grid with a 20-point
 live area, one line weight per size (heavier and without inner detail at 14 pt and under), round
 caps, joins and corners everywhere, and a size about 0.875 × the text beside it. They're outlines,

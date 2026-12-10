@@ -1,4 +1,4 @@
-// Sprig's building blocks: flat buttons, section headers, hairlines, the split heart.
+// Sprig's building blocks: flat buttons, section headers, hairlines, the sides drawing.
 import * as Haptics from 'expo-haptics';
 import { useEffect, useState, type ReactNode } from 'react';
 import { Pressable, StyleSheet, View, type PressableProps, type StyleProp, type ViewStyle } from 'react-native';
@@ -93,7 +93,7 @@ export function SectionHeader({ title, glyph, tint: glyphTint, trailing }: { tit
   );
 }
 
-/** The two sides as a split heart, each half filled by its time. */
+/** The two sides as the two cups, each filled by its time. */
 export function SidesHeart({ left, right, size = 16, tintColor }: { left: number; right: number; size?: number; tintColor?: string }) {
   const c = usePalette();
   return <SvgXml xml={heartSvg(left, right, sideColors(c), tintColor, size)} width={size} height={size} />;

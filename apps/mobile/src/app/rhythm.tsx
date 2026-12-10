@@ -5,7 +5,7 @@ import { ScrollView, View } from 'react-native';
 import Svg, { Path, Rect } from 'react-native-svg';
 import { time } from '../data/format';
 import { startOfDay } from '../data/queries';
-import { SidesHeart, Hairline, useNow } from '../ui/components';
+import { Hairline, useNow } from '../ui/components';
 import { Icon, Text, usePalette, type Glyph } from '../ui/theme';
 import { ClockBackdrop, HourLabels, NowLine, ScreenHeader, useClockSizes } from '../features/timeline/Clock';
 import { CLOCK, railX, textX } from '../features/timeline/model';
@@ -151,7 +151,9 @@ function stackRows(y: (minutes: number) => number, shortRow: number, rowHeight: 
   return rows;
 }
 
-const BLOCK_GLYPHS: Record<Exclude<RhythmKind, 'feed' | 'clusterFeed'>, Glyph> = {
+const BLOCK_GLYPHS: Record<RhythmKind, Glyph> = {
+  feed: 'feed',
+  clusterFeed: 'feed',
   activity: 'tummyTime',
   nap: 'nap',
   sleep: 'sleep',
@@ -160,6 +162,5 @@ const BLOCK_GLYPHS: Record<Exclude<RhythmKind, 'feed' | 'clusterFeed'>, Glyph> =
 
 function BlockIcon({ kind }: { kind: RhythmKind }) {
   const c = usePalette();
-  if (kind === 'feed' || kind === 'clusterFeed') return <SidesHeart left={1} right={1} size={16} tintColor={c.ink} />;
   return <Icon name={BLOCK_GLYPHS[kind]} size={15} color={c.ink} />;
 }

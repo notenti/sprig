@@ -184,7 +184,7 @@ function Active({ feed }: { feed: FeedEntry }) {
   );
 }
 
-/** A side's half-heart and name over its time, and what a tap does: switch to it, or pause it. */
+/** A side's cup and name over its time, and what a tap does: switch to it, or pause it. */
 function SideTile({ side, feed, now }: { side: Side; feed: FeedEntry; now: number }) {
   const c = usePalette();
   const running = runningSide(feed) === side;
