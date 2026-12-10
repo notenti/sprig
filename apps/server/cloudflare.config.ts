@@ -14,6 +14,14 @@ export default defineConfig({
 			APPLE_CLIENT_IDS: bindings.secret(),
 			// HMAC key for the Worker's sessions, 32 or more characters.
 			SESSION_SECRET: bindings.secret(),
+			// Silent pushes that wake the other parent's phone to redraw its widgets (src/push.ts). Unset turns them off.
+			// APNs: the .p8 auth key's contents, its key id, the Apple team id, and the app's bundle id.
+			APNS_KEY: bindings.secret(),
+			APNS_KEY_ID: bindings.secret(),
+			APNS_TEAM_ID: bindings.secret(),
+			APNS_TOPIC: bindings.secret(),
+			// FCM: the Firebase service account's JSON key.
+			FCM_SERVICE_ACCOUNT: bindings.secret(),
 		},
 		exports: {
 			// One instance: who is in which household, and the invite codes.

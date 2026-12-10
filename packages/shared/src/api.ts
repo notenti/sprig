@@ -9,6 +9,8 @@
 //   POST   /household/leave           -> 204 (409 last_member: offer to delete the household instead)
 //   DELETE /household                 -> 204 (deletes the log for every member)
 //   GET    /household/sync?household= WebSocket to the caller's household's TinyBase MergeableStore (syncPath)
+//   PUT    /device                    DeviceRequest -> 204 (this install's push token; replaces its previous one)
+//   DELETE /device                    DeviceRemoval -> 204 (before signing out)
 //
 // A failed request answers `ErrorResponse` with the status in ERROR_STATUS.
 
@@ -28,6 +30,17 @@ export const isUserId = (value: unknown): value is UserId =>
 	typeof value === "string" && /^(google|apple):[^\s]+$/.test(value);
 
 export type SignInRequest = { idToken: string };
+
+export const PLATFORMS = ["ios", "android"] as const;
+export type Platform = (typeof PLATFORMS)[number];
+/**
+ * A phone's push token, so the household's other phones' changes wake it to redraw its widgets. `install` is a random
+ * UUID the app keeps for as long as it's installed; the sync socket names it too, so a phone isn't woken by its own
+ * changes. `sandbox`: an iPhone debug build's token, which only APNs's development server accepts.
+ */
+export type DeviceRequest = { install: string; platform: Platform; token: string; sandbox: boolean };
+export type DeviceRemoval = { install: string };
+export const isInstallId = (value: unknown): value is string => typeof value === "string" && UUID.test(value);
 /** `expiresAt` is in ms. Sign in again before then. */
 export type SignInResponse = { user: UserId; session: string; expiresAt: number };
 /** `household` changes when the user joins, leaves or deletes one: a phone that sees a new value resets its local log. */
@@ -96,7 +109,8 @@ export function parseInviteCode(typed: string): InviteCode | undefined {
  * Where a phone syncs the log it holds for `household`, the one GET /me named when the log was empty. The server routes
  * by the session alone and only checks that the two still match.
  */
-export const syncPath = (household: HouseholdId): string => `/household/sync?household=${household}`;
+export const syncPath = (household: HouseholdId, install?: string): string =>
+	`/household/sync?household=${household}` + (install ? `&install=${install}` : "");
 
 /** `ABC-234`. */
 export const formatInviteCode = (code: InviteCode): string => `${code.slice(0, 3)}-${code.slice(3)}`;
@@ -113,4 +127,21 @@ export function parseSignInRequest(body: unknown): SignInRequest | undefined {
 export function parseJoinRequest(body: unknown): InviteCode | undefined {
 	const code = fieldsOf(body)?.code;
 	return typeof code === "string" ? parseInviteCode(code) : undefined;
+}
+
+/** APNs tokens are hex; FCM tokens are base64url-ish with `:`. Either way, short and plain. */
+const PUSH_TOKEN = /^[A-Za-z0-9:_\-.]{8,4096}$/;
+
+export function parseDeviceRequest(body: unknown): DeviceRequest | undefined {
+	const fields = fieldsOf(body);
+	if (!fields) return undefined;
+	const { install, platform, token, sandbox } = fields;
+	if (!isInstallId(install) || !PLATFORMS.includes(platform as Platform)) return undefined;
+	if (typeof token !== "string" || !PUSH_TOKEN.test(token)) return undefined;
+	return { install, platform: platform as Platform, token, sandbox: sandbox === true };
+}
+
+export function parseDeviceRemoval(body: unknown): DeviceRemoval | undefined {
+	const install = fieldsOf(body)?.install;
+	return isInstallId(install) ? { install } : undefined;
 }

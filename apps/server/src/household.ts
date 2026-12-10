@@ -1,13 +1,19 @@
-import { CLOSE_NOT_A_MEMBER, ENTRIES, isUserId, isValidCell, isValidValue, type HouseholdId, type UserId } from "@sprig/shared";
+import { CLOSE_NOT_A_MEMBER, ENTRIES, isInstallId, isUserId, isValidCell, isValidValue, type HouseholdId, type UserId } from "@sprig/shared";
 import { createMergeableStore, type MergeableStore } from "tinybase";
 import { createDurableObjectSqlStoragePersister } from "tinybase/persisters/persister-durable-object-sql-storage";
 import { WsServerDurableObject } from "tinybase/synchronizers/synchronizer-ws-server-durable-object";
 import { DIRECTORY } from "./directory.ts";
+import { parsePushConfig, wake } from "./push.ts";
 
 /** Set by the Worker on the upgrade request it forwards, after it checks the session. It overwrites any client value. */
 export const USER_HEADER = "X-Sprig-User";
 
-type Access = { context: { user: UserId } };
+/** `install`: the app install on the other end, named in the sync URL, so its own changes don't wake it. */
+type Context = { user: UserId; install?: string };
+type Access = { context: Context };
+
+/** How long after a change the other phones are woken, so a burst of taps is one push. */
+export const PUSH_DELAY_MS = 2_000;
 const userOf = (socket: WebSocket) => (socket.deserializeAttachment() as Access | null)?.context.user;
 
 /**
@@ -20,6 +26,9 @@ export class Household extends WsServerDurableObject<Env> {
 	private declare store: MergeableStore;
 	/** A deleted household keeps one row in `sprig_deleted`, so no socket can open on it and re-upload a phone's copy. */
 	private deleted: boolean;
+	/** Since the last push: whether anything changed, and which installs changed it. */
+	private changed = false;
+	private changedBy = new Set<string>();
 
 	constructor(ctx: DurableObjectState, env: Env) {
 		super(ctx, env);
@@ -39,7 +48,9 @@ export class Household extends WsServerDurableObject<Env> {
 		// that timer run first.
 		await new Promise((resolve) => setTimeout(resolve, 0));
 		const user = request.headers.get(USER_HEADER);
-		return isUserId(user) && !this.deleted ? { context: { user } } : undefined;
+		const install = new URL(request.url).searchParams.get("install");
+		if (!isUserId(user) || this.deleted) return undefined;
+		return { context: isInstallId(install) ? { user, install } : { user } };
 	}
 
 	// The Worker checked membership before forwarding the socket, but the user may have left since. Checking again
@@ -59,16 +70,48 @@ export class Household extends WsServerDurableObject<Env> {
 	}
 
 	/** Only valid cells of `entries`. No removals, so deletes stay soft, and an entry's kind never changes. */
-	canWriteCell(_pathId: string, tableId: string, rowId: string, cellId: string, cell: unknown) {
+	canWriteCell(_pathId: string, tableId: string, rowId: string, cellId: string, cell: unknown, context?: Context) {
 		if (this.deleted || !isValidCell(tableId, rowId, cellId, cell)) return false;
-		if (cellId !== "kind") return true;
-		const kind = this.store.getCell(ENTRIES, rowId, "kind");
-		return kind === undefined || kind === cell;
+		if (cellId === "kind") {
+			const kind = this.store.getCell(ENTRIES, rowId, "kind");
+			if (kind !== undefined && kind !== cell) return false;
+		}
+		this.changedFrom(context);
+		return true;
 	}
 
 	/** The baby's profile values. Clearing one writes null; removing it is refused. */
-	canWriteValue(_pathId: string, valueId: string, value: unknown) {
-		return !this.deleted && isValidValue(valueId, value);
+	canWriteValue(_pathId: string, valueId: string, value: unknown, context?: Context) {
+		if (this.deleted || !isValidValue(valueId, value)) return false;
+		this.changedFrom(context);
+		return true;
+	}
+
+	/** A phone's change was accepted: wake the household's other phones shortly (alarm). */
+	private changedFrom(context?: Context) {
+		if (context?.install) this.changedBy.add(context.install);
+		if (this.changed) return;
+		this.changed = true;
+		this.ctx.waitUntil(this.ctx.storage.setAlarm(Date.now() + PUSH_DELAY_MS));
+	}
+
+	/**
+	 * Wakes every member's other phones, so their widgets catch up. A phone that's open gets the change over its socket
+	 * anyway; the push just makes it sync once more.
+	 */
+	async alarm() {
+		const skip = this.changedBy;
+		this.changed = false;
+		this.changedBy = new Set();
+		// Named by its household (getByName). getPathId() is only known while a socket is open.
+		const household = (this.ctx.id.name ?? this.getPathId()) as HouseholdId;
+		if (this.deleted || !household) return;
+		const config = parsePushConfig(this.env as Partial<Record<string, string>>);
+		if (!config.apns && !config.fcm) return;
+		const directory = this.ctx.exports.Directory.getByName(DIRECTORY);
+		const devices = (await directory.devicesOf(household)).filter((device) => !skip.has(device.install));
+		const gone = await wake(devices, config);
+		if (gone.length > 0) await directory.forgetTokens(gone);
 	}
 
 	/** Closes the user's sockets after they leave. */

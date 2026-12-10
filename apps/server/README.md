@@ -47,6 +47,18 @@ the time of the delete, so that no phone can upload its copy of the log again.
    Separate several ids with commas. An empty `GOOGLE_CLIENT_IDS` or `APPLE_CLIENT_IDS` turns that provider off. The
    server refuses every request when `SESSION_SECRET` is shorter than 32 characters. A new `SESSION_SECRET` signs
    every phone out.
+8. Optional: silent pushes, so a parent's change wakes the other phones to redraw their widgets (`src/push.ts`). Each
+   platform is off until its secrets are in the file:
+   - **iPhone (APNs)**: in the Apple Developer account, Keys › create a key with Apple Push Notifications service.
+     Add `APNS_KEY` (the downloaded `.p8` file's contents, newlines as `\n`), `APNS_KEY_ID`, `APNS_TEAM_ID` and
+     `APNS_TOPIC` (the app's bundle id). Debug builds register as sandbox tokens and go to APNs's development server.
+   - **Android (FCM)**: create a Firebase project, add an Android app with the package name, and put its
+     `google-services.json` at `apps/mobile/google-services.json` (the app reads it at build time through
+     `android.googleServicesFile`). Then Project settings › Service accounts › generate a private key, and add the
+     whole JSON as one string: `FCM_SERVICE_ACCOUNT`.
+
+   APNs only speaks HTTP/2. The local runtime's `fetch` can't, so pushes to iPhone only work deployed; check one after
+   the first deploy with these secrets.
 
 ## Deploy
 
@@ -58,7 +70,8 @@ Run these from `apps/server`. The first deploy creates the Worker `sprig-sync` a
    npx cf deploy --dry-run --secrets-file ~/.config/sprig/secrets.json
    ```
 
-   The output lists `GOOGLE_CLIENT_IDS`, `APPLE_CLIENT_IDS` and `SESSION_SECRET` as secrets.
+   The output lists `GOOGLE_CLIENT_IDS`, `APPLE_CLIENT_IDS` and `SESSION_SECRET` as secrets, plus the push secrets
+   you added.
 
 2. Deploy:
 

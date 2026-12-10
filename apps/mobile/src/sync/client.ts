@@ -18,6 +18,8 @@ export type SyncConfig = {
   token: string;
   /** The household this phone's log belongs to, from GET /me when the log was empty. */
   household: string;
+  /** This install, so the server doesn't wake this phone for its own changes. */
+  install?: string;
 };
 
 export interface SyncClient {
@@ -26,8 +28,10 @@ export interface SyncClient {
   stop(): Promise<void>;
 }
 
-export const syncUrl = (server: string, household: string) =>
-  server.replace(/^http/, 'ws').replace(/\/$/, '') + `/household/sync?household=${encodeURIComponent(household)}`;
+export const syncUrl = (server: string, household: string, install?: string) =>
+  server.replace(/^http/, 'ws').replace(/\/$/, '') +
+  `/household/sync?household=${encodeURIComponent(household)}` +
+  (install ? `&install=${encodeURIComponent(install)}` : '');
 
 export function startSync(store: MergeableStore, config: SyncConfig): SyncClient {
   let status: SyncStatus = 'connecting';
@@ -50,7 +54,7 @@ export function startSync(store: MergeableStore, config: SyncConfig): SyncClient
     // React Native's WebSocket takes headers as a third argument; browsers can't, but this
     // client only runs on the phones.
     const RNWebSocket = WebSocket as unknown as new (url: string, protocols: string[] | undefined, options: { headers: Record<string, string> }) => WebSocket;
-    const ws = new RNWebSocket(syncUrl(config.server, config.household), undefined, { headers: { Authorization: `Bearer ${config.token}` } });
+    const ws = new RNWebSocket(syncUrl(config.server, config.household, config.install), undefined, { headers: { Authorization: `Bearer ${config.token}` } });
     ws.addEventListener('close', (e) => {
       // Left or deleted the household: stop for good. The log stays on this phone.
       if ((e as CloseEvent).code === CLOSE_NOT_A_MEMBER) {

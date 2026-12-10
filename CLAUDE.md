@@ -70,6 +70,12 @@ The Expo app and Cloudflare backend that replace the Swift app live beside it as
   the one it last synced with (`sprig.syncedHousehold`). Apple sign-in is `expo-apple-authentication` (iOS). Google sign-in is the local Expo
   module in `modules/google-sign-in` (Credential Manager; googleid stays on 1.1.x until RN's Kotlin reads 2.4).
   Test households on the deployed Worker must be deleted afterwards (`DELETE /household`).
+- Partner pushes: the app registers its push token (`PUT /device`, keyed by a random install id)
+  and names the install in the sync URL. The Household wakes every other install a couple of
+  seconds after an accepted change (`apps/server/src/push.ts`, APNs and FCM, off without
+  secrets). A wake runs `src/sync/wake.ts`: resync, then redraw the widgets. The Simulator can't
+  deliver silent pushes (`simctl push` needs notification permission), so that path is checked
+  on a device.
 - Widgets: `src/widgets/publish.ts` redraws them, and Android's feed notification
   (`src/notifications/feed.ts`, `modules/feed-notification`), after every change. Android draws
   `src/widgets/android/` in JS; iOS reuses the SwiftUI widget in `targets/widget/`, fed by the
