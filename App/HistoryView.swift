@@ -105,6 +105,12 @@ struct HistoryView: View {
                         ) {
                             Label("Export CSV", systemImage: "square.and.arrow.up")
                         }
+                        ShareLink(
+                            item: JSONExport(feeds: feeds, diapers: diapers, events: events),
+                            preview: SharePreview("Sprig export", image: Image(systemName: "doc.text"))
+                        ) {
+                            Label("Export for the new app", systemImage: "square.and.arrow.up.on.square")
+                        }
                         #if DEBUG
                         Button("Load Sample Data", systemImage: "wand.and.stars") {
                             SampleData.load(into: Tracker.shared.context)

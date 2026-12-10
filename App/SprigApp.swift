@@ -26,6 +26,12 @@ struct SprigApp: App {
                     .tint(Theme.moss)
                     .foregroundStyle(Theme.ink)
                     .font(.allo(.body))
+            } else if CommandLine.arguments.contains("-historyPreview") {
+                HistoryView()
+                    .modelContainer(SampleData.previewContainer)
+                    .tint(Theme.moss)
+                    .foregroundStyle(Theme.ink)
+                    .font(.allo(.body))
             } else if CommandLine.arguments.contains("-dayPreview") {
                 NavigationStack { DayTimelineView() }
                     .modelContainer(SampleData.previewContainer)

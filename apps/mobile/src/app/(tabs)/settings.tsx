@@ -11,6 +11,7 @@ import { store } from '../../data/store';
 import * as Tracker from '../../data/tracker';
 import { VALUES, dateFromKey, type BabySex } from '../../data/schema';
 import { DateTimeField, Row, TextField } from '../../features/editor/Form';
+import { MoveFromSwift } from '../../features/move/MoveFromSwift';
 import { Sharing } from '../../features/sharing/Sharing';
 import { ButtonLabel, Hairline, LineButton, Segmented } from '../../ui/components';
 import { Icon, kindColor, Text, usePalette } from '../../ui/theme';
@@ -71,6 +72,13 @@ export default function Settings() {
 
         <Group title="Sharing" footer="Share one log with a partner's phone. It's optional: the log always stays on this phone too.">
           <Sharing />
+        </Group>
+
+        <Group
+          title="Move from the old app"
+          footer="In the old Sprig, open History › More › Export for the new app, then pick that file here. Entries already in this log are skipped."
+        >
+          <MoveFromSwift />
         </Group>
 
         {Platform.OS === 'android' && (

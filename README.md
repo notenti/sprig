@@ -54,7 +54,8 @@ language below are the parts meant to carry over.
   not a plan to follow; the times are fixed for now.
 - **Units**: Settings › Units, automatic from the region or set to metric or US.
 - **History**: everything grouped by day (tap a day's header for its timeline), tap to edit, swipe to delete, filter (all, feeds, diapers,
-  pumping, health, care), CSV export.
+  pumping, health, care), CSV export, and More › Export for the new app: a full-detail JSON file
+  (every feed segment, every field) for the Expo app's Settings › Move from the old app.
 - **Insights** (Swift Charts), in three tabs, by Day / Week / Month with swipe or arrows to move
   between periods. Each tab has its own summary compared with the previous period, and its own charts:
   - **Feeding**: feeds a day (nursing and bottles together), nursing time, average nursing and gap,
@@ -148,6 +149,20 @@ The Expo app's Android package is `com.notenti.sprig`. On iOS it stays `dev.loca
 now, separate from the Swift app, so both can be installed side by side. In debug builds,
 Settings › Debug measures save time. Screenshots are in `docs/img/expo/`.
 
+### Moving from the Swift app
+
+In the Swift app, History › More › Export for the new app writes `sprig-export.json`. In the Expo
+app, Settings › Move from the old app › Import from the old app reads it
+(`readSwiftExport` in `@sprig/shared`, then `Tracker.importEntries`):
+
+- The whole file is checked first. Any bad entry, unknown field or count that doesn't add up
+  refuses the file and nothing changes.
+- It asks before importing, with counts per kind. Entries already in the log (same id, even one
+  deleted since) are skipped, so importing twice adds nothing.
+- The birth date and sex are filled in only where the new app has none.
+- Every added entry is read back and compared with the file.
+- The Swift app's store is only read. Keep it until the new app has been checked.
+
 ### Sharing
 
 Sharing is optional and lives in Settings › Sharing; the log always works on its own. On iPhone,
@@ -217,7 +232,7 @@ loop quick:
   the simulator beside the conversation, and checks its own work with screenshots and taps. You can
   tap along in the same panel.
 - **Jump straight to a screen** with a launch argument (Debug builds): `-insightsPreview` opens
-  Insights on in-memory sample data, `-growthPreview` does the same for Growth, `-rhythmPreview` opens Rhythm, `-dayPreview` opens today's timeline, `-todayPreview` opens Today, `-accessoryGallery`
+  Insights on in-memory sample data, `-growthPreview` does the same for Growth, `-rhythmPreview` opens Rhythm, `-dayPreview` opens today's timeline, `-historyPreview` opens History, `-todayPreview` opens Today, `-accessoryGallery`
   shows every Lock Screen widget size, and `-seedSampleData` fills the real store with 45 days of
   data. The previews never touch what you've logged, so they're the safe way to check charts.
 - **Run `xcodegen generate` after adding a file**: the project is generated from `project.yml`,

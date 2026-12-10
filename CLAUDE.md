@@ -30,7 +30,8 @@ xcodebuild -project Sprig.xcodeproj -scheme Sprig -destination 'generic/platform
 
 - Without `Config/Local.xcconfig` it builds for the simulator only. That file holds the user's
   Team ID and bundle prefix: never commit it or print its values.
-- Debug launch arguments: `-insightsPreview`, `-growthPreview` (in-memory sample data, safe),
+- Debug launch arguments: `-insightsPreview`, `-growthPreview`, `-historyPreview` (in-memory sample
+  data, safe),
   `-accessoryGallery` (every Lock Screen widget size), `-seedSampleData` (writes 45 days into the
   **real** store).
 - Check UI changes in the iOS Simulator with screenshots, in light and dark mode and with Reduce

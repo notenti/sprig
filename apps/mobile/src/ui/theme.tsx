@@ -107,6 +107,7 @@ export const GLYPHS = {
   close: { ios: 'xmark', android: 'close' },
   trash: { ios: 'trash', android: 'delete' },
   share: { ios: 'square.and.arrow.up', android: 'ios_share' },
+  import: { ios: 'square.and.arrow.down', android: 'download' },
   chevron: { ios: 'chevron.right', android: 'chevron_right' },
   switchSides: { ios: 'arrow.left.arrow.right', android: 'swap_horiz' },
   clock: { ios: 'clock', android: 'schedule' },
