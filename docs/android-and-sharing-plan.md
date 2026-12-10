@@ -108,7 +108,8 @@ Built in `apps/server` and `packages/shared`, ready to deploy, not deployed.
 - iPhone: reuse the SwiftUI widgets, Live Activity and controls, reading the snapshot and calling
   into the app.
 - Silent pushes so the partner's widgets update.
-- Siri and Shortcuts on iPhone: keep the existing ones or drop them (decide then).
+- Siri and Shortcuts on iPhone: kept, with the Swift app's phrases (app-target App Intents in
+  `apps/mobile/plugins/app-intents`). Android has no equivalent; Google Assistant isn't planned.
 
 ### 6. Switch your wife over
 - New app on TestFlight under the same bundle ID, so it replaces the Swift app in place.

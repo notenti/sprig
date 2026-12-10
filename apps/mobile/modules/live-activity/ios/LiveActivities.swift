@@ -45,55 +45,124 @@ public enum LiveActivities {
         )
     }
 
-    // MARK: Taps from the activity and the widgets, in the app's process
+    // MARK: Taps from the activity, the widgets and Siri, in the app's process
+
+    /// The running feed: the activity's, or the widget snapshot's when there's no activity (the
+    /// user turned Live Activities off, or the app hasn't started one yet).
+    static func running() -> (state: NursingActivityAttributes.ContentState, startedAt: Date)? {
+        if let activity = current { return (activity.content.state, activity.attributes.startedAt) }
+        guard let json = UserDefaults(suiteName: appGroup)?.string(forKey: snapshotKey),
+              let object = try? JSONSerialization.jsonObject(with: Data(json.utf8)) as? [String: Any],
+              let nursing = object["nursing"], !(nursing is NSNull),
+              let data = try? JSONSerialization.data(withJSONObject: nursing),
+              let state = try? JSONDecoder().decode(NursingActivityAttributes.ContentState.self, from: data),
+              let start = object["nursingStart"] as? Double else { return nil }
+        return (state, Date(timeIntervalSinceReferenceDate: start))
+    }
+
+    /// Shows `next` on the activity (starting one if needed) and the widgets.
+    private static func show(_ next: NursingActivityAttributes.ContentState, startedAt: Date) async {
+        if let activity = current {
+            await activity.update(ActivityContent(state: next, staleDate: nil))
+        } else {
+            request(next, startedAt: startedAt)
+        }
+        updateSnapshot(nursing: next, startedAt: startedAt)
+    }
 
     /// A side button: start, switch, or pause the running side.
     public static func tap(_ side: NursingSide) async {
         let now = Date.now
-        queue("tap", side: side, at: now)
-        if let activity = current {
-            let state = activity.content.state.after(side, pausing: true, at: now)
-            await activity.update(ActivityContent(state: state, staleDate: nil))
-            updateSnapshot(nursing: state)
+        queue("tap", ["side": side.rawValue], at: now)
+        if let feed = running() {
+            await show(feed.state.after(side, pausing: true, at: now), startedAt: feed.startedAt)
         } else {
-            let state = NursingActivityAttributes.ContentState.starting(side, at: now)
-            request(state, startedAt: now)
-            updateSnapshot(nursing: state, startedAt: now)
+            await show(.starting(side, at: now), startedAt: now)
         }
         wake()
     }
 
-    /// Start (or resume) the side up next, as the Start Nursing control does. Nothing when a side runs.
-    public static func startSuggested() async {
+    /// Start on `side`, or switch to it; never pauses (Siri's "Start nursing on the left").
+    public static func start(_ side: NursingSide) async {
         let now = Date.now
-        if let activity = current {
-            let state = activity.content.state
-            guard state.runningSide == nil else { return }
-            let side = state.lastSide ?? .left
-            queue("start", side: side, at: now)
-            let next = state.after(side, pausing: false, at: now)
-            await activity.update(ActivityContent(state: next, staleDate: nil))
-            updateSnapshot(nursing: next)
+        queue("start", ["side": side.rawValue], at: now)
+        if let feed = running() {
+            await show(feed.state.after(side, pausing: false, at: now), startedAt: feed.startedAt)
         } else {
-            let side = suggestedSide()
-            queue("start", side: side, at: now)
-            let state = NursingActivityAttributes.ContentState.starting(side, at: now)
-            request(state, startedAt: now)
-            updateSnapshot(nursing: state, startedAt: now)
+            await show(.starting(side, at: now), startedAt: now)
         }
         wake()
     }
 
-    public static func finish() async {
+    /// Start (or resume) the side up next, as the Start Nursing control does. Returns the side, or
+    /// nil when a side is already running (nothing changes).
+    @discardableResult
+    public static func startSuggested() async -> (side: NursingSide, started: Bool) {
+        if let side = running()?.state.runningSide { return (side, false) }
+        let side = running()?.state.lastSide ?? suggestedSide()
+        await start(side)
+        return (side, true)
+    }
+
+    /// Pauses the running side, or resumes the paused feed on its last side. False with no feed.
+    public static func pauseOrResume() async -> Bool {
+        guard let state = running()?.state else { return false }
+        if let side = state.runningSide {
+            await tap(side)
+        } else {
+            await start(state.lastSide ?? .left)
+        }
+        return true
+    }
+
+    /// Ends the feed. Returns its nursing time in seconds, or nil when no feed was running.
+    @discardableResult
+    public static func finish() async -> TimeInterval? {
         let now = Date.now
-        queue("finish", side: nil, at: now)
-        var state = current?.content.state
+        var state = running()?.state
+        queue("finish", [:], at: now)
         for activity in Activity<NursingActivityAttributes>.activities {
             await activity.end(nil, dismissalPolicy: .immediate)
         }
         state?.close(at: now)
         updateSnapshot(finished: state)
         wake()
+        return state.map { $0.leftBefore + $0.rightBefore }
+    }
+
+    /// `kind`: pee, poop or both. Written by the app's Tracker with the id queued here.
+    public static func logDiaper(_ kind: String) {
+        queue("diaper", ["kind": kind], at: .now)
+        wake()
+    }
+
+    /// The side up next, from the widget snapshot the app last wrote.
+    private static func suggestedSide() -> NursingSide {
+        guard let json = UserDefaults(suiteName: appGroup)?.string(forKey: snapshotKey),
+              let object = try? JSONSerialization.jsonObject(with: Data(json.utf8)) as? [String: Any],
+              let raw = object["nextSide"] as? String, let side = NursingSide(rawValue: raw) else { return .left }
+        return side
+    }
+
+    /// Adds a tap to the App Group queue that src/widgets/pending.ts drains, in the same shape as
+    /// the widget's queue (targets/widget/PendingActions.swift).
+    private static func queue(_ type: String, _ fields: [String: Any], at now: Date) {
+        guard let defaults = UserDefaults(suiteName: appGroup) else { return }
+        var list: [[String: Any]] = []
+        if let json = defaults.string(forKey: pendingKey),
+           let old = try? JSONSerialization.jsonObject(with: Data(json.utf8)) as? [[String: Any]] {
+            list = old
+        }
+        var action: [String: Any] = ["id": UUID().uuidString.lowercased(), "type": type, "at": (now.timeIntervalSince1970 * 1000).rounded()]
+        action.merge(fields) { _, new in new }
+        list.append(action)
+        if let data = try? JSONSerialization.data(withJSONObject: list), let json = String(data: data, encoding: .utf8) {
+            defaults.set(json, forKey: pendingKey)
+        }
+    }
+
+    private static func wake() {
+        NotificationCenter.default.post(name: pendingNotification, object: nil)
     }
 
     // MARK: Widget snapshot
@@ -135,34 +204,5 @@ public enum LiveActivities {
             s["nursing"] = nil
             s["nursingStart"] = nil
         }
-    }
-
-    /// The side up next, from the widget snapshot the app last wrote.
-    private static func suggestedSide() -> NursingSide {
-        guard let json = UserDefaults(suiteName: appGroup)?.string(forKey: snapshotKey),
-              let object = try? JSONSerialization.jsonObject(with: Data(json.utf8)) as? [String: Any],
-              let raw = object["nextSide"] as? String, let side = NursingSide(rawValue: raw) else { return .left }
-        return side
-    }
-
-    /// Adds a tap to the App Group queue that src/widgets/pending.ts drains, in the same shape as
-    /// the widget's queue (targets/widget/PendingActions.swift).
-    private static func queue(_ type: String, side: NursingSide?, at now: Date) {
-        guard let defaults = UserDefaults(suiteName: appGroup) else { return }
-        var list: [[String: Any]] = []
-        if let json = defaults.string(forKey: pendingKey),
-           let old = try? JSONSerialization.jsonObject(with: Data(json.utf8)) as? [[String: Any]] {
-            list = old
-        }
-        var action: [String: Any] = ["id": UUID().uuidString.lowercased(), "type": type, "at": (now.timeIntervalSince1970 * 1000).rounded()]
-        if let side { action["side"] = side.rawValue }
-        list.append(action)
-        if let data = try? JSONSerialization.data(withJSONObject: list), let json = String(data: data, encoding: .utf8) {
-            defaults.set(json, forKey: pendingKey)
-        }
-    }
-
-    private static func wake() {
-        NotificationCenter.default.post(name: pendingNotification, object: nil)
     }
 }
