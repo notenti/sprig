@@ -155,14 +155,17 @@ describe("the server keeps the log whole", () => {
 		write(pa, existing);
 		await settle();
 		await converged(pa, pb);
-		// Only what the server accepted survives. A new row's valid cells are accepted one by one, so an unknown kind
-		// leaves a row without a kind, which parseEntry reports rather than reshapes.
-		const after = pb.store.getContent();
-		expect(after[1]).toEqual(before[1]);
-		expect(after[0][ENTRIES][existing.id]).toEqual(before[0][ENTRIES][existing.id]);
-		expect(JSON.stringify(after)).not.toMatch(/"nap"|"yesterday"|"settings"|"mood"|"other"|"theme"|[0-9A-F]{8}-/);
-		for (const [rowId, row] of Object.entries(after[0][ENTRIES])) {
-			if (rowId !== existing.id) expect(parseEntry(rowId, row)).toMatchObject({ ok: false });
+		// Only what the server accepted survives: the profile and the existing entry are untouched, and nothing lands
+		// outside `entries` or under an uppercase id. Cells are checked one by one, so a new row whose kind was refused
+		// keeps its valid cells without a kind, and parseEntry reports it rather than reshaping it.
+		const [tables, values] = pb.store.getContent();
+		expect(values).toEqual(before[1]);
+		expect(Object.keys(tables)).toEqual([ENTRIES]);
+		expect(tables[ENTRIES][existing.id]).toEqual(before[0][ENTRIES][existing.id]);
+		for (const [rowId, row] of Object.entries(tables[ENTRIES])) {
+			if (rowId === existing.id) continue;
+			expect(rowId).toBe(rowId.toLowerCase());
+			expect(parseEntry(rowId, row)).toMatchObject({ ok: false });
 		}
 	});
 });
