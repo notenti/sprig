@@ -1,5 +1,6 @@
 import { DurableObject } from "cloudflare:workers";
-import { INVITE_ALPHABET, INVITE_LENGTH, type HouseholdId, type InviteCode, type InviteResponse, type UserId } from "@sprig/shared";
+import { INVITE_ALPHABET, INVITE_LENGTH, type DeviceRequest, type HouseholdId, type InviteCode, type InviteResponse, type UserId } from "@sprig/shared";
+import type { Device } from "./push.ts";
 
 /** The one Directory instance's name. */
 export const DIRECTORY = "directory";
@@ -11,6 +12,7 @@ const MAX_FAILED_JOINS = 5;
 
 type Membership = { household_id: string };
 type Invite = { household_id: string; expires_at: number };
+type DeviceRow = { install_id: string; platform: string; token: string; sandbox: number };
 
 export type JoinResult =
 	| { household: HouseholdId }
@@ -51,6 +53,15 @@ export class Directory extends DurableObject<Env> {
 			);
 			CREATE TABLE IF NOT EXISTS failed_joins (user_id TEXT NOT NULL, at INTEGER NOT NULL);
 			CREATE INDEX IF NOT EXISTS failed_joins_by_user ON failed_joins (user_id, at);
+			CREATE TABLE IF NOT EXISTS devices (
+				install_id TEXT PRIMARY KEY,
+				user_id TEXT NOT NULL,
+				platform TEXT NOT NULL,
+				token TEXT NOT NULL UNIQUE,
+				sandbox INTEGER NOT NULL,
+				updated_at INTEGER NOT NULL
+			);
+			CREATE INDEX IF NOT EXISTS devices_by_user ON devices (user_id);
 		`);
 	}
 
@@ -66,6 +77,46 @@ export class Directory extends DurableObject<Env> {
 		const household = crypto.randomUUID() as HouseholdId;
 		this.sql.exec("INSERT INTO members VALUES (?, ?, ?)", user, household, Date.now());
 		return { household, created: true };
+	}
+
+	/** The caller's install and its push token. A token another install had moves here (the app was reinstalled). */
+	registerDevice(user: UserId, device: DeviceRequest): void {
+		this.ctx.storage.transactionSync(() => {
+			this.sql.exec("DELETE FROM devices WHERE token = ? AND install_id != ?", device.token, device.install);
+			this.sql.exec(
+				`INSERT INTO devices VALUES (?, ?, ?, ?, ?, ?)
+				ON CONFLICT (install_id) DO UPDATE SET user_id = excluded.user_id, platform = excluded.platform,
+				token = excluded.token, sandbox = excluded.sandbox, updated_at = excluded.updated_at`,
+				device.install,
+				user,
+				device.platform,
+				device.token,
+				device.sandbox ? 1 : 0,
+				Date.now(),
+			);
+		});
+	}
+
+	/** Forgets the caller's install (signing out). Someone else's is left alone. */
+	removeDevice(user: UserId, install: string): void {
+		this.sql.exec("DELETE FROM devices WHERE install_id = ? AND user_id = ?", install, user);
+	}
+
+	/** Every registered install of the household's members, to wake after a change. */
+	devicesOf(household: HouseholdId): Device[] {
+		return this.sql
+			.exec<DeviceRow>(
+				`SELECT d.install_id, d.platform, d.token, d.sandbox FROM devices d
+				JOIN members m ON m.user_id = d.user_id WHERE m.household_id = ?`,
+				household,
+			)
+			.toArray()
+			.map((row) => ({ install: row.install_id, platform: row.platform as Device["platform"], token: row.token, sandbox: row.sandbox === 1 }));
+	}
+
+	/** Tokens APNs or FCM said are gone. */
+	forgetTokens(tokens: string[]): void {
+		for (const token of tokens) this.sql.exec("DELETE FROM devices WHERE token = ?", token);
 	}
 
 	/** A new code for the caller's household. It replaces the household's previous code. */

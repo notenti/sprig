@@ -18,6 +18,7 @@ import {
   type SignInResponse,
 } from '@sprig/shared';
 import * as AppleAuthentication from 'expo-apple-authentication';
+import { randomUUID } from 'expo-crypto';
 import * as SecureStore from 'expo-secure-store';
 import { useSyncExternalStore } from 'react';
 import { AppState } from 'react-native';
@@ -25,10 +26,40 @@ import { signInWithGoogle, signOutOfGoogle } from '../../modules/google-sign-in'
 import { resetLog, store } from '../data/store';
 import { startSync, type SyncClient, type SyncStatus } from './client';
 import { GOOGLE_SERVER_CLIENT_ID, SERVER_URL } from './config';
+import { onPushToken, pushToken, type PushToken } from './pushToken';
 
 const KEY = 'sprig.session';
 /** The household this phone's log last synced with. Its log came from there. */
 const SYNCED_KEY = 'sprig.syncedHousehold';
+/** A random id for this install, kept for as long as the app is: the server keys push tokens by it. */
+const INSTALL_KEY = 'sprig.install';
+
+let install: Promise<string> | undefined;
+function installId(): Promise<string> {
+  install ??= SecureStore.getItemAsync(INSTALL_KEY).then(async (id) => {
+    if (id) return id;
+    const fresh = randomUUID().toLowerCase();
+    await SecureStore.setItemAsync(INSTALL_KEY, fresh);
+    return fresh;
+  });
+  return install;
+}
+
+/** The account and token the server last accepted, so a launch doesn't send them again. */
+let registered: string | undefined;
+/** Tells the server where to wake this phone when the other parent logs something. Best effort. */
+async function registerDevice(token?: PushToken | null) {
+  const as = account;
+  if (!as) return;
+  token ??= await pushToken();
+  if (!token) return;
+  const key = `${as.user} ${token.token}`;
+  if (key === registered) return;
+  const body = JSON.stringify({ install: await installId(), ...token });
+  await call<void>('/device', { method: 'PUT', body }, as)
+    .then(() => (registered = key))
+    .catch(() => undefined);
+}
 
 /** `label` is what Settings shows: the Google or Apple email (maybe Apple's relay address), or the user id. */
 type Account = { server: string; token: string; user: string; label: string };
@@ -118,9 +149,11 @@ async function follow(next: string | null) {
 }
 
 let lastCheck = 0;
+/** Read once at start, so run() stays synchronous. */
+let installed: string | undefined;
 function run(h: string) {
   if (!account) return;
-  const c = startSync(store, { server: account.server, token: account.token, household: h });
+  const c = startSync(store, { server: account.server, token: account.token, household: h, install: installed });
   client = c;
   c.subscribe((s) => {
     if (client !== c) return;
@@ -145,15 +178,20 @@ export function checkMe(): Promise<void> {
   return checking;
 }
 
-let started = false;
+let starting: Promise<void> | undefined;
 /** At launch: picks up the saved session, syncs at once with the household it had, then checks. */
-export async function startSharing() {
-  if (started) return;
-  started = true;
+export function startSharing(): Promise<void> {
+  starting ??= start();
+  return starting;
+}
+
+async function start() {
   AppState.addEventListener('change', (s) => {
     if (s === 'active') checkMe();
   });
+  onPushToken((token) => registerDevice(token));
   try {
+    installed = await installId();
     synced = await SecureStore.getItemAsync(SYNCED_KEY);
     const raw = await SecureStore.getItemAsync(KEY);
     const saved = raw ? (JSON.parse(raw) as Partial<Saved>) : null;
@@ -170,6 +208,35 @@ export async function startSharing() {
   }
   emit();
   checkMe();
+  registerDevice();
+}
+
+/**
+ * Syncs now, for a silent push: a socket left open while the app was suspended may be dead, so
+ * this opens a fresh one and waits until it has synced (or gives up after `timeoutMs`).
+ */
+export async function resync(timeoutMs = 20_000): Promise<void> {
+  await startSharing();
+  if (!account || !household) return;
+  // On screen and connected: the change already came over the socket.
+  if (AppState.currentState === 'active' && status === 'synced') return;
+  await stopClient();
+  run(household);
+  emit();
+  const c = client;
+  if (!c) return;
+  await new Promise<void>((resolve) => {
+    const done = () => {
+      clearTimeout(timer);
+      off();
+      resolve();
+    };
+    const timer = setTimeout(done, timeoutMs);
+    const off = c.subscribe((s) => {
+      if (s === 'synced' || s === 'removed') done();
+    });
+    if (c.status() === 'synced') done();
+  });
 }
 
 async function signedIn(next: Account) {
@@ -179,6 +246,8 @@ async function signedIn(next: Account) {
   await save();
   emit();
   await checkMe();
+  registered = undefined;
+  registerDevice();
 }
 
 /** Google, through Credential Manager. Rejects with code CANCELLED or NO_ACCOUNT, or a SharingError. */
@@ -224,8 +293,15 @@ export async function signInWithSession(server: string, token: string) {
 /** Stops syncing and forgets the account. The log stays on this phone. */
 export async function signOut() {
   await stopClient();
+  const was = account;
   account = null;
   household = null;
+  registered = undefined;
+  // Stop waking this phone for that household. Sent with the old session; failing is fine.
+  if (was) {
+    const body = JSON.stringify({ install: await installId() });
+    call<void>('/device', { method: 'DELETE', body }, was).catch(() => undefined);
+  }
   await save();
   await signOutOfGoogle();
   emit();

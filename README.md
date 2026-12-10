@@ -146,6 +146,10 @@ the widgets' nursing buttons, are LiveActivityIntents compiled into the app
 (`plugins/app-intents`, added by `plugins/withAppIntents.js`), so iOS runs them in the app's
 process: they update the activity and widgets at once and queue the tap, which the app writes
 through the Tracker straight away. The Expo app targets iOS 26.
+When one parent logs something, the Worker sends the household's other phones a silent push
+(APNs on iPhone, FCM on Android) a couple of seconds later; each wakes, syncs and redraws its
+widgets (`src/sync/wake.ts`). It needs the push secrets on the Worker and, on Android, a Firebase
+`google-services.json` (apps/server/README.md); without them widgets update when their app syncs.
 Notification permission is asked the first time a feed starts with the app on screen. It keeps the log
 in a TinyBase store saved to SQLite on the phone and works with no account; sharing with a partner
 comes with the household server.

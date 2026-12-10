@@ -53,8 +53,9 @@ shared app, the next feature is built once.
 - **Sign-in stays optional**: the app works on its own from the first launch. Sharing is a
   Settings step, not a gate (simplicity rule).
 - **Partner's widgets**: when your wife logs a feed, your home screen widget should update too.
-  That needs a silent push (FCM on Android, APNs on iPhone) from the Worker. It's planned for
-  phase 5. Until then, a widget updates when its own app syncs.
+  That needs a silent push (FCM on Android, APNs on iPhone) from the Worker. Built in phase 5
+  (`apps/server/src/push.ts`, `apps/mobile/src/sync/wake.ts`); it's on once the Worker has the
+  push secrets and Android has a Firebase project.
 
 ## Phases
 

@@ -1,6 +1,8 @@
 import {
 	ERROR_STATUS,
 	isHouseholdId,
+	parseDeviceRemoval,
+	parseDeviceRequest,
 	parseJoinRequest,
 	parseSignInRequest,
 	PROVIDERS,
@@ -52,6 +54,20 @@ const ROUTES: Record<string, (call: Call) => Promise<Response>> = {
 		return "error" in result ? fail(result.error) : noContent();
 	},
 
+	"PUT /device": async ({ request, user, directory }) => {
+		const device = parseDeviceRequest(await readJson(request));
+		if (!device) return fail("bad_request");
+		await directory.registerDevice(user, device);
+		return noContent();
+	},
+
+	"DELETE /device": async ({ request, user, directory }) => {
+		const removal = parseDeviceRemoval(await readJson(request));
+		if (!removal) return fail("bad_request");
+		await directory.removeDevice(user, removal.install);
+		return noContent();
+	},
+
 	// The phone's TinyBase synchronizer, forwarded to the caller's household with the verified user attached. The phone
 	// names the household its log belongs to, so a log left over from a household the user left or deleted is turned
 	// away instead of merging into their new one.
@@ -62,7 +78,10 @@ const ROUTES: Record<string, (call: Call) => Promise<Response>> = {
 		const household = await directory.householdOf(user);
 		if (!household) return fail("no_household");
 		if (household !== expected) return fail("household_changed");
-		const forwarded = new Request(new URL(`/${household}`, request.url), request);
+		const install = new URL(request.url).searchParams.get("install");
+		const target = new URL(`/${household}`, request.url);
+		if (install) target.searchParams.set("install", install);
+		const forwarded = new Request(target, request);
 		forwarded.headers.set(USER_HEADER, user);
 		return households.getByName(household).fetch(forwarded);
 	},

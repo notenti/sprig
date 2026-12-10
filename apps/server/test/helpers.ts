@@ -102,8 +102,8 @@ export class Parent {
 	deleteHousehold = () => this.call("DELETE", "/household");
 
 	/** A phone signed in as this parent, with its own local store. */
-	phone(): Phone {
-		return new Phone(this);
+	phone(install?: string): Phone {
+		return new Phone(this, undefined, install);
 	}
 }
 
@@ -123,8 +123,9 @@ export function openSyncSocket(
 	session: string | undefined,
 	household: string | null,
 	headers: Record<string, string> = {},
+	install?: string,
 ): Promise<Response> {
-	return exports.default.fetch(BASE + (household ? syncPath(household as HouseholdId) : "/household/sync"), {
+	return exports.default.fetch(BASE + (household ? syncPath(household as HouseholdId, install) : "/household/sync"), {
 		headers: {
 			Upgrade: "websocket",
 			"Sec-WebSocket-Key": btoa(crypto.randomUUID()),
@@ -147,11 +148,13 @@ export class Phone {
 	constructor(
 		private readonly parent: Parent,
 		public household?: HouseholdId,
+		/** The app install the sync URL names, as the app sends it. */
+		public install?: string,
 	) {}
 
 	async online(headers?: Record<string, string>): Promise<void> {
 		this.household ??= (await this.parent.household()) ?? undefined;
-		const response = await openSyncSocket(this.parent.session, this.household ?? null, headers);
+		const response = await openSyncSocket(this.parent.session, this.household ?? null, headers, this.install);
 		expect(response.status).toBe(101);
 		await this.sync(response.webSocket!);
 	}
