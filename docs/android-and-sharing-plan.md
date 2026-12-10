@@ -42,12 +42,14 @@ shared app, the next feature is built once.
 - **Invite**: Settings › Share › a short code or link. Your wife signs in and enters it, and she's
   in the household.
 - **Offline first**: each phone keeps its own SQLite copy and works with no signal, so the 3 a.m.
-  one tap never waits on the network. Changes queue up and sync when back online. Every record
-  has a UUID, `updatedAt` and a `deleted` flag (deletes are soft, so a delete syncs too and
-  nothing vanishes by accident).
-- **Conflicts**: the last write to a record wins, ordered by the server. A feed and its side
-  segments are one record, so two phones can't half-merge a feed. If you both tap Start within
-  seconds, the second phone sees the running feed and joins it instead of starting another.
+  one tap never waits on the network. Changes queue up and sync when back online. Every entry
+  has a UUID and a `deleted` flag (deletes are soft, so a delete syncs too and nothing vanishes
+  by accident).
+- **Conflicts**: each field of an entry merges on its own, and the later edit wins, by the
+  editing phone's clock. Two parents who change different fields of one entry both keep their
+  edit. A feed's side segments are one field, so two phones can't half-merge a feed. If you both
+  tap Start within seconds, the second phone sees the running feed and joins it instead of
+  starting another.
 - **Sign-in stays optional**: the app works on its own from the first launch. Sharing is a
   Settings step, not a gate (simplicity rule).
 - **Partner's widgets**: when your wife logs a feed, your home screen widget should update too.
@@ -66,11 +68,21 @@ Each phase ends with something you can install and try.
 - **Stop and decide** if any of these fight back.
 
 ### 1. Backend
-- Worker (TypeScript) + a Durable Object per household, SQLite schema that mirrors today's models:
-  `feeds` (segments inside), `diapers`, `events`, plus `households`, `members`, `invites`.
-- Endpoints: sign in, create household, invite/join, push changes, pull changes since a cursor,
-  and a WebSocket for live updates. Leave a household; delete everything.
-- Tests with Vitest against a local Worker. Deploy from the repo.
+Built in `apps/server` and `packages/shared`, ready to deploy, not deployed.
+- Sign-in: the Worker checks a Google ID token (Android) or an Apple identity token (iPhone) and
+  issues its own 30-day session.
+- A `Directory` Durable Object owns who is in which household and the invite codes: six
+  characters shown as `ABC-234`, one live code per household, single use, 48 hours, and five
+  wrong codes per person per hour.
+- A `Household` Durable Object per household holds the log as a TinyBase MergeableStore in its
+  SQLite and syncs it with each phone over a WebSocket. One `entries` table holds every kind, and
+  the baby's name, sex and birth date are three store values. One cell spec in `@sprig/shared`
+  says what each cell may hold. The server refuses anything else, refuses removing a cell, and
+  refuses changing an entry's kind.
+- Endpoints: sign in, me, create, invite, join, leave, delete, and the sync socket. Leaving closes
+  that person's sockets. Deleting wipes the log for every member.
+- Tests run the Worker locally with real TinyBase clients over WebSockets. Set-up and deploy
+  steps are in `apps/server/README.md`.
 
 ### 2. The new app, core loop (your Android phone uses this from here)
 - Expo + TypeScript, local SQLite, one writer (the `Tracker` rule carries over), the sync engine.
