@@ -2,13 +2,14 @@
   "expo": {
     "name": "Sprig",
     "slug": "sprig",
-    "version": "1.0.0",
+    "version": "2.0.0",
     "orientation": "portrait",
     "icon": "./assets/icon.png",
     "userInterfaceStyle": "automatic",
     "ios": {
       "supportsTablet": false,
       "bundleIdentifier": "dev.local.sprig.expo",
+      "buildNumber": "3",
       "entitlements": {
         "com.apple.security.application-groups": [
           "group.dev.local.sprig.expo"

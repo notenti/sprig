@@ -1,12 +1,14 @@
 // Hands the Swift widget (targets/widget) its snapshot: the WidgetSnapshot JSON in the App Group's
 // UserDefaults, where ExtensionStorage writes. On Android the module is missing and this no-ops.
 import { ExtensionStorage } from '@bacons/apple-targets';
+import Constants from 'expo-constants';
 import { Platform } from 'react-native';
 import { syncLiveActivity } from '../../modules/live-activity';
 import type { UnitSystem } from '../data/settings';
 import type { WidgetState } from './snapshot';
 
-const APP_GROUP = 'group.dev.local.sprig.expo';
+/** Always "group." + the bundle id (app.config.js). */
+const APP_GROUP = `group.${Constants.expoConfig?.ios?.bundleIdentifier}`;
 const SWIFT_EPOCH_MS = Date.UTC(2001, 0, 1);
 
 /** Swift's default JSONDecoder date: seconds since 2001-01-01 00:00 UTC. */

@@ -57,7 +57,10 @@ The Expo app and Cloudflare backend that replace the Swift app live beside it as
   git-ignored; change native config in `app.json` or a config plugin, never in those folders.
 - Android package `com.notenti.sprig`; debug builds keep the standard RN `debug.keystore` (its SHA-1
   is on the Google OAuth Android client). iOS bundle id `dev.local.sprig.expo`, App Group
-  `group.dev.local.sprig.expo`, until phase 6. Never install over, launch or read the Swift app
+  `group.dev.local.sprig.expo`. `SPRIG_RELEASE_PREFIX` (`app.config.js`) gives a release build the
+  Swift app's identity instead, so it replaces that app in place (README › Switching an iPhone
+  over). The App Group is always `group.` + the bundle id. Never install a release-identity build
+  on a device or Simulator: it would replace the Swift app and its data. Never install over, launch or read the Swift app
   (`dev.local.sprig`) or its data.
 - The log is one TinyBase MergeableStore (`src/data/store.ts`), saved by the incremental SQLite
   persister in `src/data/persister.ts` (a change log plus a snapshot; TinyBase's own JSON persister
