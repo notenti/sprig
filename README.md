@@ -150,7 +150,9 @@ Settings › Debug measures save time. Screenshots are in `docs/img/expo/`.
 
 ### Sharing
 
-Sharing is optional and lives in Settings › Sharing; the log always works on its own. On Android,
+Sharing is optional and lives in Settings › Sharing; the log always works on its own. On iPhone,
+Apple's **Sign in with Apple** button (`expo-apple-authentication`) sends the identity token to
+`POST /auth/apple`; the Worker's `APPLE_CLIENT_IDS` holds the iOS bundle id. On Android,
 **Sign in with Google** uses Credential Manager (`apps/mobile/modules/google-sign-in`, a small local
 Expo module) with the web client id as the server client id (`expo.extra.googleServerClientId`); the
 Worker verifies the ID token and returns a session, kept in the secure store. Then:
@@ -166,8 +168,9 @@ Worker verifies the ID token and returns a session, kept in the secure store. Th
 
 The server is `expo.extra.serverUrl` in `app.json`, the deployed Worker. Google sign-in only works
 with an account on the phone that is one of the OAuth consent screen's test users, in a build signed
-with the debug keystore (its SHA-1 is on the Android OAuth client). Apple sign-in comes with the
-iPhone app; until then iOS debug builds sign in with a pasted session.
+with the debug keystore (its SHA-1 is on the Android OAuth client). Apple sign-in needs a build
+signed by the team (Sign in with Apple and the App Group `group.dev.local.sprig.expo` are on both app
+ids); a Release build carries its own JavaScript, so it runs on an iPhone without reaching Metro.
 
 To try sharing without Google, run the Worker locally (`npx cf dev --port 8787` in `apps/server`,
 with a `SESSION_SECRET` of 32+ characters in its git-ignored `.dev.vars`), sign a session for a
