@@ -7,7 +7,8 @@ import WidgetKit
 /// app's process (plugins/app-intents): they update the activity at once, queue the tap for the
 /// Tracker, and wake the JS to write it.
 public enum LiveActivities {
-    static let appGroup = "group.dev.local.sprig.expo"
+    /// The App Group is always "group." + the app's bundle id (app.config.js).
+    static let appGroup = "group." + (Bundle.main.bundleIdentifier ?? "")
     static let pendingKey = "pendingActions"
     static let snapshotKey = "widgetSnapshot"
     /// Posted when an intent queued a tap, so a running JS writes it at once.

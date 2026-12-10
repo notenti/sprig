@@ -113,7 +113,10 @@ Built in `apps/server` and `packages/shared`, ready to deploy, not deployed.
 
 ### 6. Switch your wife over
 - New app on TestFlight under the same bundle ID, so it replaces the Swift app in place.
-- Import her data first (phase 3), check, then switch.
+  `SPRIG_RELEASE_PREFIX` gives the build the Swift app's bundle id, App Group and widget id, so
+  her widgets and controls stay (README › Switching an iPhone over).
+- Export her data from the Swift app first (phase 3), install, import, check the counts.
+- Once she's been on it a while, move the Swift app's code out of the repo.
 - Move the Swift app's code out of the repo (it stays in git history).
 
 ## Repository layout

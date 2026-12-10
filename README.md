@@ -199,6 +199,43 @@ app, Settings › Move from the old app › Import from the old app reads it
 - Every added entry is read back and compared with the file.
 - The Swift app's store is only read. Keep it until the new app has been checked.
 
+### Switching an iPhone over (phase 6)
+
+A normal build is `dev.local.sprig.expo` and sits beside the Swift app. A release build takes the
+Swift app's identity, so installing it replaces that app in place: same bundle id
+(`<prefix>.sprig`), App Group (`group.<prefix>.sprig`) and widget extension (`<prefix>.sprig.widgets`),
+with the same widget and control kinds. Home Screen widgets and controls stay where they are.
+Version 2.0.0, build 3, is above the Swift app's 1.1 (2). `<prefix>` is `SPRIG_ID_PREFIX` from
+`Config/Local.xcconfig`. Native code always finds the App Group as `group.` + the app's bundle id.
+
+Once, in Apple's developer site and App Store Connect:
+
+1. On the App ID `<prefix>.sprig`, turn on Sign in with Apple and Push Notifications next to App
+   Groups. The widget App ID `<prefix>.sprig.widgets` keeps just App Groups.
+2. Create the app in App Store Connect for `<prefix>.sprig`, if there isn't one, for TestFlight.
+3. Add `<prefix>.sprig` to the Worker's `APPLE_CLIENT_IDS` secret (comma-separated, keep the dev
+   id), and use it as `APNS_TOPIC` (apps/server/README.md).
+
+Each release, from `apps/mobile`:
+
+```bash
+SPRIG_RELEASE_PREFIX=<prefix> npx expo prebuild --platform ios --clean
+```
+
+Then `LANG=en_US.UTF-8 pod install` in `ios/`, open `ios/Sprig.xcworkspace`, pick your team for
+both targets, Product › Archive, and Distribute App › TestFlight. Run a plain `npx expo prebuild
+--platform ios --clean` afterwards to go back to the dev identity.
+
+On the phone being switched, in this order:
+
+1. In the Swift app, History › More › Export for the new app, and save `sprig-export.json` to Files.
+2. Install the TestFlight build. It replaces the Swift app; the widgets stay.
+3. Sign in, join the household with an invite code, then Settings › Move from the old app ›
+   Import from the old app. Check the counts against the Swift app's History.
+
+The new app never opens the Swift app's SwiftData store, which stays in the App Group container
+untouched. If the export was missed, a build of the Swift app can still read it.
+
 ### Sharing
 
 Sharing is optional and lives in Settings › Sharing; the log always works on its own. On iPhone,

@@ -67,8 +67,11 @@ struct QuickLog: Codable, Sendable, Equatable {
 }
 
 enum SharedStore {
-    /// The spike's own App Group, apart from the Swift app's, so its store is never touched.
-    static let appGroup = "group.dev.local.sprig.expo"
+    /// "group." + the app's bundle id (app.config.js). This extension's id is the app's + ".widgets".
+    static let appGroup: String = {
+        let id = Bundle.main.bundleIdentifier ?? ""
+        return "group." + (id.hasSuffix(".widgets") ? String(id.dropLast(".widgets".count)) : id)
+    }()
 }
 
 enum SprigSettings {
