@@ -4,10 +4,11 @@
 //   node apps/mobile/scripts/glyphs.mts           # regenerate
 //   node apps/mobile/scripts/glyphs.mts --check   # fail if the assets are out of date (npm test)
 //
-// - targets/widget/Assets.xcassets: every glyph as a template SVG image, `Image("glyph.pee")`.
+// - targets/widget/Assets.xcassets: every glyph as a template SVG image, `Image("glyph.pee")`, and
+//   its small version (heavier line, no inner detail) for 14 pt and under, `Image("glyph.pee.small")`.
 import fs from 'node:fs';
 import path from 'node:path';
-import { GLYPH_NAMES, glyphSvg } from '../src/ui/glyphs.ts';
+import { GLYPH_NAMES, SMALL, glyphSvg } from '../src/ui/glyphs.ts';
 
 const ROOT = path.resolve(import.meta.dirname, '..');
 
@@ -29,6 +30,8 @@ function files(): Map<string, string> {
   for (const name of GLYPH_NAMES) {
     out.set(`${widget}/glyph.${name}.imageset/${name}.svg`, glyphSvg(name, '#000000') + '\n');
     out.set(`${widget}/glyph.${name}.imageset/Contents.json`, imageset(`${name}.svg`));
+    out.set(`${widget}/glyph.${name}.small.imageset/${name}.small.svg`, glyphSvg(name, '#000000', { size: SMALL }) + '\n');
+    out.set(`${widget}/glyph.${name}.small.imageset/Contents.json`, imageset(`${name}.small.svg`));
   }
 
   return out;

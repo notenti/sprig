@@ -86,7 +86,7 @@ export function SectionHeader({ title, glyph, tint: glyphTint, trailing }: { tit
   const c = usePalette();
   return (
     <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
-      {glyph && <Icon name={glyph} size={15} color={glyphTint ?? c.moss} />}
+      {glyph && <Icon name={glyph} size={18} color={glyphTint ?? c.moss} />}
       <Title style={{ flex: 1 }}>{title}</Title>
       {trailing}
     </View>
@@ -96,14 +96,14 @@ export function SectionHeader({ title, glyph, tint: glyphTint, trailing }: { tit
 /** The two sides as a split heart, each half filled by its time. */
 export function SidesHeart({ left, right, size = 16, tintColor }: { left: number; right: number; size?: number; tintColor?: string }) {
   const c = usePalette();
-  return <SvgXml xml={heartSvg(left, right, sideColors(c), tintColor)} width={size} height={size} />;
+  return <SvgXml xml={heartSvg(left, right, sideColors(c), tintColor, size)} width={size} height={size} />;
 }
 
 export function SideHeart({ side, size = 16, tintColor }: { side: Side; size?: number; tintColor?: string }) {
   const c = usePalette();
   return (
     <View accessible accessibilityLabel={side === 'left' ? 'Left' : 'Right'}>
-      <SvgXml xml={sideHeartSvg(side, sideColors(c), tintColor)} width={size} height={size} />
+      <SvgXml xml={sideHeartSvg(side, sideColors(c), tintColor, size)} width={size} height={size} />
     </View>
   );
 }
@@ -132,13 +132,13 @@ export function DaySummary({ feeds, pee, poop }: { feeds: number; pee: number; p
         {feeds} {feeds === 1 ? 'feed' : 'feeds'}
       </Text>
       <View style={{ flexDirection: 'row', alignItems: 'center', gap: 3 }}>
-        <Icon name="pee" size={12} color={c.rain} />
+        <Icon name="pee" size={13} color={c.rain} />
         <Text variant="footnote" tone="secondary" figures>
           {pee}
         </Text>
       </View>
       <View style={{ flexDirection: 'row', alignItems: 'center', gap: 3 }}>
-        <Icon name="poop" size={12} color={c.bark} />
+        <Icon name="poop" size={13} color={c.bark} />
         <Text variant="footnote" tone="secondary" figures>
           {poop}
         </Text>

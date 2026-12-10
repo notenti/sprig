@@ -134,7 +134,8 @@ extension Font {
 
 /// One of Sprig's own glyphs, the same drawing as the app's (src/ui/glyphs.ts, written into
 /// Assets.xcassets by scripts/glyphs.mts), tinted by the foreground style. Unlike an SF Symbol it
-/// doesn't follow the font, so give it a size: about 1.2 × the text size it sits beside.
+/// doesn't follow the font, so give it a size: about 1.2 × the text size it sits beside. At 14 pt
+/// and under it draws the small version: a heavier line and no inner detail.
 struct Glyph: View {
     let name: String
     var size: CGFloat
@@ -145,7 +146,7 @@ struct Glyph: View {
     }
 
     var body: some View {
-        Image("glyph.\(name)")
+        Image(size <= 14 ? "glyph.\(name).small" : "glyph.\(name)")
             .renderingMode(.template)
             .resizable()
             .scaledToFit()
@@ -203,7 +204,8 @@ struct SidesHeart: View {
             // Drawn on the glyphs' 24-point grid.
             let u = sz.height / 24
             let most = max(left, right, 0.0001)
-            let line = max(1, 1.75 * u)
+            // The glyphs' line weight: heavier at 14 pt and under (strokeFor in glyphs.ts).
+            let line = max(1, (sz.height <= 14 ? 2.25 : 2) * u)
 
             for (side, value) in [(Side.left, left), (Side.right, right)] {
                 // x as drawn for the left half; the right half mirrors it about the middle.
@@ -211,10 +213,10 @@ struct SidesHeart: View {
                 func q(_ x: CGFloat, _ y: CGFloat) -> CGPoint { CGPoint(x: (mirror ? 24 - x : x) * u, y: y * u) }
 
                 var half = Path()
-                half.move(to: q(12, 7.6))
-                half.addCurve(to: q(7.2, 5), control1: q(11, 5.6), control2: q(8.8, 5))
-                half.addCurve(to: q(3.5, 9.2), control1: q(4.8, 5), control2: q(3.5, 6.9))
-                half.addCurve(to: q(12, 19.5), control1: q(3.5, 13.6), control2: q(8.6, 17))
+                half.move(to: q(12, 7.08))
+                half.addCurve(to: q(6.92, 4.32), control1: q(10.94, 4.96), control2: q(8.61, 4.32))
+                half.addCurve(to: q(3, 8.77), control1: q(4.38, 4.32), control2: q(3, 6.34))
+                half.addCurve(to: q(12, 19.68), control1: q(3, 13.43), control2: q(8.4, 17.03))
                 half.closeSubpath()
 
                 let empty = value <= 0
@@ -225,9 +227,9 @@ struct SidesHeart: View {
 
                 if !empty {
                     g.fill(half, with: .color(color.opacity(0.22)))
-                    // Fill from the bottom of the heart (y 19.5) up toward its top (y 5).
+                    // Fill from the bottom of the heart (y 19.68) up toward its top (y 4.32).
                     let share = CGFloat(value / most)
-                    let fillTop = (19.5 - 14.5 * share) * u
+                    let fillTop = (19.68 - 15.36 * share) * u
                     var inner = g
                     inner.clip(to: half)
                     inner.fill(Path(CGRect(x: 0, y: fillTop, width: sz.width, height: sz.height - fillTop)),

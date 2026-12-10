@@ -2,192 +2,217 @@
 // scripts/glyphs.mts) the iPhone widget and Live Activity. Never emoji, never a system
 // icon font, so iPhone and Android show the same thing.
 //
-// Each glyph is drawn on a 24 × 24 grid (live area 20 × 20) as round-capped lines, STROKE wide.
-// A part marked fill 'always' is a solid detail (a dot, the play triangle). A part marked 'state'
-// fills in only in the solid version, which means "this is on": a selected tab, say.
+// The drawing spec, which every glyph follows (the rules SF Symbols, Material Symbols and Lucide share):
+// - Grid: 24 × 24, drawn to a 20-point live area: round shapes fill the 20 circle, boxy ones the
+//   18 square, centered.
+// - Line: one weight per size (strokeFor), round caps and joins on every line.
+// - Solids: a part marked fill 'always' (a dot, play, pause) is filled and stroked in the same color,
+//   so its corners round like a line's. A part marked 'state' fills only in the solid version, which
+//   means "this is on": the selected place in the menu, say.
+// - Corners: radius 2 on boxes 8 or wider, 1 on smaller parts; points round by the join.
+// - Dots: one size, radius 1.5. Arrows: open heads, 3.5 along each arm.
+// - Gaps: at least 2 between separate parts.
+// - View: flat and front-on, one object. Inner detail is a line marked `detail`, left out at SMALL
+//   sizes and under so nothing clogs.
+// - Size: draw an icon at about 0.875 × the size of the text beside it, so its ink spans the capitals.
 // After changing anything here, run `node scripts/glyphs.mts` to regenerate the native assets.
 
-export const STROKE = 1.75;
+/** Sizes at or under this are drawn small: a heavier line and no inner detail. */
+export const SMALL = 14;
 
-export type GlyphPart = { d: string; fill?: 'always' | 'state' };
+/**
+ * The line width, in grid units, for a glyph drawn at `size` points: heavier when small and
+ * lighter when large, so the line looks the same weight at every size. Light lines on a dark
+ * ground read heavier, so dark mode draws them a little thinner.
+ */
+export function strokeFor(size: number, dark = false): number {
+  const w = size <= SMALL ? 2.25 : size >= 28 ? 1.75 : 2;
+  return dark ? w - 0.15 : w;
+}
+
+export type GlyphPart = { d: string; fill?: 'always' | 'state'; detail?: true };
 
 export const GLYPH_PATHS = {
   pee: [
-    { d: 'M12 3.5S6 10.2 6 14.5a6 6 0 0 0 12 0C18 10.2 12 3.5 12 3.5Z', fill: 'state' },
+    { d: 'M12 3c-.85 1.04-6.63 7.01-6.63 11.37a6.63 6.63 0 0 0 13.26 0c0-4.36-5.78-10.33-6.63-11.37Z', fill: 'state' },
   ],
   poop: [
-    { d: 'M12 7c3.7 0 6.5 2.5 6.5 5.7S15.7 18 12 18s-6.5-2.1-6.5-5.3S8.3 7 12 7Z', fill: 'state' },
+    { d: 'M6.35 19.53h11.29a2.35 2.35 0 0 0 0-4.71h-1.41a2.12 2.12 0 0 0 0-4.24h-1.88C14.35 7.29 12.94 5.41 11.06 4.47c.56 1.69-1.41 3.39-1.41 6.12h-1.88a2.12 2.12 0 0 0 0 4.24H6.35a2.35 2.35 0 0 0 0 4.71Z', fill: 'state' },
   ],
   diaper: [
-    { d: 'M8.5 5S4.5 9.6 4.5 12.8a4 4 0 0 0 8 0C12.5 9.6 8.5 5 8.5 5Z', fill: 'state' },
-    { d: 'M17 11.2c2.2 0 3.8 1.4 3.8 3.3s-1.6 3.1-3.8 3.1-3.8-1.2-3.8-3.1 1.6-3.3 3.8-3.3Z', fill: 'state' },
+    { d: 'M5 5.75h14a2 2 0 0 1 2 2v1.5a9 9 0 0 1-18 0V7.75a2 2 0 0 1 2-2Z', fill: 'state' },
+    { d: 'M3 10.25h3.5M21 10.25h-3.5' },
   ],
   feed: [
-    { d: 'M12 7.6C11 5.6 8.8 5 7.2 5C4.8 5 3.5 6.9 3.5 9.2C3.5 13.6 8.6 17 12 19.5Z', fill: 'state' },
-    { d: 'M12 7.6C13 5.6 15.2 5 16.8 5C19.2 5 20.5 6.9 20.5 9.2C20.5 13.6 15.4 17 12 19.5Z', fill: 'state' },
+    { d: 'M12 7.08C10.94 4.96 8.61 4.32 6.92 4.32C4.38 4.32 3 6.34 3 8.77C3 13.43 8.4 17.03 12 19.68Z', fill: 'state' },
+    { d: 'M12 7.08C13.06 4.96 15.39 4.32 17.08 4.32C19.62 4.32 21 6.34 21 8.77C21 13.43 15.6 17.03 12 19.68Z', fill: 'state' },
   ],
   bottle: [
-    { d: 'M10 6.5V5.2C10 3.7 10.9 2.5 12 2.5s2 1.2 2 2.7v1.3', fill: 'state' },
-    { d: 'M7.5 7.7c0-.7.5-1.2 1.2-1.2h6.6c.7 0 1.2.5 1.2 1.2v.6c0 .7-.5 1.2-1.2 1.2H8.7c-.7 0-1.2-.5-1.2-1.2Z', fill: 'state' },
-    { d: 'M8.6 9.5h6.8c.5 1.3.5 2.7-.2 4 .7 1.6.8 3.3.8 5.2a2.3 2.3 0 0 1-2.3 2.3h-3.4a2.3 2.3 0 0 1-2.3-2.3c0-1.9.1-3.6.8-5.2-.7-1.3-.7-2.7-.2-4Z', fill: 'state' },
-    { d: 'M10 16.3h2M10 18.6h1.4' },
+    { d: 'M10.08 6.12V4.92a1.92 1.92 0 0 1 3.84 0V6.12', fill: 'state' },
+    { d: 'M7.68 7.08a.96 .96 0 0 1 .96-.96h6.72a.96 .96 0 0 1 .96 .96v1.44a.96 .96 0 0 1-.96 .96h-6.72a.96 .96 0 0 1-.96-.96Z', fill: 'state' },
+    { d: 'M8.64 9.48h6.72V18.6a2.4 2.4 0 0 1-2.4 2.4h-1.92A2.4 2.4 0 0 1 8.64 18.6Z', fill: 'state' },
+    { d: 'M8.64 12.84H11.04M8.64 16.2H11.04', detail: true },
   ],
   pump: [
-    { d: 'M4 3c1 0 1.8 2.2 1.8 5S5 13 4 13 2.2 10.8 2.2 8 3 3 4 3Z', fill: 'state' },
-    { d: 'M4 3l7.5 4.1M4 13l7.5-4.1M11.5 7.1v1.8' },
-    { d: 'M11.5 8h2.3a1.4 1.4 0 0 1 1.4 1.4V10' },
-    { d: 'M11.5 11c0-.6.4-1 1-1h5.5c.6 0 1 .4 1 1v.5c0 .6-.4 1-1 1h-5.5c-.6 0-1-.4-1-1Z', fill: 'state' },
-    { d: 'M12.3 12.5h5.9V19a2 2 0 0 1-2 2h-1.9a2 2 0 0 1-2-2Z', fill: 'state' },
-    { d: 'M15.25 14.7s-1.2 1.4-1.2 2.3a1.2 1.2 0 0 0 2.4 0c0-.9-1.2-2.3-1.2-2.3Z', fill: 'always' },
+    { d: 'M4.3 3.13 11.61 6v1.57L4.3 10.43c-.83-1.04-1.3-2.3-1.3-3.65S3.47 4.17 4.3 3.13Z', fill: 'state' },
+    { d: 'M11.61 4.7h7.83a1.57 1.57 0 0 1 1.57 1.57v1.04a1.57 1.57 0 0 1-1.57 1.57H11.61Z', fill: 'state' },
+    { d: 'M13.7 8.87h5.22v9.39a2.61 2.61 0 0 1-5.22 0Z', fill: 'state' },
+    { d: 'M13.7 13.04h2.09', detail: true },
   ],
   medicine: [
-    { d: 'M10 3h4v5h-4z', fill: 'state' },
-    { d: 'M8 8h8' },
-    { d: 'M10.5 8v9.5l1.5 3.5 1.5-3.5V8' },
+    { d: 'M4.1 14.68 14.68 4.1a3.7 3.7 0 0 1 5.24 5.24L9.33 19.91a3.7 3.7 0 0 1-5.24-5.24Z', fill: 'state' },
+    { d: 'M9.36 9.36l5.29 5.29' },
   ],
   temperature: [
-    { d: 'M10 14.2V5.5a2 2 0 0 1 4 0v8.7a4 4 0 1 1-4 0Z', fill: 'state' },
-    { d: 'M12 9.5V16' },
-    { d: 'M12 15.4a1.9 1.9 0 1 1 0 3.8 1.9 1.9 0 0 1 0-3.8Z', fill: 'always' },
+    { d: 'M10.06 13.26V4.94a1.94 1.94 0 0 1 3.87 0v8.32a4.11 4.11 0 1 1-3.87 0Z', fill: 'state' },
+    { d: 'M12 8.81v4.84', detail: true },
+    { d: 'M12 15.34a1.69 1.69 0 1 1 0 3.39 1.69 1.69 0 0 1 0-3.39Z', fill: 'always' },
   ],
   growth: [
-    { d: 'M8 3h8v18H8z', fill: 'state' },
-    { d: 'M8 7h3M8 11h4.5M8 15h3M8 19h1' },
+    { d: 'M9.63 3h4.74a1.89 1.89 0 0 1 1.89 1.89v14.21a1.89 1.89 0 0 1-1.89 1.89h-4.74a1.89 1.89 0 0 1-1.89-1.89v-14.21a1.89 1.89 0 0 1 1.89-1.89Z', fill: 'state' },
+    { d: 'M7.74 7.26H10.11M7.74 12h3.79M7.74 16.74H10.11' },
   ],
   tummyTime: [
-    { d: 'M7.6 5a3.1 3.1 0 1 1 0 6.2 3.1 3.1 0 0 1 0-6.2Z', fill: 'state' },
-    { d: 'M10.8 11.9c3.3.3 6.6 1.7 8.8 3.6 1 .9.5 2.5-.9 2.5H9.4c-1.6 0-2.4-1.4-2-2.8.4-1.6 1.6-3.4 3.4-3.3Z', fill: 'state' },
-    { d: 'M3.5 20.5h17' },
+    { d: 'M7.24 3.53a3.18 3.18 0 1 1 0 6.35 3.18 3.18 0 0 1 0-6.35Z', fill: 'state' },
+    { d: 'M10.73 10.94c3.49 .32 6.99 1.8 9.32 3.81 1.06 .95 .53 2.54-.95 2.54H9.25c-1.69 0-2.54-1.48-2.12-2.96 .42-1.69 1.69-3.49 3.6-3.39Z', fill: 'state' },
+    { d: 'M3 20.47h18' },
   ],
   bath: [
-    { d: 'M3.5 11.5h17v1.5a5.5 5.5 0 0 1-5.5 5.5H9A5.5 5.5 0 0 1 3.5 13Z', fill: 'state' },
-    { d: 'M7 18.5 6 21M17 18.5l1 2.5' },
-    { d: 'M9 5.5a1.6 1.6 0 1 1 0 3.2 1.6 1.6 0 0 1 0-3.2ZM13.5 3.5a1 1 0 1 1 0 2 1 1 0 0 1 0-2ZM14.5 7a1.3 1.3 0 1 1 0 2.6 1.3 1.3 0 0 1 0-2.6Z' },
+    { d: 'M3 11.25h18v1.5a5.5 5.5 0 0 1-5.5 5.5h-7A5.5 5.5 0 0 1 3 12.75Z', fill: 'state' },
+    { d: 'M7 18.25l-1 2.5M17 18.25l1 2.5' },
+    { d: 'M6.5 11.25V5.75a2.5 2.5 0 0 1 5 0' },
   ],
   nap: [
-    { d: 'M4 13h4.5L4 18.5h4.5M10.5 7.5h5l-5 6h5M17.5 3.5h3l-3 3.5h3' },
+    { d: 'M3 13.13h5.63l-5.63 6.75h5.63M13.13 4.13h7.88l-7.88 9.56h7.88' },
   ],
   sleep: [
-    { d: 'M19 14.5A7.5 7.5 0 0 1 9.5 5a7.8 7.8 0 1 0 9.5 9.5Z', fill: 'state' },
+    { d: 'M21 14.14A8.79 8.79 0 0 1 9.86 3a9.15 9.15 0 1 0 11.14 11.14Z', fill: 'state' },
   ],
   play: [
-    { d: 'M8 5.2v13.6a.8.8 0 0 0 1.2.7l10.6-6.8a.8.8 0 0 0 0-1.4L9.2 4.5a.8.8 0 0 0-1.2.7Z', fill: 'always' },
+    { d: 'M5.71 4v16l12.57-8Z', fill: 'always' },
   ],
   pause: [
-    { d: 'M7 5h3.5v14H7zM13.5 5H17v14h-3.5z', fill: 'always' },
+    { d: 'M8 4.5h1.5a1 1 0 0 1 1 1v13a1 1 0 0 1-1 1H8a1 1 0 0 1-1-1v-13a1 1 0 0 1 1-1ZM14.5 4.5H16a1 1 0 0 1 1 1v13a1 1 0 0 1-1 1h-1.5a1 1 0 0 1-1-1v-13a1 1 0 0 1 1-1Z', fill: 'always' },
   ],
   check: [
-    { d: 'M5 12.5 9.5 17 19 7.5' },
+    { d: 'M4 12.53l5.33 5.33 10.67-11.73' },
   ],
   done: [
     { d: 'M12 3a9 9 0 1 1 0 18 9 9 0 0 1 0-18Z', fill: 'state' },
-    { d: 'M8 12.3l2.8 2.8L16 9.5' },
+    { d: 'M8 12.25l2.75 2.75L16 9.5' },
   ],
   plus: [
     { d: 'M12 5v14M5 12h14' },
   ],
   close: [
-    { d: 'M6.5 6.5l11 11M17.5 6.5l-11 11' },
+    { d: 'M6 6l12 12M18 6 6 18' },
   ],
   edit: [
-    { d: 'M4.5 19.5l1-4.2L15.8 5a2.1 2.1 0 0 1 3 3L8.7 18.5Z' },
-    { d: 'M13.8 7l3 3' },
+    { d: 'M16.69 3.74a2.52 2.52 0 0 1 3.57 3.57L7.76 19.81l-4.76 1.19 1.19-4.76Z' },
+    { d: 'M14.31 6.12l3.57 3.57' },
   ],
   trash: [
-    { d: 'M4.5 6.5h15M9.5 6.5V4h5v2.5' },
-    { d: 'M6.5 6.5l1 13.5h9l1-13.5' },
-    { d: 'M10 10.5v6M14 10.5v6' },
+    { d: 'M4.69 6.74h14.63M9.26 6.74v-1.83a.91 .91 0 0 1 .91-.91h3.66a.91 .91 0 0 1 .91 .91v1.83' },
+    { d: 'M6.51 6.74l.82 11.52a1.83 1.83 0 0 0 1.83 1.74h5.67a1.83 1.83 0 0 0 1.83-1.74L17.49 6.74' },
+    { d: 'M10.17 10.4v5.49M13.83 10.4v5.49', detail: true },
   ],
   more: [
-    { d: 'M6 10.5a1.5 1.5 0 1 1 0 3 1.5 1.5 0 0 1 0-3ZM12 10.5a1.5 1.5 0 1 1 0 3 1.5 1.5 0 0 1 0-3ZM18 10.5a1.5 1.5 0 1 1 0 3 1.5 1.5 0 0 1 0-3Z', fill: 'always' },
+    { d: 'M5.41 10.59a1.41 1.41 0 1 1 0 2.82 1.41 1.41 0 0 1 0-2.82ZM12 10.59a1.41 1.41 0 1 1 0 2.82 1.41 1.41 0 0 1 0-2.82ZM18.59 10.59a1.41 1.41 0 1 1 0 2.82 1.41 1.41 0 0 1 0-2.82Z', fill: 'always' },
   ],
   chevron: [
-    { d: 'M9.5 5.5 16 12l-6.5 6.5' },
+    { d: 'M8.75 5.5 15.25 12l-6.5 6.5' },
   ],
   back: [
-    { d: 'M14.5 5.5 8 12l6.5 6.5' },
+    { d: 'M15.25 5.5 8.75 12l6.5 6.5' },
   ],
   previous: [
-    { d: 'M14.5 5.5 8 12l6.5 6.5' },
+    { d: 'M15.25 5.5 8.75 12l6.5 6.5' },
   ],
   share: [
-    { d: 'M8.5 9.5H6.5V20h11V9.5h-2M12 3.5v11M8.5 7 12 3.5 15.5 7' },
+    { d: 'M8 9.5H7a2 2 0 0 0-2 2V19a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-7.5a2 2 0 0 0-2-2h-1' },
+    { d: 'M12 3v11M8.5 6.5 12 3l3.5 3.5' },
   ],
   import: [
-    { d: 'M12 3.5v11M8.5 11l3.5 3.5 3.5-3.5M5 14.5V20h14v-5.5' },
+    { d: 'M12 3v11.65M8.29 10.94 12 14.65l3.71-3.71' },
+    { d: 'M3.53 15.18V18.88a2.12 2.12 0 0 0 2.12 2.12h12.71a2.12 2.12 0 0 0 2.12-2.12v-3.71' },
   ],
   sync: [
-    { d: 'M19 12a7 7 0 0 1-12.4 4.5M5 12a7 7 0 0 1 12.4-4.5M17.8 3.5v4.2h-4.2M6.2 20.5v-4.2h4.2' },
+    { d: 'M3.89 12a8.11 8.11 0 0 1 14.33-5.21M20.11 12a8.11 8.11 0 0 1-14.33 5.21' },
+    { d: 'M18.22 3v3.79h-3.79M5.78 21v-3.79h3.79' },
   ],
   switchSides: [
-    { d: 'M4 8.5h15M15.5 5 19 8.5 15.5 12M20 15.5H5M8.5 12 5 15.5 8.5 19' },
+    { d: 'M3 7.5h17.44M16.5 3.56 20.44 7.5 16.5 11.44M21 16.5H3.56M7.5 12.56 3.56 16.5 7.5 20.44' },
   ],
   gap: [
-    { d: 'M4 5v14M20 5v14M7.5 12h9M10 9.5 7.5 12l2.5 2.5M14 9.5l2.5 2.5-2.5 2.5' },
+    { d: 'M3 4.59v14.82M21 4.59v14.82M6.71 12h10.59M10.41 8.29 6.71 12l3.71 3.71M13.59 8.29 17.29 12l-3.71 3.71' },
   ],
   clock: [
-    { d: 'M12 3.5a8.5 8.5 0 1 1 0 17 8.5 8.5 0 0 1 0-17Z' },
-    { d: 'M12 7.5V12l3 2' },
+    { d: 'M12 3a9 9 0 1 1 0 18 9 9 0 0 1 0-18Z', fill: 'state' },
+    { d: 'M12 7v5l3.5 2' },
   ],
   hourglass: [
-    { d: 'M6.5 3.5h11M6.5 20.5h11M8 3.5c0 4.2 4 5.3 4 8.5s-4 4.3-4 8.5M16 3.5c0 4.2-4 5.3-4 8.5s4 4.3 4 8.5' },
-    { d: 'M9.5 19.5h5L12 17Z', fill: 'always' },
+    { d: 'M6 3h12M6 21h12M7.5 3c0 4.5 4.5 5.5 4.5 9s-4.5 4.5-4.5 9M16.5 3c0 4.5-4.5 5.5-4.5 9s4.5 4.5 4.5 9' },
+    { d: 'M10 19h4l-2-2Z', fill: 'always' },
   ],
   rhythm: [
-    { d: 'M4.6 13.5A7.5 7.5 0 1 0 6.7 6.7L4.5 8.9M4.5 4.5v4.4h4.4' },
-    { d: 'M12 8.5V12l2.5 1.5' },
+    { d: 'M3.5 6.33h6.61M13.89 6.33h6.61M3.5 12h3.31M10.11 12h10.39M3.5 17.67h8.5M15.78 17.67h4.72' },
   ],
   repeat: [
-    { d: 'M4.5 11V9.5A2.5 2.5 0 0 1 7 7h12.5M16.5 4l3 3-3 3M19.5 13v1.5a2.5 2.5 0 0 1-2.5 2.5H4.5M7.5 20l-3-3 3-3' },
+    { d: 'M4 11.5V10a3 3 0 0 1 3-3h13M16.5 3.5 20 7l-3.5 3.5M20 12.5V14a3 3 0 0 1-3 3H4M7.5 20.5 4 17l3.5-3.5' },
   ],
   number: [
-    { d: 'M10 4 8.5 20M15.5 4 14 20M5 9h14.5M4.5 15H19' },
+    { d: 'M10.35 4 8.94 20M15.53 4 14.12 20M5.18 9.18h14.12M4.71 14.82h14.12' },
   ],
   list: [
-    { d: 'M9 6.5h11M9 12h11M9 17.5h11' },
-    { d: 'M4.8 5.3a1.2 1.2 0 1 1 0 2.4 1.2 1.2 0 0 1 0-2.4ZM4.8 10.8a1.2 1.2 0 1 1 0 2.4 1.2 1.2 0 0 1 0-2.4ZM4.8 16.3a1.2 1.2 0 1 1 0 2.4 1.2 1.2 0 0 1 0-2.4Z', fill: 'always' },
+    { d: 'M9.82 6.67H20M9.82 12H20M9.82 17.33H20' },
+    { d: 'M5.45 5.21a1.45 1.45 0 1 1 0 2.91 1.45 1.45 0 0 1 0-2.91ZM5.45 10.55a1.45 1.45 0 1 1 0 2.91 1.45 1.45 0 0 1 0-2.91ZM5.45 15.88a1.45 1.45 0 1 1 0 2.91 1.45 1.45 0 0 1 0-2.91Z', fill: 'always' },
   ],
   warning: [
-    { d: 'M12 3.5a8.5 8.5 0 1 1 0 17 8.5 8.5 0 0 1 0-17Z', fill: 'state' },
-    { d: 'M12 7.5v5.5' },
-    { d: 'M12 15.4a1.1 1.1 0 1 1 0 2.2 1.1 1.1 0 0 1 0-2.2Z', fill: 'always' },
+    { d: 'M10.34 4.8 3.26 17.28a1.92 1.92 0 0 0 1.66 2.88h14.16a1.92 1.92 0 0 0 1.66-2.88L13.66 4.8a1.92 1.92 0 0 0-3.32 0Z', fill: 'state' },
+    { d: 'M12 9.12v3.36' },
+    { d: 'M12 14.88a1.44 1.44 0 1 1 0 2.88 1.44 1.44 0 0 1 0-2.88Z', fill: 'always' },
   ],
   today: [
-    { d: 'M12 8a4 4 0 1 1 0 8 4 4 0 0 1 0-8Z', fill: 'state' },
-    { d: 'M12 2.8v2M12 19.2v2M2.8 12h2M19.2 12h2M5.5 5.5 6.9 6.9M17.1 17.1l1.4 1.4M5.5 18.5l1.4-1.4M17.1 6.9l1.4-1.4' },
+    { d: 'M12 8.21a3.79 3.79 0 1 1 0 7.58 3.79 3.79 0 0 1 0-7.58Z', fill: 'state' },
+    { d: 'M12 3v1.89M12 19.11v1.89M3 12h1.89M19.11 12h1.89M5.65 5.65l1.33 1.33M17.02 17.02l1.33 1.33M5.65 18.35l1.33-1.33M17.02 6.98l1.33-1.33' },
   ],
   history: [
-    { d: 'M6 4v16' },
-    { d: 'M6 4.2a1.9 1.9 0 1 1 0 3.8 1.9 1.9 0 0 1 0-3.8ZM6 10.1a1.9 1.9 0 1 1 0 3.8 1.9 1.9 0 0 1 0-3.8ZM6 16a1.9 1.9 0 1 1 0 3.8 1.9 1.9 0 0 1 0-3.8Z', fill: 'state' },
-    { d: 'M11 6h9M11 12h6M11 18h8' },
+    { d: 'M3.17 13.76A8.97 8.97 0 1 0 5.69 5.63L3.05 8.26M3.05 3v5.26h5.26' },
+    { d: 'M12.02 7.78V11.97l2.99 1.79' },
   ],
   insights: [
-    { d: 'M4 20.5h16' },
-    { d: 'M5.75 11h2.5v6.5h-2.5zM10.75 6h2.5v11.5h-2.5zM15.75 9h2.5v8.5h-2.5z', fill: 'state' },
+    { d: 'M4 18.5h16' },
+    { d: 'M7 14.5v-4M12 14.5v-9M17 14.5V8' },
   ],
   menu: [
-    { d: 'M4 9h16M4 15h10' },
+    { d: 'M4 7h16M4 12h16M4 17h16' },
   ],
   gear: [
-    { d: 'M10.59 3.52L13.41 3.52L13.59 5.59L15.4 6.35L17 5L19 7L17.65 8.6L18.41 10.41L20.48 10.59L20.48 13.41L18.41 13.59L17.65 15.4L19 17L17 19L15.4 17.65L13.59 18.41L13.41 20.48L10.59 20.48L10.41 18.41L8.6 17.65L7 19L5 17L6.35 15.4L5.59 13.59L3.52 13.41L3.52 10.59L5.59 10.41L6.35 8.6L5 7L7 5L8.6 6.35L10.41 5.59Z' },
-    { d: 'M12 9.25a2.75 2.75 0 1 1 0 5.5 2.75 2.75 0 0 1 0-5.5Z', fill: 'state' },
+    { d: 'M10.5 3L13.5 3L13.69 5.2L15.61 6L17.31 4.57L19.43 6.69L18 8.39L18.8 10.31L21 10.5L21 13.5L18.8 13.69L18 15.61L19.43 17.31L17.31 19.43L15.61 18L13.69 18.8L13.5 21L10.5 21L10.31 18.8L8.39 18L6.69 19.43L4.57 17.31L6 15.61L5.2 13.69L3 13.5L3 10.5L5.2 10.31L6 8.39L4.57 6.69L6.69 4.57L8.39 6L10.31 5.2Z' },
+    { d: 'M12 9.08a2.92 2.92 0 1 1 0 5.84 2.92 2.92 0 0 1 0-5.84Z', fill: 'state' },
   ],
   settings: [
     { d: 'M4 7h8M16.5 7H20M4 17h3.5M12 17h8' },
-    { d: 'M14.2 4.8a2.2 2.2 0 1 1 0 4.4 2.2 2.2 0 0 1 0-4.4ZM9.8 14.8a2.2 2.2 0 1 1 0 4.4 2.2 2.2 0 0 1 0-4.4Z', fill: 'state' },
+    { d: 'M14.25 4.75a2.25 2.25 0 1 1 0 4.5 2.25 2.25 0 0 1 0-4.5ZM9.75 14.75a2.25 2.25 0 1 1 0 4.5 2.25 2.25 0 0 1 0-4.5Z', fill: 'state' },
   ],
 } satisfies Record<string, GlyphPart[]>;
 
 export type Glyph = keyof typeof GLYPH_PATHS;
+
 export const GLYPH_NAMES = Object.keys(GLYPH_PATHS) as Glyph[];
 
+/** A glyph's parts as drawn at `size`: inner detail left out when small. */
+export const glyphParts = (name: Glyph, size: number): GlyphPart[] =>
+  (GLYPH_PATHS[name] as GlyphPart[]).filter((p) => !(p.detail && size <= SMALL));
+
 /** A glyph as a standalone SVG document, for widgets and native assets. */
-export function glyphSvg(name: Glyph, color: string, opts: { size?: number; filled?: boolean } = {}): string {
+export function glyphSvg(name: Glyph, color: string, opts: { size?: number; filled?: boolean; dark?: boolean } = {}): string {
   const size = opts.size ?? 24;
-  const parts = (GLYPH_PATHS[name] as GlyphPart[]).map((p) => {
-    if (p.fill === 'always') return `<path d="${p.d}" fill="${color}"/>`;
-    const fill = p.fill === 'state' && opts.filled ? color : 'none';
-    return `<path d="${p.d}" fill="${fill}" stroke="${color}" stroke-width="${STROKE}" stroke-linecap="round" stroke-linejoin="round"/>`;
+  const w = strokeFor(size, opts.dark);
+  const line = `stroke="${color}" stroke-width="${w}" stroke-linecap="round" stroke-linejoin="round"`;
+  const parts = glyphParts(name, size).map((p) => {
+    const fill = p.fill === 'always' || (p.fill === 'state' && opts.filled) ? color : 'none';
+    return `<path d="${p.d}" fill="${fill}" ${line}/>`;
   });
   return `<svg xmlns="http://www.w3.org/2000/svg" width="${size}" height="${size}" viewBox="0 0 24 24">${parts.join('')}</svg>`;
 }

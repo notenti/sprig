@@ -9,7 +9,7 @@ import {
 } from 'react-native';
 import Svg, { Path } from 'react-native-svg';
 import type { EventKind, PoopColor, Side } from '../data/schema';
-import { GLYPH_PATHS, STROKE, type Glyph, type GlyphPart } from './glyphs';
+import { glyphParts, strokeFor, type Glyph } from './glyphs';
 import { dark, light, type Palette } from './palette';
 
 export function usePalette(): Palette {
@@ -97,27 +97,28 @@ export const Title = (p: Props) => <Text variant="title3" weight={600} accessibi
 
 export type { Glyph };
 
-/** A glyph in one color. `filled` draws its solid version, for state: a selected tab, say. */
+/**
+ * A glyph in one color, with the line weight and detail for its size (glyphs.ts). `filled` draws
+ * its solid version, for state: the selected place in the menu, say.
+ */
 export function Icon({ name, size = 17, color, filled }: { name: Glyph; size?: number; color?: string; filled?: boolean }) {
-  const c = usePalette();
+  const scheme = useColorScheme();
+  const c = scheme === 'dark' ? dark : light;
   const tint = color ?? c.ink;
+  const width = strokeFor(size, scheme === 'dark');
   return (
     <Svg width={size} height={size} viewBox="0 0 24 24" accessible={false}>
-      {(GLYPH_PATHS[name] as GlyphPart[]).map((p, i) =>
-        p.fill === 'always' ? (
-          <Path key={i} d={p.d} fill={tint} />
-        ) : (
-          <Path
-            key={i}
-            d={p.d}
-            fill={p.fill === 'state' && filled ? tint : 'none'}
-            stroke={tint}
-            strokeWidth={STROKE}
-            strokeLinecap="round"
-            strokeLinejoin="round"
-          />
-        ),
-      )}
+      {glyphParts(name, size).map((p, i) => (
+        <Path
+          key={i}
+          d={p.d}
+          fill={p.fill === 'always' || (p.fill === 'state' && filled) ? tint : 'none'}
+          stroke={tint}
+          strokeWidth={width}
+          strokeLinecap="round"
+          strokeLinejoin="round"
+        />
+      ))}
     </Svg>
   );
 }
