@@ -1,11 +1,6 @@
-import { registerRootComponent } from 'expo';
+import 'expo-router/entry';
 import { registerWidgetTaskHandler } from 'react-native-android-widget';
+import { widgetTaskHandler } from './src/widgets/android/taskHandler';
 
-import App from './App';
-import { widgetTaskHandler } from './widgets/android/task-handler';
-
-// registerRootComponent calls AppRegistry.registerComponent('main', () => App);
-// It also ensures that whether you load the app in Expo Go or in a native build,
-// the environment is set up appropriately
-registerRootComponent(App);
+// The Android widget's buttons and redraws run here, with or without the app on screen.
 registerWidgetTaskHandler(widgetTaskHandler);

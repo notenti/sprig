@@ -1,0 +1,87 @@
+import React from 'react';
+import { FlexWidget, SvgWidget, TextWidget, type HexColor, type WidgetRepresentation } from 'react-native-android-widget';
+import { duration, time } from '../../data/format';
+import { sideName } from '../../data/model';
+import { sideCupsSvg } from '../../ui/cups';
+import { dark, light, type Palette } from '../../ui/palette';
+import { lastFedAt, type WidgetState } from '../snapshot';
+
+export const WIDGET_NAME = 'SinceLastFeed';
+export const LOG_PEE = 'LOG_PEE';
+export const LOG_POOP = 'LOG_POOP';
+
+const FONT = 'AlloVariable';
+const hex = (c: string) => c as HexColor;
+
+/** The widget is a picture redrawn on changes and every 30 minutes, so it shows a clock time
+ * ("fed 2:15 PM") next to the elapsed time it had when drawn. */
+function SinceLastFeed({ s, now, c }: { s: WidgetState; now: number; c: Palette }) {
+  const fed = lastFedAt(s);
+  const sides = { left: c.pine, right: c.amber };
+  const nursing = s.nursing;
+  const side = nursing?.runningSide ?? s.nextSide;
+  const title = nursing ? (nursing.runningSide ? `Feeding · ${sideName(nursing.runningSide)}` : 'Feeding · paused') : `Start ${sideName(s.nextSide).toLowerCase()} next`;
+  return (
+    <FlexWidget
+      clickAction="OPEN_APP"
+      style={{
+        height: 'match_parent',
+        width: 'match_parent',
+        backgroundColor: hex(c.paper),
+        borderRadius: 22,
+        padding: 14,
+        flexDirection: 'column',
+        justifyContent: 'space-between',
+      }}
+    >
+      <FlexWidget style={{ flexDirection: 'column', width: 'match_parent' }}>
+        <TextWidget text={nursing ? 'Feed started' : 'Since last feed'} style={{ fontSize: 13, fontFamily: FONT, color: hex(c.secondary) }} />
+        <TextWidget
+          text={fed === null && !nursing ? 'No feeds yet' : duration(((now - (nursing ? (nursing.runningSince ?? now) : fed!)) / 1000))}
+          style={{ fontSize: 28, fontFamily: FONT, fontWeight: '600', color: hex(nursing ? c.berry : c.ink) }}
+        />
+        <FlexWidget style={{ flexDirection: 'row', alignItems: 'center' }}>
+          <SvgWidget svg={sideCupsSvg(side, sides)} style={{ width: 23, height: 12, marginRight: 6 }} />
+          <TextWidget
+            text={title}
+            style={{ fontSize: 14, fontFamily: FONT, fontWeight: '600', color: hex(side === 'left' ? c.pine : c.amber) }}
+          />
+        </FlexWidget>
+        <TextWidget
+          text={fed !== null ? `Fed ${time(fed)} · ${s.todayFeeds} today` : ' '}
+          style={{ fontSize: 12, fontFamily: FONT, color: hex(c.secondary) }}
+        />
+      </FlexWidget>
+      <FlexWidget style={{ flexDirection: 'row', width: 'match_parent' }}>
+        <DiaperButton action={LOG_PEE} label="Log pee" color={c.rain} c={c} />
+        <FlexWidget style={{ width: 8 }} />
+        <DiaperButton action={LOG_POOP} label="Log poop" color={c.bark} c={c} />
+      </FlexWidget>
+    </FlexWidget>
+  );
+}
+
+function DiaperButton({ action, label, color, c }: { action: string; label: string; color: string; c: Palette }) {
+  return (
+    <FlexWidget
+      clickAction={action}
+      accessibilityLabel={label}
+      style={{
+        flex: 1,
+        backgroundColor: hex(color + '21'),
+        borderRadius: 12,
+        paddingVertical: 10,
+        alignItems: 'center',
+      }}
+    >
+      <TextWidget text={label} style={{ fontSize: 14, fontFamily: FONT, fontWeight: '600', color: hex(c.ink) }} />
+    </FlexWidget>
+  );
+}
+
+export function renderSinceLastFeed(s: WidgetState, now = Date.now()): WidgetRepresentation {
+  return {
+    light: <SinceLastFeed s={s} now={now} c={light} />,
+    dark: <SinceLastFeed s={s} now={now} c={dark} />,
+  };
+}
