@@ -90,7 +90,7 @@ function Idle({ lastFeed, lastBottle }: Props) {
           accessibilityHint={lastFeed ? 'Suggested: the last feed finished on this side' : 'First feed'}
         >
           <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
-            <Icon name="play" size={15} color={c.paper} />
+            <Icon name="play" size={16} color={c.paper} />
             <View style={{ flexShrink: 1 }}>
               <Text weight={600} color={c.paper} numberOfLines={1}>
                 Start {sideName(next)}

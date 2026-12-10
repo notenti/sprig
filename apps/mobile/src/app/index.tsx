@@ -187,7 +187,7 @@ function AddMenu() {
         accessibilityLabel="Add"
         style={{ width: 44, height: 44, borderRadius: 22, backgroundColor: c.wash, alignItems: 'center', justifyContent: 'center' }}
       >
-        <Icon name="plus" size={18} color={c.moss} />
+        <Icon name="plus" size={20} color={c.moss} />
       </View>
     </MenuView>
   );

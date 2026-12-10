@@ -54,14 +54,14 @@ export function SinceStrip(p: {
       </Column>
       <Hairline vertical />
       <Column value={since(p.lastPee, now)}>
-        <Icon name="pee" size={12} color={c.rain} />
+        <Icon name="pee" size={13} color={c.rain} />
         <Text variant="footnote" tone="secondary">
           Since pee
         </Text>
       </Column>
       <Hairline vertical />
       <Column value={since(p.lastPoop, now)}>
-        <Icon name="poop" size={12} color={c.bark} />
+        <Icon name="poop" size={13} color={c.bark} />
         <Text variant="footnote" tone="secondary">
           Since poop
         </Text>

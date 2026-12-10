@@ -30,7 +30,7 @@ function Pill({ action, label, a11y, color, filled, c, glyph }: { action: string
         justifyContent: 'center',
       }}
     >
-      {glyph && <SvgWidget svg={sideHeartSvg(glyph, { left: filled ? c.paper : c.pine, right: filled ? c.paper : c.amber })} style={{ width: 15, height: 15, marginRight: 6 }} />}
+      {glyph && <SvgWidget svg={sideHeartSvg(glyph, { left: filled ? c.paper : c.pine, right: filled ? c.paper : c.amber }, undefined, 15)} style={{ width: 15, height: 15, marginRight: 6 }} />}
       <TextWidget text={label} style={{ fontSize: 15, fontFamily: FONT, fontWeight: '600', color: hex(filled ? c.paper : color) }} />
     </FlexWidget>
   );

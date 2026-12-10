@@ -69,7 +69,9 @@ time, baths, medicine, temperature, growth) stay in plain ink so the color keeps
 sides are drawn as a split heart instead of L and R: one filled half beside a pale outline for a single
 side, and for a feed each half fills from the bottom by its time there, so a lopsided feed shows at a
 glance. The glyphs are Sprig's own, drawn once (`apps/mobile/src/ui/glyphs.ts`) and the same on
-both phones, in the app, widgets and Live Activity: round-capped lines on a 24-point grid,
+both phones, in the app, widgets and Live Activity, to one spec: a 24-point grid with a 20-point
+live area, one line weight per size (heavier and without inner detail at 14 pt and under), round
+caps, joins and corners everywhere, and a size about 0.875 × the text beside it. They're outlines,
 solid only for state, like a running timer or the selected place in the menu. Motion is small and respects
 Reduce Motion.
 
