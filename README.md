@@ -123,7 +123,10 @@ with `react-native-svg`, long-press a row to delete), Rhythm (from the day timel
 (Feeding, Diapers and Care by day, week or month, each figure against the period before; the pure
 aggregation is `src/features/insights/stats.ts`, a port of `Stats.swift`, and the bar charts are
 `react-native-gifted-charts`, styled once in `src/features/insights/charts.tsx`; tap a bar for its
-numbers), Settings, and the home-screen widgets on both platforms. It keeps the log
+numbers), Growth (from the Insights header: weight, length and head against the WHO 3rd–97th and
+15th–85th percentile bands, the same gifted-charts line chart; in a debug build
+`sprig://growth?preview=1` shows made-up measurements without touching the log), Settings, and the
+home-screen widgets on both platforms. It keeps the log
 in a TinyBase store saved to SQLite on the phone and works with no account; sharing with a partner
 comes with the household server.
 

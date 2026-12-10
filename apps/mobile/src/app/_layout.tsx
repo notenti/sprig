@@ -42,6 +42,7 @@ export default function RootLayout() {
         <Stack.Screen name="event" options={sheet} />
         <Stack.Screen name="day" />
         <Stack.Screen name="rhythm" />
+        <Stack.Screen name="growth" />
       </Stack>
     </>
   );

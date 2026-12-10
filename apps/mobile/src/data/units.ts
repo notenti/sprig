@@ -44,3 +44,20 @@ export const temperature = (c: number) => (usesMetric() ? `${num(c, 1)} °C` : `
 export const volumeUnit = () => (usesMetric() ? 'mL' : 'oz');
 export const lengthUnit = () => (usesMetric() ? 'cm' : 'in');
 export const temperatureUnit = () => (usesMetric() ? '°C' : '°F');
+
+/** A signed change: "+250 g", "+1.25 kg" or "+8 oz", "+1 lb 2 oz". */
+export function weightChange(kg: number) {
+  const sign = kg < 0 ? '−' : '+';
+  if (usesMetric()) {
+    const g = Math.abs(kg) * 1000;
+    return g < 1000 ? `${sign}${num(g, 0)} g` : `${sign}${num(g / 1000, 2)} kg`;
+  }
+  const totalOz = Math.round(Math.abs(pounds(kg)) * 16);
+  const lb = Math.floor(totalOz / 16);
+  const oz = totalOz % 16;
+  if (lb === 0) return `${sign}${oz} oz`;
+  return oz === 0 ? `${sign}${lb} lb` : `${sign}${lb} lb ${oz} oz`;
+}
+
+/** A signed change: "+1.5 cm" or "+0.5 in". */
+export const lengthChange = (cm: number) => (cm < 0 ? '−' : '+') + length(Math.abs(cm));
