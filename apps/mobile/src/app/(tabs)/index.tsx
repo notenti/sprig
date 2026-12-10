@@ -20,7 +20,7 @@ import {
 } from '../../data/queries';
 import { EVENT_KINDS, type EventEntry, type EventKind } from '../../data/schema';
 import { TODAY_OPTIONAL_KINDS, useSettings } from '../../data/settings';
-import { EntryRow } from '../../features/EntryRow';
+import { EntryRow, showEntry } from '../../features/EntryRow';
 import { FeedSection } from '../../features/today/FeedSection';
 import { DiaperSection, QuickSection, SinceStrip, TummyTimeSection } from '../../features/today/Sections';
 import { DaySummary, Hairline, SectionHeader, useNow } from '../../ui/components';
@@ -133,7 +133,7 @@ export default function Today() {
             t.today.map((e, i) => (
               <View key={e.id}>
                 {i > 0 && <Hairline inset={42} />}
-                <EntryRow e={e} now={now} />
+                <EntryRow e={e} now={now} open={showEntry} />
               </View>
             ))
           )}

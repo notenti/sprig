@@ -17,17 +17,8 @@ import {
 import * as Tracker from '../data/tracker';
 import { DateTimeField, DeleteButton, NoteField, Row, Section, Sheet } from '../features/editor/Form';
 import { Segmented, success } from '../ui/components';
-import { Icon, Text, usePalette } from '../ui/theme';
+import { Icon, POOP_SWATCH as SWATCH, Text, usePalette } from '../ui/theme';
 
-/** The real-world color, the same in light and dark mode. */
-const SWATCH: Record<PoopColor, string> = {
-  yellow: '#D9A82B',
-  green: '#738738',
-  brown: '#7A5230',
-  black: '#211C1A',
-  red: '#B34030',
-  white: '#EDE6D6',
-};
 /** Worth a call to the pediatrician (black is normal only in the first few days). */
 const isWarning = (color: PoopColor | null) => color === 'red' || color === 'white' || color === 'black';
 

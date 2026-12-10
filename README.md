@@ -118,7 +118,9 @@ Debug builds can load 45 days of sample data: History → ⋯ → Load Sample Da
 
 ## The Expo app (Android and iOS)
 `apps/mobile/` is the Expo rewrite (`docs/android-and-sharing-plan.md`): Today, the editors,
-History with CSV export, the day timeline (tap Today's Log header or a History day; drawn to scale
+History with CSV export, entry details (tap an entry in Today's log or the day timeline: what it
+was, the feeds or diapers around it, the last seven days of the same, a note; previous and next
+step through the day), the day timeline (tap Today's Log header or a History day; drawn to scale
 with `react-native-svg`, long-press a row to delete), Rhythm (from the day timeline), Insights
 (Feeding, Diapers and Care by day, week or month, each figure against the period before; the pure
 aggregation is `src/features/insights/stats.ts`, a port of `Stats.swift`, and the bar charts are

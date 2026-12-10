@@ -10,7 +10,7 @@ import {
   type TextProps,
   type TextStyle,
 } from 'react-native';
-import type { EventKind, Side } from '../data/schema';
+import type { EventKind, PoopColor, Side } from '../data/schema';
 import { dark, light, type Palette } from './palette';
 
 export function usePalette(): Palette {
@@ -26,6 +26,16 @@ export function kindColor(c: Palette, kind: EventKind) {
   if (kind === 'pump') return c.clay;
   return c.ink;
 }
+
+/** A poop color's real-world color, the same in light and dark mode. */
+export const POOP_SWATCH: Record<PoopColor, string> = {
+  yellow: '#D9A82B',
+  green: '#738738',
+  brown: '#7A5230',
+  black: '#211C1A',
+  red: '#B34030',
+  white: '#EDE6D6',
+};
 
 /** Soft corner for controls. Content sections stay flat. */
 export const CORNER = 10;
@@ -123,6 +133,7 @@ export const GLYPHS = {
   list: { ios: 'list.bullet', android: 'list' },
   warning: { ios: 'exclamationmark.circle', android: 'error' },
   sync: { ios: 'arrow.triangle.2.circlepath', android: 'sync' },
+  edit: { ios: 'pencil', android: 'edit' },
 } satisfies Record<string, GlyphName>;
 export type Glyph = keyof typeof GLYPHS;
 
