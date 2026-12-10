@@ -7,7 +7,7 @@ import { ago, clock, duration, since } from '../../data/format';
 import { DIAPER_KINDS, diaperKind, diaperShortTitle, diaperTitle, elapsed, isFever, totalSeconds, type DiaperKind } from '../../data/model';
 import type { DiaperEntry, EventEntry, EventKind, FeedEntry, Side } from '../../data/schema';
 import * as Tracker from '../../data/tracker';
-import { DiaperGlyph, Hairline, LineButton, SectionHeader, SideCups, tap, useNow } from '../../ui/components';
+import { DiaperGlyph, Hairline, LineButton, SectionHeader, SideHeart, tap, useNow } from '../../ui/components';
 import { Icon, kindColor, Text, usePalette, useReduceMotion } from '../../ui/theme';
 
 /** Time since the last feed, pee and poop. While feeding, the first column is the feed's clock. */
@@ -48,7 +48,7 @@ export function SinceStrip(p: {
             <Text variant="footnote" tone="secondary">
               ·
             </Text>
-            <SideCups side={side} size={10} />
+            <SideHeart side={side} size={14} />
           </>
         )}
       </Column>
@@ -61,7 +61,7 @@ export function SinceStrip(p: {
       </Column>
       <Hairline vertical />
       <Column value={since(p.lastPoop, now)}>
-        <Icon name="poop" size={12} small color={c.bark} />
+        <Icon name="poop" size={12} color={c.bark} />
         <Text variant="footnote" tone="secondary">
           Since poop
         </Text>

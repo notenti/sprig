@@ -59,7 +59,7 @@ struct SideDot: View {
     let side: Side
     var size: CGFloat = 20
     var body: some View {
-        Cups(side: side, size: size * 0.7)
+        SidesHeart(side: side, size: size * 0.9)
             .widgetAccentable()
     }
 }
@@ -112,7 +112,7 @@ struct SideTile<Caption: View>: View {
     var body: some View {
         let color = Theme.color(side)
         VStack(spacing: 4) {
-            Image(systemName: symbol).font(.allo(size: 18))
+            Glyph(symbol, size: 20)
             HStack(spacing: 4) {
                 Text(side.name).fontWeight(.semibold)
                 caption
@@ -138,10 +138,10 @@ struct NursingSideButton: View {
 
     var body: some View {
         let running = state.runningSide == side
-        let symbol = running ? "pause.fill" : state.isPaused ? "play.fill" : "arrow.left.arrow.right"
+        let symbol = running ? "pause" : state.isPaused ? "play" : "switchSides"
         Button(intent: NursingTapIntent(side: side)) {
             SideTile(side: side, symbol: symbol, filled: running) {
-                // A live timer takes all the width it can, so pin it to stay beside its cups.
+                // A live timer takes all the width it can, so pin it to stay beside its heart.
                 SideTimerText(side: side, state: state).frame(width: 40, alignment: .leading)
             }
         }
@@ -153,7 +153,7 @@ struct NursingSideButton: View {
 struct NursingDoneButton: View {
     var body: some View {
         Button(intent: FinishNursingIntent()) {
-            TileButtonLabel(title: "Done") { Image(systemName: "checkmark") }
+            TileButtonLabel(title: "Done") { Glyph("check", size: 20) }
         }
         .buttonStyle(.plain)
     }
@@ -220,7 +220,7 @@ struct StatusWidgetView: View {
             HStack(spacing: 4) {
                 if s.bottleIsLatest {
                     // A bottle since the last nursing: it's the last feed, but the next breast is unchanged.
-                    Image(systemName: EventKind.bottle.glyph).foregroundStyle(Theme.bottle)
+                    Glyph(EventKind.bottle.glyph, size: 14).foregroundStyle(Theme.bottle)
                     Text("\(s.lastBottleTitle) · \(Fmt.ago(s.lastBottle, now: entry.date))")
                 } else {
                     Text("Fed")
@@ -239,7 +239,7 @@ struct StatusWidgetView: View {
         return VStack(alignment: .leading, spacing: 2) {
             HStack(spacing: 5) {
                 if n.isPaused {
-                    Image(systemName: "pause.fill").imageScale(.small)
+                    Glyph("pause", size: 11)
                     Text("Paused on \(side.name)")
                 } else {
                     Circle().fill(Theme.live).frame(width: 6, height: 6)
@@ -269,11 +269,11 @@ struct StatusWidgetView: View {
     private var diaperRow: some View {
         HStack(spacing: 10) {
             HStack(spacing: 3) {
-                Image(systemName: Glyph.pee).foregroundStyle(Theme.pee)
+                Glyph("pee", size: 14).foregroundStyle(Theme.pee)
                 Text(Fmt.since(s.lastPee, now: entry.date))
             }
             HStack(spacing: 3) {
-                Image(systemName: Glyph.poop).imageScale(.small).foregroundStyle(Theme.poop)
+                Glyph("poop", size: 14).foregroundStyle(Theme.poop)
                 Text(Fmt.since(s.lastPoop, now: entry.date))
             }
         }
@@ -338,7 +338,7 @@ struct QuickButtons: View {
                 HStack(spacing: 6) {
                     Button(intent: NursingTapIntent(side: snapshot.nextSide)) {
                         pill(side: snapshot.nextSide, filled: true) {
-                            Image(systemName: "play.fill").font(.allo(size: 12))
+                            Glyph("play", size: 13)
                             Text("Start \(snapshot.nextSide.name)").font(.allo(.subheadline, .semibold))
                         }
                     }
@@ -346,7 +346,7 @@ struct QuickButtons: View {
                     // The other side asks first, as on Today.
                     Button(intent: StartOtherSideIntent(side: snapshot.nextSide.other)) {
                         pill(side: snapshot.nextSide.other, filled: false) {
-                            Image(systemName: "play.fill").font(.allo(size: 11))
+                            Glyph("play", size: 12)
                             Text(snapshot.nextSide.other.name).font(.allo(.caption))
                         }
                     }
@@ -368,7 +368,7 @@ struct QuickButtons: View {
         let side = n.runningSide ?? n.lastSide ?? snapshot.nextSide
         return Button(intent: NursingTapIntent(side: side)) {
             pill(side: side, filled: !n.isPaused) {
-                Image(systemName: n.isPaused ? "play.fill" : "pause.fill").font(.allo(size: 12))
+                Glyph(n.isPaused ? "play" : "pause", size: 13)
                 Text(n.isPaused ? "Resume \(side.name)" : "Pause \(side.name)").font(.allo(.subheadline, .semibold))
             }
         }
@@ -404,6 +404,7 @@ struct QuickLogWidget: Widget {
 }
 
 // MARK: - Control Center / Lock Screen / Action button controls
+// Controls draw in the system's own UI and take only SF Symbols, so they keep the closest matches.
 
 struct LogPeeControl: ControlWidget {
     var body: some ControlWidgetConfiguration {
@@ -499,7 +500,7 @@ struct QuickLogSmallView: View {
         return Button(intent: NursingTapIntent(side: side)) {
             VStack(alignment: .leading, spacing: 2) {
                 HStack(spacing: 5) {
-                    Image(systemName: "play.fill").font(.allo(size: 13))
+                    Glyph("play", size: 14)
                     Text("Start \(side.name)").font(.allo(.headline))
                 }
                 Text(lastFed)
@@ -532,7 +533,7 @@ struct QuickLogSmallView: View {
                     Text(n.isPaused ? "Paused on \(side.name)" : "On \(side.name)")
                         .font(.allo(.caption, .semibold))
                     Spacer(minLength: 0)
-                    Image(systemName: n.isPaused ? "play.fill" : "pause.fill").font(.allo(size: 13))
+                    Glyph(n.isPaused ? "play" : "pause", size: 14)
                 }
                 SideTimerText(side: side, state: n)
                     .font(Theme.figure(28))
@@ -561,7 +562,7 @@ struct DiaperRoundButton: View {
         Button(intent: QuickLogDiaperIntent(kind: kind)) {
             RoundAction(title: logged ? "Logged" : title, fill: tint.map { Theme.tint($0) } ?? Theme.wash) {
                 if logged {
-                    Image(systemName: "checkmark").foregroundStyle(Theme.ink)
+                    Glyph("check", size: 18).foregroundStyle(Theme.ink)
                 } else {
                     DiaperGlyph(kind: kind)
                 }
@@ -582,7 +583,7 @@ struct OtherSideRoundButton: View {
         let side = (state.runningSide ?? state.lastSide ?? snapshot.nextSide).other
         Button(intent: NursingTapIntent(side: side)) {
             RoundAction(title: side.name, fill: Theme.tint(Theme.color(side))) {
-                Image(systemName: state.isPaused ? "play.fill" : "arrow.left.arrow.right")
+                Glyph(state.isPaused ? "play" : "switchSides", size: 18)
                     .foregroundStyle(Theme.color(side))
             }
         }
@@ -596,7 +597,7 @@ struct DoneRoundButton: View {
     var body: some View {
         Button(intent: FinishNursingIntent()) {
             RoundAction(title: "Done", fill: Theme.tint(Theme.moss)) {
-                Image(systemName: "checkmark").foregroundStyle(Theme.moss)
+                Glyph("check", size: 18).foregroundStyle(Theme.moss)
             }
         }
         .buttonStyle(.plain)

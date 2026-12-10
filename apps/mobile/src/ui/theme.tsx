@@ -1,16 +1,15 @@
 // Colors, type and glyphs. Everything visual comes from here (CLAUDE.md design rules).
-import { SymbolView, type SymbolViewProps } from 'expo-symbols';
 import { useEffect, useState } from 'react';
 import {
   AccessibilityInfo,
-  Platform,
   Text as RNText,
   useColorScheme,
-  View,
   type TextProps,
   type TextStyle,
 } from 'react-native';
+import Svg, { Path } from 'react-native-svg';
 import type { EventKind, PoopColor, Side } from '../data/schema';
+import { GLYPH_PATHS, STROKE, type Glyph, type GlyphPart } from './glyphs';
 import { dark, light, type Palette } from './palette';
 
 export function usePalette(): Palette {
@@ -94,71 +93,32 @@ export function Text({ variant = 'body', size, weight, color, figures, tone = 'i
 /** A display heading: Allo semibold. */
 export const Title = (p: Props) => <Text variant="title3" weight={600} accessibilityRole="header" {...p} />;
 
-// MARK: Glyphs (SF Symbols on iOS, Material Symbols on Android, never emoji)
+// MARK: Glyphs (Sprig's own, drawn the same on both platforms, never emoji: src/ui/glyphs.ts)
 
-type GlyphName = { ios: SymbolViewProps['name'] & string; android: string };
+export type { Glyph };
 
-export const GLYPHS = {
-  pee: { ios: 'drop.fill', android: 'water_drop' },
-  poop: { ios: 'circle.fill', android: 'circle' },
-  feed: { ios: 'timer', android: 'timer' },
-  bottle: { ios: 'waterbottle.fill', android: 'water_full' },
-  pump: { ios: 'drop.halffull', android: 'water_medium' },
-  medicine: { ios: 'pills.fill', android: 'pill' },
-  temperature: { ios: 'thermometer.medium', android: 'thermometer' },
-  growth: { ios: 'ruler.fill', android: 'straighten' },
-  tummyTime: { ios: 'teddybear.fill', android: 'toys' },
-  bath: { ios: 'bathtub.fill', android: 'bathtub' },
-  play: { ios: 'play.fill', android: 'play_arrow' },
-  pause: { ios: 'pause.fill', android: 'pause' },
-  check: { ios: 'checkmark', android: 'check' },
-  more: { ios: 'ellipsis', android: 'more_horiz' },
-  plus: { ios: 'plus', android: 'add' },
-  close: { ios: 'xmark', android: 'close' },
-  trash: { ios: 'trash', android: 'delete' },
-  share: { ios: 'square.and.arrow.up', android: 'ios_share' },
-  import: { ios: 'square.and.arrow.down', android: 'download' },
-  chevron: { ios: 'chevron.right', android: 'chevron_right' },
-  back: { ios: 'chevron.left', android: 'arrow_back' },
-  previous: { ios: 'chevron.left', android: 'chevron_left' },
-  nap: { ios: 'zzz', android: 'bedtime' },
-  sleep: { ios: 'moon.zzz', android: 'nights_stay' },
-  hourglass: { ios: 'hourglass', android: 'hourglass_empty' },
-  gap: { ios: 'arrow.left.and.right', android: 'swap_horiz' },
-  number: { ios: 'number', android: 'tag' },
-  repeat: { ios: 'repeat', android: 'repeat' },
-  rhythm: { ios: 'clock.arrow.circlepath', android: 'routine' },
-  switchSides: { ios: 'arrow.left.arrow.right', android: 'swap_horiz' },
-  clock: { ios: 'clock', android: 'schedule' },
-  list: { ios: 'list.bullet', android: 'list' },
-  warning: { ios: 'exclamationmark.circle', android: 'error' },
-  sync: { ios: 'arrow.triangle.2.circlepath', android: 'sync' },
-  edit: { ios: 'pencil', android: 'edit' },
-} satisfies Record<string, GlyphName>;
-export type Glyph = keyof typeof GLYPHS;
-
-export function Icon({ name, size = 17, color, small }: { name: Glyph; size?: number; color?: string; small?: boolean }) {
+/** A glyph in one color. `filled` draws its solid version, for state: a selected tab, say. */
+export function Icon({ name, size = 17, color, filled }: { name: Glyph; size?: number; color?: string; filled?: boolean }) {
   const c = usePalette();
   const tint = color ?? c.ink;
-  const s = small ? Math.round(size * 0.7) : size;
-  // Material's "circle" is a ring; poop is a filled dot, as on iOS.
-  if (name === 'poop' && Platform.OS !== 'ios') {
-    const d = Math.round(s * 0.62);
-    return (
-      <View style={{ width: s, height: s, alignItems: 'center', justifyContent: 'center' }}>
-        <View style={{ width: d, height: d, borderRadius: d / 2, backgroundColor: tint }} />
-      </View>
-    );
-  }
-  const g = GLYPHS[name];
   return (
-    <SymbolView
-      name={{ ios: g.ios, android: g.android, web: g.android } as SymbolViewProps['name']}
-      size={s}
-      tintColor={tint}
-      resizeMode="scaleAspectFit"
-      style={{ width: s, height: s }}
-    />
+    <Svg width={size} height={size} viewBox="0 0 24 24" accessible={false}>
+      {(GLYPH_PATHS[name] as GlyphPart[]).map((p, i) =>
+        p.fill === 'always' ? (
+          <Path key={i} d={p.d} fill={tint} />
+        ) : (
+          <Path
+            key={i}
+            d={p.d}
+            fill={p.fill === 'state' && filled ? tint : 'none'}
+            stroke={tint}
+            strokeWidth={STROKE}
+            strokeLinecap="round"
+            strokeLinejoin="round"
+          />
+        ),
+      )}
+    </Svg>
   );
 }
 

@@ -351,7 +351,7 @@ function StatGrid({ rows, footer }: { rows: Stat[][]; footer?: { title: string; 
                     {stat.value}
                   </Text>
                   <View style={{ flexDirection: 'row', alignItems: 'center', gap: 4 }}>
-                    {stat.glyph && <Icon name={stat.glyph} size={13} small={stat.glyph === 'poop'} color={stat.tint ?? c.secondary} />}
+                    {stat.glyph && <Icon name={stat.glyph} size={13} color={stat.tint ?? c.secondary} />}
                     <Text variant="footnote" tone="secondary">
                       {stat.title}
                     </Text>

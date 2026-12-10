@@ -4,7 +4,7 @@ import { entryDetail, entryTitle } from '../data/describe';
 import { time } from '../data/format';
 import { diaperKind, eventIsRunning, isFever, lastSide, sideSeconds } from '../data/model';
 import type { Entry } from '../data/schema';
-import { Cups, DiaperGlyph } from '../ui/components';
+import { DiaperGlyph, SidesHeart } from '../ui/components';
 import { Icon, kindColor, Text, usePalette } from '../ui/theme';
 
 /** Opens an entry's editor; `replace` swaps it in for the detail sheet. */
@@ -25,8 +25,8 @@ export function showEntry(e: Entry) {
 export function EntryGlyph({ e }: { e: Entry }) {
   const c = usePalette();
   if (e.kind === 'feed') {
-    if (e.endAt === null) return <Cups left={lastSide(e) === 'left' ? 1 : 0} right={lastSide(e) === 'right' ? 1 : 0} size={11} />;
-    return <Cups left={sideSeconds(e, 'left')} right={sideSeconds(e, 'right')} size={11} />;
+    if (e.endAt === null) return <SidesHeart left={lastSide(e) === 'left' ? 1 : 0} right={lastSide(e) === 'right' ? 1 : 0} size={15} />;
+    return <SidesHeart left={sideSeconds(e, 'left')} right={sideSeconds(e, 'right')} size={15} />;
   }
   if (e.kind === 'diaper') return <DiaperGlyph kind={diaperKind(e)} size={15} />;
   const alert = (e.kind === 'temperature' && isFever(e)) || eventIsRunning(e);

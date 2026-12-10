@@ -14,19 +14,19 @@ export default function TabsLayout() {
     >
       <NativeTabs.Trigger name="index">
         <NativeTabs.Trigger.Label>Today</NativeTabs.Trigger.Label>
-        <NativeTabs.Trigger.Icon sf={{ default: 'sun.max', selected: 'sun.max.fill' }} md="today" />
+        <NativeTabs.Trigger.Icon xcasset={{ default: 'glyph.today', selected: 'glyph.today.fill' }} drawable={{ default: 'glyph_today', selected: 'glyph_today_fill' }} />
       </NativeTabs.Trigger>
       <NativeTabs.Trigger name="history">
         <NativeTabs.Trigger.Label>History</NativeTabs.Trigger.Label>
-        <NativeTabs.Trigger.Icon sf="list.bullet" md="history" />
+        <NativeTabs.Trigger.Icon xcasset={{ default: 'glyph.history', selected: 'glyph.history.fill' }} drawable={{ default: 'glyph_history', selected: 'glyph_history_fill' }} />
       </NativeTabs.Trigger>
       <NativeTabs.Trigger name="insights">
         <NativeTabs.Trigger.Label>Insights</NativeTabs.Trigger.Label>
-        <NativeTabs.Trigger.Icon sf="chart.bar.xaxis" md="bar_chart" />
+        <NativeTabs.Trigger.Icon xcasset={{ default: 'glyph.insights', selected: 'glyph.insights.fill' }} drawable={{ default: 'glyph_insights', selected: 'glyph_insights_fill' }} />
       </NativeTabs.Trigger>
       <NativeTabs.Trigger name="settings">
         <NativeTabs.Trigger.Label>Settings</NativeTabs.Trigger.Label>
-        <NativeTabs.Trigger.Icon sf="gearshape" md="settings" />
+        <NativeTabs.Trigger.Icon xcasset={{ default: 'glyph.settings', selected: 'glyph.settings.fill' }} drawable={{ default: 'glyph_settings', selected: 'glyph_settings_fill' }} />
       </NativeTabs.Trigger>
     </NativeTabs>
   );
