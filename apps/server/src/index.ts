@@ -1,5 +1,6 @@
 import {
 	ERROR_STATUS,
+	isHouseholdId,
 	parseJoinRequest,
 	parseSignInRequest,
 	PROVIDERS,
@@ -51,11 +52,16 @@ const ROUTES: Record<string, (call: Call) => Promise<Response>> = {
 		return "error" in result ? fail(result.error) : noContent();
 	},
 
-	// The phone's TinyBase synchronizer, forwarded to the caller's household with the verified user attached.
+	// The phone's TinyBase synchronizer, forwarded to the caller's household with the verified user attached. The phone
+	// names the household its log belongs to, so a log left over from a household the user left or deleted is turned
+	// away instead of merging into their new one.
 	"GET /household/sync": async ({ request, user, directory, households }) => {
 		if (request.headers.get("Upgrade")?.toLowerCase() !== "websocket") return fail("upgrade_required");
+		const expected = new URL(request.url).searchParams.get("household");
+		if (!isHouseholdId(expected)) return fail("bad_request");
 		const household = await directory.householdOf(user);
 		if (!household) return fail("no_household");
+		if (household !== expected) return fail("household_changed");
 		const forwarded = new Request(new URL(`/${household}`, request.url), request);
 		forwarded.headers.set(USER_HEADER, user);
 		return households.getByName(household).fetch(forwarded);

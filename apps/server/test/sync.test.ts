@@ -171,11 +171,14 @@ describe("the server keeps the log whole", () => {
 });
 
 describe("who can reach the log", () => {
-	it("refuses a socket without a session, without a household or without an upgrade", async () => {
-		expectError(await toReply(await openSyncSocket(undefined)), "unauthorized", 401);
+	it("refuses a socket without a session, a household, the household's id or an upgrade", async () => {
+		const madeUp = crypto.randomUUID();
+		expectError(await toReply(await openSyncSocket(undefined, madeUp)), "unauthorized", 401);
 		const loner = await Parent.signIn();
-		expectError(await toReply(await openSyncSocket(loner.session)), "no_household", 404);
-		expectError(await loner.call("GET", "/household/sync"), "upgrade_required", 426);
+		expectError(await toReply(await openSyncSocket(loner.session, madeUp)), "no_household", 404);
+		expectError(await toReply(await openSyncSocket(loner.session, null)), "bad_request", 400);
+		expectError(await toReply(await openSyncSocket(loner.session, "not-a-household")), "bad_request", 400);
+		expectError(await loner.call("GET", `/household/sync?household=${madeUp}`), "upgrade_required", 426);
 	});
 
 	it("gives a member of another household only their own log, whatever the socket claims", async () => {
@@ -183,9 +186,11 @@ describe("who can reach the log", () => {
 		pa.save(feed());
 		const outsider = await Parent.signIn();
 		await outsider.create();
+		// Naming another household is refused, and claiming to be its member changes nothing: the Worker routes by the
+		// session alone.
+		expectError(await toReply(await openSyncSocket(outsider.session, id)), "household_changed", 409);
 		const theirPhone = outsider.phone();
-		// Naming the household or claiming to be its member changes nothing: the Worker routes by the session alone.
-		await theirPhone.online({ headers: { [USER_HEADER]: a.user }, suffix: `?household=${id}` });
+		await theirPhone.online({ [USER_HEADER]: a.user });
 		expect(await Promise.race([theirPhone.closed, settle().then(() => "open")])).toBe("open");
 		expect(theirPhone.store.getTables()).toEqual({});
 	});
@@ -199,7 +204,7 @@ describe("who can reach the log", () => {
 		pb.save(late);
 		await settle();
 		expect(pa.row(late.id)).toEqual({});
-		expectError(await toReply(await openSyncSocket(b.session)), "no_household", 404);
+		expectError(await toReply(await openSyncSocket(b.session, pb.household!)), "no_household", 404);
 	});
 
 	it("closes a socket that reaches the household after its user left", async () => {
@@ -247,7 +252,7 @@ describe("the log on the server", () => {
 		expect((await a.deleteHousehold()).status).toBe(204);
 		expect(await pa.closed).toBe(CLOSE_NOT_A_MEMBER);
 		expect(await pb.closed).toBe(CLOSE_NOT_A_MEMBER);
-		expectError(await toReply(await openSyncSocket(b.session)), "no_household", 404);
+		expectError(await toReply(await openSyncSocket(b.session, id)), "no_household", 404);
 
 		// Even a socket that raced the delete past the Worker is refused, before and after an eviction.
 		const household = exports.Household.getByName(id);
@@ -271,6 +276,28 @@ describe("the log on the server", () => {
 			return store.getContent();
 		});
 		expect(stored).toEqual([{}, {}]);
+	});
+});
+
+describe("a phone's log", () => {
+	it("can't carry a deleted household's log into the user's next household", async () => {
+		const { a, pa } = await onlinePair();
+		const secondPhone = a.phone();
+		await secondPhone.online();
+		pa.save(feed());
+		await converged(pa, secondPhone);
+		await secondPhone.offline();
+
+		await a.deleteHousehold();
+		const next = (await a.create()).body.household;
+		// The second phone missed all of that and still holds the old log.
+		expectError(await toReply(await openSyncSocket(a.session, secondPhone.household!)), "household_changed", 409);
+
+		const freshPhone = a.phone();
+		await freshPhone.online();
+		expect(freshPhone.household).toBe(next);
+		await settle();
+		expect(freshPhone.store.getTables()).toEqual({});
 	});
 });
 

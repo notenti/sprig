@@ -3,6 +3,7 @@
 import {
 	ENTRIES,
 	entryToRow,
+	syncPath,
 	type Entry,
 	type ErrorCode,
 	type HouseholdId,
@@ -102,7 +103,7 @@ export class Parent {
 
 	/** A phone signed in as this parent, with its own local store. */
 	phone(): Phone {
-		return new Phone(this.session);
+		return new Phone(this);
 	}
 }
 
@@ -117,29 +118,40 @@ export async function household(): Promise<{ a: Parent; b: Parent; id: Household
 	return { a, b, id };
 }
 
-/** Opens the sync socket the way a phone does, forwarded by the Worker. `extra` adds headers and a path suffix. */
-export function openSyncSocket(session: string | undefined, extra: { headers?: Record<string, string>; suffix?: string } = {}) {
-	return exports.default.fetch(`${BASE}/household/sync${extra.suffix ?? ""}`, {
+/** Opens the sync socket the way a phone does, forwarded by the Worker. */
+export function openSyncSocket(
+	session: string | undefined,
+	household: string | null,
+	headers: Record<string, string> = {},
+): Promise<Response> {
+	return exports.default.fetch(BASE + (household ? syncPath(household as HouseholdId) : "/household/sync"), {
 		headers: {
 			Upgrade: "websocket",
 			"Sec-WebSocket-Key": btoa(crypto.randomUUID()),
 			...(session ? { Authorization: `Bearer ${session}` } : {}),
-			...extra.headers,
+			...headers,
 		},
 	});
 }
 
-/** A phone's local log: a MergeableStore that syncs with the household while online. */
+/**
+ * A phone's local log: a MergeableStore that syncs with the household while online. Like the app, it belongs to the
+ * household GET /me named when it first went online.
+ */
 export class Phone {
 	readonly store: MergeableStore = createMergeableStore();
 	private synchronizer?: WsSynchronizer<WebSocket>;
 	/** Resolves with the close code when the server closes the socket. */
 	closed?: Promise<number>;
 
-	constructor(private readonly session: string) {}
+	constructor(
+		private readonly parent: Parent,
+		public household?: HouseholdId,
+	) {}
 
-	async online(extra?: Parameters<typeof openSyncSocket>[1]): Promise<void> {
-		const response = await openSyncSocket(this.session, extra);
+	async online(headers?: Record<string, string>): Promise<void> {
+		this.household ??= (await this.parent.household()) ?? undefined;
+		const response = await openSyncSocket(this.parent.session, this.household ?? null, headers);
 		expect(response.status).toBe(101);
 		await this.sync(response.webSocket!);
 	}

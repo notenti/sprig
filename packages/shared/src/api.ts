@@ -8,7 +8,7 @@
 //   POST   /household/join            JoinRequest -> HouseholdResponse
 //   POST   /household/leave           -> 204 (409 last_member: offer to delete the household instead)
 //   DELETE /household                 -> 204 (deletes the log for every member)
-//   GET    /household/sync            WebSocket to the caller's household's TinyBase MergeableStore
+//   GET    /household/sync?household= WebSocket to the caller's household's TinyBase MergeableStore (syncPath)
 //
 // A failed request answers `ErrorResponse` with the status in ERROR_STATUS.
 
@@ -57,6 +57,11 @@ export const ERROR_STATUS = {
 	already_in_household: 409,
 	/** The last member can't leave; deleting the household is the way out. */
 	last_member: 409,
+	/**
+	 * The phone's log belongs to a household the user is no longer in. Reset the local log, ask GET /me, and sync with
+	 * the current household. Otherwise the old log, maybe one that was deleted, would merge into the new one.
+	 */
+	household_changed: 409,
 	/** The code was right but is older than 48 hours. Ask for a new one. */
 	invite_expired: 410,
 	/** /household/sync without a WebSocket upgrade. */
@@ -86,6 +91,12 @@ export function parseInviteCode(typed: string): InviteCode | undefined {
 		? (code as InviteCode)
 		: undefined;
 }
+
+/**
+ * Where a phone syncs the log it holds for `household`, the one GET /me named when the log was empty. The server routes
+ * by the session alone and only checks that the two still match.
+ */
+export const syncPath = (household: HouseholdId): string => `/household/sync?household=${household}`;
 
 /** `ABC-234`. */
 export const formatInviteCode = (code: InviteCode): string => `${code.slice(0, 3)}-${code.slice(3)}`;
