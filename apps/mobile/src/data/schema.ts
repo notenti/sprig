@@ -1,29 +1,32 @@
 // The log's data shape: one TinyBase `entries` table plus a few baby values.
 //
-// TEMPORARY: phase 1 is writing this as the `@sprig/shared` package. Until it lands, this file
-// mirrors the shape agreed for it, so swapping the import is the only change. Keep it in step.
+// The stored shape, and what may be written, is @sprig/shared's: this file reads rows with its
+// parseEntry and writes them with its entryToRow. On top of that the screens get a flatter view:
+// every optional field present (null when not recorded) and a running segment's end as null.
 //
 // Rules (CLAUDE.md "Data rules"): metric values, raw values match the Swift enums (they are
 // persisted and exported), deletes are soft (`deleted: true`, never a removed row or cell), and a
 // feed's segments live in ONE JSON cell so two phones can't half-merge a feed. A field that is
 // "not set" is stored as null rather than removed, because the server refuses cell removal.
 
-export type Side = 'left' | 'right';
-export const SIDES: Side[] = ['left', 'right'];
+import * as Shared from '@sprig/shared';
 
-export const EVENT_KINDS = ['bottle', 'pump', 'medicine', 'temperature', 'growth', 'tummyTime', 'bath'] as const;
+export type Side = Shared.Side;
+export const SIDES = Shared.SIDES;
+
+export const EVENT_KINDS = ['bottle', 'pump', 'medicine', 'temperature', 'growth', 'tummyTime', 'bath'] as const satisfies readonly Shared.Kind[];
 export type EventKind = (typeof EVENT_KINDS)[number];
-export type EntryKind = 'feed' | 'diaper' | EventKind;
+export type EntryKind = Shared.Kind;
 
-export const POOP_COLORS = ['yellow', 'green', 'brown', 'black', 'red', 'white'] as const;
+export const POOP_COLORS = Shared.POOP_COLORS;
 export type PoopColor = (typeof POOP_COLORS)[number];
-export const POOP_CONSISTENCIES = ['runny', 'loose', 'seedy', 'soft', 'hard', 'mucousy'] as const;
+export const POOP_CONSISTENCIES = Shared.POOP_CONSISTENCIES;
 export type PoopConsistency = (typeof POOP_CONSISTENCIES)[number];
 /** Swift's DiaperAmount raw values: small 0, medium 1, large 2. */
-export type DiaperAmount = 0 | 1 | 2;
-export const BOTTLE_CONTENTS = ['breastMilk', 'formula'] as const;
+export type DiaperAmount = (typeof Shared.DIAPER_AMOUNTS)[number];
+export const BOTTLE_CONTENTS = Shared.BOTTLE_CONTENTS;
 export type BottleContents = (typeof BOTTLE_CONTENTS)[number];
-export const TEMPERATURE_METHODS = ['rectal', 'armpit', 'ear', 'forehead'] as const;
+export const TEMPERATURE_METHODS = Shared.TEMPERATURE_METHODS;
 export type TemperatureMethod = (typeof TEMPERATURE_METHODS)[number];
 
 /**
@@ -64,118 +67,107 @@ export type EventEntry = Base & {
 
 export type Entry = FeedEntry | DiaperEntry | EventEntry;
 
-export const TABLE = 'entries';
+export const TABLE = Shared.ENTRIES;
 export type Cell = string | number | boolean | null;
 export type Row = Record<string, Cell>;
 
 export const isEventKind = (kind: unknown): kind is EventKind => EVENT_KINDS.includes(kind as EventKind);
 
 /** Row ids are lowercase UUIDs (the server refuses anything else). */
-const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
-export const isEntryId = (id: string) => UUID.test(id);
+export const isEntryId = Shared.isEntryId;
 
-const str = (v: unknown) => (typeof v === 'string' ? v : '');
-const num = (v: unknown) => (typeof v === 'number' && Number.isFinite(v) ? v : null);
-const oneOf = <T extends string>(list: readonly T[], v: unknown): T | null =>
-  list.includes(v as T) ? (v as T) : null;
-const amount = (v: unknown): DiaperAmount | null => (v === 0 || v === 1 || v === 2 ? v : null);
+const orNull = <T>(v: T | undefined): T | null => (v === undefined ? null : v);
 
-function parseSegments(json: unknown): Segment[] {
-  if (typeof json !== 'string') return [];
-  try {
-    const list = JSON.parse(json);
-    if (!Array.isArray(list)) return [];
-    return list
-      .filter((s) => (s?.side === 'left' || s?.side === 'right') && typeof s.start === 'number')
-      .map((s) => ({ side: s.side, start: s.start, end: typeof s.end === 'number' ? s.end : null }))
-      .sort((a, b) => a.start - b.start);
-  } catch {
-    return [];
-  }
-}
-
-/** A stored row as a typed entry, or null for a deleted, unknown or broken row (never thrown). */
+/**
+ * A stored row as an entry for the screens, or null for a deleted row or one that doesn't match
+ * the shared spec. A broken row is skipped, never patched up, so it is never written back reshaped.
+ */
 export function parseEntry(id: string, row: Row): Entry | null {
-  if (!isEntryId(id) || row.deleted === true || typeof row.at !== 'number') return null;
-  const base = { id, at: row.at, note: str(row.note) };
-  if (row.kind === 'feed') {
-    return { ...base, kind: 'feed', endAt: num(row.endAt), segments: parseSegments(row.segments) };
+  const parsed = Shared.parseEntry(id, row);
+  if (!parsed.ok) {
+    if (__DEV__) console.warn(`Skipping entry ${id}: ${parsed.problem}`);
+    return null;
   }
-  if (row.kind === 'diaper') {
-    return {
-      ...base,
-      kind: 'diaper',
-      pee: row.pee === true,
-      poop: row.poop === true,
-      peeAmount: amount(row.peeAmount),
-      poopAmount: amount(row.poopAmount),
-      poopColor: oneOf(POOP_COLORS, row.poopColor),
-      poopConsistency: oneOf(POOP_CONSISTENCIES, row.poopConsistency),
-    };
-  }
-  if (isEventKind(row.kind)) {
-    return {
-      ...base,
-      kind: row.kind,
-      amountML: num(row.amountML),
-      contents: oneOf(BOTTLE_CONTENTS, row.contents),
-      leftML: num(row.leftML),
-      rightML: num(row.rightML),
-      durationSeconds: num(row.durationSeconds),
-      name: str(row.name),
-      dose: str(row.dose),
-      temperatureC: num(row.temperatureC),
-      method: oneOf(TEMPERATURE_METHODS, row.method),
-      weightKG: num(row.weightKG),
-      lengthCM: num(row.lengthCM),
-      headCM: num(row.headCM),
-    };
-  }
-  return null;
-}
-
-/** An entry as the cells to store. Every field of its kind is written, null when not set. */
-export function entryToRow(entry: Entry): Row {
-  const base = { kind: entry.kind, at: entry.at, note: entry.note, deleted: false };
-  switch (entry.kind) {
+  const e = parsed.entry;
+  if (e.deleted) return null;
+  const base = { id: e.id as string, at: e.at, note: e.note };
+  switch (e.kind) {
     case 'feed':
-      return { ...base, endAt: entry.endAt, segments: segmentsJSON(entry.segments) };
+      return {
+        ...base,
+        kind: 'feed',
+        endAt: orNull(e.endAt),
+        segments: e.segments.map((s) => ({ side: s.side, start: s.start, end: orNull(s.end) })).sort((x, y) => x.start - y.start),
+      };
     case 'diaper':
       return {
         ...base,
-        pee: entry.pee,
-        poop: entry.poop,
-        peeAmount: entry.peeAmount,
-        poopAmount: entry.poopAmount,
-        poopColor: entry.poopColor,
-        poopConsistency: entry.poopConsistency,
+        kind: 'diaper',
+        pee: e.pee,
+        poop: e.poop,
+        peeAmount: orNull(e.peeAmount),
+        poopAmount: orNull(e.poopAmount),
+        poopColor: orNull(e.poopColor),
+        poopConsistency: orNull(e.poopConsistency),
       };
-    default:
-      return { ...base, ...eventCells(entry) };
+    default: {
+      const f: Partial<Record<string, unknown>> = e;
+      const n = (k: string) => (typeof f[k] === 'number' ? (f[k] as number) : null);
+      return {
+        ...base,
+        kind: e.kind,
+        amountML: n('amountML'),
+        contents: (f.contents as BottleContents | undefined) ?? null,
+        leftML: n('leftML'),
+        rightML: n('rightML'),
+        durationSeconds: n('durationSeconds'),
+        name: typeof f.name === 'string' ? f.name : '',
+        dose: typeof f.dose === 'string' ? f.dose : '',
+        temperatureC: n('temperatureC'),
+        method: (f.method as TemperatureMethod | undefined) ?? null,
+        weightKG: n('weightKG'),
+        lengthCM: n('lengthCM'),
+        headCM: n('headCM'),
+      };
+    }
   }
 }
 
-const segmentsJSON = (segments: Segment[]) =>
-  JSON.stringify(segments.map(({ side, start, end }) => (end == null ? { side, start } : { side, start, end })));
+const orUndefined = <T>(v: T | null): T | undefined => (v === null ? undefined : v);
 
-/** Only the cells that belong to the event's kind, like @sprig/shared's `entryToRow`. */
-function eventCells(e: EventEntry): Row {
-  switch (e.kind) {
-    case 'bottle':
-      return { amountML: e.amountML, contents: e.contents, durationSeconds: e.durationSeconds };
-    case 'pump':
-      return { leftML: e.leftML, rightML: e.rightML, durationSeconds: e.durationSeconds };
-    case 'medicine':
-      return { name: e.name, dose: e.dose };
-    case 'temperature':
-      return { temperatureC: e.temperatureC, method: e.method };
-    case 'growth':
-      return { weightKG: e.weightKG, lengthCM: e.lengthCM, headCM: e.headCM };
-    case 'tummyTime':
-      return { durationSeconds: e.durationSeconds };
-    case 'bath':
-      return {};
+/** An entry as the cells to store: shared's entryToRow, every cell of its kind, null when not set. */
+export function entryToRow(entry: Entry): Row {
+  const common = { id: entry.id as Shared.EntryId, at: entry.at, note: entry.note, deleted: false };
+  let shared: Shared.Entry;
+  switch (entry.kind) {
+    case 'feed':
+      shared = {
+        ...common,
+        kind: 'feed',
+        endAt: orUndefined(entry.endAt),
+        segments: entry.segments.map(({ side, start, end }) => (end == null ? { side, start } : { side, start, end })),
+      };
+      break;
+    case 'diaper':
+      shared = {
+        ...common,
+        kind: 'diaper',
+        pee: entry.pee,
+        poop: entry.poop,
+        peeAmount: orUndefined(entry.peeAmount),
+        poopAmount: orUndefined(entry.poopAmount),
+        poopColor: orUndefined(entry.poopColor),
+        poopConsistency: orUndefined(entry.poopConsistency),
+      };
+      break;
+    default: {
+      // Shared's entryToRow keeps only the cells of the entry's kind.
+      const { id, at, note, kind, name, dose, ...rest } = entry;
+      const fields = Object.fromEntries(Object.entries(rest).filter(([, v]) => v !== null));
+      shared = { ...common, ...fields, kind, name, dose } as Shared.Entry;
+    }
   }
+  return Shared.entryToRow(shared);
 }
 
 /** Values: the baby, shared by the household. */

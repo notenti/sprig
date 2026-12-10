@@ -28,3 +28,14 @@ export async function flush() {
   await whenReady();
   if (persister) await whenSaved(persister);
 }
+
+/**
+ * Empties the log on this phone, for a phone about to sync with a different household than the one
+ * it last synced with (shared api.ts, household_changed). That log is still on the old household's
+ * server. Never call it for a log that hasn't synced anywhere: it exists only here.
+ */
+export async function resetLog() {
+  await whenReady();
+  store.setMergeableContent(createMergeableStore().getMergeableContent());
+  await flush();
+}

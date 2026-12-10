@@ -5,10 +5,12 @@
 // build can point at a local Worker with a token from it (Settings › Sharing).
 import * as SecureStore from 'expo-secure-store';
 import { useSyncExternalStore } from 'react';
-import { store } from '../data/store';
+import { resetLog, store } from '../data/store';
 import { startSync, type SyncClient, type SyncConfig, type SyncStatus } from './client';
 
 const KEY = 'sprig.session';
+/** The household this phone's log last synced with. Its log came from there. */
+const SYNCED_KEY = 'sprig.syncedHousehold';
 
 let client: SyncClient | undefined;
 let status: SyncStatus = 'off';
@@ -48,6 +50,11 @@ export async function setSession(config: SyncConfig | null) {
   session = config;
   status = 'off';
   if (config) {
+    // A log that synced with another household goes back there; the new one starts from its own.
+    // A log that never synced stays and joins the household.
+    const last = await SecureStore.getItemAsync(SYNCED_KEY);
+    if (last && last !== config.household) await resetLog();
+    await SecureStore.setItemAsync(SYNCED_KEY, config.household);
     await SecureStore.setItemAsync(KEY, JSON.stringify(config));
     run(config);
   } else {
