@@ -195,9 +195,11 @@ public enum LiveActivities {
         editSnapshot { s in
             if let state, state.leftBefore + state.rightBefore >= 1 {
                 s["lastFeedStart"] = s["nursingStart"]
-                if let side = state.lastSide?.rawValue {
-                    s["lastFeedSide"] = side
-                    s["nextSide"] = side
+                if let side = state.lastSide {
+                    s["lastFeedSide"] = side.rawValue
+                    // nextStartSide in src/data/model.ts: one side only hands the next feed to the other.
+                    let otherSeconds = side == .left ? state.rightBefore : state.leftBefore
+                    s["nextSide"] = (otherSeconds > 0 ? side : side.other).rawValue
                 }
                 s["lastFeedRuns"] = nil
                 s["todayFeeds"] = ((s["todayFeeds"] as? Int) ?? 0) + 1

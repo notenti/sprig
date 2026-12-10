@@ -15,7 +15,8 @@ history has it. Its design, data model and iPhone widgets carry on here.
 
 - **Today**: time since the last feed, pee and poop, then one section per log type, each with its
   last entry under the title. **Feed** holds both kinds of feeding: nursing, where each feed starts
-  on the side the last one finished on (a big Start button for that side, "Where you left off",
+  on the side the last one finished on, or on the other side when the last feed used only one
+  (a big Start button for that side, "Where you left off" or "Only left last time",
   and a smaller ▶ for the other, which asks before starting off-turn), and a Bottle button whose
   sheet picks breast milk or formula and the amount. While nursing, each side keeps its own clock
   (tap a side to switch, the running side to pause) and **Done** saves the feed. Bottles count as a
@@ -53,8 +54,8 @@ history has it. Its design, data model and iPhone widgets carry on here.
   (Log Pee, Log Poop, Log Pee + Poop, Start Nursing). Android: "Since last feed" and "Quick Log".
   Between feeds they say which side to start on; while nursing, the buttons become a remote. Every
   button shows what it does: ▶ starts a side, ⏸ pauses, ⇄ switches, ✓ Done saves the feed.
-- **During a feed**: on iPhone, a Live Activity on the Lock Screen and in the Dynamic Island; on
-  Android, an ongoing notification (a Live Update on Android 16). Both have side and Done buttons.
+- **During a feed**: on iPhone, a Live Activity on the Lock Screen and in the Dynamic Island (the
+  side in use and its own time, even when another app's activity shares the island); on Android, an ongoing notification (a Live Update on Android 16). Both have side and Done buttons.
 - **Siri and Shortcuts** (iPhone): "Log pee in Sprig", "Start nursing on the left in Sprig",
   "Start nursing in Sprig" (the side up next), "Stop nursing in Sprig", and Pause or Resume Nursing.
 

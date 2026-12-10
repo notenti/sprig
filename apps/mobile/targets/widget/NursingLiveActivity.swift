@@ -34,15 +34,30 @@ struct NursingLiveActivity: Widget {
                     NursingDoneButton().frame(height: 44).padding(.top, 6)
                 }
             } compactLeading: {
-                SideDot(side: current, size: 22)
-                    .opacity(state.isPaused ? 0.5 : 1)
+                // The side in use, by name and color; its own time sits across the island.
+                HStack(spacing: 4) {
+                    SideDot(side: current, size: 20)
+                    Text(current.name).font(.allo(.caption, .semibold))
+                }
+                .foregroundStyle(Theme.color(current))
+                .opacity(state.isPaused ? 0.5 : 1)
+                .accessibilityElement(children: .ignore)
+                .accessibilityLabel(state.isPaused ? "Paused on \(current.name.lowercased())" : "Nursing \(current.name.lowercased())")
             } compactTrailing: {
+                // A timer Text claims all the width it's offered: a fixed frame keeps the island
+                // snug and still fits an hour or more ("1:02:03").
                 SideTimerText(side: current, state: state)
                     .font(.allo(.caption, .semibold))
-                    .foregroundStyle(state.isPaused ? Color.secondary : Theme.live)
-                    .frame(maxWidth: 46)
+                    .foregroundStyle(state.isPaused ? Color.secondary : Theme.color(current))
+                    .multilineTextAlignment(.trailing)
+                    .frame(width: 52, alignment: .trailing)
             } minimal: {
-                SideDot(side: current, size: 22)
+                // Shown when another app's Live Activity shares the island: still the side's time.
+                SideTimerText(side: current, state: state)
+                    .font(.allo(size: 11, .semibold))
+                    .minimumScaleFactor(0.7)
+                    .foregroundStyle(state.isPaused ? Color.secondary : Theme.color(current))
+                    .multilineTextAlignment(.center)
             }
             .keylineTint(Theme.live)
         }
