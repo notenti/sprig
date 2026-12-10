@@ -1,6 +1,5 @@
 // A newborn's day and night rhythm on the day timeline's clock. A general guide to look at, not a
-// plan to follow: the times are fixed for now, around a 10:30 pm bedtime. Port of RhythmBlock in
-// App/RhythmView.swift.
+// plan to follow: the times are fixed for now, around a 10:30 pm bedtime.
 
 export type RhythmKind = 'feed' | 'clusterFeed' | 'activity' | 'nap' | 'sleep' | 'windDown';
 

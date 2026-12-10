@@ -1,4 +1,4 @@
-// Every entry as CSV, in the Swift app's column order (CSVExport in App/HistoryView.swift), so
+// Every entry as CSV, in the original Swift app's column order, so
 // imports of the first nine columns keep working. Times are ISO 8601 in local time with offset.
 import { firstSide, sideSeconds } from './model';
 import type { Entry } from './schema';

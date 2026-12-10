@@ -1,7 +1,6 @@
 import ActivityKit
 import Foundation
 
-// Copied from Shared/NursingActivity.swift, without ContentState(feed:), which needs SwiftData.
 // The app's copy (modules/live-activity/ios/NursingActivityAttributes.swift) starts and updates
 // the activity; ActivityKit matches the two by type name and JSON, so keep them the same.
 

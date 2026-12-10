@@ -1,4 +1,4 @@
-// Times and lengths as Sprig writes them. Port of Fmt in Shared/Theme.swift.
+// Times and lengths as Sprig writes them.
 
 /** "45m", "1h 5m", "2h", "40s" */
 export function duration(seconds: number) {

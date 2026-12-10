@@ -1,5 +1,5 @@
 // Insights: Feeding, Diapers and Care by day, week or month, each figure compared with the period
-// before. Port of App/InsightsView.swift and App/InsightCharts.swift.
+// before.
 import * as Haptics from 'expo-haptics';
 import { router } from 'expo-router';
 import { useMemo, useState } from 'react';

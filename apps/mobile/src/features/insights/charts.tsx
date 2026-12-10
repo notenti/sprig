@@ -1,6 +1,6 @@
 // The chart pieces Insights is built from. Bars are react-native-gifted-charts' BarChart, set up
 // once here in Sprig's look: Allo axis text in secondary ink, horizontal hairlines only, colour
-// carried by the bars. Port of the shell and axes in App/InsightCharts.swift.
+// carried by the bars.
 import { useState, type ReactNode } from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
 import { BarChart } from 'react-native-gifted-charts';

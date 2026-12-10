@@ -7,7 +7,7 @@ import { dark, light, type Palette } from '../../ui/palette';
 import { FINISH, LOG_BOTH, LOG_PEE, LOG_POOP, PAUSE, startAction } from '../actions';
 import type { WidgetState } from '../snapshot';
 
-// Port of the Swift app's small Quick Log widget: start the side up next (or, during a feed,
+// Like the iPhone's small Quick Log widget: start the side up next (or, during a feed,
 // pause, resume and finish), and log a pee, poop or both. The diaper counts confirm a tap.
 
 export const QUICK_LOG_NAME = 'QuickLog';

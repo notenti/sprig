@@ -1,10 +1,10 @@
 // app.json, plus these switches:
 //
-// - SPRIG_RELEASE_PREFIX (the Swift app's SPRIG_ID_PREFIX, from Config/Local.xcconfig) gives the
-//   iPhone build the Swift app's identity: bundle id <prefix>.sprig, App Group group.<prefix>.sprig,
-//   widgets <prefix>.sprig.widgets. Installed, it replaces the Swift app in place and keeps its
-//   Home Screen widgets and controls. Without it the app is dev.local.sprig.expo and lives beside
-//   the Swift app. Native code finds the App Group as "group." + the app's bundle id.
+// - SPRIG_RELEASE_PREFIX (SPRIG_ID_PREFIX in ~/.config/sprig/release.env) gives the iPhone build
+//   its release identity: bundle id <prefix>.sprig, App Group group.<prefix>.sprig, widgets
+//   <prefix>.sprig.widgets (the original Swift app's, which it replaced in place). Without it the
+//   app is dev.local.sprig.expo and installs beside the release app. Native code finds the App
+//   Group as "group." + the app's bundle id.
 // - google-services.json here: Android gets an FCM token for the partner pushes
 //   (apps/server/README.md). Without it the app builds the same and its widgets update when it syncs.
 const fs = require('fs');
@@ -18,7 +18,7 @@ module.exports = ({ config }) => {
     }
     config.ios = { ...config.ios, bundleIdentifier: `${prefix}.sprig` };
   }
-  // scripts/release-ios.sh stamps each upload with the time, as tools/release.sh does for the Swift app.
+  // scripts/release-ios.sh stamps each upload with the time (YYYYMMDD.HHMM).
   if (process.env.SPRIG_BUILD_NUMBER) config.ios.buildNumber = process.env.SPRIG_BUILD_NUMBER;
   // scripts/release-android.sh: Play needs a rising integer, so minutes since 1970.
   if (process.env.SPRIG_VERSION_CODE) {

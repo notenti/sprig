@@ -1,5 +1,4 @@
 // What an entry means: running or done, which side is next, how long. Pure functions, no UI.
-// Ported from Shared/Models.swift and Shared/Events.swift.
 import type { DiaperEntry, Entry, EventEntry, EventKind, FeedEntry, Segment, Side } from './schema';
 
 export const other = (side: Side): Side => (side === 'left' ? 'right' : 'left');

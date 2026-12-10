@@ -1,4 +1,4 @@
-// Feeding: nursing on either side, or a bottle. Port of App/NursingSection.swift.
+// Feeding: nursing on either side, or a bottle.
 // Idle, it shows how the last feed went and which side to start on. While nursing, each side
 // keeps its own clock in a tile: tap a side to switch to it, the running one to pause.
 import { router } from 'expo-router';

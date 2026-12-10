@@ -5,7 +5,7 @@ internal import SprigLiveActivity
 // Compiled into the app target (by plugins/withAppIntents.js), so iOS runs them in the app's
 // process, where the Live Activity can be started and updated. Each queues its change for the
 // app's Tracker (modules/live-activity). The widget extension has copies of the button intents
-// (targets/widget/SpikeStubs.swift): their type names, titles and parameters must match.
+// (targets/widget/WidgetSupport.swift): their type names, titles and parameters must match.
 
 enum Side: String, AppEnum {
     case left, right
@@ -114,7 +114,7 @@ struct FinishNursingIntent: LiveActivityIntent {
     }
 }
 
-/// Siri phrases, the same as the Swift app's (App/SprigApp.swift).
+/// Siri phrases, kept from the original Swift app so people's habits still work.
 struct SprigShortcuts: AppShortcutsProvider {
     static var appShortcuts: [AppShortcut] {
         AppShortcut(

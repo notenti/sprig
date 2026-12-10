@@ -1,6 +1,6 @@
 // One day drawn to scale: anything with a length takes as much height as it lasted (a 1 h feed
 // stands four times taller than a 15 m bottle), instant entries are ticks, and every entry has a
-// row you can tap. Port of DayCanvas in App/DayTimeline.swift.
+// row you can tap.
 import { Fragment, useMemo, useState, type ReactNode } from 'react';
 import { Alert, Pressable, View } from 'react-native';
 import Svg, { Rect } from 'react-native-svg';

@@ -1,31 +1,32 @@
 #!/bin/zsh
-# Archive the iPhone app with the Swift app's identity and upload it to TestFlight.
+# Archive the iPhone app with its release identity and upload it to TestFlight.
 #
 #   apps/mobile/scripts/release-ios.sh
 #
-# Same shape as tools/release.sh for the Swift app: a time-based build number (YYYYMMDD.HHMM), so
-# every upload sorts after the last, and the version people see is "version" in app.json.
+# The build number is the time (YYYYMMDD.HHMM), so every upload sorts after the last; the version
+# people see is "version" in app.json.
 #
-# Identity and signing come from the environment (CI) or Config/Local.xcconfig (this Mac):
-#   SPRIG_ID_PREFIX, DEVELOPMENT_TEAM   the Swift app's prefix and team
+# Identity and signing come from the environment (CI) or ~/.config/sprig/release.env (this Mac,
+# lines like SPRIG_ID_PREFIX=com.example):
+#   SPRIG_ID_PREFIX, DEVELOPMENT_TEAM   the bundle id prefix (<prefix>.sprig) and Apple team
 #   ASC_KEY_PATH, ASC_KEY_ID, ASC_ISSUER_ID
 #     an App Store Connect API key (Admin, so Xcode can manage the signing certificates). Without
 #     it, the Apple ID signed in to Xcode is used.
 #
 # The release prebuild replaces ios/. On this Mac the script puts the dev identity back afterwards;
-# never install the release build on a device or Simulator yourself, it replaces the Swift app.
+# never install the release build on a device or Simulator yourself, it replaces the real app.
 set -euo pipefail
 
 mobile=${0:A:h:h}
 root=${mobile:h:h}
 cd $mobile
 
-local_config=$root/Config/Local.xcconfig
+local_config=${SPRIG_RELEASE_ENV:-$HOME/.config/sprig/release.env}
 setting() { [[ -f $local_config ]] && sed -n "s/^[[:space:]]*$1[[:space:]]*=[[:space:]]*//p" $local_config | tr -d '[:space:]'; }
 prefix=${SPRIG_ID_PREFIX:-$(setting SPRIG_ID_PREFIX)}
 team=${DEVELOPMENT_TEAM:-$(setting DEVELOPMENT_TEAM)}
 if [[ -z $prefix || $prefix == dev.local || ! $team =~ '^[A-Z0-9]{10}$' ]]; then
-  echo "Set SPRIG_ID_PREFIX and DEVELOPMENT_TEAM (environment or Config/Local.xcconfig)." >&2
+  echo "Set SPRIG_ID_PREFIX and DEVELOPMENT_TEAM (environment or $local_config)." >&2
   exit 1
 fi
 

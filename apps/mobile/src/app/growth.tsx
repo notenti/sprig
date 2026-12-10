@@ -1,5 +1,5 @@
 // Weight, length and head over time against the WHO curves, with every measurement listed below.
-// Opened from Insights. Port of App/GrowthView.swift.
+// Opened from Insights.
 // Debug builds: /growth?preview=1 shows made-up measurements and never touches the log.
 import { router, useLocalSearchParams } from 'expo-router';
 import { useMemo, useState } from 'react';

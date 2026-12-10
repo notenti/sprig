@@ -3,6 +3,10 @@
 Goal: Sprig runs on your Android phone and your wife's iPhone, you both sign in, and you both see
 and log into the same baby's record, live.
 
+**Status (2026-12-10): done through phase 6.** Both phones run the new app in one household, and
+the Swift app's code is out of the repository. Play internal testing and partner pushes are the
+loose ends (`docs/releasing.md`). The rest of this file is the plan as it was written.
+
 ## Decisions
 
 | Question | Decision | Why |
@@ -114,9 +118,8 @@ Built in `apps/server` and `packages/shared`, ready to deploy, not deployed.
 ### 6. Switch your wife over
 - New app on TestFlight under the same bundle ID, so it replaces the Swift app in place.
   `SPRIG_RELEASE_PREFIX` gives the build the Swift app's bundle id, App Group and widget id, so
-  her widgets and controls stay (README › Switching an iPhone over).
+  her widgets and controls stay.
 - Export her data from the Swift app first (phase 3), install, import, check the counts.
-- Once she's been on it a while, move the Swift app's code out of the repo.
 - Move the Swift app's code out of the repo (it stays in git history).
 
 ## Repository layout
@@ -124,10 +127,9 @@ Built in `apps/server` and `packages/shared`, ready to deploy, not deployed.
 | --- | --- |
 | `package.json` | npm workspaces root: `apps/*` and `packages/*`, one lockfile |
 | `apps/mobile/` | The Expo app (TypeScript) |
-| `apps/mobile/targets/widget/` | iPhone widgets, Live Activity and controls (Swift, copied from `Widgets/`) |
+| `apps/mobile/targets/widget/` | iPhone widgets, Live Activity and controls (SwiftUI) |
 | `apps/server/` | The Cloudflare Worker and Durable Objects (TypeScript) |
 | `packages/shared/` | `@sprig/shared`: types, schema and the sync API, used by app and server |
-| `App/`, `Shared/`, `Widgets/` | The current Swift app, until phase 6 removes it |
 
 ## Rules that change
 - **CLAUDE.md and README**: "Everything stays on the device" becomes "On your phones and in

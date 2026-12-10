@@ -1,4 +1,4 @@
-// Sprig's colors, from Shared/Theme.swift. Each woodland color has exactly one meaning:
+// Sprig's colors (the iPhone widgets' copy is targets/widget/Theme.swift). Each woodland color has exactly one meaning:
 // pine left, amber right, rain pee, bark poop, heather bottle, clay pumping, berry running,
 // moss actions. Care and health stay in ink.
 

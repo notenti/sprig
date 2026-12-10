@@ -1,9 +1,8 @@
-// The only writer. Every change to the log goes through here (the Swift app's Tracker rule), as
+// The only writer. Every change to the log goes through here, as
 // one TinyBase transaction. Widgets are refreshed by `widgets/publish.ts`, which listens to every
 // finished transaction, so changes that arrive by sync refresh them too.
 //
 // Writes use setPartialRow and never remove a row or cell: deletes are soft, "not set" is null.
-import * as Shared from '@sprig/shared';
 import { randomUUID as uuid } from 'expo-crypto';
 import { entries, entry } from './log';
 import { other, runningSegment, totalSeconds, type DiaperKind, hasPee, hasPoop } from './model';
@@ -191,26 +190,4 @@ export function setBaby(values: { name?: string; birthDate?: number | null; sex?
     if (values.birthDate !== undefined) store.setValue(VALUES.babyBirthDate, (values.birthDate == null ? null : dateKey(values.birthDate)) as never);
     if (values.sex !== undefined) store.setValue(VALUES.babySex, values.sex as never);
   });
-}
-
-// MARK: Moving over from the Swift app
-
-/**
- * Adds the Swift app's entries (read by @sprig/shared's readSwiftExport) in one transaction. An id
- * this log already has, even a deleted one, is left as it is, so importing the same file twice
- * changes nothing and an edit made here since is kept. The birth date and sex fill only what is
- * empty here. Returns the ids it added.
- */
-export function importEntries(list: readonly Shared.Entry[], baby: { birthDate: string | null; sex: BabySex | null }): string[] {
-  const added: string[] = [];
-  store.transaction(() => {
-    for (const e of list) {
-      if (store.hasRow(TABLE, e.id)) continue;
-      store.setPartialRow(TABLE, e.id, Shared.entryToRow(e) as Record<string, never>);
-      added.push(e.id);
-    }
-    if (baby.birthDate != null && store.getValue(VALUES.babyBirthDate) == null) store.setValue(VALUES.babyBirthDate, baby.birthDate as never);
-    if (baby.sex != null && store.getValue(VALUES.babySex) == null) store.setValue(VALUES.babySex, baby.sex as never);
-  });
-  return added;
 }

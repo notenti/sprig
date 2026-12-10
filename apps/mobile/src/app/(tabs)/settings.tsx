@@ -11,7 +11,6 @@ import { store } from '../../data/store';
 import * as Tracker from '../../data/tracker';
 import { VALUES, dateFromKey, type BabySex } from '../../data/schema';
 import { DateTimeField, Row, TextField } from '../../features/editor/Form';
-import { MoveFromSwift } from '../../features/move/MoveFromSwift';
 import { Sharing } from '../../features/sharing/Sharing';
 import { ButtonLabel, Hairline, LineButton, Segmented } from '../../ui/components';
 import { Icon, kindColor, Text, usePalette } from '../../ui/theme';
@@ -74,13 +73,6 @@ export default function Settings() {
           <Sharing />
         </Group>
 
-        <Group
-          title="Move from the old app"
-          footer="In the old Sprig, open History › More › Export for the new app, then pick that file here. Entries already in this log are skipped."
-        >
-          <MoveFromSwift />
-        </Group>
-
         {Platform.OS === 'android' && (
           <Group title="Widget">
             <LineButton look={{ kind: 'tinted', colors: [c.moss] }} onPress={() => requestPinWidget({ widgetName: WIDGET_NAME }).catch(() => undefined)}>
@@ -129,7 +121,7 @@ function Group({ title, footer, children }: { title: string; footer?: string; ch
   );
 }
 
-/** The baby's name, birth date and sex: shared by the household, used by Growth (phase 4). */
+/** The baby's name, birth date and sex: shared by the household, used by Growth. */
 function Baby() {
   const name = (useValue(VALUES.babyName, store) as string | undefined) ?? '';
   const birth = dateFromKey(useValue(VALUES.babyBirthDate, store));

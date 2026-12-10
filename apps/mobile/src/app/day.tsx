@@ -1,5 +1,5 @@
 // One day, midnight to midnight, as a timeline drawn to scale. Opened from Today's Log header and
-// from History's day headers. Port of DayTimelineView in App/DayTimeline.swift.
+// from History's day headers.
 import * as Haptics from 'expo-haptics';
 import { router, useLocalSearchParams } from 'expo-router';
 import { useMemo, useRef, useState, type ComponentRef } from 'react';

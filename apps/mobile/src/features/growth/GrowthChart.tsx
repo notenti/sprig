@@ -1,4 +1,4 @@
-// One measurement over time against the WHO bands. Port of GrowthChart in App/GrowthView.swift.
+// One measurement over time against the WHO bands.
 // Drawn with react-native-gifted-charts' LineChart. It has no time axis and no band between two
 // curves, so the dates are sampled on an even grid (each measurement on its nearest step, joined
 // by straight lines), and the bands are opaque areas stacked from the top: 97th, 85th, 15th, then

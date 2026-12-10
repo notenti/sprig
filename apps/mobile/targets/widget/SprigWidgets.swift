@@ -2,7 +2,7 @@ import WidgetKit
 import SwiftUI
 import AppIntents
 
-// SPIKE: copied from Widgets/SprigWidgets.swift. Buttons and controls queue their tap for the app
+// The iPhone widgets, controls and Live Activity. Buttons and controls queue their tap for the app
 // (PendingActions.swift); the nursing ones run in the app, which also updates the Live Activity.
 @main
 struct SprigWidgetBundle: WidgetBundle {

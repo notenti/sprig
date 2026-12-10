@@ -49,7 +49,7 @@ export function writeIOSSnapshot(s: WidgetState, units: UnitSystem) {
   storage.set('widgetSnapshot', JSON.stringify(json));
   // The Live Activity shows the same running feed (NursingActivityAttributes.ContentState).
   syncLiveActivity(json.nursing ? JSON.stringify(json.nursing) : null, s.nursingStart === null ? null : swift(s.nursingStart));
-  // Units.swift reads the same key and raw values as the Swift app.
+  // The widget's Settings reads this key with the same raw values.
   storage.set('unitSystem', units);
   ExtensionStorage.reloadWidget();
 }

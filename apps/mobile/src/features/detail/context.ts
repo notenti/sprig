@@ -1,5 +1,5 @@
-// What the entry detail sheet says about one entry, kept free of UI. Port of the facts, context
-// rows and week chart in App/EntryDetail.swift.
+// What the entry detail sheet says about one entry (its facts, context rows and week chart), kept
+// free of UI.
 import { contentsTitle, DIAPER_AMOUNTS, eventDetail } from '../../data/describe';
 import { capitalize, duration, time } from '../../data/format';
 import { eventIsRunning, firstSide, isDiaper, isFeed, other, sideName, sideSeconds, totalSeconds } from '../../data/model';

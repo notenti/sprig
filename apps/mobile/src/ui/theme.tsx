@@ -47,7 +47,7 @@ export const FONT_FAMILY = 'Allo Variable';
 
 export type Weight = 400 | 500 | 600 | 700;
 
-/** Text styles, as the Swift app's Dynamic Type sizes. */
+/** Text styles, at iOS's Dynamic Type default sizes. */
 export const SIZES = {
   largeTitle: 34,
   title: 28,

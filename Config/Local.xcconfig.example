@@ -1,7 +1,0 @@
-// Copy to Config/Local.xcconfig (ignored by git) and fill in, then run `xcodegen generate`.
-
-// Something you own, reversed: com.yourname, or any unique string.
-SPRIG_ID_PREFIX = com.yourname
-
-// The 10-character Team ID from Xcode › Settings › Accounts (your Personal Team works).
-DEVELOPMENT_TEAM = ABCDE12345
