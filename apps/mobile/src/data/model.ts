@@ -20,9 +20,13 @@ export const isPaused = (f: FeedEntry) => feedIsActive(f) && !runningSegment(f);
 export const firstSide = (f: FeedEntry) => f.segments[0]?.side ?? null;
 export const lastSide = (f: FeedEntry) => f.segments.at(-1)?.side ?? null;
 
-/** Where the next feed should start: the side this one finished on. That side usually got the
- * shorter turn, so it leads next time. */
-export const nextStartSide = (f: FeedEntry | undefined): Side => (f && lastSide(f)) ?? 'left';
+/** Where the next feed should start: the side this one finished on, since that side usually got
+ * the shorter turn. A feed on one side only hands the next feed to the other side. */
+export function nextStartSide(f: FeedEntry | undefined): Side {
+  const last = f && lastSide(f);
+  if (!last) return 'left';
+  return f.segments.every((s) => s.side === last) ? other(last) : last;
+}
 
 export function sideSeconds(f: FeedEntry, side: Side, now = Date.now()) {
   return f.segments.filter((s) => s.side === side).reduce((t, s) => t + segmentSeconds(s, now), 0);

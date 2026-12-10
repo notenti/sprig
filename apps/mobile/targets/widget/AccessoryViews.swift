@@ -45,6 +45,13 @@ struct TotalTimerText: View {
 extension NursingActivityAttributes.ContentState {
     /// The side to talk about: the running one, or the one paused on.
     var currentSide: Side { runningSide ?? lastSide ?? .left }
+
+    /// nextStartSide in src/data/model.ts: the side finished on, or the other one when only one
+    /// side was fed. Read after the running turn is closed.
+    var nextStartSide: Side? {
+        guard let lastSide else { return nil }
+        return before(lastSide.other) > 0 ? lastSide : lastSide.other
+    }
 }
 
 /// Circle: the side to start on, or the side in use with its own time.

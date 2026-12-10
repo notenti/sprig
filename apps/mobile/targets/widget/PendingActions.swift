@@ -82,7 +82,7 @@ enum PendingActions {
             s.lastFeedStart = s.nursingStart ?? now.addingTimeInterval(-n.totalBefore)
             s.lastFeedSide = n.lastSide
             s.lastFeedRuns = nil
-            s.nextSide = n.lastSide ?? s.nextSide
+            s.nextSide = n.nextStartSide ?? s.nextSide
             s.todayFeeds += 1
         }
         s.nursing = nil

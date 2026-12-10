@@ -6,7 +6,7 @@ import { useEffect, useState } from 'react';
 import { Alert, Animated, Easing, Pressable, View } from 'react-native';
 import { contentsTitle } from '../../data/describe';
 import { ago, clock, duration, time } from '../../data/format';
-import { elapsed, isPaused, other, runningSide, runs, sideName, sideSeconds, totalSeconds } from '../../data/model';
+import { elapsed, isPaused, lastSide, other, runningSide, runs, sideName, sideSeconds, totalSeconds } from '../../data/model';
 import type { EventEntry, FeedEntry, Side } from '../../data/schema';
 import * as Tracker from '../../data/tracker';
 import { volume } from '../../data/units';
@@ -38,6 +38,7 @@ function Idle({ lastFeed, lastBottle }: Props) {
   const c = usePalette();
   const now = useNow(60_000);
   const next = Tracker.suggested();
+  const leftOff = !!lastFeed && lastSide(lastFeed) === next;
   const bottleIsLatest = lastBottle && lastBottle.at >= (lastFeed?.at ?? 0);
 
   let caption = 'Not logged yet';
@@ -87,7 +88,9 @@ function Idle({ lastFeed, lastBottle }: Props) {
           style={{ flex: 1, minHeight: 56 }}
           onPress={() => start(next)}
           accessibilityLabel={`Start ${sideName(next).toLowerCase()} side`}
-          accessibilityHint={lastFeed ? 'Suggested: the last feed finished on this side' : 'First feed'}
+          accessibilityHint={
+            !lastFeed ? 'First feed' : leftOff ? 'Suggested: the last feed finished on this side' : 'Suggested: the last feed used only the other side'
+          }
         >
           <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
             <Icon name="play" size={16} color={c.paper} />
@@ -96,7 +99,7 @@ function Idle({ lastFeed, lastBottle }: Props) {
                 Start {sideName(next)}
               </Text>
               <Text variant="footnote" color={c.paper} style={{ opacity: 0.8 }} numberOfLines={1}>
-                {lastFeed ? 'Where you left off' : 'First feed'}
+                {!lastFeed ? 'First feed' : leftOff ? 'Where you left off' : `Only ${sideName(other(next)).toLowerCase()} last time`}
               </Text>
             </View>
           </View>
