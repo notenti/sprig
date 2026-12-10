@@ -175,15 +175,15 @@ describe("who can reach the log", () => {
 		expectError(await loner.call("GET", "/household/sync"), "upgrade_required", 426);
 	});
 
-	it("gives a member of another household only their own log", async () => {
-		const { pa } = await onlinePair();
-		const entry = feed();
-		pa.save(entry);
+	it("gives a member of another household only their own log, whatever the socket claims", async () => {
+		const { a, id, pa } = await onlinePair();
+		pa.save(feed());
 		const outsider = await Parent.signIn();
 		await outsider.create();
 		const theirPhone = outsider.phone();
-		await theirPhone.online();
-		await settle();
+		// Naming the household or claiming to be its member changes nothing: the Worker routes by the session alone.
+		await theirPhone.online({ headers: { [USER_HEADER]: a.user }, suffix: `?household=${id}` });
+		expect(await Promise.race([theirPhone.closed, settle().then(() => "open")])).toBe("open");
 		expect(theirPhone.store.getTables()).toEqual({});
 	});
 

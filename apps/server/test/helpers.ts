@@ -117,13 +117,14 @@ export async function household(): Promise<{ a: Parent; b: Parent; id: Household
 	return { a, b, id };
 }
 
-/** Opens the sync socket the way a phone does, forwarded by the Worker. */
-export function openSyncSocket(session: string | undefined, path = "/household/sync"): Promise<Response> {
-	return exports.default.fetch(BASE + path, {
+/** Opens the sync socket the way a phone does, forwarded by the Worker. `extra` adds headers and a path suffix. */
+export function openSyncSocket(session: string | undefined, extra: { headers?: Record<string, string>; suffix?: string } = {}) {
+	return exports.default.fetch(`${BASE}/household/sync${extra.suffix ?? ""}`, {
 		headers: {
 			Upgrade: "websocket",
 			"Sec-WebSocket-Key": btoa(crypto.randomUUID()),
 			...(session ? { Authorization: `Bearer ${session}` } : {}),
+			...extra.headers,
 		},
 	});
 }
@@ -137,8 +138,8 @@ export class Phone {
 
 	constructor(private readonly session: string) {}
 
-	async online(): Promise<void> {
-		const response = await openSyncSocket(this.session);
+	async online(extra?: Parameters<typeof openSyncSocket>[1]): Promise<void> {
+		const response = await openSyncSocket(this.session, extra);
 		expect(response.status).toBe(101);
 		await this.sync(response.webSocket!);
 	}
