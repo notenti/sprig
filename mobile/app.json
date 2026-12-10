@@ -8,7 +8,10 @@
     "userInterfaceStyle": "light",
     "ios": {
       "supportsTablet": false,
-      "bundleIdentifier": "dev.local.sprig.expo"
+      "bundleIdentifier": "dev.local.sprig.expo",
+      "entitlements": {
+        "com.apple.security.application-groups": ["group.dev.local.sprig.expo"]
+      }
     },
     "android": {
       "adaptiveIcon": {
@@ -23,6 +26,9 @@
     "web": {
       "favicon": "./assets/favicon.png"
     },
-    "scheme": "sprig"
+    "scheme": "sprig",
+    "plugins": [
+      "@bacons/apple-targets"
+    ]
   }
 }

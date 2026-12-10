@@ -1,0 +1,163 @@
+import SwiftUI
+import WidgetKit
+
+// Lock Screen widget content. It lives in Shared so the app's debug gallery can draw the same views
+// the widget does. Each one leads with the decision: between feeds, the side to start on; during a
+// feed, the side in use and its own time.
+
+/// Elapsed time since a date that keeps ticking on its own ("1 hr, 20 min").
+struct AgoText: View {
+    let date: Date?
+    var body: some View {
+        if let date {
+            Text(.currentDate, format: .offset(to: date, allowedFields: [.day, .hour, .minute], maxFieldCount: 2, sign: .never))
+        } else {
+            Text("—")
+        }
+    }
+}
+
+/// One side's time in a feed: counts up while that side runs, fixed otherwise.
+struct SideTimerText: View {
+    let side: Side
+    let state: NursingActivityAttributes.ContentState
+    var body: some View {
+        if let start = state.timerStart(side) {
+            Text(start, style: .timer).monospacedDigit()
+        } else {
+            Text(Fmt.clock(state.before(side))).monospacedDigit()
+        }
+    }
+}
+
+/// The whole feed's time: counts up while any side runs, fixed while paused.
+struct TotalTimerText: View {
+    let state: NursingActivityAttributes.ContentState
+    var body: some View {
+        if let start = state.totalTimerStart {
+            Text(start, style: .timer).monospacedDigit()
+        } else {
+            Text(Fmt.clock(state.totalBefore)).monospacedDigit()
+        }
+    }
+}
+
+extension NursingActivityAttributes.ContentState {
+    /// The side to talk about: the running one, or the one paused on.
+    var currentSide: Side { runningSide ?? lastSide ?? .left }
+}
+
+/// Circle: the side to start on, or the side in use with its own time.
+struct AccessoryCircularView: View {
+    let snapshot: WidgetSnapshot
+
+    var body: some View {
+        if let n = snapshot.nursing {
+            VStack(spacing: 0) {
+                HStack(spacing: 2) {
+                    if n.isPaused { Image(systemName: "pause.fill").font(.system(size: 9)) }
+                    Text(n.currentSide.name).font(.allo(size: 10, .semibold))
+                }
+                SideTimerText(side: n.currentSide, state: n)
+                    .font(.allo(size: 11, .semibold))
+                    .multilineTextAlignment(.center)
+            }
+            .padding(6)
+        } else {
+            VStack(spacing: 0) {
+                Text("Start").font(.allo(size: 10))
+                Text(snapshot.nextSide.name).font(.allo(size: 13, .semibold))
+            }
+        }
+    }
+}
+
+/// The curved label under the circle: time since the last feed.
+struct AccessoryCircularLabel: View {
+    let snapshot: WidgetSnapshot
+    var body: some View {
+        if let nursing = snapshot.nursing {
+            Text(nursing.runningSide == nil ? "Paused" : "Feeding")
+        } else {
+            AgoText(date: snapshot.lastFedAt)
+        }
+    }
+}
+
+/// Three lines: the decision, the detail behind it, then pee and poop.
+struct AccessoryRectangularView: View {
+    let snapshot: WidgetSnapshot
+    let now: Date
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 1) {
+            if let n = snapshot.nursing {
+                HStack(spacing: 4) {
+                    Text(n.isPaused ? "Paused \(n.currentSide.name)" : "On \(n.currentSide.name)")
+                    SideTimerText(side: n.currentSide, state: n)
+                }
+                .font(.allo(.headline))
+                HStack(spacing: 3) {
+                    Text(n.currentSide.other.name)
+                    SideTimerText(side: n.currentSide.other, state: n)
+                    Text("· total")
+                    // A live timer takes all the width it is offered, so it goes last.
+                    TotalTimerText(state: n)
+                }
+                .font(.allo(.caption))
+            } else {
+                Text("Start \(snapshot.nextSide.name)")
+                    .font(.allo(.headline))
+                Text(lastFeedLine)
+                    .font(.allo(.caption))
+            }
+            HStack(spacing: 8) {
+                HStack(spacing: 2) {
+                    Image(systemName: Glyph.pee)
+                    Text(Fmt.since(snapshot.lastPee, now: now))
+                }
+                HStack(spacing: 2) {
+                    Image(systemName: Glyph.poop).imageScale(.small)
+                    Text(Fmt.since(snapshot.lastPoop, now: now))
+                }
+            }
+            .font(.allo(.caption))
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .lineLimit(1)
+        .minimumScaleFactor(0.8)
+    }
+
+    /// "Fed 3h 50m ago · ended left" — why this side is next — or "Bottle 3 oz · 20m ago" when a
+    /// bottle came after it.
+    private var lastFeedLine: String {
+        if snapshot.bottleIsLatest {
+            return "\(snapshot.lastBottleTitle) · \(Fmt.ago(snapshot.lastBottle, now: now))"
+        }
+        guard let start = snapshot.lastFeedStart else { return "No feeds yet" }
+        let ended = snapshot.lastFeedSide.map { " · ended \($0.name.lowercased())" } ?? ""
+        return "Fed \(Fmt.ago(start, now: now))\(ended)"
+    }
+}
+
+/// One line above the clock.
+struct AccessoryInlineView: View {
+    let snapshot: WidgetSnapshot
+    let now: Date
+
+    var body: some View {
+        if let n = snapshot.nursing {
+            if n.isPaused {
+                Text("Paused on \(n.currentSide.name) · \(Fmt.clock(n.before(n.currentSide)))")
+            } else if let start = n.timerStart(n.currentSide) {
+                Text("On \(n.currentSide.name) · \(start, style: .timer)")
+            } else {
+                Text("On \(n.currentSide.name)")
+            }
+        } else if snapshot.lastFedAt != nil {
+            Text("Start \(snapshot.nextSide.name) · fed \(Fmt.ago(snapshot.lastFedAt, now: now))")
+        } else {
+            Text("Sprig · no feeds yet")
+        }
+    }
+}
