@@ -132,24 +132,38 @@ extension Font {
 
 // MARK: - Glyphs (SF Symbols, never emoji)
 
-enum Glyph {
-    static let pee = "drop.fill"
-    static let poop = "circle.fill"
-    static let feed = "timer"
-    static let stretch = "moon.zzz"
+/// One of Sprig's own glyphs, the same drawing as the app's (src/ui/glyphs.ts, written into
+/// Assets.xcassets by scripts/glyphs.mts), tinted by the foreground style. Unlike an SF Symbol it
+/// doesn't follow the font, so give it a size: about 1.2 × the text size it sits beside.
+struct Glyph: View {
+    let name: String
+    var size: CGFloat
+
+    init(_ name: String, size: CGFloat) {
+        self.name = name
+        self.size = size
+    }
+
+    var body: some View {
+        Image("glyph.\(name)")
+            .renderingMode(.template)
+            .resizable()
+            .scaledToFit()
+            .frame(width: size, height: size)
+            .accessibilityHidden(true)
+    }
 }
 
 /// The pee and/or poop glyph for a diaper, in its woodland color.
 struct DiaperGlyph: View {
     let kind: DiaperKind
+    var size: CGFloat = 18
     var body: some View {
-        HStack(spacing: 2) {
-            if kind.hasPee { Image(systemName: Glyph.pee).foregroundStyle(Theme.pee) }
-            if kind.hasPoop {
-                Image(systemName: Glyph.poop)
-                    .imageScale(.small)
-                    .foregroundStyle(Theme.poop)
-            }
+        // Both side by side would crowd a round button, so each shrinks a little.
+        let s = kind.hasPee && kind.hasPoop ? size * 0.8 : size
+        HStack(spacing: 0) {
+            if kind.hasPee { Glyph("pee", size: s).foregroundStyle(Theme.pee) }
+            if kind.hasPoop { Glyph("poop", size: s).foregroundStyle(Theme.poop) }
         }
         .accessibilityLabel(kind.title)
     }
@@ -295,11 +309,11 @@ struct DaySummaryText: View {
         HStack(spacing: 10) {
             Text("\(feeds) feeds")
             HStack(spacing: 3) {
-                Image(systemName: Glyph.pee).foregroundStyle(Theme.pee)
+                Glyph("pee", size: 14).foregroundStyle(Theme.pee)
                 Text("\(pee)")
             }
             HStack(spacing: 3) {
-                Image(systemName: Glyph.poop).imageScale(.small).foregroundStyle(Theme.poop)
+                Glyph("poop", size: 14).foregroundStyle(Theme.poop)
                 Text("\(poop)")
             }
         }

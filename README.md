@@ -66,7 +66,10 @@ bottles, clay for pumping, berry for a running timer and moss for actions. Care 
 time, baths, medicine, temperature, growth) stay in plain ink so the color keeps its meaning. The
 sides are drawn as a bra instead of L and R: one filled cup beside a pale outline for a single side,
 and for a feed each cup fills from the bottom by its time there, so a lopsided feed shows at a
-glance. Motion is small and respects Reduce Motion.
+glance. The glyphs are Sprig's own, drawn once (`apps/mobile/src/ui/glyphs.ts`) and the same on
+both phones, in the app, widgets, Live Activity and tab bar: round-capped lines on a 24-point grid,
+solid only for state, like a running timer or the selected tab. Motion is small and respects
+Reduce Motion.
 
 The palette and type live in `apps/mobile/src/ui/palette.ts` and `theme.tsx`. The iPhone widgets
 are SwiftUI and keep their own copy in `apps/mobile/targets/widget/Theme.swift`. Allo is bundled as

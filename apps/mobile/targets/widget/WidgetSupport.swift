@@ -42,17 +42,8 @@ enum EventKind: String, Codable, CaseIterable, Identifiable, Sendable {
 
     var id: String { rawValue }
 
-    var glyph: String {
-        switch self {
-        case .bottle: "waterbottle.fill"
-        case .pump: "drop.halffull"
-        case .medicine: "pills.fill"
-        case .temperature: "thermometer.medium"
-        case .growth: "ruler.fill"
-        case .tummyTime: "teddybear.fill"
-        case .bath: "bathtub.fill"
-        }
-    }
+    /// Its glyph's name, as in the app: the raw value.
+    var glyph: String { rawValue }
 }
 
 /// A diaper logged with one tap from outside the app.

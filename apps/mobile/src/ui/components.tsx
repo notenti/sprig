@@ -86,7 +86,7 @@ export function SectionHeader({ title, glyph, tint: glyphTint, trailing }: { tit
   const c = usePalette();
   return (
     <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
-      {glyph && <Icon name={glyph} size={15} color={glyphTint ?? c.moss} small={glyph === 'poop'} />}
+      {glyph && <Icon name={glyph} size={15} color={glyphTint ?? c.moss} />}
       <Title style={{ flex: 1 }}>{title}</Title>
       {trailing}
     </View>
@@ -114,7 +114,7 @@ export function DiaperGlyph({ kind, size = 17 }: { kind: DiaperKind; size?: numb
   return (
     <View style={{ flexDirection: 'row', gap: 2, alignItems: 'center' }}>
       {kind !== 'poop' && <Icon name="pee" size={size} color={c.rain} />}
-      {kind !== 'pee' && <Icon name="poop" size={size} small color={c.bark} />}
+      {kind !== 'pee' && <Icon name="poop" size={size} color={c.bark} />}
     </View>
   );
 }
@@ -138,7 +138,7 @@ export function DaySummary({ feeds, pee, poop }: { feeds: number; pee: number; p
         </Text>
       </View>
       <View style={{ flexDirection: 'row', alignItems: 'center', gap: 3 }}>
-        <Icon name="poop" size={12} small color={c.bark} />
+        <Icon name="poop" size={12} color={c.bark} />
         <Text variant="footnote" tone="secondary" figures>
           {poop}
         </Text>

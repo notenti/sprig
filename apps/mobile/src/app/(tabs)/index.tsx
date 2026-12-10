@@ -24,7 +24,7 @@ import { EntryRow, showEntry } from '../../features/EntryRow';
 import { FeedSection } from '../../features/today/FeedSection';
 import { DiaperSection, QuickSection, SinceStrip, TummyTimeSection } from '../../features/today/Sections';
 import { DaySummary, Hairline, SectionHeader, useNow } from '../../ui/components';
-import { GLYPHS, Icon, Text, usePalette } from '../../ui/theme';
+import { Icon, Text, usePalette } from '../../ui/theme';
 
 export default function Today() {
   const c = usePalette();
@@ -143,13 +143,29 @@ export default function Today() {
   );
 }
 
+/**
+ * The + menu is the system's own menu, which on iPhone takes only SF Symbol names (and Android's
+ * draws no icons for them), so it keeps its own close matches to Sprig's glyphs.
+ */
+const MENU_SYMBOLS = {
+  feed: 'timer',
+  diaper: 'drop.fill',
+  bottle: 'waterbottle',
+  pump: 'drop.halffull',
+  medicine: 'eyedropper',
+  temperature: 'thermometer.medium',
+  growth: 'ruler',
+  tummyTime: 'figure.child',
+  bath: 'bathtub',
+} as const satisfies Record<'feed' | 'diaper' | EventKind, string>;
+
 /** Add anything from earlier: a past feed, a diaper, or any other kind. */
 function AddMenu() {
   const c = usePalette();
   const actions = [
-    { id: 'feed', title: 'Add past feed', image: GLYPHS.feed.ios },
-    { id: 'diaper', title: 'Add diaper', image: GLYPHS.pee.ios },
-    ...EVENT_KINDS.map((k) => ({ id: k, title: `Add ${KIND_TITLES[k].toLowerCase()}`, image: GLYPHS[k].ios })),
+    { id: 'feed', title: 'Add past feed', image: MENU_SYMBOLS.feed },
+    { id: 'diaper', title: 'Add diaper', image: MENU_SYMBOLS.diaper },
+    ...EVENT_KINDS.map((k) => ({ id: k, title: `Add ${KIND_TITLES[k].toLowerCase()}`, image: MENU_SYMBOLS[k] })),
   ];
   return (
     <MenuView

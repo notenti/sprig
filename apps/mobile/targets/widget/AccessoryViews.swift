@@ -55,7 +55,7 @@ struct AccessoryCircularView: View {
         if let n = snapshot.nursing {
             VStack(spacing: 0) {
                 HStack(spacing: 2) {
-                    if n.isPaused { Image(systemName: "pause.fill").font(.system(size: 9)) }
+                    if n.isPaused { Glyph("pause", size: 10) }
                     Text(n.currentSide.name).font(.allo(size: 10, .semibold))
                 }
                 SideTimerText(side: n.currentSide, state: n)
@@ -113,11 +113,11 @@ struct AccessoryRectangularView: View {
             }
             HStack(spacing: 8) {
                 HStack(spacing: 2) {
-                    Image(systemName: Glyph.pee)
+                    Glyph("pee", size: 14)
                     Text(Fmt.since(snapshot.lastPee, now: now))
                 }
                 HStack(spacing: 2) {
-                    Image(systemName: Glyph.poop).imageScale(.small)
+                    Glyph("poop", size: 14)
                     Text(Fmt.since(snapshot.lastPoop, now: now))
                 }
             }
