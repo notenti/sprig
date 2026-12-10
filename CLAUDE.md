@@ -112,6 +112,7 @@ npm workspaces (`docs/android-and-sharing-plan.md` is the plan they were built f
   glyph run `node apps/mobile/scripts/glyphs.mts`: it writes the iPhone widget's asset catalog,
   and `npm test` fails until they match. Only system UI keeps SF Symbols (the
   + menu, Control Center controls, App Intents).
+- Drawing or changing a glyph: follow the `icons` skill (`.claude/skills/icons/SKILL.md`).
 - Motion stays small and must respect Reduce Motion.
 - UI copy is short, plain and sentence case.
 

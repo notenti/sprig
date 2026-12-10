@@ -170,10 +170,10 @@ struct DiaperGlyph: View {
     }
 }
 
-/// The two sides as a split heart: left half on the left, right half on the right, each filled from
-/// the bottom by its share of the feed (the longer side is full). A side with no time is a pale
-/// outline. The same drawing as `feed` in src/ui/glyphs.ts, drawn with Canvas so it can take the
-/// side colors and the fill in the app, widgets and the Live Activity.
+/// The two sides as the nursing glyph's two cups: left cup on the left, right cup on the right, each
+/// filled from the bottom by its share of the feed (the longer side is full). A side with no time is
+/// a pale outline. The same drawing as `nursing` in src/ui/glyphs.ts (keep them identical), drawn with
+/// Canvas so it can take the side colors and the fill in the widgets and the Live Activity.
 struct SidesHeart: View {
     var left: Double
     var right: Double
@@ -208,16 +208,20 @@ struct SidesHeart: View {
             let line = max(1, (sz.height <= 14 ? 2.25 : 2) * u)
 
             for (side, value) in [(Side.left, left), (Side.right, right)] {
-                // x as drawn for the left half; the right half mirrors it about the middle.
+                // x as drawn for the left cup; the right cup mirrors it about the middle.
                 let mirror = side == .right
                 func q(_ x: CGFloat, _ y: CGFloat) -> CGPoint { CGPoint(x: (mirror ? 24 - x : x) * u, y: y * u) }
 
-                var half = Path()
-                half.move(to: q(12, 7.08))
-                half.addCurve(to: q(6.92, 4.32), control1: q(10.94, 4.96), control2: q(8.61, 4.32))
-                half.addCurve(to: q(3, 8.77), control1: q(4.38, 4.32), control2: q(3, 6.34))
-                half.addCurve(to: q(12, 19.68), control1: q(3, 13.43), control2: q(8.4, 17.03))
-                half.closeSubpath()
+                var cup = Path()
+                cup.move(to: q(12, 12.8))
+                cup.addCurve(to: q(7.3, 19.4), control1: q(12, 16.6), control2: q(9.9, 19.4))
+                cup.addCurve(to: q(2.8, 13.9), control1: q(4.7, 19.4), control2: q(2.8, 16.9))
+                cup.addCurve(to: q(4.4, 9.6), control1: q(2.8, 12.1), control2: q(3.4, 10.6))
+                cup.addCurve(to: q(12, 12.8), control1: q(6.8, 9.8), control2: q(9.9, 11))
+                cup.closeSubpath()
+                var strap = Path()
+                strap.move(to: q(4.4, 9.6))
+                strap.addLine(to: q(4.4, 4.6))
 
                 let empty = value <= 0
                 let color = tint ?? Theme.color(side)
@@ -226,16 +230,18 @@ struct SidesHeart: View {
                 let edge = empty ? color.opacity(0.45) : color.opacity(strong)
 
                 if !empty {
-                    g.fill(half, with: .color(color.opacity(0.22)))
-                    // Fill from the bottom of the heart (y 19.68) up toward its top (y 4.32).
+                    g.fill(cup, with: .color(color.opacity(0.22)))
+                    // Fill from the bottom of the cup (y 19.4) up toward its top (y 9.6).
                     let share = CGFloat(value / most)
-                    let fillTop = (19.68 - 15.36 * share) * u
+                    let fillTop = (19.4 - 9.8 * share) * u
                     var inner = g
-                    inner.clip(to: half)
+                    inner.clip(to: cup)
                     inner.fill(Path(CGRect(x: 0, y: fillTop, width: sz.width, height: sz.height - fillTop)),
                                with: .color(color.opacity(strong)))
                 }
-                g.stroke(half, with: .color(edge), style: StrokeStyle(lineWidth: line, lineJoin: .round))
+                let style = StrokeStyle(lineWidth: line, lineCap: .round, lineJoin: .round)
+                g.stroke(cup, with: .color(edge), style: style)
+                g.stroke(strap, with: .color(edge), style: style)
             }
         }
         .frame(width: size, height: size)
