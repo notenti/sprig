@@ -1,5 +1,5 @@
 // A newborn's day and night rhythm on the day timeline's clock, every block as tall as it lasts.
-// Opened from the day timeline.
+// Opened from the Baby page.
 import { useRef, useState, type ComponentRef } from 'react';
 import { ScrollView, View } from 'react-native';
 import Svg, { Path, Rect } from 'react-native-svg';

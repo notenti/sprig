@@ -121,7 +121,7 @@ function confirmReplace(replacesLog: boolean, then: () => void) {
   if (!replacesLog) return then();
   Alert.alert(
     'Clear this phone’s log?',
-    'This log came from a household you’re no longer in. The new household starts from its own log. Export it from History first to keep a copy.',
+    'This log came from a household you’re no longer in. The new household starts from its own log. Export it from Settings first to keep a copy.',
     [
       { text: 'Cancel', style: 'cancel' },
       { text: 'Clear and continue', style: 'destructive', onPress: then },

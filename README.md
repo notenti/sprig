@@ -25,26 +25,30 @@ history has it. Its design, data model and iPhone widgets carry on here.
   them, one row per type: pumping, tummy time (a timer that keeps running with the app closed),
   bath, medicine, temperature (with a fever flag at 100.4 °F / 38 °C) and growth. Settings › Show on
   Today picks which rows appear (pumping and tummy time by default); the others stay in the + menu.
-  Today's log lists the day's entries; tap the counts beside Log to open the full day.
-- **Menu**: the button at Today's top left slides a menu in from the left with History, Insights,
-  Rhythm and Growth, and Settings at the foot. Tap outside it, swipe it left or press Back to close.
-- **Day timeline**: one day, midnight to midnight, on a scrolling hour scale. Feeds, bottles,
-  pumping and tummy time draw a bar as tall as they lasted (nursing in each side's color, care in
-  muted ink), each entry level with its start. Arrows move a day at a time. Open it from Today's
-  Log counts or any day header in History.
+  Today's log lists the day's entries; tap the counts beside Log to open the Log at today.
+- **Menu**: the button at Today's top left slides a menu in from the left with Log and Baby, and
+  Settings at the foot. Tap outside it, swipe it left or press Back to close.
+- **Log**: everything logged, looked back on, with two controls: what (All, Feeds, Diapers, Care,
+  Health; `src/data/groups.ts` puts every kind in one group) and when (Day, Week or Month, with
+  arrows). A **day** is a timeline, midnight to midnight, on a scrolling hour scale: feeds,
+  bottles, pumping and tummy time draw a bar as tall as they lasted (nursing in each side's color,
+  care in muted ink), each entry level with its start. With a group picked, its figures against
+  this time yesterday sit above. A **week or month** shows each figure against the period before:
+  All gives each group's headline figures, Feeds, Diapers and Care add charts by day, a
+  time-of-day heatmap and a typical day, and Health lists the medicine, temperatures and
+  measurements (too few to chart). Tap a day's bar for its numbers, then Open day to see it.
 - **Entry details**: tap an entry to see it in full (sides and times, poop color and consistency,
   bottle contents and amount), how it sits among the others (the feeds or diapers around it), and
   the last seven days of the same thing against the days before. Add a note in place, step to the
   previous or next entry, or edit and delete.
-- **Growth**: weight, length and head over time. With a birth date and sex (Settings › Baby), each
-  chart shades the WHO Child Growth Standards bands (15th–85th, 3rd–97th, birth to 24 months). The
-  tables are generated from the CDC's copies (`apps/mobile/scripts/generate_growth_standards.py`).
-- **Rhythm**: a newborn's day and night rhythm (feeds, diapers, tummy time and naps every three
-  hours from 7 am, cluster feeding from 7 pm, bed around 10:30 pm, one night feed) on the day
-  timeline's clock. A general guide to look at, not a plan to follow.
-- **History**: everything grouped by day, tap to edit, filter by kind, and CSV export.
-- **Insights**: Feeding, Diapers and Care, by day, week or month, each figure against the period
-  before, with charts by day, a time-of-day heatmap and a typical day. Tap a bar for its numbers.
+- **Baby**: the baby's age, growth and details in one place. **Growth** charts weight, length and
+  head over time; with a birth date and sex (Details, at the foot), each chart shades the WHO Child
+  Growth Standards bands (15th–85th, 3rd–97th, birth to 24 months). The tables are generated from
+  the CDC's copies (`apps/mobile/scripts/generate_growth_standards.py`). **Rhythm** opens a
+  newborn's day and night rhythm (feeds, diapers, tummy time and naps every three hours from 7 am,
+  cluster feeding from 7 pm, bed around 10:30 pm, one night feed) on the timeline's clock, a
+  general guide to look at, not a plan to follow. **Details** holds the name, birth date and sex.
+- **Export**: Settings › Export shares every entry as a CSV file.
 - **Units**: Settings › Units, automatic from the region or set to metric or US.
 - **Sharing** (optional): sign in with Apple or Google, start a household and invite a partner with
   a short code. Both phones log offline and sync when they can.
@@ -97,8 +101,8 @@ npx expo start                  # Metro alone, for a debug build that's already 
 - Debug builds are `com.notenti.sprig` on Android and `dev.local.sprig.expo` on iPhone, which sits
   beside the installed release app. Release builds take the real identity
   ([docs/releasing.md](docs/releasing.md)).
-- In a debug build, Settings › Debug measures save time, and `sprig://growth?preview=1` shows
-  Growth with made-up measurements without touching the log.
+- In a debug build, Settings › Debug measures save time, and `sprig://baby?preview=1` shows
+  the Baby page with made-up measurements without touching the log.
 - Screenshots are in `docs/img/expo/`.
 
 ## How it fits together
@@ -122,7 +126,7 @@ npx expo start                  # Metro alone, for a debug build that's already 
   the log in its own SQLite and syncing it with each phone over a WebSocket. When one parent logs
   something, the Worker silently pushes the other phones (APNs and FCM) so their widgets catch up
   (`src/sync/wake.ts`); this is off until the push keys are set up.
-- **Insights** is pure aggregation in `src/features/insights/stats.ts`, drawn with
+- **The Log's trends** are pure aggregation in `src/features/insights/stats.ts`, drawn with
   `react-native-gifted-charts`.
 
 ## Sharing
@@ -191,5 +195,5 @@ quick:
   panel or the Android emulator, and checks its own work with screenshots and taps.
 - **Be specific about what's yours.** If you've logged real entries on a simulator or phone, say
   so; Claude keeps to its own test entries and deletes them afterwards.
-- **Ask for a critique.** "Take a holistic look at Today and Insights" or a UX review pass is a
+- **Ask for a critique.** "Take a holistic look at Today and the Log" or a UX review pass is a
   good way to catch things that grew organically before building more.

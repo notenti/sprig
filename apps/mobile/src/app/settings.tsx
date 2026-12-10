@@ -1,15 +1,15 @@
-import { useState, type ReactNode } from 'react';
+import { File, Paths } from 'expo-file-system';
+import * as Share from 'expo-sharing';
+import { type ReactNode } from 'react';
 import { Alert, Platform, ScrollView, Switch, View } from 'react-native';
 import { requestPinWidget } from 'react-native-android-widget';
-import { useValue } from 'tinybase/ui-react';
 import { benchmarkSave } from '../data/bench';
 import { tint } from '../ui/palette';
+import { toCSV } from '../data/csv';
 import { KIND_TITLES } from '../data/describe';
+import { entries } from '../data/log';
 import { TODAY_OPTIONAL_KINDS, updateSettings, useSettings, type UnitSystem } from '../data/settings';
-import { store } from '../data/store';
-import * as Tracker from '../data/tracker';
-import { VALUES, dateFromKey, type BabySex } from '../data/schema';
-import { DateTimeField, Row, TextField } from '../features/editor/Form';
+import { Row } from '../features/editor/Form';
 import { ScreenHeader } from '../features/timeline/Clock';
 import { Sharing } from '../features/sharing/Sharing';
 import { ButtonLabel, Hairline, LineButton, Segmented } from '../ui/components';
@@ -26,10 +26,6 @@ export default function Settings() {
       <ScrollView
         contentInsetAdjustmentBehavior="automatic"
         style={{ flex: 1, backgroundColor: c.paper }} contentContainerStyle={{ paddingHorizontal: 20, paddingBottom: 40 }}>
-        <Group title="Baby">
-          <Baby />
-        </Group>
-
         <Group title="Show on Today" footer="Hidden rows are still in the + menu, and show up on a day they're logged.">
           {TODAY_OPTIONAL_KINDS.map((k, i) => (
             <Row key={k} label={KIND_TITLES[k]} last={i === TODAY_OPTIONAL_KINDS.length - 1}>
@@ -66,6 +62,12 @@ export default function Settings() {
 
         <Group title="Sharing" footer="Share one log with a partner's phone. It's optional: the log always stays on this phone too.">
           <Sharing />
+        </Group>
+
+        <Group title="Export" footer="Every entry as a spreadsheet file, for your pediatrician or a backup.">
+          <LineButton look={{ kind: 'tinted', colors: [c.moss] }} onPress={exportCSV}>
+            <ButtonLabel title="Export CSV" glyph="share" center />
+          </LineButton>
         </Group>
 
         {Platform.OS === 'android' && (
@@ -116,42 +118,15 @@ function Group({ title, footer, children }: { title: string; footer?: string; ch
   );
 }
 
-/** The baby's name, birth date and sex: shared by the household, used by Growth. */
-function Baby() {
-  const name = (useValue(VALUES.babyName, store) as string | undefined) ?? '';
-  const birth = dateFromKey(useValue(VALUES.babyBirthDate, store));
-  const sex = useValue(VALUES.babySex, store) as BabySex | null | undefined;
-  const [draft, setDraft] = useState(name);
-  return (
-    <View>
-      <TextField
-        value={draft}
-        onChangeText={setDraft}
-        onEndEditing={() => Tracker.setBaby({ name: draft.trim() })}
-        placeholder="Name"
-        accessibilityLabel="Baby's name"
-        autoCapitalize="words"
-      />
-      <Row label="Born">
-        {birth != null ? (
-          <DateTimeField value={birth} onChange={(t) => Tracker.setBaby({ birthDate: t })} />
-        ) : (
-          <LineButton compact onPress={() => Tracker.setBaby({ birthDate: new Date(new Date().setHours(0, 0, 0, 0)).getTime() })}>
-            <ButtonLabel title="Set birth date" />
-          </LineButton>
-        )}
-      </Row>
-      <View style={{ paddingTop: 10 }}>
-        <Segmented<BabySex>
-          label="Sex, for the growth charts"
-          value={sex ?? null}
-          onChange={(s) => Tracker.setBaby({ sex: s })}
-          options={[
-            { value: 'girl', title: 'Girl' },
-            { value: 'boy', title: 'Boy' },
-          ]}
-        />
-      </View>
-    </View>
-  );
+/** Every entry as a CSV file, through the share sheet. */
+async function exportCSV() {
+  try {
+    const file = new File(Paths.cache, 'sprig-export.csv');
+    if (file.exists) file.delete();
+    file.create();
+    file.write(toCSV(entries()));
+    await Share.shareAsync(file.uri, { mimeType: 'text/csv', dialogTitle: 'Sprig export', UTI: 'public.comma-separated-values-text' });
+  } catch (error) {
+    Alert.alert("Couldn't export", String(error));
+  }
 }

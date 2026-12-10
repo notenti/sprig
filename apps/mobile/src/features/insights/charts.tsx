@@ -1,4 +1,4 @@
-// The chart pieces Insights is built from. Bars are react-native-gifted-charts' BarChart, set up
+// The chart pieces the Log's trends are built from. Bars are react-native-gifted-charts' BarChart, set up
 // once here in Sprig's look: Allo axis text in secondary ink, horizontal hairlines only, colour
 // carried by the bars.
 import { useState, type ReactNode } from 'react';
@@ -82,7 +82,7 @@ export function Card({ title, subtitle, accessory, children }: { title: string; 
 }
 
 /** What the tapped bar holds, in one line per series. */
-export function Callout({ title, lines }: { title: string; lines: { color: string; text: string }[] }) {
+export function Callout({ title, lines, action }: { title: string; lines: { color: string; text: string }[]; action?: string }) {
   const c = usePalette();
   return (
     <View style={{ alignSelf: 'flex-start', backgroundColor: c.wash, borderRadius: 8, paddingHorizontal: 10, paddingVertical: 8, gap: 4 }}>
@@ -97,6 +97,11 @@ export function Callout({ title, lines }: { title: string; lines: { color: strin
           </Text>
         </View>
       ))}
+      {action && (
+        <Text variant="footnote" weight={600} color={c.moss}>
+          {action} ›
+        </Text>
+      )}
     </View>
   );
 }
@@ -129,6 +134,7 @@ export function StackedBars({
   axis,
   height = 200,
   callout,
+  open,
   legend,
   accessibilityLabel,
 }: {
@@ -136,6 +142,8 @@ export function StackedBars({
   axis: Axis;
   height?: number;
   callout: (index: number) => { title: string; lines: { color: string; text: string }[] };
+  /** Makes the callout a button that opens bar i (a day's bar opens that day). */
+  open?: (index: number) => void;
   legend?: { color: string; title: string }[];
   accessibilityLabel: string;
 }) {
@@ -197,8 +205,13 @@ export function StackedBars({
           />
         )}
         {shown !== null && (
-          <Pressable onPress={() => setSelected(null)} style={{ position: 'absolute', top: 0, left: Y_AXIS_WIDTH + 4 }} accessibilityRole="button" accessibilityHint="Hides the details">
-            <Callout {...callout(shown)} />
+          <Pressable
+            onPress={() => (open ? open(shown) : setSelected(null))}
+            style={{ position: 'absolute', top: 0, left: Y_AXIS_WIDTH + 4 }}
+            accessibilityRole="button"
+            accessibilityHint={open ? 'Opens the day' : 'Hides the details'}
+          >
+            <Callout {...callout(shown)} action={open ? 'Open day' : undefined} />
           </Pressable>
         )}
       </View>
