@@ -28,7 +28,35 @@
     },
     "scheme": "sprig",
     "plugins": [
-      "@bacons/apple-targets"
+      "@bacons/apple-targets",
+      [
+        "react-native-android-widget",
+        {
+          "widgets": [
+            {
+              "name": "SinceLastFeed",
+              "label": "Since last feed",
+              "description": "Time since the last feed, the next side and a diaper button",
+              "minWidth": "180dp",
+              "minHeight": "110dp",
+              "targetCellWidth": 3,
+              "targetCellHeight": 2,
+              "resizeMode": "horizontal|vertical",
+              "updatePeriodMillis": 1800000
+            }
+          ]
+        }
+      ],
+      "expo-sqlite",
+      [
+        "expo-build-properties",
+        {
+          "android": {
+            "buildToolsVersion": "36.0.0"
+          }
+        }
+      ],
+      ["./plugins/withAndroidNdkVersion", "28.2.13676358"]
     ]
   }
 }

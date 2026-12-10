@@ -1,64 +1,64 @@
 import { StatusBar } from 'expo-status-bar';
-import { useState } from 'react';
-import { Pressable, StyleSheet, Text, View } from 'react-native';
-import { readSnapshotJSON, startOfDay, swiftDate, writeSnapshot } from './src/iosWidget';
+import { useEffect, useState } from 'react';
+import { AppState, Button, Platform, StyleSheet, Text, View } from 'react-native';
+import { requestPinWidget, requestWidgetUpdate } from 'react-native-android-widget';
+import { renderSinceLastFeed, WIDGET_NAME } from './widgets/android/SinceLastFeedWidget';
+import { logFeed, nextSide, readState, type FeedState } from './widgets/android/state';
+import { startOfDay, swiftDate, writeSnapshot } from './src/iosWidget';
+
+// SPIKE: one store (expo-sqlite kv) feeds both widgets. On iOS the Swift widget reads a
+// WidgetSnapshot from the App Group; on Android the TSX widget renders from the same state.
+function publishIOSSnapshot(state: FeedState) {
+  if (Platform.OS !== 'ios' || !state.lastFeedAt || !state.lastSide) return;
+  const fed = new Date(state.lastFeedAt);
+  const first = state.lastSide === 'left' ? 'right' : 'left';
+  writeSnapshot({
+    day: swiftDate(startOfDay(new Date())),
+    lastFeedStart: swiftDate(fed),
+    lastFeedSide: state.lastSide,
+    nextSide: nextSide(state),
+    lastFeedRuns: [
+      { side: first, seconds: 11 * 60 },
+      { side: state.lastSide, seconds: 7 * 60 },
+    ],
+    todayFeeds: 1,
+    todayPee: 0,
+    todayPoop: 0,
+  });
+}
 
 export default function App() {
-  // SPIKE: each tap logs a finished feed that started now, on the side up next and ending on the
-  // other, so the widget's "Start" side flips with every tap.
-  const [feeds, setFeeds] = useState(0);
-  const [nextSide, setNextSide] = useState<'left' | 'right'>('left');
-  const [stored, setStored] = useState<string | null>(() => readSnapshotJSON());
+  const [state, setState] = useState<FeedState | null>(null);
 
-  function feedNow() {
-    const now = new Date();
-    const other = nextSide === 'left' ? 'right' : 'left';
-    writeSnapshot({
-      day: swiftDate(startOfDay(now)),
-      lastFeedStart: swiftDate(now),
-      lastFeedSide: other,
-      nextSide: other,
-      lastFeedRuns: [
-        { side: nextSide, seconds: 11 * 60 },
-        { side: other, seconds: 7 * 60 },
-      ],
-      todayFeeds: feeds + 1,
-      todayPee: 0,
-      todayPoop: 0,
-    });
-    setFeeds(feeds + 1);
-    setNextSide(other);
-    setStored(readSnapshotJSON());
+  useEffect(() => {
+    const refresh = () => readState().then(setState);
+    refresh();
+    const sub = AppState.addEventListener('change', (s) => s === 'active' && refresh());
+    return () => sub.remove();
+  }, []);
+
+  async function feedNow() {
+    const next = await logFeed();
+    setState(next);
+    publishIOSSnapshot(next);
+    if (Platform.OS === 'android') {
+      await requestWidgetUpdate({ widgetName: WIDGET_NAME, renderWidget: () => renderSinceLastFeed(next) });
+    }
   }
 
   return (
     <View style={styles.container}>
-      <Pressable style={styles.button} onPress={feedNow} accessibilityRole="button">
-        <Text style={styles.buttonText}>Feed now</Text>
-      </Pressable>
-      <Text style={styles.json} selectable>
-        {stored ?? 'No snapshot written yet'}
-      </Text>
+      <Text>Last feed: {state?.lastFeedAt ? new Date(state.lastFeedAt).toLocaleTimeString() : 'none'}</Text>
+      <Text>Last diaper: {state?.lastDiaperAt ? new Date(state.lastDiaperAt).toLocaleTimeString() : 'none'}</Text>
+      {state && <Button title={`Feed now (${nextSide(state)})`} onPress={feedNow} />}
+      {Platform.OS === 'android' && (
+        <Button title="Add widget to home screen" onPress={() => requestPinWidget({ widgetName: WIDGET_NAME })} />
+      )}
       <StatusBar style="auto" />
     </View>
   );
 }
 
 const styles = StyleSheet.create({
-  container: {
-    flex: 1,
-    backgroundColor: '#fff',
-    alignItems: 'center',
-    justifyContent: 'center',
-    padding: 24,
-    gap: 24,
-  },
-  button: {
-    backgroundColor: '#4E6B43',
-    paddingHorizontal: 32,
-    paddingVertical: 16,
-    borderRadius: 10,
-  },
-  buttonText: { color: '#fff', fontSize: 17, fontWeight: '600' },
-  json: { fontSize: 11, color: '#2F2D29', fontFamily: 'Menlo' },
+  container: { flex: 1, backgroundColor: '#fff', alignItems: 'center', justifyContent: 'center', gap: 12 },
 });
