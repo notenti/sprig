@@ -4,22 +4,16 @@ import { sideName } from '../../data/model';
 import type { Side } from '../../data/schema';
 import { sideCupsSvg } from '../../ui/cups';
 import { dark, light, type Palette } from '../../ui/palette';
+import { FINISH, LOG_BOTH, LOG_PEE, LOG_POOP, PAUSE, startAction } from '../actions';
 import type { WidgetState } from '../snapshot';
 
 // Port of the Swift app's small Quick Log widget: start the side up next (or, during a feed,
 // pause, resume and finish), and log a pee, poop or both. The diaper counts confirm a tap.
 
 export const QUICK_LOG_NAME = 'QuickLog';
-export const START_LEFT = 'START_LEFT';
-export const START_RIGHT = 'START_RIGHT';
-export const PAUSE = 'PAUSE';
-export const FINISH = 'FINISH';
-export const LOG_BOTH = 'LOG_BOTH';
-export { LOG_PEE, LOG_POOP } from './SinceLastFeedWidget';
 
 const FONT = 'AlloVariable';
 const hex = (c: string) => c as HexColor;
-const startAction = (side: Side) => (side === 'left' ? START_LEFT : START_RIGHT);
 
 function Pill({ action, label, a11y, color, filled, c, glyph }: { action: string; label: string; a11y: string; color: string; filled: boolean; c: Palette; glyph?: Side }) {
   return (
@@ -90,9 +84,9 @@ function QuickLog({ s, c }: { s: WidgetState; c: Palette }) {
         style={{ fontSize: 12, fontFamily: FONT, color: hex(c.secondary), marginTop: 6, marginBottom: 4 }}
       />
       <FlexWidget style={{ flex: 2, width: 'match_parent', flexDirection: 'row' }}>
-        <Diaper action="LOG_PEE" label="Pee" color={c.rain} c={c} />
+        <Diaper action={LOG_PEE} label="Pee" color={c.rain} c={c} />
         <FlexWidget style={{ width: 6 }} />
-        <Diaper action="LOG_POOP" label="Poop" color={c.bark} c={c} />
+        <Diaper action={LOG_POOP} label="Poop" color={c.bark} c={c} />
         <FlexWidget style={{ width: 6 }} />
         <Diaper action={LOG_BOTH} label="Both" color={c.secondary} c={c} />
       </FlexWidget>

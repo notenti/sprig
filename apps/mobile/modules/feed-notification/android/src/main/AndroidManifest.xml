@@ -1,0 +1,10 @@
+<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+  <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
+  <!-- Lets Android 16 show the running feed as a Live Update (status bar chip, top of the shade). -->
+  <uses-permission android:name="android.permission.POST_PROMOTED_NOTIFICATIONS" />
+  <uses-permission android:name="android.permission.WAKE_LOCK" />
+  <application>
+    <receiver android:name="expo.modules.sprig.feednotification.FeedActionReceiver" android:exported="false" />
+    <service android:name="expo.modules.sprig.feednotification.FeedActionTaskService" android:exported="false" />
+  </application>
+</manifest>

@@ -70,7 +70,8 @@ The Expo app and Cloudflare backend that replace the Swift app live beside it as
   the one it last synced with (`sprig.syncedHousehold`). Apple sign-in is `expo-apple-authentication` (iOS). Google sign-in is the local Expo
   module in `modules/google-sign-in` (Credential Manager; googleid stays on 1.1.x until RN's Kotlin reads 2.4).
   Test households on the deployed Worker must be deleted afterwards (`DELETE /household`).
-- Widgets: `src/widgets/publish.ts` redraws them after every change. Android draws
+- Widgets: `src/widgets/publish.ts` redraws them, and Android's feed notification
+  (`src/notifications/feed.ts`, `modules/feed-notification`), after every change. Android draws
   `src/widgets/android/` in JS; iOS reuses the SwiftUI widget in `targets/widget/`, fed by the
   snapshot JSON in `src/widgets/ios.ts` (Swift dates: seconds since 2001).
 - The iOS simulator only gets the App Group when the build is signed: build with
