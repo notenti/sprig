@@ -145,8 +145,15 @@ installing a build signed with a different key needs an uninstall first, which d
 keep using the same machine's key or export the CSV first.
 
 The Expo app's Android package is `com.notenti.sprig`. On iOS it stays `dev.local.sprig.expo` for
-now, separate from the Swift app, so both can be installed side by side. Settings › Debug (debug builds only) measures save time and connects to a
-local household server. Screenshots are in `docs/img/expo/`.
+now, separate from the Swift app, so both can be installed side by side. In debug builds,
+Settings › Debug measures save time. Screenshots are in `docs/img/expo/`.
+
+To try sharing before sign-in exists, run the Worker locally (`npx cf dev --port 8787` in
+`apps/server`, with a `SESSION_SECRET` of 32+ characters in its git-ignored `.dev.vars`), sign a
+session for a made-up user such as `google:test-a` with that secret (HS256, issuer `sprig`, audience
+`sprig-session`), and paste it into Settings › Sharing in a debug build. On the Android emulator run
+`adb reverse tcp:8787 tcp:8787` and use `http://localhost:8787`, as on the iOS Simulator. Connect
+creates a household for the user if it has none; two phones with the same user share one log.
 
 ## Repository layout
 | Path | What's there |
