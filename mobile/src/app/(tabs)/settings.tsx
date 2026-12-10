@@ -24,7 +24,9 @@ export default function Settings() {
   // Content scrolls under a paper band, never under the status bar.
   return (
     <View style={{ flex: 1, backgroundColor: c.paper, paddingTop: insets.top }}>
-      <ScrollView style={{ flex: 1, backgroundColor: c.paper }} contentContainerStyle={{ paddingTop: 8, paddingHorizontal: 20, paddingBottom: 40 }}>
+      <ScrollView
+        contentInsetAdjustmentBehavior="automatic"
+        style={{ flex: 1, backgroundColor: c.paper }} contentContainerStyle={{ paddingTop: 8, paddingHorizontal: 20, paddingBottom: 40 }}>
         <Text variant="largeTitle" weight={700} accessibilityRole="header" style={{ marginBottom: 8 }}>
           Settings
         </Text>

@@ -3,7 +3,7 @@
 import NativeDateTimePicker from '@expo/ui/community/datetime-picker';
 import { router } from 'expo-router';
 import { useState, type ReactNode } from 'react';
-import { Alert, KeyboardAvoidingView, Platform, Pressable, ScrollView, TextInput, View, type TextInputProps } from 'react-native';
+import { Alert, Platform, Pressable, ScrollView, TextInput, View, type TextInputProps } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Hairline, LineButton, useNow } from '../../ui/components';
 import { CORNER, font, Icon, SIZES, Text, usePalette } from '../../ui/theme';
@@ -22,14 +22,19 @@ export function Sheet({
   const c = usePalette();
   const insets = useSafeAreaInsets();
   return (
-    <KeyboardAvoidingView style={{ flex: 1, backgroundColor: c.paper }} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
+    // An iOS form sheet with a scroll view expects exactly these two subviews, the header (kept
+    // unflattened by collapsable={false}) and the scroll view. Any wrapper, such as a
+    // KeyboardAvoidingView, puts the header under the scroll view.
+    <>
       <View
+        collapsable={false}
         style={{
           flexDirection: 'row',
           alignItems: 'center',
           paddingHorizontal: 12,
-          paddingTop: Platform.OS === 'android' ? insets.top + 8 : 16,
+          paddingTop: 16,
           paddingBottom: 8,
+          backgroundColor: c.paper,
         }}
       >
         <HeaderButton title="Cancel" glyph="close" onPress={() => router.back()} />
@@ -38,10 +43,15 @@ export function Sheet({
         </Text>
         <HeaderButton title="Save" glyph="check" prominent disabled={!canSave} onPress={onSave} />
       </View>
-      <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={{ paddingHorizontal: 20, paddingBottom: insets.bottom + 32 }}>
+      <ScrollView
+        keyboardShouldPersistTaps="handled"
+        automaticallyAdjustKeyboardInsets
+        style={{ backgroundColor: c.paper }}
+        contentContainerStyle={{ paddingHorizontal: 20, paddingBottom: insets.bottom + 32 }}
+      >
         {children}
       </ScrollView>
-    </KeyboardAvoidingView>
+    </>
   );
 }
 

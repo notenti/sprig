@@ -91,6 +91,7 @@ export default function History() {
         </ScrollView>
       </View>
       <SectionList
+        contentInsetAdjustmentBehavior="automatic"
         sections={sections}
         keyExtractor={(e) => e.id}
         stickySectionHeadersEnabled
