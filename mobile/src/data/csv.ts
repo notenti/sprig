@@ -1,0 +1,68 @@
+// Every entry as CSV, in the Swift app's column order (CSVExport in App/HistoryView.swift), so
+// imports of the first nine columns keep working. Times are ISO 8601 in local time with offset.
+import { firstSide, sideSeconds } from './model';
+import type { Entry } from './schema';
+
+const HEADER =
+  'type,start,end,left_minutes,right_minutes,first_side,pee,poop,note,' +
+  'amount_ml,left_ml,right_ml,contents,medicine,dose,temperature_c,method,weight_kg,length_cm,head_cm,' +
+  'poop_color,poop_consistency';
+
+const pad = (n: number, w = 2) => String(Math.abs(Math.trunc(n))).padStart(w, '0');
+
+/** "2026-12-10T14:05:03-05:00" */
+export function iso(ms: number) {
+  const d = new Date(ms);
+  const off = -d.getTimezoneOffset();
+  const sign = off >= 0 ? '+' : '-';
+  return (
+    `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}T${pad(d.getHours())}:${pad(d.getMinutes())}:${pad(d.getSeconds())}` +
+    `${sign}${pad(off / 60)}:${pad(off % 60)}`
+  );
+}
+
+const esc = (s: string) => `"${s.replaceAll('"', '""')}"`;
+const n = (v: number | null) => (v === null ? '' : v.toFixed(2));
+
+/** Oldest first within each type, like the Swift export. Running feeds are left out. */
+export function toCSV(log: Entry[]): string {
+  const rows = [HEADER];
+  const asc = [...log].reverse();
+  for (const f of asc) {
+    if (f.kind !== 'feed' || f.endAt === null) continue;
+    rows.push(
+      [
+        'feed',
+        iso(f.at),
+        iso(f.endAt),
+        (sideSeconds(f, 'left') / 60).toFixed(1),
+        (sideSeconds(f, 'right') / 60).toFixed(1),
+        firstSide(f) ?? '',
+        '',
+        '',
+        esc(f.note),
+      ].join(','),
+    );
+  }
+  for (const d of asc) {
+    if (d.kind !== 'diaper') continue;
+    rows.push(
+      [
+        'diaper', iso(d.at), '', '', '', '', d.pee ? '1' : '0', d.poop ? '1' : '0', esc(d.note),
+        '', '', '', '', '', '', '', '', '', '', '', d.poopColor ?? '', d.poopConsistency ?? '',
+      ].join(','),
+    );
+  }
+  for (const e of asc) {
+    if (e.kind === 'feed' || e.kind === 'diaper') continue;
+    const end = e.durationSeconds !== null ? iso(e.at + e.durationSeconds * 1000) : '';
+    rows.push(
+      [
+        e.kind, iso(e.at), end, '', '', '', '', '', esc(e.note),
+        n(e.amountML), n(e.leftML), n(e.rightML), e.contents ?? '', esc(e.name), esc(e.dose),
+        n(e.temperatureC), e.method ?? '', n(e.weightKG), n(e.lengthCM), n(e.headCM),
+      ].join(','),
+    );
+  }
+  return rows.join('\n');
+}

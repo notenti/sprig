@@ -1,0 +1,46 @@
+// Metric or US for display and entry. Stored values are always metric. Port of Shared/Units.swift.
+import { getLocales } from 'expo-localization';
+import { getSettings } from './settings';
+
+export function usesMetric(): boolean {
+  const system = getSettings().unitSystem;
+  if (system !== 'automatic') return system === 'metric';
+  return getLocales()[0]?.measurementSystem !== 'us';
+}
+
+export const ML_PER_OUNCE = 29.5735;
+export const ml = (oz: number) => oz * ML_PER_OUNCE;
+export const ounces = (mL: number) => mL / ML_PER_OUNCE;
+export const pounds = (kg: number) => kg * 2.20462;
+export const kgFromPounds = (lb: number) => lb / 2.20462;
+export const inches = (cm: number) => cm / 2.54;
+export const cmFromInches = (inch: number) => inch * 2.54;
+export const fahrenheit = (c: number) => (c * 9) / 5 + 32;
+export const celsius = (f: number) => ((f - 32) * 5) / 9;
+
+/** Up to `digits` decimals, no trailing zeros. */
+export const num = (value: number, digits: number) =>
+  value.toLocaleString(undefined, { maximumFractionDigits: digits, useGrouping: false });
+
+/** "90 mL" or "3 oz" */
+export const volume = (mL: number) => (usesMetric() ? `${num(mL, 0)} mL` : `${num(ounces(mL), 1)} oz`);
+
+/** "4.21 kg" or "9 lb 4 oz" */
+export function weight(kg: number) {
+  if (usesMetric()) return `${num(kg, 2)} kg`;
+  const totalOz = Math.round(pounds(kg) * 16);
+  const lb = Math.floor(totalOz / 16);
+  const oz = totalOz % 16;
+  return oz === 0 ? `${lb} lb` : `${lb} lb ${oz} oz`;
+}
+
+/** "54.5 cm" or "21.5 in" (inches to the nearest 0.05) */
+export const length = (cm: number) =>
+  usesMetric() ? `${num(cm, 1)} cm` : `${num(Math.round(inches(cm) * 20) / 20, 2)} in`;
+
+/** "37.8 °C" or "100.1 °F" */
+export const temperature = (c: number) => (usesMetric() ? `${num(c, 1)} °C` : `${num(fahrenheit(c), 1)} °F`);
+
+export const volumeUnit = () => (usesMetric() ? 'mL' : 'oz');
+export const lengthUnit = () => (usesMetric() ? 'cm' : 'in');
+export const temperatureUnit = () => (usesMetric() ? '°C' : '°F');

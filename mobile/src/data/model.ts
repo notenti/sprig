@@ -1,0 +1,83 @@
+// What an entry means: running or done, which side is next, how long. Pure functions, no UI.
+// Ported from Shared/Models.swift and Shared/Events.swift.
+import type { DiaperEntry, Entry, EventEntry, EventKind, FeedEntry, Segment, Side } from './schema';
+
+export const other = (side: Side): Side => (side === 'left' ? 'right' : 'left');
+export const sideName = (side: Side) => (side === 'left' ? 'Left' : 'Right');
+
+export const isFeed = (e: Entry): e is FeedEntry => e.kind === 'feed';
+export const isDiaper = (e: Entry): e is DiaperEntry => e.kind === 'diaper';
+export const isEvent = (e: Entry): e is EventEntry => e.kind !== 'feed' && e.kind !== 'diaper';
+export const isKind = <K extends EventKind>(e: Entry, kind: K): e is EventEntry & { kind: K } => e.kind === kind;
+
+// MARK: Nursing
+
+const segmentSeconds = (s: Segment, now: number) => Math.max(0, ((s.end ?? now) - s.start) / 1000);
+
+export const feedIsActive = (f: FeedEntry) => f.endAt === null;
+export const runningSegment = (f: FeedEntry) => (feedIsActive(f) ? f.segments.find((s) => s.end === null) : undefined);
+export const runningSide = (f: FeedEntry) => runningSegment(f)?.side ?? null;
+export const isPaused = (f: FeedEntry) => feedIsActive(f) && !runningSegment(f);
+export const firstSide = (f: FeedEntry) => f.segments[0]?.side ?? null;
+export const lastSide = (f: FeedEntry) => f.segments.at(-1)?.side ?? null;
+
+/** Where the next feed should start: the side this one finished on. That side usually got the
+ * shorter turn, so it leads next time. */
+export const nextStartSide = (f: FeedEntry | undefined): Side => (f && lastSide(f)) ?? 'left';
+
+export function sideSeconds(f: FeedEntry, side: Side, now = Date.now()) {
+  return f.segments.filter((s) => s.side === side).reduce((t, s) => t + segmentSeconds(s, now), 0);
+}
+
+export const totalSeconds = (f: FeedEntry, now = Date.now()) => sideSeconds(f, 'left', now) + sideSeconds(f, 'right', now);
+
+export type SideRun = { side: Side; seconds: number };
+
+/** The sides in the order they were fed, with back-to-back turns on one side merged. */
+export function runs(f: FeedEntry, now = Date.now()): SideRun[] {
+  const out: SideRun[] = [];
+  for (const s of f.segments) {
+    const last = out.at(-1);
+    if (last && last.side === s.side) last.seconds += segmentSeconds(s, now);
+    else out.push({ side: s.side, seconds: segmentSeconds(s, now) });
+  }
+  return out;
+}
+
+// MARK: Diapers
+
+export type DiaperKind = 'pee' | 'poop' | 'both';
+export const DIAPER_KINDS: DiaperKind[] = ['pee', 'poop', 'both'];
+export const diaperKind = (d: { pee: boolean; poop: boolean }): DiaperKind =>
+  d.pee && d.poop ? 'both' : d.poop ? 'poop' : 'pee';
+export const hasPee = (k: DiaperKind) => k !== 'poop';
+export const hasPoop = (k: DiaperKind) => k !== 'pee';
+export const diaperTitle = (k: DiaperKind) => (k === 'both' ? 'Pee + poop' : k === 'pee' ? 'Pee' : 'Poop');
+export const diaperShortTitle = (k: DiaperKind) => (k === 'both' ? 'Both' : diaperTitle(k));
+
+// MARK: Events
+
+/** Tummy time or a bottle with its timer still going. A running bottle has no amount yet. */
+export function eventIsRunning(e: EventEntry) {
+  if (e.kind === 'tummyTime') return e.durationSeconds === null;
+  if (e.kind === 'bottle') return e.amountML === null;
+  return false;
+}
+
+/** How long a tummy time or timed bottle lasted, or has lasted so far, in seconds. */
+export const elapsed = (e: EventEntry, now = Date.now()) => e.durationSeconds ?? Math.max(0, (now - e.at) / 1000);
+
+/** 38 °C (100.4 °F) or higher is a fever for a baby. */
+export const isFever = (e: EventEntry) => (e.temperatureC ?? 0) >= 38;
+
+export const pumpedML = (e: EventEntry) => (e.leftML ?? 0) + (e.rightML ?? 0);
+
+/** A bottle that was fed (not one still being timed) counts as a feed everywhere. */
+export const isFinishedBottle = (e: Entry) => e.kind === 'bottle' && !eventIsRunning(e as EventEntry);
+
+/** When an entry ended, for entries with a length. */
+export function endOf(e: Entry): number | null {
+  if (isFeed(e)) return e.endAt;
+  if (isEvent(e) && e.durationSeconds !== null) return e.at + e.durationSeconds * 1000;
+  return null;
+}
