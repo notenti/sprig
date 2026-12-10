@@ -144,8 +144,8 @@ open it with). It's signed with the Expo template's debug key, which is fine for
 installing a build signed with a different key needs an uninstall first, which deletes the log, so
 keep using the same machine's key or export the CSV first.
 
-The Expo app's bundle id is `dev.local.sprig.expo`, separate from the Swift app, so both can be
-installed side by side. Settings › Debug (debug builds only) measures save time and connects to a
+The Expo app's Android package is `com.notenti.sprig`. On iOS it stays `dev.local.sprig.expo` for
+now, separate from the Swift app, so both can be installed side by side. Settings › Debug (debug builds only) measures save time and connects to a
 local household server. Screenshots are in `docs/img/expo/`.
 
 ## Repository layout

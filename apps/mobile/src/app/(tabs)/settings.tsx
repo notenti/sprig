@@ -11,7 +11,7 @@ import { store } from '../../data/store';
 import * as Tracker from '../../data/tracker';
 import { VALUES, dateFromKey, type BabySex } from '../../data/schema';
 import { DateTimeField, Row, TextField } from '../../features/editor/Form';
-import { setSession, useSync } from '../../sync/session';
+import { debugHousehold, setSession, useSync } from '../../sync/session';
 import { ButtonLabel, Hairline, LineButton, Segmented } from '../../ui/components';
 import { Icon, kindColor, Text, usePalette } from '../../ui/theme';
 import { WIDGET_NAME } from '../../widgets/android/SinceLastFeedWidget';
@@ -166,6 +166,7 @@ const STATUS: Record<string, string> = {
   connecting: 'Connecting…',
   synced: 'Shared and up to date',
   offline: 'Offline. Changes sync when the connection is back.',
+  removed: 'No longer in this household. The log stays on this phone.',
 };
 
 function Sharing() {
@@ -191,7 +192,15 @@ function Sharing() {
           <View style={{ gap: 4 }}>
             <TextField value={url} onChangeText={setUrl} placeholder="Server" autoCapitalize="none" autoCorrect={false} accessibilityLabel="Server" />
             <TextField value={token} onChangeText={setToken} placeholder="Session token" autoCapitalize="none" autoCorrect={false} accessibilityLabel="Session token" />
-            <LineButton look={{ kind: 'tinted', colors: [c.moss] }} disabled={!url || !token} onPress={() => setSession({ server: url.trim(), token: token.trim() })}>
+            <LineButton look={{ kind: 'tinted', colors: [c.moss] }} disabled={!url || !token} onPress={async () => {
+                const server = url.trim();
+                const t = token.trim();
+                try {
+                  await setSession({ server, token: t, household: await debugHousehold(server, t) });
+                } catch (e) {
+                  Alert.alert('Couldn’t connect', String(e));
+                }
+              }}>
               <ButtonLabel title="Connect (debug)" center />
             </LineButton>
           </View>

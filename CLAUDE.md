@@ -54,8 +54,10 @@ The Expo app and Cloudflare backend that replace the Swift app live beside it as
 
 - Build and run: README › The Expo app. `android/` and `ios/` come from `npx expo prebuild` and are
   git-ignored; change native config in `app.json` or a config plugin, never in those folders.
-- Bundle id `dev.local.sprig.expo`, App Group `group.dev.local.sprig.expo`. Never install over,
-  launch or read the Swift app (`dev.local.sprig`) or its data.
+- Android package `com.notenti.sprig`; debug builds keep the standard RN `debug.keystore` (its SHA-1
+  is on the Google OAuth Android client). iOS bundle id `dev.local.sprig.expo`, App Group
+  `group.dev.local.sprig.expo`, until phase 6. Never install over, launch or read the Swift app
+  (`dev.local.sprig`) or its data.
 - The log is one TinyBase MergeableStore (`src/data/store.ts`), saved by the incremental SQLite
   persister in `src/data/persister.ts` (a change log plus a snapshot; TinyBase's own JSON persister
   rewrites the whole log on every tap: 187 ms against 17 ms with 18,000 entries).

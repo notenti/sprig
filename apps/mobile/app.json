@@ -23,7 +23,7 @@
         "monochromeImage": "./assets/android-icon-monochrome.png"
       },
       "predictiveBackGestureEnabled": false,
-      "package": "dev.local.sprig.expo"
+      "package": "com.notenti.sprig"
     },
     "web": {
       "favicon": "./assets/favicon.png"

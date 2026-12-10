@@ -6,13 +6,18 @@ import { AppState } from 'react-native';
 import type { MergeableStore } from 'tinybase';
 import { createWsSynchronizer, type WsSynchronizer } from 'tinybase/synchronizers/synchronizer-ws-client';
 
-export type SyncStatus = 'off' | 'connecting' | 'synced' | 'offline';
+export type SyncStatus = 'off' | 'connecting' | 'synced' | 'offline' | 'removed';
+
+/** The server closes the socket with this when the user is no longer in the household (shared CLOSE_NOT_A_MEMBER). */
+const CLOSE_NOT_A_MEMBER = 4003;
 
 export type SyncConfig = {
   /** The Worker's origin, such as https://sprig.example.workers.dev. */
   server: string;
   /** The session the Worker issued at sign-in. Sent as a bearer token, never in the URL. */
   token: string;
+  /** The household this phone's log belongs to, from GET /me when the log was empty. */
+  household: string;
 };
 
 export interface SyncClient {
@@ -21,7 +26,8 @@ export interface SyncClient {
   stop(): Promise<void>;
 }
 
-export const syncUrl = (server: string) => server.replace(/^http/, 'ws').replace(/\/$/, '') + '/household/sync';
+export const syncUrl = (server: string, household: string) =>
+  server.replace(/^http/, 'ws').replace(/\/$/, '') + `/household/sync?household=${encodeURIComponent(household)}`;
 
 export function startSync(store: MergeableStore, config: SyncConfig): SyncClient {
   let status: SyncStatus = 'connecting';
@@ -44,8 +50,20 @@ export function startSync(store: MergeableStore, config: SyncConfig): SyncClient
     // React Native's WebSocket takes headers as a third argument; browsers can't, but this
     // client only runs on the phones.
     const RNWebSocket = WebSocket as unknown as new (url: string, protocols: string[] | undefined, options: { headers: Record<string, string> }) => WebSocket;
-    const ws = new RNWebSocket(syncUrl(config.server), undefined, { headers: { Authorization: `Bearer ${config.token}` } });
-    ws.addEventListener('close', () => dropped(ws));
+    const ws = new RNWebSocket(syncUrl(config.server, config.household), undefined, { headers: { Authorization: `Bearer ${config.token}` } });
+    ws.addEventListener('close', (e) => {
+      // Left or deleted the household: stop for good. The log stays on this phone.
+      if ((e as CloseEvent).code === CLOSE_NOT_A_MEMBER) {
+        stopped = true;
+        clearTimeout(retry);
+        foreground.remove();
+        synchronizer?.destroy().catch(() => undefined);
+        synchronizer = undefined;
+        set('removed');
+        return;
+      }
+      dropped(ws);
+    });
     ws.addEventListener('error', () => dropped(ws));
     try {
       const s = await createWsSynchronizer(store, ws, 5);

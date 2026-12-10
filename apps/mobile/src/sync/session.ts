@@ -32,7 +32,10 @@ export async function startSyncFromSavedSession() {
   try {
     const raw = await SecureStore.getItemAsync(KEY);
     if (!raw) return;
-    session = JSON.parse(raw) as SyncConfig;
+    const saved = JSON.parse(raw) as Partial<SyncConfig>;
+    // A session saved before households were part of it can't sync: drop it.
+    if (!saved.server || !saved.token || !saved.household) return SecureStore.deleteItemAsync(KEY);
+    session = saved as SyncConfig;
     run(session);
   } catch {
     // A broken saved session leaves the app working offline.
@@ -51,6 +54,22 @@ export async function setSession(config: SyncConfig | null) {
     await SecureStore.deleteItemAsync(KEY);
     emit();
   }
+}
+
+/**
+ * Debug builds only: the household a session belongs to, creating one when the user has none.
+ * Phase 3's sign-in and invite screens replace this.
+ */
+export async function debugHousehold(server: string, token: string): Promise<string> {
+  const base = server.replace(/\/$/, '');
+  const headers = { Authorization: `Bearer ${token}` };
+  const me = await fetch(`${base}/me`, { headers });
+  if (!me.ok) throw new Error(`GET /me: ${me.status}`);
+  const { household } = (await me.json()) as { household: string | null };
+  if (household) return household;
+  const made = await fetch(`${base}/household`, { method: 'POST', headers });
+  if (!made.ok) throw new Error(`POST /household: ${made.status}`);
+  return ((await made.json()) as { household: string }).household;
 }
 
 export function useSync(): { status: SyncStatus; server: string | null } {
