@@ -131,9 +131,11 @@ numbers), Growth (from the Insights header: weight, length and head against the 
 home-screen widgets on both platforms. Android has Since last feed and Quick Log (start the side
 up next, or pause, resume and finish a feed; log a pee, poop or both), drawn in JS and run as a
 headless task that writes through the Tracker. iPhone reuses the SwiftUI widgets plus the Log Pee,
-Log Poop and Log Pee + Poop controls; their taps are queued in the App Group
+Log Poop, Log Pee + Poop and Start Nursing controls; their taps (diapers, and starting, switching,
+pausing and finishing a feed) are queued in the App Group
 (`targets/widget/PendingActions.swift`) and written by the app when it next opens
-(`src/widgets/pending.ts`), each with its own id so a replay never logs twice. It keeps the log
+(`src/widgets/pending.ts`) at the time they were tapped, each taken off the queue first so a
+replay never logs twice. Starting the side that isn't up next opens the app to ask, as on Today. It keeps the log
 in a TinyBase store saved to SQLite on the phone and works with no account; sharing with a partner
 comes with the household server.
 
