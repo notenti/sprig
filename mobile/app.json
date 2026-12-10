@@ -28,7 +28,34 @@
     },
     "scheme": "sprig",
     "plugins": [
-      "@bacons/apple-targets"
+      "@bacons/apple-targets",
+      [
+        "expo-widgets",
+        {
+          "bundleIdentifier": "dev.local.sprig.expo.ExpoWidgetsTarget",
+          "groupIdentifier": "group.dev.local.sprig.expo",
+          "widgets": [
+            {
+              "name": "SinceLast",
+              "displayName": "Since Last (TS)",
+              "description": "expo-widgets spike: the side up next, the last feed, and a Log pee button.",
+              "ios": {
+                "supportedFamilies": [
+                  "systemSmall"
+                ],
+                "initialLayout": "widgets/SinceLast.tsx"
+              },
+              "android": null
+            }
+          ]
+        }
+      ],
+      [
+        "./plugins/withExpoWidgetsFont",
+        {
+          "font": "targets/widget/AlloVariable.ttf"
+        }
+      ]
     ]
   }
 }
