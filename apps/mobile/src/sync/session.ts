@@ -17,6 +17,7 @@ import {
   type MeResponse,
   type SignInResponse,
 } from '@sprig/shared';
+import * as AppleAuthentication from 'expo-apple-authentication';
 import * as SecureStore from 'expo-secure-store';
 import { useSyncExternalStore } from 'react';
 import { AppState } from 'react-native';
@@ -185,6 +186,32 @@ export async function signInGoogle(server = SERVER_URL) {
   const google = await signInWithGoogle(GOOGLE_SERVER_CLIENT_ID);
   const res = await call<SignInResponse>('/auth/google', { method: 'POST', body: JSON.stringify({ idToken: google.idToken }) }, { server, token: '', user: '', label: '' });
   await signedIn({ server, token: res.session, user: res.user, label: google.email });
+}
+
+/** Sign in with Apple, on iPhone. Rejects with code CANCELLED, or a SharingError. */
+export async function signInApple(server = SERVER_URL) {
+  let credential: AppleAuthentication.AppleAuthenticationCredential;
+  try {
+    credential = await AppleAuthentication.signInAsync({ requestedScopes: [AppleAuthentication.AppleAuthenticationScope.EMAIL] });
+  } catch (e) {
+    if ((e as { code?: string }).code === 'ERR_REQUEST_CANCELED') throw Object.assign(new Error('Cancelled'), { code: 'CANCELLED' });
+    throw e;
+  }
+  if (!credential.identityToken) throw new SharingError('sign_in_failed');
+  const res = await call<SignInResponse>('/auth/apple', { method: 'POST', body: JSON.stringify({ idToken: credential.identityToken }) }, { server, token: '', user: '', label: '' });
+  // Apple sends the email itself only the first time; the token carries it (or a relay address) every time.
+  const label = credential.email ?? emailIn(credential.identityToken) ?? res.user;
+  await signedIn({ server, token: res.session, user: res.user, label });
+}
+
+function emailIn(jwt: string): string | undefined {
+  try {
+    const payload = jwt.split('.')[1].replace(/-/g, '+').replace(/_/g, '/');
+    const email = JSON.parse(atob(payload)).email;
+    return typeof email === 'string' ? email : undefined;
+  } catch {
+    return undefined;
+  }
 }
 
 /** Debug builds: a session signed by a local Worker's secret (README › The Expo app). */

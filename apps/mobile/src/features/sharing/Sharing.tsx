@@ -1,8 +1,9 @@
 // Settings › Sharing: sign in, start or join a household, invite a partner, leave or delete it.
 // Sharing is optional: every step here can be skipped and the log works the same on its own.
 import { formatInviteCode, parseInviteCode, type InviteCode } from '@sprig/shared';
+import * as AppleAuthentication from 'expo-apple-authentication';
 import { useState } from 'react';
-import { Alert, Platform, Share, View } from 'react-native';
+import { Alert, Platform, Share, useColorScheme, View } from 'react-native';
 import { canSignInWithGoogle } from '../../../modules/google-sign-in';
 import { SERVER_URL } from '../../sync/config';
 import {
@@ -12,13 +13,14 @@ import {
   joinHousehold,
   leaveHousehold,
   SharingError,
+  signInApple,
   signInGoogle,
   signInWithSession,
   signOut,
   useSharing,
 } from '../../sync/session';
 import { ButtonLabel, LineButton } from '../../ui/components';
-import { Icon, Text, usePalette } from '../../ui/theme';
+import { CORNER, Icon, Text, usePalette } from '../../ui/theme';
 import { TextField } from '../editor/Form';
 
 const STATUS = {
@@ -80,18 +82,28 @@ export function Sharing() {
 
 function SignIn() {
   const c = usePalette();
+  const dark = useColorScheme() === 'dark';
   const [url, setUrl] = useState(SERVER_URL);
   const [token, setToken] = useState('');
   return (
     <View style={{ gap: 8 }}>
+      {Platform.OS === 'ios' && (
+        // Apple's own button, as its guidelines ask: black on light, white on dark.
+        <AppleAuthentication.AppleAuthenticationButton
+          buttonType={AppleAuthentication.AppleAuthenticationButtonType.SIGN_IN}
+          buttonStyle={dark ? AppleAuthentication.AppleAuthenticationButtonStyle.WHITE : AppleAuthentication.AppleAuthenticationButtonStyle.BLACK}
+          cornerRadius={CORNER}
+          style={{ height: 48 }}
+          onPress={() => attempt(() => signInApple())}
+        />
+      )}
       {canSignInWithGoogle && (
         <LineButton look={{ kind: 'tinted', colors: [c.moss] }} onPress={() => attempt(() => signInGoogle())}>
           <ButtonLabel title="Sign in with Google" center />
         </LineButton>
       )}
       {__DEV__ && (
-        // Debug builds: a session signed by a local Worker (README › The Expo app). iOS signs in
-        // this way until Apple sign-in arrives with the iPhone app.
+        // Debug builds: a session signed by a local Worker (README › The Expo app).
         <View style={{ gap: 4 }}>
           <TextField value={url} onChangeText={setUrl} placeholder="Server" autoCapitalize="none" autoCorrect={false} accessibilityLabel="Server" />
           <TextField value={token} onChangeText={setToken} placeholder="Session token" autoCapitalize="none" autoCorrect={false} accessibilityLabel="Session token" />
@@ -99,11 +111,6 @@ function SignIn() {
             <ButtonLabel title="Sign in with a session (debug)" center />
           </LineButton>
         </View>
-      )}
-      {!canSignInWithGoogle && !__DEV__ && Platform.OS === 'ios' && (
-        <Text variant="footnote" tone="secondary">
-          Sign-in on iPhone is coming.
-        </Text>
       )}
     </View>
   );

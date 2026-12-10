@@ -13,7 +13,8 @@
         "com.apple.security.application-groups": [
           "group.dev.local.sprig.expo"
         ]
-      }
+      },
+      "usesAppleSignIn": true
     },
     "android": {
       "adaptiveIcon": {
@@ -31,6 +32,7 @@
     "scheme": "sprig",
     "plugins": [
       "@bacons/apple-targets",
+      "expo-apple-authentication",
       [
         "react-native-android-widget",
         {
