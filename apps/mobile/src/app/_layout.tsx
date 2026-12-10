@@ -40,6 +40,8 @@ export default function RootLayout() {
         <Stack.Screen name="feed" options={sheet} />
         <Stack.Screen name="diaper" options={sheet} />
         <Stack.Screen name="event" options={sheet} />
+        <Stack.Screen name="day" />
+        <Stack.Screen name="rhythm" />
       </Stack>
     </>
   );

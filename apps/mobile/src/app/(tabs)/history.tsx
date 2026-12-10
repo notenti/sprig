@@ -1,4 +1,5 @@
 import { File, Paths } from 'expo-file-system';
+import { router } from 'expo-router';
 import * as Sharing from 'expo-sharing';
 import { useMemo, useState } from 'react';
 import { Alert, Pressable, ScrollView, SectionList, View } from 'react-native';
@@ -101,12 +102,18 @@ export default function History() {
         renderSectionHeader={({ section }) => {
           const counts = dayCounts(section.all);
           return (
-            <View style={{ flexDirection: 'row', alignItems: 'center', paddingTop: 18, paddingBottom: 6, backgroundColor: c.paper }}>
+            <Pressable
+              onPress={() => router.push({ pathname: '/day', params: { day: String(section.day) } })}
+              accessibilityRole="button"
+              accessibilityHint="Opens the day's timeline"
+              style={({ pressed }) => ({ flexDirection: 'row', alignItems: 'center', gap: 6, paddingTop: 18, paddingBottom: 6, backgroundColor: c.paper, opacity: pressed ? 0.6 : 1 })}
+            >
               <Text variant="body" weight={600} style={{ flex: 1 }} accessibilityRole="header">
                 {dayTitle(section.day, now)}
               </Text>
               <DaySummary {...counts} />
-            </View>
+              <Icon name="chevron" size={12} color={c.tertiary} />
+            </Pressable>
           );
         }}
         ItemSeparatorComponent={() => <Hairline inset={42} />}

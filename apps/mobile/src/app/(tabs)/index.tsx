@@ -1,7 +1,7 @@
 import { MenuView } from '@expo/ui/community/menu';
 import { router } from 'expo-router';
 import { useMemo } from 'react';
-import { ScrollView, View } from 'react-native';
+import { Pressable, ScrollView, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { KIND_TITLES } from '../../data/describe';
 import { useEntries } from '../../data/log';
@@ -108,7 +108,23 @@ export default function Today() {
         ))}
 
         <View style={{ paddingTop: 24, gap: 6 }}>
-          <SectionHeader title="Log" glyph="list" tint={c.ink} trailing={<DaySummary {...t.counts} />} />
+          <SectionHeader
+            title="Log"
+            glyph="list"
+            tint={c.ink}
+            trailing={
+              <Pressable
+                onPress={() => router.push('/day')}
+                accessibilityRole="button"
+                accessibilityHint="Opens the full day"
+                hitSlop={8}
+                style={({ pressed }) => ({ flexDirection: 'row', alignItems: 'center', gap: 6, opacity: pressed ? 0.6 : 1 })}
+              >
+                <DaySummary {...t.counts} />
+                <Icon name="chevron" size={12} color={c.tertiary} />
+              </Pressable>
+            }
+          />
           {t.today.length === 0 ? (
             <Text variant="footnote" tone="secondary" style={{ paddingVertical: 12 }}>
               Nothing logged today yet.
