@@ -3,7 +3,7 @@ import * as SplashScreen from 'expo-splash-screen';
 import { StatusBar } from 'expo-status-bar';
 import { useEffect, useState } from 'react';
 import { whenReady } from '../data/store';
-import { startSyncFromSavedSession } from '../sync/session';
+import { startSharing } from '../sync/session';
 import { usePalette } from '../ui/theme';
 import { startPublishing } from '../widgets/publish';
 
@@ -16,7 +16,7 @@ export default function RootLayout() {
   useEffect(() => {
     whenReady().then(() => {
       startPublishing();
-      startSyncFromSavedSession();
+      startSharing();
       setReady(true);
       SplashScreen.hideAsync().catch(() => undefined);
     });

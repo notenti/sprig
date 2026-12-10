@@ -11,8 +11,7 @@ import { store } from '../../data/store';
 import * as Tracker from '../../data/tracker';
 import { VALUES, dateFromKey, type BabySex } from '../../data/schema';
 import { DateTimeField, Row, TextField } from '../../features/editor/Form';
-import { SERVER_URL } from '../../sync/config';
-import { debugHousehold, setSession, useSync } from '../../sync/session';
+import { Sharing } from '../../features/sharing/Sharing';
 import { ButtonLabel, Hairline, LineButton, Segmented } from '../../ui/components';
 import { Icon, kindColor, Text, usePalette } from '../../ui/theme';
 import { WIDGET_NAME } from '../../widgets/android/SinceLastFeedWidget';
@@ -70,7 +69,7 @@ export default function Settings() {
           />
         </Group>
 
-        <Group title="Sharing" footer="Share one log with a partner's phone. Sign-in comes with the household server; until then Sprig keeps everything on this phone.">
+        <Group title="Sharing" footer="Share one log with a partner's phone. It's optional: the log always stays on this phone too.">
           <Sharing />
         </Group>
 
@@ -158,55 +157,6 @@ function Baby() {
           ]}
         />
       </View>
-    </View>
-  );
-}
-
-const STATUS: Record<string, string> = {
-  off: 'Not shared. Everything stays on this phone.',
-  connecting: 'Connecting…',
-  synced: 'Shared and up to date',
-  offline: 'Offline. Changes sync when the connection is back.',
-  removed: 'No longer in this household. The log stays on this phone.',
-};
-
-function Sharing() {
-  const c = usePalette();
-  const { status, server } = useSync();
-  const [url, setUrl] = useState(SERVER_URL);
-  const [token, setToken] = useState('');
-  return (
-    <View style={{ gap: 8 }}>
-      <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
-        <Icon name="sync" size={15} color={status === 'synced' ? c.moss : status === 'offline' ? c.berry : c.secondary} />
-        <Text variant="subheadline" style={{ flex: 1 }}>
-          {STATUS[status]}
-        </Text>
-      </View>
-      {server ? (
-        <LineButton onPress={() => setSession(null)}>
-          <ButtonLabel title="Stop sharing on this phone" center />
-        </LineButton>
-      ) : (
-        __DEV__ && (
-          // Debug builds only: connect to a local Worker with a session token from it.
-          <View style={{ gap: 4 }}>
-            <TextField value={url} onChangeText={setUrl} placeholder="Server" autoCapitalize="none" autoCorrect={false} accessibilityLabel="Server" />
-            <TextField value={token} onChangeText={setToken} placeholder="Session token" autoCapitalize="none" autoCorrect={false} accessibilityLabel="Session token" />
-            <LineButton look={{ kind: 'tinted', colors: [c.moss] }} disabled={!url || !token} onPress={async () => {
-                const server = url.trim();
-                const t = token.trim();
-                try {
-                  await setSession({ server, token: t, household: await debugHousehold(server, t) });
-                } catch (e) {
-                  Alert.alert('Couldn’t connect', String(e));
-                }
-              }}>
-              <ButtonLabel title="Connect (debug)" center />
-            </LineButton>
-          </View>
-        )
-      )}
     </View>
   );
 }
