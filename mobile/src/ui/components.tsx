@@ -127,10 +127,10 @@ export function DaySummary({ feeds, pee, poop }: { feeds: number; pee: number; p
     <View
       style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}
       accessible
-      accessibilityLabel={`${feeds} feeds, ${pee} pee, ${poop} poop`}
+      accessibilityLabel={`${feeds} ${feeds === 1 ? 'feed' : 'feeds'}, ${pee} pee, ${poop} poop`}
     >
       <Text variant="footnote" tone="secondary" figures>
-        {feeds} feeds
+        {feeds} {feeds === 1 ? 'feed' : 'feeds'}
       </Text>
       <View style={{ flexDirection: 'row', alignItems: 'center', gap: 3 }}>
         <Icon name="pee" size={12} color={c.rain} />

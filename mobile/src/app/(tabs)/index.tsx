@@ -59,67 +59,70 @@ export default function Today() {
     };
   }, [log, day, todayKinds]);
 
+  // Content scrolls under a paper band, never under the status bar.
   return (
-    <ScrollView
-      style={{ flex: 1, backgroundColor: c.paper }}
-      contentContainerStyle={{ paddingTop: insets.top + 8, paddingHorizontal: 20, paddingBottom: 32 }}
-    >
-      <View style={{ flexDirection: 'row', alignItems: 'center', marginBottom: 12 }}>
-        <Text variant="largeTitle" weight={700} style={{ flex: 1 }} accessibilityRole="header">
-          Today
-        </Text>
-        <AddMenu />
-      </View>
-
-      <View style={{ paddingVertical: 20 }}>
-        <SinceStrip
-          activeFeed={t.active}
-          lastFeed={t.lastFeed}
-          lastBottle={t.lastBottle}
-          runningBottle={t.runningBottle}
-          lastPee={t.lastPee}
-          lastPoop={t.lastPoop}
-        />
-      </View>
-      <Hairline />
-      <View style={{ paddingVertical: 24 }}>
-        <FeedSection feed={t.active} lastFeed={t.lastFeed} lastBottle={t.lastBottle} runningBottle={t.runningBottle} />
-      </View>
-      <Hairline />
-      <View style={{ paddingVertical: 24 }}>
-        <DiaperSection last={t.lastDiaper} />
-      </View>
-      <Hairline />
-      {t.rows.map((kind) => (
-        <View key={kind}>
-          {kind === 'tummyTime' ? (
-            <TummyTimeSection
-              running={t.tummyRunning}
-              today={t.todayEvents.filter((e): e is EventEntry => e.kind === 'tummyTime')}
-            />
-          ) : (
-            <QuickSection kind={kind} last={lastEvent(log, kind)} />
-          )}
-          <Hairline />
-        </View>
-      ))}
-
-      <View style={{ paddingTop: 24, gap: 6 }}>
-        <SectionHeader title="Log" glyph="list" tint={c.ink} trailing={<DaySummary {...t.counts} />} />
-        {t.today.length === 0 ? (
-          <Text variant="footnote" tone="secondary" style={{ paddingVertical: 12 }}>
-            Nothing logged today yet.
+    <View style={{ flex: 1, backgroundColor: c.paper, paddingTop: insets.top }}>
+      <ScrollView
+        style={{ flex: 1, backgroundColor: c.paper }}
+        contentContainerStyle={{ paddingTop: 8, paddingHorizontal: 20, paddingBottom: 32 }}
+      >
+        <View style={{ flexDirection: 'row', alignItems: 'center', marginBottom: 12 }}>
+          <Text variant="largeTitle" weight={700} style={{ flex: 1 }} accessibilityRole="header">
+            Today
           </Text>
-        ) : (
-          t.today.map((e, i) => (
-            <View key={e.id}>
-              {i > 0 && <Hairline inset={42} />}
-              <EntryRow e={e} now={now} />
-            </View>
-          ))
-        )}
-      </View>
-    </ScrollView>
+          <AddMenu />
+        </View>
+
+        <View style={{ paddingVertical: 20 }}>
+          <SinceStrip
+            activeFeed={t.active}
+            lastFeed={t.lastFeed}
+            lastBottle={t.lastBottle}
+            runningBottle={t.runningBottle}
+            lastPee={t.lastPee}
+            lastPoop={t.lastPoop}
+          />
+        </View>
+        <Hairline />
+        <View style={{ paddingVertical: 24 }}>
+          <FeedSection feed={t.active} lastFeed={t.lastFeed} lastBottle={t.lastBottle} runningBottle={t.runningBottle} />
+        </View>
+        <Hairline />
+        <View style={{ paddingVertical: 24 }}>
+          <DiaperSection last={t.lastDiaper} />
+        </View>
+        <Hairline />
+        {t.rows.map((kind) => (
+          <View key={kind}>
+            {kind === 'tummyTime' ? (
+              <TummyTimeSection
+                running={t.tummyRunning}
+                today={t.todayEvents.filter((e): e is EventEntry => e.kind === 'tummyTime')}
+              />
+            ) : (
+              <QuickSection kind={kind} last={lastEvent(log, kind)} />
+            )}
+            <Hairline />
+          </View>
+        ))}
+
+        <View style={{ paddingTop: 24, gap: 6 }}>
+          <SectionHeader title="Log" glyph="list" tint={c.ink} trailing={<DaySummary {...t.counts} />} />
+          {t.today.length === 0 ? (
+            <Text variant="footnote" tone="secondary" style={{ paddingVertical: 12 }}>
+              Nothing logged today yet.
+            </Text>
+          ) : (
+            t.today.map((e, i) => (
+              <View key={e.id}>
+                {i > 0 && <Hairline inset={42} />}
+                <EntryRow e={e} now={now} />
+              </View>
+            ))
+          )}
+        </View>
+      </ScrollView>
+    </View>
   );
 }
 

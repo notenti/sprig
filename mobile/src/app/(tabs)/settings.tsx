@@ -21,79 +21,82 @@ export default function Settings() {
   const insets = useSafeAreaInsets();
   const settings = useSettings();
 
+  // Content scrolls under a paper band, never under the status bar.
   return (
-    <ScrollView style={{ flex: 1, backgroundColor: c.paper }} contentContainerStyle={{ paddingTop: insets.top + 8, paddingHorizontal: 20, paddingBottom: 40 }}>
-      <Text variant="largeTitle" weight={700} accessibilityRole="header" style={{ marginBottom: 8 }}>
-        Settings
-      </Text>
+    <View style={{ flex: 1, backgroundColor: c.paper, paddingTop: insets.top }}>
+      <ScrollView style={{ flex: 1, backgroundColor: c.paper }} contentContainerStyle={{ paddingTop: 8, paddingHorizontal: 20, paddingBottom: 40 }}>
+        <Text variant="largeTitle" weight={700} accessibilityRole="header" style={{ marginBottom: 8 }}>
+          Settings
+        </Text>
 
-      <Group title="Baby">
-        <Baby />
-      </Group>
+        <Group title="Baby">
+          <Baby />
+        </Group>
 
-      <Group title="Show on Today" footer="Hidden rows are still in the + menu, and show up on a day they're logged.">
-        {TODAY_OPTIONAL_KINDS.map((k, i) => (
-          <Row key={k} label={KIND_TITLES[k]} last={i === TODAY_OPTIONAL_KINDS.length - 1}>
-            <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
-              <Icon name={k} size={15} color={kindColor(c, k)} />
-              <Switch
-                accessibilityLabel={`Show ${KIND_TITLES[k].toLowerCase()} on Today`}
-                value={settings.todayKinds.includes(k)}
-                trackColor={{ true: tint(c.moss, true), false: c.hairline }}
-                thumbColor={settings.todayKinds.includes(k) ? c.moss : c.stone}
-                onValueChange={(on) =>
-                  updateSettings({
-                    todayKinds: TODAY_OPTIONAL_KINDS.filter((x) => (x === k ? on : settings.todayKinds.includes(x))),
-                  })
+        <Group title="Show on Today" footer="Hidden rows are still in the + menu, and show up on a day they're logged.">
+          {TODAY_OPTIONAL_KINDS.map((k, i) => (
+            <Row key={k} label={KIND_TITLES[k]} last={i === TODAY_OPTIONAL_KINDS.length - 1}>
+              <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
+                <Icon name={k} size={15} color={kindColor(c, k)} />
+                <Switch
+                  accessibilityLabel={`Show ${KIND_TITLES[k].toLowerCase()} on Today`}
+                  value={settings.todayKinds.includes(k)}
+                  trackColor={{ true: tint(c.moss, true), false: c.hairline }}
+                  thumbColor={settings.todayKinds.includes(k) ? c.moss : c.stone}
+                  onValueChange={(on) =>
+                    updateSettings({
+                      todayKinds: TODAY_OPTIONAL_KINDS.filter((x) => (x === k ? on : settings.todayKinds.includes(x))),
+                    })
+                  }
+                />
+              </View>
+            </Row>
+          ))}
+        </Group>
+
+        <Group title="Units" footer="Automatic follows the phone's region. Entries are always stored in metric.">
+          <Segmented<UnitSystem>
+            label="Units"
+            value={settings.unitSystem}
+            onChange={(unitSystem) => updateSettings({ unitSystem })}
+            options={[
+              { value: 'automatic', title: 'Automatic' },
+              { value: 'metric', title: 'Metric' },
+              { value: 'us', title: 'US' },
+            ]}
+          />
+        </Group>
+
+        <Group title="Sharing" footer="Share one log with a partner's phone. Sign-in comes with the household server; until then Sprig keeps everything on this phone.">
+          <Sharing />
+        </Group>
+
+        {Platform.OS === 'android' && (
+          <Group title="Widget">
+            <LineButton look={{ kind: 'tinted', colors: [c.moss] }} onPress={() => requestPinWidget({ widgetName: WIDGET_NAME }).catch(() => undefined)}>
+              <ButtonLabel title="Add widget to home screen" glyph="plus" center />
+            </LineButton>
+          </Group>
+        )}
+
+        {__DEV__ && (
+          <Group title="Debug">
+            <LineButton
+              onPress={async () => {
+                const lines: string[] = [];
+                for (const which of ['json', 'incremental'] as const) {
+                  const r = await benchmarkSave(which);
+                  lines.push(`${which}: ${r.entries} entries, ${(r.bytes / 1e6).toFixed(1)} MB, save median ${r.saveMedianMs} ms (max ${r.saveMaxMs}), load ${r.loadMs} ms`);
                 }
-              />
-            </View>
-          </Row>
-        ))}
-      </Group>
-
-      <Group title="Units" footer="Automatic follows the phone's region. Entries are always stored in metric.">
-        <Segmented<UnitSystem>
-          label="Units"
-          value={settings.unitSystem}
-          onChange={(unitSystem) => updateSettings({ unitSystem })}
-          options={[
-            { value: 'automatic', title: 'Automatic' },
-            { value: 'metric', title: 'Metric' },
-            { value: 'us', title: 'US' },
-          ]}
-        />
-      </Group>
-
-      <Group title="Sharing" footer="Share one log with a partner's phone. Sign-in comes with the household server; until then Sprig keeps everything on this phone.">
-        <Sharing />
-      </Group>
-
-      {Platform.OS === 'android' && (
-        <Group title="Widget">
-          <LineButton look={{ kind: 'tinted', colors: [c.moss] }} onPress={() => requestPinWidget({ widgetName: WIDGET_NAME }).catch(() => undefined)}>
-            <ButtonLabel title="Add widget to home screen" glyph="plus" center />
-          </LineButton>
-        </Group>
-      )}
-
-      {__DEV__ && (
-        <Group title="Debug">
-          <LineButton
-            onPress={async () => {
-              const lines: string[] = [];
-              for (const which of ['json', 'incremental'] as const) {
-                const r = await benchmarkSave(which);
-                lines.push(`${which}: ${r.entries} entries, ${(r.bytes / 1e6).toFixed(1)} MB, save median ${r.saveMedianMs} ms (max ${r.saveMaxMs}), load ${r.loadMs} ms`);
-              }
-              Alert.alert('Save time', lines.join('\n\n'));
-            }}
-          >
-            <ButtonLabel title="Measure save time (separate test database)" center />
-          </LineButton>
-        </Group>
-      )}
-    </ScrollView>
+                Alert.alert('Save time', lines.join('\n\n'));
+              }}
+            >
+              <ButtonLabel title="Measure save time (separate test database)" center />
+            </LineButton>
+          </Group>
+        )}
+      </ScrollView>
+    </View>
   );
 }
 
