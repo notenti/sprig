@@ -3,8 +3,8 @@ import Foundation
 
 // SPIKE: what the copied widget code needs from the rest of Shared/, without SwiftData, Tracker or
 // the app. The enums are copied from Shared/Models.swift and Shared/Events.swift (raw values must
-// match the JSON). In the Swift app the intents run Tracker in the app's process; here the diaper
-// intent queues the tap for the Expo app (PendingActions.swift), and the nursing ones are no-ops.
+// match the JSON). In the Swift app the intents run Tracker in the app's process; here they queue
+// the tap for the Expo app (PendingActions.swift), which writes it through its own Tracker.
 
 enum Side: String, Codable, CaseIterable, Identifiable, Sendable {
     case left, right
@@ -98,28 +98,52 @@ struct QuickLogDiaperIntent: AppIntent {
     }
 }
 
+/// Same as tapping a side in the app: start, switch sides, or pause the running side.
 struct NursingTapIntent: AppIntent {
     static let title: LocalizedStringResource = "Tap Nursing Side"
+    static let isDiscoverable = false
     @Parameter(title: "Side") var side: Side
     init() {}
     init(side: Side) { self.side = side }
-    func perform() async throws -> some IntentResult { .result() }
+    func perform() async throws -> some IntentResult {
+        PendingActions.tap(side)
+        return .result()
+    }
 }
 
+/// The widget's button for the side that isn't up next. Starting off-turn is asked about, as on
+/// Today, so this opens the app, which asks (src/widgets/pending.ts). With no feed before, there
+/// is nothing to ask and it just starts.
 struct StartOtherSideIntent: AppIntent {
     static let title: LocalizedStringResource = "Start Other Side"
+    static let isDiscoverable = false
+    static let openAppWhenRun = true
     @Parameter(title: "Side") var side: Side
     init() {}
     init(side: Side) { self.side = side }
-    func perform() async throws -> some IntentResult { .result() }
+    func perform() async throws -> some IntentResult {
+        PendingActions.startOtherSide(side)
+        return .result()
+    }
 }
 
 struct StartSuggestedNursingIntent: AppIntent {
     static let title: LocalizedStringResource = "Start Nursing on Next Side"
-    func perform() async throws -> some IntentResult { .result() }
+    static let description = IntentDescription("Starts the timer on the side the last feed finished on.")
+    func perform() async throws -> some IntentResult {
+        let s = WidgetSnapshot.read()
+        if s.nursing?.runningSide == nil {
+            PendingActions.start(s.nursing?.lastSide ?? s.nextSide)
+        }
+        return .result()
+    }
 }
 
 struct FinishNursingIntent: AppIntent {
     static let title: LocalizedStringResource = "Finish Nursing"
-    func perform() async throws -> some IntentResult { .result() }
+    static let description = IntentDescription("Stops the timer and saves the feed.")
+    func perform() async throws -> some IntentResult {
+        PendingActions.finish()
+        return .result()
+    }
 }

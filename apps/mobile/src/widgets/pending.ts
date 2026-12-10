@@ -1,17 +1,26 @@
 // Taps on the iPhone's widget and Control Center buttons. The widget extension can't write the
 // log, so it queues each tap in the App Group (targets/widget/PendingActions.swift); this writes
-// them through the Tracker when the app starts and whenever it comes to the front. A tap carries
-// the id its entry gets, so one written twice is still one entry.
-import { AppState, Platform } from 'react-native';
-import { DIAPER_KINDS, type DiaperKind } from '../data/model';
-import { logDiaper } from '../data/tracker';
+// them through the Tracker, in order and at the time they were tapped, when the app starts and
+// whenever it comes to the front.
+//
+// Taps are taken off the queue before they're written, so a replay never toggles a side twice.
+// A diaper also carries the id its entry gets, so one written twice is still one entry.
+import { Alert, AppState, Platform } from 'react-native';
+import { entries } from '../data/log';
+import { DIAPER_KINDS, other, sideName, type DiaperKind } from '../data/model';
+import { activeFeed, lastFinishedFeed, suggestedSide } from '../data/queries';
+import type { Side } from '../data/schema';
+import * as Tracker from '../data/tracker';
 import { storage } from './ios';
 
 const KEY = 'pendingActions';
 
-type Action = { id: string; type: 'diaper'; kind: DiaperKind; at: number };
+type Action =
+  | { id: string; type: 'diaper'; kind: DiaperKind; at: number }
+  | { id: string; type: 'tap' | 'start' | 'otherSide'; side: Side; at: number }
+  | { id: string; type: 'finish'; at: number };
 
-function read(): Action[] {
+function read(): unknown[] {
   try {
     const list: unknown = JSON.parse(storage?.get(KEY) ?? '[]');
     return Array.isArray(list) ? list : [];
@@ -20,24 +29,67 @@ function read(): Action[] {
   }
 }
 
-const isDiaper = (a: Partial<Action>): a is Action =>
-  a.type === 'diaper' && typeof a.id === 'string' && typeof a.at === 'number' && DIAPER_KINDS.includes(a.kind as DiaperKind);
+const isSide = (s: unknown): s is Side => s === 'left' || s === 'right';
+
+function valid(a: unknown): a is Action {
+  if (typeof a !== 'object' || a === null) return false;
+  const { id, type, at, kind, side } = a as Record<string, unknown>;
+  if (typeof id !== 'string' || typeof at !== 'number') return false;
+  switch (type) {
+    case 'diaper':
+      return DIAPER_KINDS.includes(kind as DiaperKind);
+    case 'tap':
+    case 'start':
+    case 'otherSide':
+      return isSide(side);
+    case 'finish':
+      return true;
+    default:
+      return false;
+  }
+}
+
+/** The widget's button for the side that isn't up next: asked about, as on Today's button. */
+function askOtherSide(side: Side) {
+  const log = entries();
+  if (activeFeed(log) || !lastFinishedFeed(log)) return Tracker.start(side);
+  const next = suggestedSide(log);
+  if (side === next) return Tracker.start(side);
+  Alert.alert(`Start on ${sideName(side)}?`, `The last feed finished on ${sideName(next)}, so ${sideName(next)} is up next.`, [
+    { text: `Start ${sideName(side)}`, onPress: () => Tracker.start(side) },
+    { text: `Start ${sideName(other(side))}`, onPress: () => Tracker.start(other(side)) },
+    { text: 'Cancel', style: 'cancel' },
+  ]);
+}
+
+function apply(a: Action) {
+  switch (a.type) {
+    case 'diaper':
+      return Tracker.logDiaper(a.kind, a.at, a.id);
+    case 'tap':
+      return Tracker.tap(a.side, a.at);
+    case 'start':
+      return Tracker.start(a.side, a.at);
+    case 'finish':
+      return Tracker.finish(a.at);
+    case 'otherSide':
+      return askOtherSide(a.side);
+  }
+}
 
 export function drainPending() {
   if (!storage) return;
-  const actions = read();
-  if (actions.length === 0) return;
-  const done = new Set<string>();
-  for (const a of actions) {
-    if (isDiaper(a)) {
-      logDiaper(a.kind, a.at, a.id);
-      done.add(a.id);
-    } else if (__DEV__) console.warn('Unknown widget action', a);
-  }
-  // Read again just before writing, so a tap queued meanwhile isn't lost.
-  const left = read().filter((a) => !done.has(a.id));
+  const taken = read();
+  if (taken.length === 0) return;
+  // Take these off first. Read again just before writing, so a tap queued meanwhile stays.
+  const ids = new Set(taken.map((a) => (a as { id?: unknown }).id));
+  const left = read().filter((a) => !ids.has((a as { id?: unknown }).id));
   if (left.length) storage.set(KEY, JSON.stringify(left));
   else storage.remove(KEY);
+
+  const actions = taken.filter(valid).sort((a, b) => a.at - b.at);
+  if (__DEV__ && actions.length < taken.length) console.warn('Skipped unknown widget actions', taken);
+  for (const a of actions) apply(a);
 }
 
 let started = false;

@@ -22,6 +22,8 @@ struct WidgetSnapshot: Codable, Sendable {
     var todayPee = 0
     var todayPoop = 0
     var nursing: NursingActivityAttributes.ContentState?
+    /// When the running feed began, so finishing it from a widget can show its start at once.
+    var nursingStart: Date?
     /// A diaper just logged from a widget button, for a brief "Logged" on that tile.
     var quickLog: QuickLog?
 

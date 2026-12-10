@@ -26,6 +26,7 @@ export function writeIOSSnapshot(s: WidgetState, units: UnitSystem) {
     todayPee: s.todayPee,
     todayPoop: s.todayPoop,
     lastFeedStart: opt(s.lastFeedStart),
+    nursingStart: opt(s.nursingStart),
     lastFeedSide: s.lastFeedSide ?? undefined,
     lastFeedRuns: s.lastFeedRuns ?? undefined,
     lastBottle: opt(s.lastBottle),

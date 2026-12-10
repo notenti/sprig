@@ -27,6 +27,8 @@ export type WidgetState = {
   todayPee: number;
   todayPoop: number;
   nursing: Nursing | null;
+  /** When the running feed began. */
+  nursingStart: number | null;
 };
 
 export function makeWidgetState(log: Entry[], now = Date.now()): WidgetState {
@@ -67,6 +69,7 @@ export function makeWidgetState(log: Entry[], now = Date.now()): WidgetState {
     todayPee: counts.pee,
     todayPoop: counts.poop,
     nursing,
+    nursingStart: active?.at ?? null,
   };
 }
 

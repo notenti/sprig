@@ -2,8 +2,8 @@ import WidgetKit
 import SwiftUI
 import AppIntents
 
-// SPIKE: copied from Widgets/SprigWidgets.swift. The diaper controls queue their tap for the app
-// (PendingActions.swift); the Live Activity and the nursing control wait for nursing intents.
+// SPIKE: copied from Widgets/SprigWidgets.swift. Buttons and controls queue their tap for the app
+// (PendingActions.swift). The Live Activity is left out until the app can start one.
 @main
 struct SprigWidgetBundle: WidgetBundle {
     var body: some Widget {
@@ -12,6 +12,7 @@ struct SprigWidgetBundle: WidgetBundle {
         LogPeeControl()
         LogPoopControl()
         LogPeeAndPoopControl()
+        StartNursingControl()
     }
 }
 

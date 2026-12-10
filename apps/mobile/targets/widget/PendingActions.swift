@@ -24,6 +24,20 @@ enum PendingActions {
         }
     }
 
+    private static func save(_ s: WidgetSnapshot) {
+        if let data = try? JSONEncoder().encode(s), let json = String(data: data, encoding: .utf8) {
+            SprigSettings.defaults.set(json, forKey: WidgetSnapshot.defaultsKey)
+        }
+        WidgetCenter.shared.reloadAllTimelines()
+        ControlCenter.shared.reloadAllControls()
+    }
+
+    private static func queue(_ type: String, side: Side? = nil, at now: Date) {
+        var action: [String: Any] = ["id": UUID().uuidString.lowercased(), "type": type, "at": ms(now)]
+        if let side { action["side"] = side.rawValue }
+        append(action)
+    }
+
     static func logDiaper(_ kind: DiaperKind, at now: Date = .now) {
         append(["id": UUID().uuidString.lowercased(), "type": "diaper", "kind": kind.rawValue, "at": ms(now)])
 
@@ -31,9 +45,74 @@ enum PendingActions {
         if kind.hasPee { s.todayPee += 1; s.lastPee = now }
         if kind.hasPoop { s.todayPoop += 1; s.lastPoop = now }
         s.quickLog = QuickLog(kind: kind, date: now)
-        if let data = try? JSONEncoder().encode(s), let json = String(data: data, encoding: .utf8) {
-            SprigSettings.defaults.set(json, forKey: WidgetSnapshot.defaultsKey)
+        save(s)
+    }
+
+    // MARK: Nursing
+    // The same rules as the app's Tracker (src/data/tracker.ts), applied to the snapshot so the
+    // widget shows the tap at once. The app replays the tap with its time and redraws from the log.
+
+    /// A side button: start, switch to the side, or pause it when it's the one running.
+    static func tap(_ side: Side, at now: Date = .now) {
+        queue("tap", side: side, at: now)
+        var s = WidgetSnapshot.read(now: now)
+        s.nursing = next(s, side: side, pausing: true, now: now)
+        save(s)
+    }
+
+    /// Start or switch to a side, never pausing.
+    static func start(_ side: Side, at now: Date = .now) {
+        queue("start", side: side, at: now)
+        var s = WidgetSnapshot.read(now: now)
+        s.nursing = next(s, side: side, pausing: false, now: now)
+        save(s)
+    }
+
+    /// Opens the app (the intent's openAppWhenRun), which asks before starting off-turn.
+    static func startOtherSide(_ side: Side, at now: Date = .now) {
+        queue("otherSide", side: side, at: now)
+    }
+
+    static func finish(at now: Date = .now) {
+        var s = WidgetSnapshot.read(now: now)
+        guard var n = s.nursing else { return }
+        queue("finish", at: now)
+        close(&n, now: now)
+        if n.totalBefore >= 1 {
+            s.lastFeedStart = s.nursingStart ?? now.addingTimeInterval(-n.totalBefore)
+            s.lastFeedSide = n.lastSide
+            s.lastFeedRuns = nil
+            s.nextSide = n.lastSide ?? s.nextSide
+            s.todayFeeds += 1
         }
-        WidgetCenter.shared.reloadAllTimelines()
+        s.nursing = nil
+        s.nursingStart = nil
+        save(s)
+    }
+
+    private typealias State = NursingActivityAttributes.ContentState
+
+    /// Ends the running turn, adding its time to that side.
+    private static func close(_ n: inout State, now: Date) {
+        guard let side = n.runningSide, let since = n.runningSince else { return }
+        let seconds = max(0, now.timeIntervalSince(since))
+        if side == .left { n.leftBefore += seconds } else { n.rightBefore += seconds }
+        n.runningSide = nil
+        n.runningSince = nil
+    }
+
+    private static func next(_ s: WidgetSnapshot, side: Side, pausing: Bool, now: Date) -> State {
+        guard var n = s.nursing else {
+            return State(runningSide: side, runningSince: now, leftBefore: 0, rightBefore: 0, lastSide: side)
+        }
+        let wasRunning = n.runningSide
+        if wasRunning == side && !pausing { return n }
+        close(&n, now: now)
+        if wasRunning != side {
+            n.runningSide = side
+            n.runningSince = now
+            n.lastSide = side
+        }
+        return n
     }
 }
