@@ -1,0 +1,68 @@
+name: Android app to Play internal testing
+
+# Builds the signed app bundle (apps/mobile/scripts/release-android.sh) and uploads it to Google
+# Play's internal testing track, where testers' phones update it like any Play app. Runs on
+# mobile-v* tags, or by hand from the Actions tab. The first bundle goes up by hand in the Play
+# Console; this takes every one after.
+#
+# Repository secrets: SPRIG_UPLOAD_KEYSTORE_B64 (the upload keystore, base64), SPRIG_UPLOAD_PASSWORD,
+# and PLAY_SERVICE_ACCOUNT (the JSON key of a service account invited to the Play Console with
+# release rights).
+on:
+  push:
+    tags: ["mobile-v*"]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: mobile-android-release
+  cancel-in-progress: false
+
+jobs:
+  play:
+    name: Build and upload
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: npm
+
+      - uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: 17
+
+      - name: Install packages
+        run: npm ci
+
+      - name: Write the upload key
+        env:
+          KEYSTORE_B64: ${{ secrets.SPRIG_UPLOAD_KEYSTORE_B64 }}
+        run: printf '%s' "$KEYSTORE_B64" | base64 -d > "$RUNNER_TEMP/upload.p12"
+
+      - name: Build the app bundle
+        env:
+          SPRIG_UPLOAD_KEYSTORE: ${{ runner.temp }}/upload.p12
+          SPRIG_UPLOAD_PASSWORD: ${{ secrets.SPRIG_UPLOAD_PASSWORD }}
+          SPRIG_UPLOAD_ALIAS: upload
+        run: apps/mobile/scripts/release-android.sh
+
+      - name: Upload to internal testing
+        # Third-party, so pinned to the v1.1.5 commit.
+        uses: r0adkll/upload-google-play@e738b9dd8f2476ea806d921b64aacd24f34515a5 # v1.1.5
+        with:
+          serviceAccountJsonPlainText: ${{ secrets.PLAY_SERVICE_ACCOUNT }}
+          packageName: com.notenti.sprig
+          releaseFiles: build/release-mobile/android/*/app-release.aab
+          track: internal
+          status: completed
+
+      - name: Remove the upload key
+        if: always()
+        run: rm -f "$RUNNER_TEMP/upload.p12"

@@ -102,8 +102,9 @@ The Expo app and Cloudflare backend that replace the Swift app live beside it as
   simulator build with signing off, so a missing `project.yml` entry or a file that only builds
   with `Local.xcconfig` fails it.
 - `.github/workflows/mobile-ios-release.yml` uploads the Expo iPhone app to TestFlight on `mobile-v*`
-  tags (and by hand) through `apps/mobile/scripts/release-ios.sh`. Pushing such a tag ships a build
-  to testers: ask first.
+  tags (and by hand) through `apps/mobile/scripts/release-ios.sh`, and
+  `.github/workflows/mobile-android-release.yml` uploads the Android app to Play's internal track
+  (`scripts/release-android.sh`). Pushing such a tag ships both to testers: ask first.
 
 ## Architecture
 

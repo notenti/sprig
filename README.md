@@ -238,6 +238,53 @@ On the phone being switched, in this order:
 The new app never opens the Swift app's SwiftData store, which stays in the App Group container
 untouched. If the export was missed, a build of the Swift app can still read it.
 
+### Google Play internal testing
+
+Android releases go to Play's internal testing track, where testers' phones update the app like any
+Play app. `apps/mobile/scripts/release-android.sh` builds the signed app bundle (version code:
+minutes since 1970), and `.github/workflows/mobile-android-release.yml` builds and uploads one on
+`mobile-v*` tags (the same tags as the iPhone workflow) or by hand. Release builds are signed with
+the upload key when it's in the environment (`plugins/withReleaseSigning.js`); otherwise they keep
+the debug key.
+
+Once:
+
+1. Make the upload key. The password goes into the macOS Keychain, where the script finds it:
+
+   ```bash
+   security add-generic-password -s sprig-upload-key -a sprig -w
+   ```
+
+   ```bash
+   mkdir -p ~/.config/sprig && P=$(security find-generic-password -s sprig-upload-key -w) keytool -genkeypair -storetype PKCS12 -keystore ~/.config/sprig/upload.p12 -alias upload -keyalg RSA -keysize 2048 -validity 10000 -storepass:env P -dname "CN=Sprig"
+   ```
+
+   Back it up: Google can reset a lost upload key, but it takes days.
+2. In the Play Console, create the app with package `com.notenti.sprig`. Run the script, upload the
+   bundle under Testing › Internal testing, add the testers' Google accounts, and roll it out. Play
+   App Signing turns on with it.
+3. Google sign-in: Play re-signs the app with its own key, so copy the **app signing key** SHA-1
+   (Test and release › App integrity) into a new Android OAuth client in Google Cloud for
+   `com.notenti.sprig`, next to the debug one.
+4. For CI, in Google Cloud: enable the Google Play Android Developer API, create a service account
+   and a JSON key for it. In the Play Console, Users and permissions › invite its email with
+   release rights for Sprig. Then:
+
+   ```bash
+   base64 -i ~/.config/sprig/upload.p12 | gh secret set SPRIG_UPLOAD_KEYSTORE_B64
+   ```
+
+   ```bash
+   security find-generic-password -s sprig-upload-key -w | gh secret set SPRIG_UPLOAD_PASSWORD
+   ```
+
+   ```bash
+   gh secret set PLAY_SERVICE_ACCOUNT < path/to/service-account.json
+   ```
+
+A phone with a debug build installed (`adb install`) can't take the Play build over it: the
+signatures differ. Check the household has everything, uninstall, install from Play and sign in.
+
 ### Sharing
 
 Sharing is optional and lives in Settings › Sharing; the log always works on its own. On iPhone,
