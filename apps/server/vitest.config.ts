@@ -2,11 +2,16 @@ import { cloudflareTest } from "@cloudflare/vitest-plugin";
 import { exportJWK, generateKeyPair } from "jose";
 import { defineConfig } from "vite-plus";
 
-// A stand-in for Google's signing key, fresh each run, so the tests never need a real Google client.
-const kid = "test-google-key";
-const { publicKey, privateKey } = await generateKeyPair("RS256", { extractable: true });
-const publicJwk = { ...(await exportJWK(publicKey)), kid, alg: "RS256", use: "sig" };
-const privateJwk = { ...(await exportJWK(privateKey)), kid, alg: "RS256" };
+// Stand-ins for Google's and Apple's signing keys, fresh each run, so the tests never need a real OAuth client.
+async function signingKey(kid: string) {
+	const { publicKey, privateKey } = await generateKeyPair("RS256", { extractable: true });
+	return {
+		jwks: JSON.stringify({ keys: [{ ...(await exportJWK(publicKey)), kid, alg: "RS256", use: "sig" }] }),
+		privateJwk: JSON.stringify({ ...(await exportJWK(privateKey)), kid, alg: "RS256" }),
+	};
+}
+const google = await signingKey("test-google-key");
+const apple = await signingKey("test-apple-key");
 
 export default defineConfig({
 	plugins: [
@@ -14,10 +19,13 @@ export default defineConfig({
 			config: true,
 			miniflare: {
 				bindings: {
-					GOOGLE_CLIENT_IDS: "test-android.apps.googleusercontent.com, test-ios.apps.googleusercontent.com",
-					SESSION_SECRET: "test-only-session-secret",
-					GOOGLE_JWKS: JSON.stringify({ keys: [publicJwk] }),
-					TEST_GOOGLE_PRIVATE_JWK: JSON.stringify(privateJwk),
+					GOOGLE_CLIENT_IDS: "test-web.apps.googleusercontent.com, test-ios.apps.googleusercontent.com",
+					APPLE_CLIENT_IDS: "app.sprig.test",
+					SESSION_SECRET: "test-only-session-secret-0123456789abcdef",
+					TEST_GOOGLE_JWKS: google.jwks,
+					TEST_APPLE_JWKS: apple.jwks,
+					TEST_GOOGLE_PRIVATE_JWK: google.privateJwk,
+					TEST_APPLE_PRIVATE_JWK: apple.privateJwk,
 				},
 			},
 		}),

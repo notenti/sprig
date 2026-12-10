@@ -1,70 +1,104 @@
+import type { Provider, UserId } from "@sprig/shared";
 import { createLocalJWKSet, createRemoteJWKSet, jwtVerify, SignJWT, type JWTVerifyGetKey } from "jose";
 
-export type UserId = string & { readonly __brand: "UserId" };
-export type HouseholdId = string & { readonly __brand: "HouseholdId" };
-
-const GOOGLE_ISSUERS = ["https://accounts.google.com", "accounts.google.com"];
-const googleKeys = createRemoteJWKSet(new URL("https://www.googleapis.com/oauth2/v3/certs"));
-
-const ISSUER = "sprig-sync";
-const SESSION_DAYS = 30;
-const INVITE_DAYS = 7;
-
-export type AuthConfig = {
-	clientIds: string[];
-	sessionSecret: Uint8Array;
-	// Tests inject a local key set; production fetches Google's.
-	googleKeys: JWTVerifyGetKey;
+/** How each provider signs its ID tokens. Remote key sets cache the keys for the isolate's life. */
+const PROVIDER_KEYS: Record<Provider, { issuers: string[]; keys: JWTVerifyGetKey }> = {
+	google: {
+		issuers: ["https://accounts.google.com", "accounts.google.com"],
+		keys: createRemoteJWKSet(new URL("https://www.googleapis.com/oauth2/v3/certs")),
+	},
+	apple: {
+		issuers: ["https://appleid.apple.com"],
+		keys: createRemoteJWKSet(new URL("https://appleid.apple.com/auth/keys")),
+	},
 };
 
-export function authConfig(env: Env & { GOOGLE_JWKS?: string }): AuthConfig {
-	const clientIds = (env.GOOGLE_CLIENT_IDS ?? "").split(",").map((s) => s.trim()).filter(Boolean);
-	// jose skips the audience check when none is given, which would accept any Google app's token.
-	if (clientIds.length === 0) throw new Error("GOOGLE_CLIENT_IDS is not set");
-	if (!env.SESSION_SECRET) throw new Error("SESSION_SECRET is not set");
+const SESSION_ISSUER = "sprig";
+const SESSION_AUDIENCE = "sprig-session";
+const SESSION_MS = 30 * 24 * 60 * 60 * 1000;
+const MIN_SECRET_LENGTH = 32;
+
+export type AuthConfig = {
+	sessionKey: Uint8Array;
+	/** An empty list turns the provider off: jose skips the `aud` check without one, which would take any app's token. */
+	clientIds: Record<Provider, string[]>;
+	keys: Record<Provider, JWTVerifyGetKey>;
+};
+
+/** Env as the Worker gets it. The JWKS overrides exist only in the tests' Miniflare bindings. */
+export type AuthEnv = {
+	GOOGLE_CLIENT_IDS?: string;
+	APPLE_CLIENT_IDS?: string;
+	SESSION_SECRET?: string;
+	TEST_GOOGLE_JWKS?: string;
+	TEST_APPLE_JWKS?: string;
+};
+
+const list = (value: string | undefined) =>
+	(value ?? "")
+		.split(",")
+		.map((id) => id.trim())
+		.filter(Boolean);
+
+const keysFor = (provider: Provider, testJwks: string | undefined) =>
+	testJwks ? createLocalJWKSet(JSON.parse(testJwks)) : PROVIDER_KEYS[provider].keys;
+
+/** Reads the Worker's secrets. Undefined when SESSION_SECRET is missing or short: the Worker then refuses everything. */
+export function parseAuthConfig(env: AuthEnv): AuthConfig | undefined {
+	const secret = env.SESSION_SECRET ?? "";
+	if (secret.length < MIN_SECRET_LENGTH) return undefined;
 	return {
-		clientIds,
-		sessionSecret: new TextEncoder().encode(env.SESSION_SECRET),
-		googleKeys: env.GOOGLE_JWKS ? createLocalJWKSet(JSON.parse(env.GOOGLE_JWKS)) : googleKeys,
+		sessionKey: new TextEncoder().encode(secret),
+		clientIds: { google: list(env.GOOGLE_CLIENT_IDS), apple: list(env.APPLE_CLIENT_IDS) },
+		keys: { google: keysFor("google", env.TEST_GOOGLE_JWKS), apple: keysFor("apple", env.TEST_APPLE_JWKS) },
 	};
 }
 
-/** Verifies a Google ID token (signature, iss, aud, exp) and returns the Sprig user id. */
-export async function verifyGoogleIdToken(idToken: string, config: AuthConfig): Promise<UserId> {
-	const { payload } = await jwtVerify(idToken, config.googleKeys, {
-		issuer: GOOGLE_ISSUERS,
-		audience: config.clientIds,
-		algorithms: ["RS256"],
-		requiredClaims: ["sub", "exp"],
-	});
-	return `google:${payload.sub}` as UserId;
+/** Verifies an ID token's signature, `iss`, `aud` and `exp`, and returns the Sprig user it names. */
+export async function verifyIdToken(
+	provider: Provider,
+	idToken: string,
+	config: AuthConfig,
+): Promise<{ user: UserId } | { error: "provider_disabled" | "sign_in_failed" }> {
+	const audience = config.clientIds[provider];
+	if (audience.length === 0) return { error: "provider_disabled" };
+	try {
+		const { payload } = await jwtVerify(idToken, config.keys[provider], {
+			issuer: PROVIDER_KEYS[provider].issuers,
+			audience,
+			algorithms: ["RS256"],
+			requiredClaims: ["sub", "exp"],
+		});
+		return { user: `${provider}:${payload.sub}` as UserId };
+	} catch {
+		return { error: "sign_in_failed" };
+	}
 }
 
-// Session and invite tokens are both HS256 JWTs. Distinct audiences keep one from passing as the other.
-type Purpose = "session" | "invite";
-
-async function sign(purpose: Purpose, sub: string, days: number, config: AuthConfig): Promise<string> {
-	return new SignJWT({})
+export async function issueSession(user: UserId, config: AuthConfig, now = Date.now()) {
+	const expiresAt = now + SESSION_MS;
+	const session = await new SignJWT({})
 		.setProtectedHeader({ alg: "HS256" })
-		.setIssuer(ISSUER)
-		.setAudience(purpose)
-		.setSubject(sub)
-		.setIssuedAt()
-		.setExpirationTime(`${days}d`)
-		.sign(config.sessionSecret);
+		.setIssuer(SESSION_ISSUER)
+		.setAudience(SESSION_AUDIENCE)
+		.setSubject(user)
+		.setIssuedAt(Math.floor(now / 1000))
+		.setExpirationTime(Math.floor(expiresAt / 1000))
+		.sign(config.sessionKey);
+	return { session, expiresAt };
 }
 
-async function verify(purpose: Purpose, token: string, config: AuthConfig): Promise<string> {
-	const { payload } = await jwtVerify(token, config.sessionSecret, {
-		issuer: ISSUER,
-		audience: purpose,
-		algorithms: ["HS256"],
-		requiredClaims: ["sub", "exp"],
-	});
-	return payload.sub!;
+/** The session's user, or undefined for a bad, forged or expired session. */
+export async function verifySession(session: string, config: AuthConfig): Promise<UserId | undefined> {
+	try {
+		const { payload } = await jwtVerify(session, config.sessionKey, {
+			issuer: SESSION_ISSUER,
+			audience: SESSION_AUDIENCE,
+			algorithms: ["HS256"],
+			requiredClaims: ["sub", "exp"],
+		});
+		return payload.sub as UserId;
+	} catch {
+		return undefined;
+	}
 }
-
-export const issueSession = (user: UserId, config: AuthConfig) => sign("session", user, SESSION_DAYS, config);
-export const verifySession = async (token: string, config: AuthConfig) => (await verify("session", token, config)) as UserId;
-export const issueInvite = (household: HouseholdId, config: AuthConfig) => sign("invite", household, INVITE_DAYS, config);
-export const verifyInvite = async (token: string, config: AuthConfig) => (await verify("invite", token, config)) as HouseholdId;

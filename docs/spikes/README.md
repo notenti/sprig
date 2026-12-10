@@ -49,7 +49,9 @@ CocoaPods (run `pod install` with `LANG=en_US.UTF-8` on Ruby 4).
 
 ## What you set up before phase 1 deploys
 
+Phase 1 is built. [`apps/server/README.md`](../../apps/server/README.md) has the full list and the deploy steps.
+
 - A Cloudflare account with spending alerts.
 - Google OAuth client ids for Android (package and signing SHA-1, debug and release), iOS and web.
 - Sign in with Apple on the iOS App ID.
-- Worker secrets `GOOGLE_CLIENT_IDS` and `SESSION_SECRET`.
+- Worker secrets `GOOGLE_CLIENT_IDS`, `APPLE_CLIENT_IDS` and `SESSION_SECRET`.

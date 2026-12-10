@@ -1,185 +1,307 @@
-import { evictAllDurableObjects, SELF } from "cloudflare:test";
-import { env } from "cloudflare:workers";
-import { generateKeyPair, importJWK, SignJWT, type CryptoKey } from "jose";
+import { CLOSE_NOT_A_MEMBER, ENTRIES, entryToRow, parseEntry, type Entry, type EntryId } from "@sprig/shared";
+import { evictAllDurableObjects, runInDurableObject } from "cloudflare:test";
+import { exports } from "cloudflare:workers";
+import { createMergeableStore } from "tinybase";
+import { createDurableObjectSqlStoragePersister } from "tinybase/persisters/persister-durable-object-sql-storage";
 import { describe, expect, it } from "vite-plus/test";
-import type { PullResult, PushResult, SyncRecord } from "../src/household.ts";
+import { USER_HEADER } from "../src/household.ts";
+import { expectError, household, openSyncSocket, Parent, Phone, until } from "./helpers.ts";
 
-const BASE = "https://sync.test";
-const ANDROID_CLIENT = "test-android.apps.googleusercontent.com";
-const googleJwk = JSON.parse((env as unknown as { TEST_GOOGLE_PRIVATE_JWK: string }).TEST_GOOGLE_PRIVATE_JWK);
-const googleKey = await importJWK(googleJwk, "RS256");
+const at = Date.UTC(2026, 11, 10, 3, 0);
+const min = 60_000;
+const newId = () => crypto.randomUUID() as EntryId;
+const settle = () => new Promise((resolve) => setTimeout(resolve, 100));
 
-type Claims = { sub: string; aud?: string; iss?: string; exp?: string | number; key?: CryptoKey };
-
-function googleIdToken({ sub, aud = ANDROID_CLIENT, iss = "https://accounts.google.com", exp = "1h", key }: Claims) {
-	return new SignJWT({ email_verified: true })
-		.setProtectedHeader({ alg: "RS256", kid: googleJwk.kid })
-		.setIssuer(iss)
-		.setAudience(aud)
-		.setSubject(sub)
-		.setIssuedAt()
-		.setExpirationTime(exp)
-		.sign(key ?? googleKey);
-}
-
-async function call(method: string, path: string, session?: string, body?: unknown) {
-	const response = await SELF.fetch(BASE + path, {
-		method,
-		headers: session ? { Authorization: `Bearer ${session}` } : {},
-		body: body === undefined ? undefined : JSON.stringify(body),
-	});
-	return { status: response.status, body: (await response.json()) as any };
-}
-
-/** A phone: signs in with Google, keeps its household and pull cursor. */
-async function signIn(sub: string) {
-	const { status, body } = await call("POST", "/auth/google", undefined, { idToken: await googleIdToken({ sub }) });
-	expect(status).toBe(200);
-	const client = {
-		session: body.session as string,
-		household: "",
-		cursor: 0,
-		async create() {
-			client.household = (await call("POST", "/households", client.session)).body.household;
-		},
-		async invite(): Promise<string> {
-			return (await call("POST", `/households/${client.household}/invites`, client.session)).body.invite;
-		},
-		async join(invite: string) {
-			client.household = (await call("POST", "/join", client.session, { invite })).body.household;
-		},
-		async push(...records: SyncRecord[]): Promise<PushResult> {
-			const { status, body } = await call("POST", `/households/${client.household}/push`, client.session, { records });
-			expect(status).toBe(200);
-			return body;
-		},
-		async pull() {
-			const { status, body } = await call("GET", `/households/${client.household}/pull?since=${client.cursor}`, client.session);
-			expect(status).toBe(200);
-			client.cursor = (body as PullResult).cursor;
-			return (body as PullResult).records;
-		},
-	};
-	return client;
-}
-
-/** Two parents in one household: A creates it and invites B. */
-async function household() {
-	const [a, b] = await Promise.all([signIn("parent-a"), signIn("parent-b")]);
-	await a.create();
-	await b.join(await a.invite());
-	expect(b.household).toBe(a.household);
-	return { a, b };
-}
-
-const diaper = (id: string, updatedAt: number, payload: object, deleted = false): SyncRecord => ({
+const feed = (id = newId()): Extract<Entry, { kind: "feed" }> => ({
 	id,
-	updatedAt,
-	deleted,
-	payload: { kind: "diaper", ...payload },
+	kind: "feed",
+	at,
+	deleted: false,
+	note: "",
+	segments: [{ side: "left", start: at }],
+});
+const diaper = (id = newId()): Entry => ({ id, kind: "diaper", at, deleted: false, note: "", pee: true, poop: false });
+
+/** Both phones hold the same log and profile. */
+async function converged(...phones: Phone[]) {
+	await until(() => {
+		for (const phone of phones.slice(1)) expect(phone.store.getContent()).toEqual(phones[0].store.getContent());
+	});
+}
+
+async function onlinePair() {
+	const { a, b, id } = await household();
+	const [pa, pb] = [a.phone(), b.phone()];
+	await Promise.all([pa.online(), pb.online()]);
+	return { a, b, id, pa, pb };
+}
+
+describe("two members", () => {
+	it("carry a feed through start, side switch, end, resume and soft delete", async () => {
+		const { pa, pb } = await onlinePair();
+		const running = feed();
+		const read = (phone: Phone) => parseEntry(running.id, phone.row(running.id));
+
+		pa.save(running);
+		await until(() => expect(read(pb)).toEqual({ ok: true, entry: running }));
+
+		const ended = {
+			...running,
+			endAt: at + 20 * min,
+			segments: [
+				{ side: "left" as const, start: at, end: at + 12 * min },
+				{ side: "right" as const, start: at + 12 * min, end: at + 20 * min },
+			],
+		};
+		pb.save(ended);
+		await until(() => expect(read(pa)).toEqual({ ok: true, entry: ended }));
+
+		// Resuming clears endAt: a null on every phone, not a removed cell.
+		const { endAt: _cleared, ...resumed } = { ...ended, segments: [...ended.segments, { side: "left" as const, start: at + 25 * min }] };
+		pa.save(resumed);
+		await until(() => expect(read(pb)).toEqual({ ok: true, entry: resumed }));
+		expect(pb.store.getCell(ENTRIES, running.id, "endAt")).toBeNull();
+
+		pb.save({ ...resumed, deleted: true });
+		await until(() => expect(read(pa)).toEqual({ ok: true, entry: { ...resumed, deleted: true } }));
+		await converged(pa, pb);
+	});
+
+	it("share the baby's profile, and clear a value with null", async () => {
+		const { pa, pb } = await onlinePair();
+		pa.store.setValues({ babyName: "Wren", babySex: "girl", babyBirthDate: "2026-10-31" });
+		await until(() => expect(pb.store.getValues()).toEqual({ babyName: "Wren", babySex: "girl", babyBirthDate: "2026-10-31" }));
+		pb.store.setValue("babySex", null);
+		await until(() => expect(pa.store.getValue("babySex")).toBeNull());
+		await converged(pa, pb);
+	});
+
+	it("both keep their offline edits to different fields of one entry", async () => {
+		const { pa, pb } = await onlinePair();
+		const original = feed();
+		pa.save(original);
+		await until(() => expect(pb.row(original.id)).not.toEqual({}));
+		await Promise.all([pa.offline(), pb.offline()]);
+
+		// Each phone saves the whole entry, as the app does; only the field it changed gets a new stamp.
+		pa.save({ ...original, note: "spit up" });
+		const switched = { ...original, segments: [{ side: "right" as const, start: at }] };
+		pb.save(switched);
+
+		await pb.online();
+		await pa.online();
+		await converged(pa, pb);
+		expect(parseEntry(original.id, pa.row(original.id))).toEqual({ ok: true, entry: { ...switched, note: "spit up" } });
+	});
+
+	it("keep the later of two offline edits to one field, whichever syncs first", async () => {
+		const { pa, pb } = await onlinePair();
+		const entry = feed();
+		pa.save(entry);
+		await until(() => expect(pb.row(entry.id)).not.toEqual({}));
+		await Promise.all([pa.offline(), pb.offline()]);
+
+		pa.save({ ...entry, note: "earlier" });
+		await settle();
+		pb.save({ ...entry, note: "later" });
+
+		await pb.online();
+		await pa.online();
+		await converged(pa, pb);
+		expect(pa.row(entry.id).note).toBe("later");
+	});
+
+	it("upload a phone's offline log the moment it reaches a household that was asleep", async () => {
+		const { a, pb } = await onlinePair();
+		const offlinePhone = a.phone();
+		const entries = [feed(), diaper(), diaper()];
+		for (const entry of entries) offlinePhone.save(entry);
+		await pb.offline();
+		await evictAllDurableObjects({ webSockets: "close" });
+
+		const started = Date.now();
+		await offlinePhone.online();
+		expect(Date.now() - started, "first sync on a cold household").toBeLessThan(500);
+		await pb.online();
+		await converged(offlinePhone, pb);
+		for (const entry of entries) expect(parseEntry(entry.id, pb.row(entry.id))).toEqual({ ok: true, entry });
+	});
 });
 
-describe("sync between two members", () => {
-	it("carries a create, an edit and a soft delete across", async () => {
-		const { a, b } = await household();
-		const id = crypto.randomUUID();
+describe("the server keeps the log whole", () => {
+	type Case = { refused: string; write: (phone: Phone, existing: Entry) => void };
+	const cases: Case[] = [
+		{ refused: "an unknown kind", write: (phone) => phone.store.setRow(ENTRIES, newId(), { ...entryToRow(diaper()), kind: "nap" }) },
+		{ refused: "a cell of the wrong type", write: (phone, existing) => phone.store.setCell(ENTRIES, existing.id, "at", "yesterday") },
+		{ refused: "a table other than entries", write: (phone) => phone.store.setCell("settings", "theme", "dark", true) },
+		{ refused: "an unknown cell", write: (phone, existing) => phone.store.setCell(ENTRIES, existing.id, "mood", "happy") },
+		{ refused: "removing a cell", write: (phone, existing) => phone.store.delCell(ENTRIES, existing.id, "note") },
+		{ refused: "a hard delete", write: (phone, existing) => phone.store.delRow(ENTRIES, existing.id) },
+		{ refused: "changing an entry's kind", write: (phone, existing) => phone.store.setCell(ENTRIES, existing.id, "kind", "diaper") },
+		{ refused: "an uppercase id", write: (phone) => phone.store.setRow(ENTRIES, newId().toUpperCase(), entryToRow(diaper())) },
+		{ refused: "an unknown baby sex", write: (phone) => phone.store.setValue("babySex", "other") },
+		{ refused: "removing a profile value", write: (phone) => phone.store.delValue("babyName") },
+		{ refused: "an unknown value", write: (phone) => phone.store.setValue("theme", "dark") },
+	];
 
-		expect((await a.push(diaper(id, 1_000, { pee: true }))).results[0].applied).toBe(true);
-		await evictAllDurableObjects(); // B's pull is served from SQLite, not memory.
-		expect(await b.pull()).toMatchObject([{ id, updatedAt: 1_000, deleted: false, payload: { pee: true } }]);
+	it.each(cases)("refuses $refused, and the writer's phone converges back", async ({ write }) => {
+		const { pa, pb } = await onlinePair();
+		const existing = feed();
+		pa.save(existing);
+		pa.store.setValues({ babyName: "Wren", babySex: "girl" });
+		await converged(pa, pb);
+		const before = pb.store.getContent();
 
-		await b.push(diaper(id, 2_000, { pee: true, poop: true }));
-		expect(await a.pull()).toMatchObject([{ id, updatedAt: 2_000, payload: { pee: true, poop: true }, author: "google:parent-b" }]);
-
-		await a.push(diaper(id, 3_000, { pee: true, poop: true }, true));
-		expect(await b.pull()).toMatchObject([{ id, updatedAt: 3_000, deleted: true, payload: { poop: true } }]);
-		expect(await b.pull()).toEqual([]);
-	});
-
-	it("keeps the newer edit when an older one arrives later", async () => {
-		const { a, b } = await household();
-		const id = crypto.randomUUID();
-		await a.push(diaper(id, 1_000, { pee: true }));
-		await b.pull();
-		// B edits offline at 1,500; A edits at 2,000 and reaches the server first.
-		const winner = await a.push(diaper(id, 2_000, { poop: true }));
-
-		const late = await b.push(diaper(id, 1_500, { pee: false }));
-		expect(late.results[0]).toMatchObject({ applied: false, record: { updatedAt: 2_000, payload: { poop: true } } });
-		expect(late.cursor).toBe(winner.cursor);
-		expect(await b.pull()).toMatchObject([{ id, updatedAt: 2_000, payload: { poop: true } }]);
-
-		// A retried push is a no-op: same version back, cursor unmoved.
-		const retry = await a.push(diaper(id, 2_000, { poop: true }));
-		expect(retry.results[0]).toMatchObject({ applied: false, record: winner.results[0].record });
-		expect(retry.cursor).toBe(winner.cursor);
-	});
-
-	it("sends a change notice over the WebSocket", async () => {
-		const { a, b } = await household();
-		const response = await SELF.fetch(`${BASE}/households/${b.household}/live`, {
-			headers: { Upgrade: "websocket", Authorization: `Bearer ${b.session}` },
-		});
-		expect(response.status).toBe(101);
-		const socket = response.webSocket!;
-		socket.accept();
-		const notice = new Promise<string>((resolve) => socket.addEventListener("message", (e) => resolve(e.data as string)));
-
-		const { cursor } = await a.push(diaper(crypto.randomUUID(), 1_000, { pee: true }));
-		expect(JSON.parse(await notice)).toEqual({ type: "changed", cursor });
-		socket.close();
+		write(pa, existing);
+		await settle();
+		await converged(pa, pb);
+		// Only what the server accepted survives: the profile and the existing entry are untouched, and nothing lands
+		// outside `entries` or under an uppercase id. Cells are checked one by one, so a new row whose kind was refused
+		// keeps its valid cells without a kind, and parseEntry reports it rather than reshaping it.
+		const [tables, values] = pb.store.getContent();
+		expect(values).toEqual(before[1]);
+		expect(Object.keys(tables)).toEqual([ENTRIES]);
+		expect(tables[ENTRIES][existing.id]).toEqual(before[0][ENTRIES][existing.id]);
+		for (const [rowId, row] of Object.entries(tables[ENTRIES])) {
+			if (rowId === existing.id) continue;
+			expect(rowId).toBe(rowId.toLowerCase());
+			expect(parseEntry(rowId, row)).toMatchObject({ ok: false });
+		}
 	});
 });
 
-describe("access", () => {
-	it("rejects missing, forged and misused tokens", async () => {
-		const { a } = await household();
-		const otherGoogleKey = (await generateKeyPair("RS256")).privateKey;
-		const forgedSession = await new SignJWT({})
-			.setProtectedHeader({ alg: "HS256" })
-			.setIssuer("sprig-sync")
-			.setAudience("session")
-			.setSubject("google:parent-a")
-			.setExpirationTime("1h")
-			.sign(new TextEncoder().encode("not-the-secret"));
-		const invite = await a.invite();
-
-		for (const session of [undefined, "garbage", forgedSession, invite]) {
-			expect((await call("POST", "/households", session)).status).toBe(401);
-			expect((await call("GET", `/households/${a.household}/pull?since=0`, session)).status).toBe(401);
-		}
-
-		const badGoogleTokens = await Promise.all([
-			googleIdToken({ sub: "x", key: otherGoogleKey }),
-			googleIdToken({ sub: "x", aud: "someone-elses-app.apps.googleusercontent.com" }),
-			googleIdToken({ sub: "x", iss: "https://evil.example.com" }),
-			googleIdToken({ sub: "x", exp: Math.floor(Date.now() / 1000) - 60 }),
-		]);
-		for (const idToken of badGoogleTokens) {
-			expect((await call("POST", "/auth/google", undefined, { idToken })).status).toBe(401);
-		}
-		expect((await call("POST", "/auth/google", undefined, { idToken: await googleIdToken({ sub: "x", aud: "test-ios.apps.googleusercontent.com" }) })).status).toBe(200);
+describe("who can reach the log", () => {
+	it("refuses a socket without a session, a household, the household's id or an upgrade", async () => {
+		const madeUp = crypto.randomUUID();
+		expectError(await toReply(await openSyncSocket(undefined, madeUp)), "unauthorized", 401);
+		const loner = await Parent.signIn();
+		expectError(await toReply(await openSyncSocket(loner.session, madeUp)), "no_household", 404);
+		expectError(await toReply(await openSyncSocket(loner.session, null)), "bad_request", 400);
+		expectError(await toReply(await openSyncSocket(loner.session, "not-a-household")), "bad_request", 400);
+		expectError(await loner.call("GET", `/household/sync?household=${madeUp}`), "upgrade_required", 426);
 	});
 
-	it("keeps a household closed to members of another", async () => {
-		const { a } = await household();
-		await a.push(diaper(crypto.randomUUID(), 1_000, { pee: true }));
-		const outsider = await signIn("outsider");
+	it("gives a member of another household only their own log, whatever the socket claims", async () => {
+		const { a, id, pa } = await onlinePair();
+		pa.save(feed());
+		const outsider = await Parent.signIn();
 		await outsider.create();
-
-		const theirs = `/households/${a.household}`;
-		expect((await call("GET", `${theirs}/pull?since=0`, outsider.session)).status).toBe(403);
-		expect((await call("POST", `${theirs}/push`, outsider.session, { records: [diaper(crypto.randomUUID(), 1, {})] })).status).toBe(403);
-		expect((await call("POST", `${theirs}/invites`, outsider.session)).status).toBe(403);
-		const live = await SELF.fetch(`${BASE}${theirs}/live`, { headers: { Upgrade: "websocket", Authorization: `Bearer ${outsider.session}` } });
-		expect(live.status).toBe(403);
-		await live.text();
-		expect(await outsider.pull()).toEqual([]);
+		// Naming another household is refused, and claiming to be its member changes nothing: the Worker routes by the
+		// session alone.
+		expectError(await toReply(await openSyncSocket(outsider.session, id)), "household_changed", 409);
+		const theirPhone = outsider.phone();
+		await theirPhone.online({ [USER_HEADER]: a.user });
+		expect(await Promise.race([theirPhone.closed, settle().then(() => "open")])).toBe("open");
+		expect(theirPhone.store.getTables()).toEqual({});
 	});
 
-	it("rejects malformed records", async () => {
-		const { a } = await household();
-		const bad = [{ id: "not-a-uuid", updatedAt: 1, deleted: false, payload: {} }];
-		expect((await call("POST", `/households/${a.household}/push`, a.session, { records: bad })).status).toBe(400);
+	it("closes a member's sockets when they leave, and their later writes go nowhere", async () => {
+		const { b, pa, pb } = await onlinePair();
+		expect((await b.leave()).status).toBe(204);
+		expect(await pb.closed).toBe(CLOSE_NOT_A_MEMBER);
+
+		const late = diaper();
+		pb.save(late);
+		await settle();
+		expect(pa.row(late.id)).toEqual({});
+		expectError(await toReply(await openSyncSocket(b.session, pb.household!)), "no_household", 404);
+	});
+
+	it("closes a socket that reaches the household after its user left", async () => {
+		const { b, id } = await household();
+		await b.leave();
+		// The Worker checked membership just before the leave landed, and forwards the socket anyway.
+		const raced = await exports.Household.getByName(id).fetch(
+			new Request(`https://household/${id}`, {
+				headers: { Upgrade: "websocket", "Sec-WebSocket-Key": btoa(crypto.randomUUID()), [USER_HEADER]: b.user },
+			}),
+		);
+		expect(raced.status).toBe(101);
+		const phone = b.phone();
+		await phone.sync(raced.webSocket!);
+		expect(await phone.closed).toBe(CLOSE_NOT_A_MEMBER);
 	});
 });
+
+describe("the log on the server", () => {
+	it("survives the household being evicted, with its sockets hibernated or closed", async () => {
+		const { a, pa, pb } = await onlinePair();
+		const first = feed();
+		pa.save(first);
+		pa.store.setValue("babyName", "Wren");
+		await converged(pa, pb);
+
+		await evictAllDurableObjects();
+		const second = diaper();
+		pa.save(second);
+		await until(() => expect(parseEntry(second.id, pb.row(second.id))).toEqual({ ok: true, entry: second }));
+
+		await evictAllDurableObjects({ webSockets: "close" });
+		const newPhone = a.phone();
+		await newPhone.online();
+		await until(() => expect(newPhone.store.getContent()).toEqual(pa.store.getContent()));
+	});
+
+	it("is gone when the household is deleted, and no phone can bring it back", async () => {
+		const { a, b, id, pa, pb } = await onlinePair();
+		const entry = feed();
+		pa.save(entry);
+		pa.store.setValue("babyName", "Wren");
+		await converged(pa, pb);
+
+		expect((await a.deleteHousehold()).status).toBe(204);
+		expect(await pa.closed).toBe(CLOSE_NOT_A_MEMBER);
+		expect(await pb.closed).toBe(CLOSE_NOT_A_MEMBER);
+		expectError(await toReply(await openSyncSocket(b.session, id)), "no_household", 404);
+
+		// Even a socket that raced the delete past the Worker is refused, before and after an eviction.
+		const household = exports.Household.getByName(id);
+		const reconnect = async () => {
+			const response = await household.fetch(
+				new Request(`https://household/${id}`, {
+					headers: { Upgrade: "websocket", "Sec-WebSocket-Key": btoa(crypto.randomUUID()), [USER_HEADER]: b.user },
+				}),
+			);
+			await response.text();
+			return response.status;
+		};
+		expect(await reconnect()).toBe(403);
+		await evictAllDurableObjects({ webSockets: "close" });
+		expect(await reconnect()).toBe(403);
+
+		// What the household would load from its storage is empty.
+		const stored = await runInDurableObject(household, async (_instance, state) => {
+			const store = createMergeableStore();
+			await createDurableObjectSqlStoragePersister(store, state.storage.sql, { mode: "fragmented" }).load();
+			return store.getContent();
+		});
+		expect(stored).toEqual([{}, {}]);
+	});
+});
+
+describe("a phone's log", () => {
+	it("can't carry a deleted household's log into the user's next household", async () => {
+		const { a, pa } = await onlinePair();
+		const secondPhone = a.phone();
+		await secondPhone.online();
+		pa.save(feed());
+		await converged(pa, secondPhone);
+		await secondPhone.offline();
+
+		await a.deleteHousehold();
+		const next = (await a.create()).body.household;
+		// The second phone missed all of that and still holds the old log.
+		expectError(await toReply(await openSyncSocket(a.session, secondPhone.household!)), "household_changed", 409);
+
+		const freshPhone = a.phone();
+		await freshPhone.online();
+		expect(freshPhone.household).toBe(next);
+		await settle();
+		expect(freshPhone.store.getTables()).toEqual({});
+	});
+});
+
+async function toReply(response: Response) {
+	const text = await response.text();
+	return { status: response.status, body: text ? JSON.parse(text) : undefined };
+}

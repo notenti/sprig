@@ -1,0 +1,90 @@
+# Sprig sync server
+
+The Cloudflare Worker that signs parents in and keeps one baby's log in step across their phones. The phones call it
+through the contract in [`packages/shared/src/api.ts`](../../packages/shared/src/api.ts). The plan's
+[phase 1](../../docs/android-and-sharing-plan.md#1-backend) says why it is built this way.
+
+## What runs
+
+| Part | Where | What it keeps |
+| --- | --- | --- |
+| Worker, `src/index.ts` | Every request | Nothing. It checks sign-in tokens and sessions, then calls the two Durable Objects. |
+| `Directory`, `src/directory.ts` | One Durable Object | Which household each user is in, each household's invite code, and failed join attempts from the past hour. |
+| `Household`, `src/household.ts` | One Durable Object per household | The log and the baby's name, sex and birth date, as a TinyBase MergeableStore in its SQLite. |
+
+A user id is the sign-in provider's stable subject id, such as `google:1234`. The server stores no names, emails or
+profile photos. Deleting a household wipes its log for every member. The `Household` object then keeps one row with
+the time of the delete, so that no phone can upload its copy of the log again.
+
+## Set up once
+
+1. Create a Cloudflare account.
+2. In the Cloudflare dashboard, add a billing notification for Workers and Durable Objects usage. Sprig fits in the
+   free plan, so any charge means something is wrong.
+3. Install the `cf` CLI dependencies with `npm install` at the repository root.
+4. Sign in with `npx cf auth login` from `apps/server`.
+5. In a Google Cloud project, set up the OAuth consent screen and create these OAuth client ids:
+   - A **Web application** client. Android puts this id in each ID token's `aud`, because the app passes it as
+     `serverClientId` (`webClientId` in `@react-native-google-signin/google-signin`). The server checks `aud`, so
+     this id goes in `GOOGLE_CLIENT_IDS`.
+   - An **Android** client with the app's package name and the SHA-1 of each signing key: debug, and release or the
+     Play app signing key. Google refuses sign-in from an app without one. Its id never appears in a token, so it
+     stays out of `GOOGLE_CLIENT_IDS`.
+   - An **iOS** client, only if the iPhone app offers Google sign-in. Its ID tokens carry the iOS client id in `aud`,
+     so add that id to `GOOGLE_CLIENT_IDS`.
+6. In the Apple Developer account, turn on **Sign in with Apple** for the app's App ID. The iPhone's identity token
+   carries the bundle id in `aud`.
+7. Write the secrets file outside the repository, for example `~/.config/sprig/secrets.json`:
+
+   ```json
+   {
+   	"GOOGLE_CLIENT_IDS": "1234-web.apps.googleusercontent.com",
+   	"APPLE_CLIENT_IDS": "com.example.sprig",
+   	"SESSION_SECRET": "output of: openssl rand -base64 48"
+   }
+   ```
+
+   Separate several ids with commas. An empty `GOOGLE_CLIENT_IDS` or `APPLE_CLIENT_IDS` turns that provider off. The
+   server refuses every request when `SESSION_SECRET` is shorter than 32 characters. A new `SESSION_SECRET` signs
+   every phone out.
+
+## Deploy
+
+Run these from `apps/server`. The first deploy creates the Worker `sprig-sync` and both Durable Object classes.
+
+1. Check the build and the bindings without uploading:
+
+   ```bash
+   npx cf deploy --dry-run --secrets-file ~/.config/sprig/secrets.json
+   ```
+
+   The output lists `GOOGLE_CLIENT_IDS`, `APPLE_CLIENT_IDS` and `SESSION_SECRET` as secrets.
+
+2. Deploy:
+
+   ```bash
+   npx cf deploy --secrets-file ~/.config/sprig/secrets.json
+   ```
+
+   Pass the same secrets file on every deploy.
+
+3. Check that the Worker answers. Use the `workers.dev` address from the deploy output:
+
+   ```bash
+   curl -i https://sprig-sync.<your-subdomain>.workers.dev/me
+   ```
+
+   You see `401` and `{"error":"unauthorized"}`.
+
+The phones need that address. A custom domain is optional and changes nothing in the Worker.
+
+## Test
+
+```bash
+npm test
+npm run typecheck
+```
+
+Run them at the repository root or in `apps/server`. The tests run the Worker and both Durable Objects in the local
+Workers runtime. They sign ID tokens with keys made in `vitest.config.ts`, so they need no Google or Apple client and
+no Cloudflare account. Each phone in the tests is a TinyBase MergeableStore synced over a real WebSocket.
