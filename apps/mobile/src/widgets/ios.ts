@@ -12,7 +12,7 @@ const SWIFT_EPOCH_MS = Date.UTC(2001, 0, 1);
 const swift = (ms: number) => (ms - SWIFT_EPOCH_MS) / 1000;
 const opt = (ms: number | null) => (ms === null ? undefined : swift(ms));
 
-const storage = Platform.OS === 'ios' ? new ExtensionStorage(APP_GROUP) : null;
+export const storage = Platform.OS === 'ios' ? new ExtensionStorage(APP_GROUP) : null;
 
 /** The Codable WidgetSnapshot. `day`, `nextSide` and the three counts are required keys; a
  * missing one fails the decode and the widget silently shows nothing. */

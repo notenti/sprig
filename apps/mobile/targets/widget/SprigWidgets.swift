@@ -2,13 +2,16 @@ import WidgetKit
 import SwiftUI
 import AppIntents
 
-// SPIKE: copied from Widgets/SprigWidgets.swift. The Live Activity and the Control Center
-// controls are left out of the bundle: their intents need Tracker, which this app doesn't have.
+// SPIKE: copied from Widgets/SprigWidgets.swift. The diaper controls queue their tap for the app
+// (PendingActions.swift); the Live Activity and the nursing control wait for nursing intents.
 @main
 struct SprigWidgetBundle: WidgetBundle {
     var body: some Widget {
         StatusWidget()
         QuickLogWidget()
+        LogPeeControl()
+        LogPoopControl()
+        LogPeeAndPoopControl()
     }
 }
 
@@ -408,7 +411,7 @@ struct LogPeeControl: ControlWidget {
             }
         }
         .displayName("Log Pee")
-        .description("Logs a wet diaper, or opens Sprig to set the amount.")
+        .description("Logs a wet diaper.")
     }
 }
 
@@ -420,7 +423,7 @@ struct LogPoopControl: ControlWidget {
             }
         }
         .displayName("Log Poop")
-        .description("Logs a dirty diaper, or opens Sprig to set the amount.")
+        .description("Logs a dirty diaper.")
     }
 }
 
@@ -432,7 +435,7 @@ struct LogPeeAndPoopControl: ControlWidget {
             }
         }
         .displayName("Log Pee + Poop")
-        .description("Logs a wet and dirty diaper, or opens Sprig to set the amount.")
+        .description("Logs a wet and dirty diaper.")
     }
 }
 

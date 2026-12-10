@@ -3,8 +3,8 @@ import Foundation
 
 // SPIKE: what the copied widget code needs from the rest of Shared/, without SwiftData, Tracker or
 // the app. The enums are copied from Shared/Models.swift and Shared/Events.swift (raw values must
-// match the JSON). The intents are no-ops: in the Swift app they run Tracker in the app's process,
-// and this spike doesn't wire widget buttons back into the Expo app.
+// match the JSON). In the Swift app the intents run Tracker in the app's process; here the diaper
+// intent queues the tap for the Expo app (PendingActions.swift), and the nursing ones are no-ops.
 
 enum Side: String, Codable, CaseIterable, Identifiable, Sendable {
     case left, right
@@ -92,7 +92,10 @@ struct QuickLogDiaperIntent: AppIntent {
     @Parameter(title: "Type") var kind: DiaperKind
     init() {}
     init(kind: DiaperKind) { self.kind = kind }
-    func perform() async throws -> some IntentResult { .result() }
+    func perform() async throws -> some IntentResult {
+        PendingActions.logDiaper(kind)
+        return .result()
+    }
 }
 
 struct NursingTapIntent: AppIntent {

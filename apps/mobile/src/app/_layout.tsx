@@ -5,6 +5,7 @@ import { useEffect, useState } from 'react';
 import { whenReady } from '../data/store';
 import { startSharing } from '../sync/session';
 import { usePalette } from '../ui/theme';
+import { startDrainingPending } from '../widgets/pending';
 import { startPublishing } from '../widgets/publish';
 
 SplashScreen.preventAutoHideAsync().catch(() => undefined);
@@ -16,6 +17,7 @@ export default function RootLayout() {
   useEffect(() => {
     whenReady().then(() => {
       startPublishing();
+      startDrainingPending();
       startSharing();
       setReady(true);
       SplashScreen.hideAsync().catch(() => undefined);

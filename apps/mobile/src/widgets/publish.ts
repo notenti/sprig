@@ -5,6 +5,7 @@ import { requestWidgetUpdate } from 'react-native-android-widget';
 import { entries } from '../data/log';
 import { getSettings } from '../data/settings';
 import { store } from '../data/store';
+import { QUICK_LOG_NAME, renderQuickLog } from './android/QuickLogWidget';
 import { renderSinceLastFeed, WIDGET_NAME } from './android/SinceLastFeedWidget';
 import { writeIOSSnapshot } from './ios';
 import { makeWidgetState } from './snapshot';
@@ -15,9 +16,10 @@ export async function publishNow() {
   const state = makeWidgetState(entries());
   if (Platform.OS === 'ios') writeIOSSnapshot(state, getSettings().unitSystem);
   if (Platform.OS === 'android') {
-    await requestWidgetUpdate({ widgetName: WIDGET_NAME, renderWidget: () => renderSinceLastFeed(state) }).catch(
-      () => undefined,
-    );
+    await Promise.all([
+      requestWidgetUpdate({ widgetName: WIDGET_NAME, renderWidget: () => renderSinceLastFeed(state) }),
+      requestWidgetUpdate({ widgetName: QUICK_LOG_NAME, renderWidget: () => renderQuickLog(state) }),
+    ]).catch(() => undefined);
   }
 }
 

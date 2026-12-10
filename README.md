@@ -128,7 +128,12 @@ aggregation is `src/features/insights/stats.ts`, a port of `Stats.swift`, and th
 numbers), Growth (from the Insights header: weight, length and head against the WHO 3rd–97th and
 15th–85th percentile bands, the same gifted-charts line chart; in a debug build
 `sprig://growth?preview=1` shows made-up measurements without touching the log), Settings, and the
-home-screen widgets on both platforms. It keeps the log
+home-screen widgets on both platforms. Android has Since last feed and Quick Log (start the side
+up next, or pause, resume and finish a feed; log a pee, poop or both), drawn in JS and run as a
+headless task that writes through the Tracker. iPhone reuses the SwiftUI widgets plus the Log Pee,
+Log Poop and Log Pee + Poop controls; their taps are queued in the App Group
+(`targets/widget/PendingActions.swift`) and written by the app when it next opens
+(`src/widgets/pending.ts`), each with its own id so a replay never logs twice. It keeps the log
 in a TinyBase store saved to SQLite on the phone and works with no account; sharing with a partner
 comes with the household server.
 
