@@ -18,7 +18,8 @@ import {
   runningEvent,
   startOfDay,
 } from '../data/queries';
-import { EVENT_KINDS, type EventEntry, type EventKind } from '../data/schema';
+import { KIND_ORDER } from '../data/groups';
+import type { EventEntry, EventKind } from '../data/schema';
 import { TODAY_OPTIONAL_KINDS, useSettings } from '../data/settings';
 import { useDrawer } from '../features/drawer/Drawer';
 import { EntryRow, showEntry } from '../features/EntryRow';
@@ -118,9 +119,9 @@ export default function Today() {
             tint={c.ink}
             trailing={
               <Pressable
-                onPress={() => router.push('/day')}
+                onPress={() => router.push('/log')}
                 accessibilityRole="button"
-                accessibilityHint="Opens the full day"
+                accessibilityHint="Opens the log at today"
                 hitSlop={8}
                 style={({ pressed }) => ({ flexDirection: 'row', alignItems: 'center', gap: 6, opacity: pressed ? 0.6 : 1 })}
               >
@@ -166,11 +167,12 @@ const MENU_SYMBOLS = {
 /** Add anything from earlier: a past feed, a diaper, or any other kind. */
 function AddMenu() {
   const c = usePalette();
-  const actions = [
-    { id: 'feed', title: 'Add past feed', image: MENU_SYMBOLS.feed },
-    { id: 'diaper', title: 'Add diaper', image: MENU_SYMBOLS.diaper },
-    ...EVENT_KINDS.map((k) => ({ id: k, title: `Add ${KIND_TITLES[k].toLowerCase()}`, image: MENU_SYMBOLS[k] })),
-  ];
+  // In group order: feeds, diapers, care, health.
+  const actions = KIND_ORDER.map((k) => ({
+    id: k,
+    title: k === 'feed' ? 'Add past feed' : k === 'diaper' ? 'Add diaper' : `Add ${KIND_TITLES[k].toLowerCase()}`,
+    image: MENU_SYMBOLS[k],
+  }));
   return (
     <MenuView
       actions={actions}

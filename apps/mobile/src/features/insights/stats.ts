@@ -1,4 +1,4 @@
-// Pure aggregation behind Insights: periods, summaries, buckets by day and by hour. No UI.
+// Pure aggregation behind the Log's trends: periods, summaries, buckets by day and by hour. No UI.
 // Times are ms.
 import { getCalendars } from 'expo-localization';
 import { elapsed, isDiaper, isEvent, isFeed, pumpedML } from '../../data/model';
@@ -241,42 +241,6 @@ export function days(i: Interval, d: InsightData): DayBucket[] {
 }
 
 export type HourBucket = { hour: number; leftMin: number; rightMin: number; feeds: number; pee: number; poop: number };
-
-const hourStart = (t: number) => {
-  const d = new Date(t);
-  return new Date(d.getFullYear(), d.getMonth(), d.getDate(), d.getHours()).getTime();
-};
-
-/** 24 hourly buckets for one day. */
-export function hours(day: Interval, d: InsightData): HourBucket[] {
-  const map = new Map<number, HourBucket>();
-  for (let h = 0; h < 24; h++) {
-    const t = new Date(day.start);
-    const hour = new Date(t.getFullYear(), t.getMonth(), t.getDate(), h).getTime();
-    map.set(hour, { hour, leftMin: 0, rightMin: 0, feeds: 0, pee: 0, poop: 0 });
-  }
-  for (const f of d.feeds) {
-    if (contains(day, f.start)) {
-      const b = map.get(hourStart(f.start));
-      if (b) b.feeds++;
-    }
-    for (const seg of f.segments)
-      for (const { hour, minutes } of hourChunks(seg)) {
-        const b = map.get(hour);
-        if (!b) continue;
-        if (seg.side === 'left') b.leftMin += minutes;
-        else b.rightMin += minutes;
-      }
-  }
-  for (const x of d.diapers)
-    if (contains(day, x.at)) {
-      const b = map.get(hourStart(x.at));
-      if (!b) continue;
-      if (x.pee) b.pee++;
-      if (x.poop) b.poop++;
-    }
-  return [...map.values()];
-}
 
 /** Average per hour of the day across a period ("a typical day"). */
 export function hourProfile(i: Interval, d: InsightData): HourBucket[] {

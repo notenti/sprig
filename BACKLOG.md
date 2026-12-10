@@ -50,6 +50,14 @@ shown in the units picked in Settings (defaulting to the phone's region).
 - [x] Woodland colors only for core things; care and health glyphs in ink
 - [x] Small animations: glyph hops on logging, tummy time breathes, bars grow in, sliding tab underline
 
+## Log and Baby
+
+- [x] One Log in place of History, Insights and the day timeline: All or a group, by day, week or month
+- [x] Every kind in one of four groups (Feeds, Diapers, Care, Health), shared by the Log and the + menu
+- [x] A day's bar opens that day; a group's day shows its figures above the timeline
+- [x] Baby page: age, growth charts, Rhythm and the baby's details (moved from Settings)
+- [x] CSV export moved to Settings
+
 ## Editors
 
 - [x] Bottle and pumping amounts are typed (mL or oz) instead of stepped

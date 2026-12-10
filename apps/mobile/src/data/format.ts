@@ -59,3 +59,16 @@ export const dateTime = (at: number) =>
   new Date(at).toLocaleString([], { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' });
 
 export const capitalize = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
+
+/** "5 days old", "7 weeks old", "4 months old": days for two weeks, weeks to three months. */
+export function age(birth: number, now = Date.now()) {
+  const days = Math.floor((now - birth) / 86_400_000);
+  if (days < 0) return null;
+  if (days < 14) return days === 1 ? '1 day old' : `${days} days old`;
+  const b = new Date(birth), n = new Date(now);
+  const months = (n.getFullYear() - b.getFullYear()) * 12 + n.getMonth() - b.getMonth() - (n.getDate() < b.getDate() ? 1 : 0);
+  if (months < 3) return `${Math.floor(days / 7)} weeks old`;
+  if (months < 24) return `${months} months old`;
+  const years = Math.floor(months / 12);
+  return years === 1 ? '1 year old' : `${years} years old`;
+}

@@ -40,16 +40,14 @@ export default function RootLayout() {
       <StatusBar style="auto" />
       <Stack screenOptions={{ headerShown: false, contentStyle: { backgroundColor: c.paper } }}>
         <Stack.Screen name="index" />
-        <Stack.Screen name="history" />
-        <Stack.Screen name="insights" />
+        <Stack.Screen name="log" />
+        <Stack.Screen name="baby" />
         <Stack.Screen name="settings" />
         <Stack.Screen name="feed" options={sheet} />
         <Stack.Screen name="diaper" options={sheet} />
         <Stack.Screen name="event" options={sheet} />
         <Stack.Screen name="entry" options={sheet} />
-        <Stack.Screen name="day" />
         <Stack.Screen name="rhythm" />
-        <Stack.Screen name="growth" />
       </Stack>
     </DrawerProvider>
   );
