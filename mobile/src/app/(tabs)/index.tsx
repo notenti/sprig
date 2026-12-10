@@ -1,0 +1,154 @@
+import { MenuView } from '@expo/ui/community/menu';
+import { router } from 'expo-router';
+import { useMemo } from 'react';
+import { ScrollView, View } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { KIND_TITLES } from '../../data/describe';
+import { useEntries } from '../../data/log';
+import { isEvent } from '../../data/model';
+import {
+  activeFeed,
+  dayCounts,
+  lastDiaper,
+  lastEvent,
+  lastFinishedFeed,
+  lastPee,
+  lastPoop,
+  onDay,
+  runningEvent,
+  startOfDay,
+} from '../../data/queries';
+import { EVENT_KINDS, type EventEntry, type EventKind } from '../../data/schema';
+import { TODAY_OPTIONAL_KINDS, useSettings } from '../../data/settings';
+import { EntryRow } from '../../features/EntryRow';
+import { FeedSection } from '../../features/today/FeedSection';
+import { DiaperSection, QuickSection, SinceStrip, TummyTimeSection } from '../../features/today/Sections';
+import { DaySummary, Hairline, SectionHeader, useNow } from '../../ui/components';
+import { GLYPHS, Icon, Text, usePalette } from '../../ui/theme';
+
+export default function Today() {
+  const c = usePalette();
+  const insets = useSafeAreaInsets();
+  const log = useEntries();
+  const { todayKinds } = useSettings();
+  const now = useNow(60_000);
+  const day = startOfDay(now);
+
+  const t = useMemo(() => {
+    const today = onDay(log, day);
+    const todayEvents = today.filter(isEvent);
+    const tummyRunning = runningEvent(log, 'tummyTime');
+    const logged = new Set(todayEvents.map((e) => e.kind));
+    // The rows chosen in Settings, plus any type logged today or still running.
+    const rows = TODAY_OPTIONAL_KINDS.filter(
+      (k) => todayKinds.includes(k) || logged.has(k) || (k === 'tummyTime' && tummyRunning),
+    );
+    return {
+      today,
+      todayEvents,
+      rows,
+      tummyRunning,
+      active: activeFeed(log),
+      lastFeed: lastFinishedFeed(log),
+      lastBottle: lastEvent(log, 'bottle'),
+      runningBottle: runningEvent(log, 'bottle'),
+      lastDiaper: lastDiaper(log),
+      lastPee: lastPee(log)?.at,
+      lastPoop: lastPoop(log)?.at,
+      counts: dayCounts(today),
+    };
+  }, [log, day, todayKinds]);
+
+  return (
+    <ScrollView
+      style={{ flex: 1, backgroundColor: c.paper }}
+      contentContainerStyle={{ paddingTop: insets.top + 8, paddingHorizontal: 20, paddingBottom: 32 }}
+    >
+      <View style={{ flexDirection: 'row', alignItems: 'center', marginBottom: 12 }}>
+        <Text variant="largeTitle" weight={700} style={{ flex: 1 }} accessibilityRole="header">
+          Today
+        </Text>
+        <AddMenu />
+      </View>
+
+      <View style={{ paddingVertical: 20 }}>
+        <SinceStrip
+          activeFeed={t.active}
+          lastFeed={t.lastFeed}
+          lastBottle={t.lastBottle}
+          runningBottle={t.runningBottle}
+          lastPee={t.lastPee}
+          lastPoop={t.lastPoop}
+        />
+      </View>
+      <Hairline />
+      <View style={{ paddingVertical: 24 }}>
+        <FeedSection feed={t.active} lastFeed={t.lastFeed} lastBottle={t.lastBottle} runningBottle={t.runningBottle} />
+      </View>
+      <Hairline />
+      <View style={{ paddingVertical: 24 }}>
+        <DiaperSection last={t.lastDiaper} />
+      </View>
+      <Hairline />
+      {t.rows.map((kind) => (
+        <View key={kind}>
+          {kind === 'tummyTime' ? (
+            <TummyTimeSection
+              running={t.tummyRunning}
+              today={t.todayEvents.filter((e): e is EventEntry => e.kind === 'tummyTime')}
+            />
+          ) : (
+            <QuickSection kind={kind} last={lastEvent(log, kind)} />
+          )}
+          <Hairline />
+        </View>
+      ))}
+
+      <View style={{ paddingTop: 24, gap: 6 }}>
+        <SectionHeader title="Log" glyph="list" tint={c.ink} trailing={<DaySummary {...t.counts} />} />
+        {t.today.length === 0 ? (
+          <Text variant="footnote" tone="secondary" style={{ paddingVertical: 12 }}>
+            Nothing logged today yet.
+          </Text>
+        ) : (
+          t.today.map((e, i) => (
+            <View key={e.id}>
+              {i > 0 && <Hairline inset={42} />}
+              <EntryRow e={e} now={now} />
+            </View>
+          ))
+        )}
+      </View>
+    </ScrollView>
+  );
+}
+
+/** Add anything from earlier: a past feed, a diaper, or any other kind. */
+function AddMenu() {
+  const c = usePalette();
+  const actions = [
+    { id: 'feed', title: 'Add past feed', image: GLYPHS.feed.ios },
+    { id: 'diaper', title: 'Add diaper', image: GLYPHS.pee.ios },
+    ...EVENT_KINDS.map((k) => ({ id: k, title: `Add ${KIND_TITLES[k].toLowerCase()}`, image: GLYPHS[k].ios })),
+  ];
+  return (
+    <MenuView
+      actions={actions}
+      onPressAction={({ nativeEvent }) => {
+        const id = nativeEvent.event;
+        if (id === 'feed') router.push('/feed');
+        else if (id === 'diaper') router.push({ pathname: '/diaper', params: { type: 'pee' } });
+        else router.push({ pathname: '/event', params: { kind: id as EventKind } });
+      }}
+    >
+      <View
+        accessible
+        accessibilityRole="button"
+        accessibilityLabel="Add"
+        style={{ width: 44, height: 44, borderRadius: 22, backgroundColor: c.wash, alignItems: 'center', justifyContent: 'center' }}
+      >
+        <Icon name="plus" size={18} color={c.moss} />
+      </View>
+    </MenuView>
+  );
+}
