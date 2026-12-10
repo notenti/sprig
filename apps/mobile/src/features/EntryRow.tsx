@@ -7,15 +7,19 @@ import type { Entry } from '../data/schema';
 import { Cups, DiaperGlyph } from '../ui/components';
 import { Icon, kindColor, Text, usePalette } from '../ui/theme';
 
-/** Opens an entry's editor. */
-export function openEntry(e: Entry) {
-  if (e.kind === 'feed') {
-    // A running feed is changed with its side buttons on Today, not in the editor.
-    if (e.endAt === null) return router.navigate('/');
-    return router.push({ pathname: '/feed', params: { id: e.id } });
-  }
-  if (e.kind === 'diaper') return router.push({ pathname: '/diaper', params: { id: e.id } });
-  router.push({ pathname: '/event', params: { id: e.id } });
+/** Opens an entry's editor; `replace` swaps it in for the detail sheet. */
+export function editEntry(e: Entry, replace = false) {
+  // A running feed is changed with its side buttons on Today, not in the editor.
+  if (e.kind === 'feed' && e.endAt === null) return router.navigate('/');
+  const pathname = e.kind === 'feed' ? '/feed' : e.kind === 'diaper' ? '/diaper' : '/event';
+  const go = replace ? router.replace : router.push;
+  go({ pathname, params: { id: e.id } });
+}
+
+/** Opens an entry's detail sheet (a running feed goes to Today, where its controls are). */
+export function showEntry(e: Entry) {
+  if (e.kind === 'feed' && e.endAt === null) return router.navigate('/');
+  router.push({ pathname: '/entry', params: { id: e.id } });
 }
 
 export function EntryGlyph({ e }: { e: Entry }) {
@@ -29,14 +33,14 @@ export function EntryGlyph({ e }: { e: Entry }) {
   return <Icon name={e.kind} size={15} color={alert ? c.berry : kindColor(c, e.kind)} />;
 }
 
-/** One entry: glyph, what it was, details, and the time. Tap to edit. */
-export function EntryRow({ e, now }: { e: Entry; now: number }) {
+/** One entry: glyph, what it was, details, and the time. Tap to open it (the editor by default). */
+export function EntryRow({ e, now, open = editEntry }: { e: Entry; now: number; open?: (e: Entry) => void }) {
   const detail = entryDetail(e, now);
   return (
     <Pressable
-      onPress={() => openEntry(e)}
+      onPress={() => open(e)}
       accessibilityRole="button"
-      accessibilityHint="Opens it to edit"
+      accessibilityHint={open === editEntry ? 'Opens it to edit' : 'Opens it in full'}
       style={({ pressed }) => ({ opacity: pressed ? 0.6 : 1, flexDirection: 'row', alignItems: 'center', paddingVertical: 11, gap: 12 })}
     >
       <View style={{ width: 30, alignItems: 'center' }}>

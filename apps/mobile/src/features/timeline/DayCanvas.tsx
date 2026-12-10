@@ -11,7 +11,7 @@ import type { Entry } from '../../data/schema';
 import * as Tracker from '../../data/tracker';
 import type { Palette } from '../../ui/palette';
 import { CORNER, Icon, sideColor, Text, usePalette } from '../../ui/theme';
-import { EntryGlyph, openEntry } from '../EntryRow';
+import { EntryGlyph, showEntry } from '../EntryRow';
 import { ClockBackdrop, HourLabels, NowLine, useClockSizes } from './Clock';
 import { CLOCK, layout, railX, textX, type DayModel, type Row, type Scale } from './model';
 
@@ -105,11 +105,11 @@ function RowButton({ row, now, left, iconSlot }: { row: Row; now: number; left: 
   const detail = row.nested ? null : entryDetail(e, now);
   return (
     <Pressable
-      onPress={() => openEntry(e)}
+      onPress={() => showEntry(e)}
       onLongPress={() => confirmDelete(e, now)}
       accessibilityRole="button"
       accessibilityLabel={[entryTitle(e, now), detail, time(e.at)].filter(Boolean).join(', ')}
-      accessibilityHint="Opens it to edit"
+      accessibilityHint="Opens it in full"
       style={({ pressed }) => ({
         position: 'absolute',
         top: row.top,
