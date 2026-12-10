@@ -117,7 +117,8 @@
       "typedRoutes": false
     },
     "extra": {
-      "serverUrl": "https://sprig-sync.otenti-nate.workers.dev"
+      "serverUrl": "https://sprig-sync.otenti-nate.workers.dev",
+      "googleServerClientId": "667127667767-rgn4pbah3gun2kulsbg96ruvmp0sucdd.apps.googleusercontent.com"
     }
   }
 }

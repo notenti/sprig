@@ -1,91 +1,239 @@
-// The household session: which server, and the token the Worker issued at sign-in. Without one
-// the app works fully on its own; sharing is a Settings step, not a gate.
+// The account and household: who is signed in, which household this phone's log belongs to, and
+// the sync client for it. Without an account the app works fully on its own; sharing is a
+// Settings step, never a gate.
 //
-// Sign-in (Google, Apple) and the household calls arrive with phase 1's server. Until then a debug
-// build can point at a local Worker with a token from it (Settings › Sharing).
+// The server is the judge of the household (GET /me). This phone checks it at launch, on resume
+// and when sync stops working, and follows it:
+// - the same household: keep syncing;
+// - none (left, deleted, or not set up yet): stop syncing, keep the log;
+// - a different one: a log that synced with another household is emptied first, so an old (maybe
+//   deleted) log never merges into the new one. A log that never synced stays and joins.
+// - 401: the session is gone. Sign out quietly; the log stays.
+import {
+  ERROR_STATUS,
+  type ErrorCode,
+  type HouseholdResponse,
+  type InviteResponse,
+  type MeResponse,
+  type SignInResponse,
+} from '@sprig/shared';
 import * as SecureStore from 'expo-secure-store';
 import { useSyncExternalStore } from 'react';
+import { AppState } from 'react-native';
+import { signInWithGoogle, signOutOfGoogle } from '../../modules/google-sign-in';
 import { resetLog, store } from '../data/store';
-import { startSync, type SyncClient, type SyncConfig, type SyncStatus } from './client';
+import { startSync, type SyncClient, type SyncStatus } from './client';
+import { GOOGLE_SERVER_CLIENT_ID, SERVER_URL } from './config';
 
 const KEY = 'sprig.session';
 /** The household this phone's log last synced with. Its log came from there. */
 const SYNCED_KEY = 'sprig.syncedHousehold';
 
-let client: SyncClient | undefined;
-let status: SyncStatus = 'off';
-let session: SyncConfig | null = null;
-const listeners = new Set<() => void>();
-const emit = () => {
-  for (const l of listeners) l();
+/** `label` is what Settings shows: the Google account's email, or the user id. */
+type Account = { server: string; token: string; user: string; label: string };
+type Saved = Account & { household: string | null };
+
+export type SharingState = {
+  /** Null when signed out. */
+  user: string | null;
+  /** The signed-in account, as Settings shows it. */
+  label: string | null;
+  household: string | null;
+  status: SyncStatus;
+  /** The log came from a household this phone is no longer in: joining or creating one empties it. */
+  logFromAnotherHousehold: boolean;
 };
 
-function run(config: SyncConfig) {
-  client = startSync(store, config);
-  client.subscribe((s) => {
-    status = s;
-    emit();
-  });
-  status = client.status();
+let account: Account | null = null;
+let household: string | null = null;
+let synced: string | null = null;
+let client: SyncClient | undefined;
+let status: SyncStatus = 'off';
+let snapshot: SharingState = { user: null, label: null, household: null, status: 'off', logFromAnotherHousehold: false };
+const listeners = new Set<() => void>();
+
+function emit() {
+  snapshot = {
+    user: account?.user ?? null,
+    label: account?.label ?? null,
+    household,
+    status,
+    logFromAnotherHousehold: synced != null && synced !== household,
+  };
+  for (const l of listeners) l();
+}
+
+/** A failed call: `code` is the server's error, or `network` when it couldn't be reached. */
+export class SharingError extends Error {
+  constructor(readonly code: ErrorCode | 'network') {
+    super(code);
+  }
+}
+
+async function call<T>(path: string, init: RequestInit = {}, as: Account | null = account): Promise<T> {
+  if (!as) throw new SharingError('unauthorized');
+  let res: Response;
+  try {
+    res = await fetch(as.server.replace(/\/$/, '') + path, {
+      ...init,
+      headers: { Authorization: `Bearer ${as.token}`, 'Content-Type': 'application/json' },
+    });
+  } catch {
+    throw new SharingError('network');
+  }
+  if (res.ok) return (res.status === 204 ? undefined : await res.json()) as T;
+  const body = (await res.json().catch(() => ({}))) as { error?: ErrorCode };
+  const code = body.error && body.error in ERROR_STATUS ? body.error : res.status === 401 ? 'unauthorized' : 'server_error';
+  // The session expired or was revoked: sign out quietly, the log stays.
+  if (code === 'unauthorized' && as === account) await signOut();
+  throw new SharingError(code);
+}
+
+async function save() {
+  if (account) await SecureStore.setItemAsync(KEY, JSON.stringify({ ...account, household } satisfies Saved));
+  else await SecureStore.deleteItemAsync(KEY);
+}
+
+function stopClient() {
+  const old = client;
+  client = undefined;
+  status = 'off';
+  return old?.stop();
+}
+
+/** Points this phone at `next`, emptying a log that came from another household first. */
+async function follow(next: string | null) {
+  if (next === household && (next == null || client)) return;
+  await stopClient();
+  household = next;
+  await save();
+  if (next) {
+    if (synced && synced !== next) await resetLog();
+    synced = next;
+    await SecureStore.setItemAsync(SYNCED_KEY, next);
+    run(next);
+  }
   emit();
 }
 
-export async function startSyncFromSavedSession() {
-  try {
-    const raw = await SecureStore.getItemAsync(KEY);
-    if (!raw) return;
-    const saved = JSON.parse(raw) as Partial<SyncConfig>;
-    // A session saved before households were part of it can't sync: drop it.
-    if (!saved.server || !saved.token || !saved.household) return SecureStore.deleteItemAsync(KEY);
-    session = saved as SyncConfig;
-    run(session);
-  } catch {
-    // A broken saved session leaves the app working offline.
-  }
-}
-
-export async function setSession(config: SyncConfig | null) {
-  await client?.stop();
-  client = undefined;
-  session = config;
-  status = 'off';
-  if (config) {
-    // A log that synced with another household goes back there; the new one starts from its own.
-    // A log that never synced stays and joins the household.
-    const last = await SecureStore.getItemAsync(SYNCED_KEY);
-    if (last && last !== config.household) await resetLog();
-    await SecureStore.setItemAsync(SYNCED_KEY, config.household);
-    await SecureStore.setItemAsync(KEY, JSON.stringify(config));
-    run(config);
-  } else {
-    await SecureStore.deleteItemAsync(KEY);
+let lastCheck = 0;
+function run(h: string) {
+  if (!account) return;
+  const c = startSync(store, { server: account.server, token: account.token, household: h });
+  client = c;
+  c.subscribe((s) => {
+    if (client !== c) return;
+    status = s;
     emit();
+    // Removed from the household, or a socket that keeps failing (the server refuses one for a
+    // household the user left, household_changed): ask the server where this phone belongs now.
+    if (s === 'removed' || (s === 'offline' && Date.now() - lastCheck > 30_000)) checkMe();
+  });
+  status = c.status();
+}
+
+let checking: Promise<void> | undefined;
+/** Asks the server which household this account is in, and follows it. Offline: keeps going as is. */
+export function checkMe(): Promise<void> {
+  if (!account) return Promise.resolve();
+  lastCheck = Date.now();
+  checking ??= call<MeResponse>('/me')
+    .then((me) => follow(me.household))
+    .catch(() => undefined)
+    .finally(() => (checking = undefined));
+  return checking;
+}
+
+let started = false;
+/** At launch: picks up the saved session, syncs at once with the household it had, then checks. */
+export async function startSharing() {
+  if (started) return;
+  started = true;
+  AppState.addEventListener('change', (s) => {
+    if (s === 'active') checkMe();
+  });
+  try {
+    synced = await SecureStore.getItemAsync(SYNCED_KEY);
+    const raw = await SecureStore.getItemAsync(KEY);
+    const saved = raw ? (JSON.parse(raw) as Partial<Saved>) : null;
+    if (saved?.server && saved.token && saved.user) {
+      account = { server: saved.server, token: saved.token, user: saved.user, label: saved.label ?? saved.user };
+      household = saved.household ?? null;
+      if (household) run(household);
+    } else if (raw) {
+      // A session from before sign-in (no user) can't be checked: drop it.
+      await SecureStore.deleteItemAsync(KEY);
+    }
+  } catch {
+    // A broken saved session leaves the app working on its own.
   }
+  emit();
+  checkMe();
 }
 
-/**
- * Debug builds only: the household a session belongs to, creating one when the user has none.
- * Phase 3's sign-in and invite screens replace this.
- */
-export async function debugHousehold(server: string, token: string): Promise<string> {
-  const base = server.replace(/\/$/, '');
-  const headers = { Authorization: `Bearer ${token}` };
-  const me = await fetch(`${base}/me`, { headers });
-  if (!me.ok) throw new Error(`GET /me: ${me.status}`);
-  const { household } = (await me.json()) as { household: string | null };
-  if (household) return household;
-  const made = await fetch(`${base}/household`, { method: 'POST', headers });
-  if (!made.ok) throw new Error(`POST /household: ${made.status}`);
-  return ((await made.json()) as { household: string }).household;
+async function signedIn(next: Account) {
+  await stopClient();
+  account = next;
+  household = null;
+  await save();
+  emit();
+  await checkMe();
 }
 
-export function useSync(): { status: SyncStatus; server: string | null } {
-  const s = useSyncExternalStore(
+/** Google, through Credential Manager. Rejects with code CANCELLED or NO_ACCOUNT, or a SharingError. */
+export async function signInGoogle(server = SERVER_URL) {
+  const google = await signInWithGoogle(GOOGLE_SERVER_CLIENT_ID);
+  const res = await call<SignInResponse>('/auth/google', { method: 'POST', body: JSON.stringify({ idToken: google.idToken }) }, { server, token: '', user: '', label: '' });
+  await signedIn({ server, token: res.session, user: res.user, label: google.email });
+}
+
+/** Debug builds: a session signed by a local Worker's secret (README › The Expo app). */
+export async function signInWithSession(server: string, token: string) {
+  const me = await call<MeResponse>('/me', {}, { server, token, user: '', label: '' });
+  await signedIn({ server, token, user: me.user, label: me.user });
+}
+
+/** Stops syncing and forgets the account. The log stays on this phone. */
+export async function signOut() {
+  await stopClient();
+  account = null;
+  household = null;
+  await save();
+  await signOutOfGoogle();
+  emit();
+}
+
+export async function createHousehold() {
+  const { household: h } = await call<HouseholdResponse>('/household', { method: 'POST' });
+  await follow(h);
+}
+
+/** A new code for a partner to join with. It replaces the previous one. */
+export const createInvite = () => call<InviteResponse>('/household/invite', { method: 'POST' });
+
+export async function joinHousehold(code: string) {
+  const { household: h } = await call<HouseholdResponse>('/household/join', { method: 'POST', body: JSON.stringify({ code }) });
+  await follow(h);
+}
+
+/** Rejects with last_member when no one else is in the household: deleting it is the way out. */
+export async function leaveHousehold() {
+  await call<void>('/household/leave', { method: 'POST' });
+  await follow(null);
+}
+
+/** Deletes the household and its shared log for every member. Each phone keeps its own copy. */
+export async function deleteHousehold() {
+  await call<void>('/household', { method: 'DELETE' });
+  await follow(null);
+}
+
+export function useSharing(): SharingState {
+  return useSyncExternalStore(
     (l) => {
       listeners.add(l);
       return () => listeners.delete(l);
     },
-    () => status,
+    () => snapshot,
   );
-  return { status: s, server: session?.server ?? null };
 }
