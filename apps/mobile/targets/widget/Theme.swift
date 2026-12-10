@@ -305,7 +305,7 @@ struct DaySummaryText: View {
 
     var body: some View {
         HStack(spacing: 10) {
-            Text("\(feeds) feeds")
+            Text(feeds == 1 ? "1 feed" : "\(feeds) feeds")
             HStack(spacing: 3) {
                 Glyph("pee", size: 14).foregroundStyle(Theme.pee)
                 Text("\(pee)")
@@ -317,7 +317,7 @@ struct DaySummaryText: View {
         }
         .monospacedDigit()
         .accessibilityElement(children: .ignore)
-        .accessibilityLabel("\(feeds) feeds, \(pee) pee, \(poop) poop")
+        .accessibilityLabel("\(feeds == 1 ? "1 feed" : "\(feeds) feeds"), \(pee) pee, \(poop) poop")
     }
 }
 
