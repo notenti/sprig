@@ -3,9 +3,9 @@ import { router } from 'expo-router';
 import { useMemo } from 'react';
 import { Pressable, ScrollView, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { KIND_TITLES } from '../../data/describe';
-import { useEntries } from '../../data/log';
-import { isEvent } from '../../data/model';
+import { KIND_TITLES } from '../data/describe';
+import { useEntries } from '../data/log';
+import { isEvent } from '../data/model';
 import {
   activeFeed,
   dayCounts,
@@ -17,18 +17,21 @@ import {
   onDay,
   runningEvent,
   startOfDay,
-} from '../../data/queries';
-import { EVENT_KINDS, type EventEntry, type EventKind } from '../../data/schema';
-import { TODAY_OPTIONAL_KINDS, useSettings } from '../../data/settings';
-import { EntryRow, showEntry } from '../../features/EntryRow';
-import { FeedSection } from '../../features/today/FeedSection';
-import { DiaperSection, QuickSection, SinceStrip, TummyTimeSection } from '../../features/today/Sections';
-import { DaySummary, Hairline, SectionHeader, useNow } from '../../ui/components';
-import { Icon, Text, usePalette } from '../../ui/theme';
+} from '../data/queries';
+import { EVENT_KINDS, type EventEntry, type EventKind } from '../data/schema';
+import { TODAY_OPTIONAL_KINDS, useSettings } from '../data/settings';
+import { useDrawer } from '../features/drawer/Drawer';
+import { EntryRow, showEntry } from '../features/EntryRow';
+import { HeaderIcon } from '../features/timeline/Clock';
+import { FeedSection } from '../features/today/FeedSection';
+import { DiaperSection, QuickSection, SinceStrip, TummyTimeSection } from '../features/today/Sections';
+import { DaySummary, Hairline, SectionHeader, useNow } from '../ui/components';
+import { Icon, Text, usePalette } from '../ui/theme';
 
 export default function Today() {
   const c = usePalette();
   const insets = useSafeAreaInsets();
+  const drawer = useDrawer();
   const log = useEntries();
   const { todayKinds } = useSettings();
   const now = useNow(60_000);
@@ -67,7 +70,8 @@ export default function Today() {
         style={{ flex: 1, backgroundColor: c.paper }}
         contentContainerStyle={{ paddingTop: 8, paddingHorizontal: 20, paddingBottom: 32 }}
       >
-        <View style={{ flexDirection: 'row', alignItems: 'center', marginBottom: 12 }}>
+        <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12, marginBottom: 12 }}>
+          <HeaderIcon glyph="menu" label="Menu" onPress={drawer.open} />
           <Text variant="largeTitle" weight={700} style={{ flex: 1 }} accessibilityRole="header">
             Today
           </Text>

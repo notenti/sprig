@@ -26,6 +26,8 @@ history has it. Its design, data model and iPhone widgets carry on here.
   bath, medicine, temperature (with a fever flag at 100.4 °F / 38 °C) and growth. Settings › Show on
   Today picks which rows appear (pumping and tummy time by default); the others stay in the + menu.
   Today's log lists the day's entries; tap the counts beside Log to open the full day.
+- **Menu**: the button at Today's top left slides a menu in from the left with History, Insights,
+  Rhythm and Growth, and Settings at the foot. Tap outside it, swipe it left or press Back to close.
 - **Day timeline**: one day, midnight to midnight, on a scrolling hour scale. Feeds, bottles,
   pumping and tummy time draw a bar as tall as they lasted (nursing in each side's color, care in
   muted ink), each entry level with its start. Arrows move a day at a time. Open it from Today's
@@ -67,8 +69,8 @@ time, baths, medicine, temperature, growth) stay in plain ink so the color keeps
 sides are drawn as a split heart instead of L and R: one filled half beside a pale outline for a single
 side, and for a feed each half fills from the bottom by its time there, so a lopsided feed shows at a
 glance. The glyphs are Sprig's own, drawn once (`apps/mobile/src/ui/glyphs.ts`) and the same on
-both phones, in the app, widgets, Live Activity and tab bar: round-capped lines on a 24-point grid,
-solid only for state, like a running timer or the selected tab. Motion is small and respects
+both phones, in the app, widgets and Live Activity: round-capped lines on a 24-point grid,
+solid only for state, like a running timer or the selected place in the menu. Motion is small and respects
 Reduce Motion.
 
 The palette and type live in `apps/mobile/src/ui/palette.ts` and `theme.tsx`. The iPhone widgets

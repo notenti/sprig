@@ -1,5 +1,5 @@
 // Sprig's glyphs: one drawing for the app on both platforms, the Android widget, and (through
-// scripts/glyphs.mts) the iPhone widget, Live Activity and tab bars. Never emoji, never a system
+// scripts/glyphs.mts) the iPhone widget and Live Activity. Never emoji, never a system
 // icon font, so iPhone and Android show the same thing.
 //
 // Each glyph is drawn on a 24 × 24 grid (live area 20 × 20) as round-capped lines, STROKE wide.
@@ -164,6 +164,13 @@ export const GLYPH_PATHS = {
   insights: [
     { d: 'M4 20.5h16' },
     { d: 'M5.75 11h2.5v6.5h-2.5zM10.75 6h2.5v11.5h-2.5zM15.75 9h2.5v8.5h-2.5z', fill: 'state' },
+  ],
+  menu: [
+    { d: 'M4 9h16M4 15h10' },
+  ],
+  gear: [
+    { d: 'M10.59 3.52L13.41 3.52L13.59 5.59L15.4 6.35L17 5L19 7L17.65 8.6L18.41 10.41L20.48 10.59L20.48 13.41L18.41 13.59L17.65 15.4L19 17L17 19L15.4 17.65L13.59 18.41L13.41 20.48L10.59 20.48L10.41 18.41L8.6 17.65L7 19L5 17L6.35 15.4L5.59 13.59L3.52 13.41L3.52 10.59L5.59 10.41L6.35 8.6L5 7L7 5L8.6 6.35L10.41 5.59Z' },
+    { d: 'M12 9.25a2.75 2.75 0 1 1 0 5.5 2.75 2.75 0 0 1 0-5.5Z', fill: 'state' },
   ],
   settings: [
     { d: 'M4 7h8M16.5 7H20M4 17h3.5M12 17h8' },

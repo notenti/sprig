@@ -109,8 +109,8 @@ npm workspaces (`docs/android-and-sharing-plan.md` is the plan they were built f
   color for something else.
 - Hairlines between sections, not cards. Sprig's own glyphs (`Icon`, drawn from
   `src/ui/glyphs.ts`), not emoji or system icons, in the UI. Allo for all text. After changing a
-  glyph run `node apps/mobile/scripts/glyphs.mts`: it writes the iPhone widget's asset catalog and
-  the tab-bar images, and `npm test` fails until they match. Only system UI keeps SF Symbols (the
+  glyph run `node apps/mobile/scripts/glyphs.mts`: it writes the iPhone widget's asset catalog,
+  and `npm test` fails until they match. Only system UI keeps SF Symbols (the
   + menu, Control Center controls, App Intents).
 - Motion stays small and must respect Reduce Motion.
 - UI copy is short, plain and sentence case.
