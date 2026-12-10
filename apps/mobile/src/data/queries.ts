@@ -1,0 +1,72 @@
+// Questions Today, the editors, the widgets and the Tracker ask of the log. Pure: they take the
+// newest-first entries list, so they work the same in the app and in the widget task.
+import { eventIsRunning, feedIsActive, isDiaper, isEvent, isFeed, isFinishedBottle, nextStartSide } from './model';
+import type { DiaperEntry, Entry, EventEntry, EventKind, FeedEntry, Side } from './schema';
+
+export const startOfDay = (t: number) => {
+  const d = new Date(t);
+  return new Date(d.getFullYear(), d.getMonth(), d.getDate()).getTime();
+};
+export const addDays = (day: number, n: number) => {
+  const d = new Date(day);
+  return new Date(d.getFullYear(), d.getMonth(), d.getDate() + n).getTime();
+};
+
+export const activeFeed = (log: Entry[]) => log.find((e): e is FeedEntry => isFeed(e) && feedIsActive(e));
+export const lastFinishedFeed = (log: Entry[]) => log.find((e): e is FeedEntry => isFeed(e) && !feedIsActive(e));
+
+/** The side to offer first: where the last finished feed ended. Bottles never change it. */
+export const suggestedSide = (log: Entry[]): Side => nextStartSide(lastFinishedFeed(log));
+
+/** The latest finished entry of a kind; a timer still going isn't "last". */
+export const lastEvent = (log: Entry[], kind: EventKind) =>
+  log.find((e): e is EventEntry => e.kind === kind && !eventIsRunning(e as EventEntry));
+
+export const runningEvent = (log: Entry[], kind: EventKind) =>
+  log.find((e): e is EventEntry => e.kind === kind && eventIsRunning(e as EventEntry));
+
+export const lastDiaper = (log: Entry[]) => log.find(isDiaper);
+export const lastPee = (log: Entry[]) => log.find((e): e is DiaperEntry => isDiaper(e) && e.pee);
+export const lastPoop = (log: Entry[]) => log.find((e): e is DiaperEntry => isDiaper(e) && e.poop);
+
+/** Entries that started on the day starting at `day` (local midnight). */
+export function onDay(log: Entry[], day: number): Entry[] {
+  const end = addDays(day, 1);
+  const out: Entry[] = [];
+  for (const e of log) {
+    if (e.at >= end) continue;
+    if (e.at < day) break;
+    out.push(e);
+  }
+  return out;
+}
+
+export type DayCounts = { feeds: number; pee: number; poop: number };
+
+/** Feeds count nursing and fed bottles together; a running bottle isn't a feed yet. */
+export function dayCounts(entries: Entry[]): DayCounts {
+  const c = { feeds: 0, pee: 0, poop: 0 };
+  for (const e of entries) {
+    if (isFeed(e) || isFinishedBottle(e)) c.feeds++;
+    else if (isDiaper(e)) {
+      if (e.pee) c.pee++;
+      if (e.poop) c.poop++;
+    }
+  }
+  return c;
+}
+
+/** Medicines given before, newest first, one per name. */
+export function recentMedicines(log: Entry[], limit = 5): EventEntry[] {
+  const seen = new Set<string>();
+  const out: EventEntry[] = [];
+  for (const e of log) {
+    if (!isEvent(e) || e.kind !== 'medicine' || !e.name) continue;
+    const key = e.name.toLowerCase();
+    if (seen.has(key)) continue;
+    seen.add(key);
+    out.push(e);
+    if (out.length >= limit) break;
+  }
+  return out;
+}

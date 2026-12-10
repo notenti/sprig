@@ -1,0 +1,61 @@
+// Times and lengths as Sprig writes them. Port of Fmt in Shared/Theme.swift.
+
+/** "45m", "1h 5m", "2h", "40s" */
+export function duration(seconds: number) {
+  const total = Math.max(0, Math.round(seconds));
+  const h = Math.floor(total / 3600);
+  const m = Math.floor((total % 3600) / 60);
+  if (h > 0) return m > 0 ? `${h}h ${m}m` : `${h}h`;
+  if (m > 0) return `${m}m`;
+  return total > 0 ? `${total}s` : '0m';
+}
+
+const pad = (n: number) => String(n).padStart(2, '0');
+
+/** "4:05", "1:02:09" */
+export function clock(seconds: number) {
+  const total = Math.max(0, Math.floor(seconds));
+  const h = Math.floor(total / 3600);
+  const m = Math.floor((total % 3600) / 60);
+  const s = total % 60;
+  return h > 0 ? `${h}:${pad(m)}:${pad(s)}` : `${m}:${pad(s)}`;
+}
+
+/** "just now", "25m ago", "1h 20m ago", "—" */
+export function ago(at: number | null | undefined, now = Date.now()) {
+  if (at == null) return '—';
+  const s = (now - at) / 1000;
+  if (s < 60) return 'just now';
+  const total = Math.floor(s / 60);
+  const h = Math.floor(total / 60);
+  const m = total % 60;
+  if (h === 0) return `${m}m ago`;
+  return m === 0 ? `${h}h ago` : `${h}h ${m}m ago`;
+}
+
+/** Elapsed time without "ago", for labelled columns: "just now", "25m", "1h 20m". */
+export function since(at: number | null | undefined, now = Date.now()) {
+  const text = ago(at, now);
+  return text.endsWith(' ago') ? text.slice(0, -4) : text;
+}
+
+/** "2:15 PM" in the phone's locale. */
+export const time = (at: number) => new Date(at).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' });
+
+/** "Today", "Yesterday", or "Tuesday, March 4". */
+export function dayTitle(day: number, now = Date.now()) {
+  const today = new Date(now);
+  const d = new Date(day);
+  const sameDay = (a: Date, b: Date) =>
+    a.getFullYear() === b.getFullYear() && a.getMonth() === b.getMonth() && a.getDate() === b.getDate();
+  if (sameDay(d, today)) return 'Today';
+  const yesterday = new Date(today.getFullYear(), today.getMonth(), today.getDate() - 1);
+  if (sameDay(d, yesterday)) return 'Yesterday';
+  return d.toLocaleDateString([], { weekday: 'long', month: 'long', day: 'numeric' });
+}
+
+/** "Mar 4, 2:15 PM" */
+export const dateTime = (at: number) =>
+  new Date(at).toLocaleString([], { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' });
+
+export const capitalize = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);

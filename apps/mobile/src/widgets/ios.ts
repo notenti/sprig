@@ -1,0 +1,49 @@
+// Hands the Swift widget (targets/widget) its snapshot: the WidgetSnapshot JSON in the App Group's
+// UserDefaults, where ExtensionStorage writes. On Android the module is missing and this no-ops.
+import { ExtensionStorage } from '@bacons/apple-targets';
+import { Platform } from 'react-native';
+import type { UnitSystem } from '../data/settings';
+import type { WidgetState } from './snapshot';
+
+const APP_GROUP = 'group.dev.local.sprig.expo';
+const SWIFT_EPOCH_MS = Date.UTC(2001, 0, 1);
+
+/** Swift's default JSONDecoder date: seconds since 2001-01-01 00:00 UTC. */
+const swift = (ms: number) => (ms - SWIFT_EPOCH_MS) / 1000;
+const opt = (ms: number | null) => (ms === null ? undefined : swift(ms));
+
+const storage = Platform.OS === 'ios' ? new ExtensionStorage(APP_GROUP) : null;
+
+/** The Codable WidgetSnapshot. `day`, `nextSide` and the three counts are required keys; a
+ * missing one fails the decode and the widget silently shows nothing. */
+export function writeIOSSnapshot(s: WidgetState, units: UnitSystem) {
+  if (!storage) return;
+  const n = s.nursing;
+  const json = {
+    day: swift(s.day),
+    nextSide: s.nextSide,
+    todayFeeds: s.todayFeeds,
+    todayPee: s.todayPee,
+    todayPoop: s.todayPoop,
+    lastFeedStart: opt(s.lastFeedStart),
+    lastFeedSide: s.lastFeedSide ?? undefined,
+    lastFeedRuns: s.lastFeedRuns ?? undefined,
+    lastBottle: opt(s.lastBottle),
+    lastBottleML: s.lastBottleML ?? undefined,
+    lastPee: opt(s.lastPee),
+    lastPoop: opt(s.lastPoop),
+    nursing: n
+      ? {
+          runningSide: n.runningSide ?? undefined,
+          runningSince: opt(n.runningSince),
+          leftBefore: n.leftBefore,
+          rightBefore: n.rightBefore,
+          lastSide: n.lastSide ?? undefined,
+        }
+      : undefined,
+  };
+  storage.set('widgetSnapshot', JSON.stringify(json));
+  // Units.swift reads the same key and raw values as the Swift app.
+  storage.set('unitSystem', units);
+  ExtensionStorage.reloadWidget();
+}

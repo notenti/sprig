@@ -1,0 +1,36 @@
+// Keeps both widgets in step with the log: after any change (a tap here, a widget button, or a
+// partner's change arriving by sync) it recomputes the snapshot and hands it to the widgets.
+import { Platform } from 'react-native';
+import { requestWidgetUpdate } from 'react-native-android-widget';
+import { entries } from '../data/log';
+import { getSettings } from '../data/settings';
+import { store } from '../data/store';
+import { renderSinceLastFeed, WIDGET_NAME } from './android/SinceLastFeedWidget';
+import { writeIOSSnapshot } from './ios';
+import { makeWidgetState } from './snapshot';
+
+let timer: ReturnType<typeof setTimeout> | undefined;
+
+export async function publishNow() {
+  const state = makeWidgetState(entries());
+  if (Platform.OS === 'ios') writeIOSSnapshot(state, getSettings().unitSystem);
+  if (Platform.OS === 'android') {
+    await requestWidgetUpdate({ widgetName: WIDGET_NAME, renderWidget: () => renderSinceLastFeed(state) }).catch(
+      () => undefined,
+    );
+  }
+}
+
+/** Coalesces a burst of changes (a sync, say) into one redraw. */
+function publishSoon() {
+  clearTimeout(timer);
+  timer = setTimeout(publishNow, 150);
+}
+
+let started = false;
+export function startPublishing() {
+  if (started) return;
+  started = true;
+  // Any finished transaction: ours, a widget's, the first load, or one that arrived by sync.
+  store.addDidFinishTransactionListener(publishSoon);
+}
