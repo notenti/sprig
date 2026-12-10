@@ -148,13 +148,33 @@ The Expo app's Android package is `com.notenti.sprig`. On iOS it stays `dev.loca
 now, separate from the Swift app, so both can be installed side by side. In debug builds,
 Settings › Debug measures save time. Screenshots are in `docs/img/expo/`.
 
-The app syncs with the household server in `app.json` (`expo.extra.serverUrl`), the deployed
-Worker. To try sharing before sign-in exists, run the Worker locally (`npx cf dev --port 8787` in
-`apps/server`, with a `SESSION_SECRET` of 32+ characters in its git-ignored `.dev.vars`), sign a
-session for a made-up user such as `google:test-a` with that secret (HS256, issuer `sprig`, audience
-`sprig-session`), and paste it into Settings › Sharing in a debug build. On the Android emulator run
-`adb reverse tcp:8787 tcp:8787` and use `http://localhost:8787`, as on the iOS Simulator. Connect
-creates a household for the user if it has none; two phones with the same user share one log.
+### Sharing
+
+Sharing is optional and lives in Settings › Sharing; the log always works on its own. On Android,
+**Sign in with Google** uses Credential Manager (`apps/mobile/modules/google-sign-in`, a small local
+Expo module) with the web client id as the server client id (`expo.extra.googleServerClientId`); the
+Worker verifies the ID token and returns a session, kept in the secure store. Then:
+
+- **Start sharing this log** creates a household. **Invite a partner** shows a code like `ABC-234`
+  (one live code, 48 hours, works once) with **Send code**. The partner signs in and types it.
+- **Leave household** stops sharing on this phone; the log stays. The last one in is offered
+  **Delete shared log** instead, which deletes the household and its log on the server for everyone
+  (each phone keeps its own copy).
+- At launch, on resume and when the socket keeps failing, the app asks `GET /me` and follows it: the
+  same household keeps syncing; none stops; a different one empties a log that synced with another
+  household first (asking before, when it's the person's own step). A 401 signs out quietly.
+
+The server is `expo.extra.serverUrl` in `app.json`, the deployed Worker. Google sign-in only works
+with an account on the phone that is one of the OAuth consent screen's test users, in a build signed
+with the debug keystore (its SHA-1 is on the Android OAuth client). Apple sign-in comes with the
+iPhone app; until then iOS debug builds sign in with a pasted session.
+
+To try sharing without Google, run the Worker locally (`npx cf dev --port 8787` in `apps/server`,
+with a `SESSION_SECRET` of 32+ characters in its git-ignored `.dev.vars`), sign a session for a
+made-up user such as `google:test-a` with that secret (HS256, issuer `sprig`, audience
+`sprig-session`), and paste it into Settings › Sharing › Sign in with a session in a debug build.
+On the Android emulator run `adb reverse tcp:8787 tcp:8787` and use `http://localhost:8787`, as on
+the iOS Simulator.
 
 ## Repository layout
 | Path | What's there |

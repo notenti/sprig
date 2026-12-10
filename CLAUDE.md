@@ -64,6 +64,11 @@ The Expo app and Cloudflare backend that replace the Swift app live beside it as
 - One writer: every change goes through `src/data/tracker.ts`, which writes with `setPartialRow`,
   stores "not set" as null (the server refuses removing a cell) and deletes softly
   (`deleted: true`). Screens read through `src/data/log.ts` (`useEntries`).
+- Sharing: `src/sync/session.ts` owns the account and household and follows `GET /me` (launch,
+  resume, failing socket). Never empty the log except when it moves to a different household than
+  the one it last synced with (`sprig.syncedHousehold`). Google sign-in is the local Expo module in
+  `modules/google-sign-in` (Credential Manager; googleid stays on 1.1.x until RN's Kotlin reads 2.4).
+  Test households on the deployed Worker must be deleted afterwards (`DELETE /household`).
 - Widgets: `src/widgets/publish.ts` redraws them after every change. Android draws
   `src/widgets/android/` in JS; iOS reuses the SwiftUI widget in `targets/widget/`, fed by the
   snapshot JSON in `src/widgets/ios.ts` (Swift dates: seconds since 2001).
