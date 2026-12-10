@@ -9,7 +9,7 @@
 		"check": "cf workers types && vp check",
 		"format": "vp fmt",
 		"test": "vp test",
-		"typecheck": "cf workers types && vp check --no-fmt --no-lint"
+		"typecheck": "cf workers types && tsc -p ."
 	},
 	"devDependencies": {
 		"@cloudflare/vite-plugin": "^2.0.2",

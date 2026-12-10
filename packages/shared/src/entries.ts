@@ -101,7 +101,7 @@ const cellsOf = (kind: Kind): Record<string, CellSpec> => ({ ...COMMON_CELLS, ..
 
 /** Every cell id in the table. A cell shared by kinds, like `durationSeconds`, must mean the same in each. */
 const CELLS = new Map<string, CellSpec>([["kind", required(KINDS)]]);
-for (const cells of [COMMON_CELLS, ...Object.values(KIND_CELLS)]) {
+for (const cells of [COMMON_CELLS, ...Object.values<Record<string, CellSpec>>(KIND_CELLS)]) {
 	for (const [cellId, spec] of Object.entries(cells)) {
 		const seen = CELLS.get(cellId);
 		if (seen && (seen.type !== spec.type || seen.optional !== spec.optional)) {
