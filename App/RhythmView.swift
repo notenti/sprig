@@ -53,7 +53,7 @@ struct RhythmBlock: Identifiable {
         }
         blocks += [
             RhythmBlock(kind: .clusterFeed, start: 19 * 60, end: 21 * 60 + 30, title: "Cluster feeding",
-                        detail: "A feed every 30–45 min"),
+                        detail: "A feed every 30–45 min, diaper check midway"),
             RhythmBlock(kind: .windDown, start: 21 * 60 + 30, end: 22 * 60 + 30, title: "Wind-down",
                         detail: "Bath, diaper, tummy time, book, last feed"),
             RhythmBlock(kind: .sleep, start: 22 * 60 + 30, end: 24 * 60, title: "Bed",
@@ -121,12 +121,18 @@ private struct RhythmCanvas: View {
     @ScaledMetric(relativeTo: .body) private var hourHeight: CGFloat = DayClock.hourHeight
     @ScaledMetric(relativeTo: .body) private var shortRow: CGFloat = 34
     @ScaledMetric(relativeTo: .body) private var rowHeight: CGFloat = 48
+    @ScaledMetric(relativeTo: .body) private var titleLine: CGFloat = 22
     @ScaledMetric(relativeTo: .body) private var iconSlot: CGFloat = 24
     @ScaledMetric(relativeTo: .caption) private var gutter: CGFloat = 44
 
     private var railX: CGFloat { gutter + 12 }
     private var textX: CGFloat { railX + 18 }
     private static let barWidth: CGFloat = 8
+
+    @Environment(\.dynamicTypeSize) private var typeSize
+
+    /// Each row's measured height: a detail that wraps makes its row taller.
+    @State private var heights: [Int: CGFloat] = [:]
 
     static func hourID(_ h: Int) -> String { "rhythm-hour-\(h)" }
 
@@ -141,19 +147,21 @@ private struct RhythmCanvas: View {
 
     private func y(_ minutes: Double) -> CGFloat { CGFloat(minutes) / 60 * hourHeight }
 
+    private func height(_ block: RhythmBlock) -> CGFloat { max(heights[block.id] ?? rowHeight, rowHeight) }
+
     private func rows() -> [Row] {
         var floor: CGFloat = -.infinity
         return RhythmBlock.day.map { block in
             let anchor = y(Double(block.start))
             let top = max(anchor - shortRow / 2, floor)
-            floor = top + rowHeight + 2
+            floor = top + height(block) + 2
             return Row(block: block, anchor: anchor, top: top)
         }
     }
 
     var body: some View {
         let rows = rows()
-        let height = max(y(24 * 60), rows.last.map { $0.top + rowHeight } ?? 0) + 12
+        let height = max(y(24 * 60), rows.last.map { $0.top + self.height($0.block) } ?? 0) + 12
 
         ZStack(alignment: .topLeading) {
             VStack(spacing: 0) {
@@ -178,8 +186,9 @@ private struct RhythmCanvas: View {
 
             ForEach(rows) { row in
                 rowView(row.block)
-                    .frame(height: rowHeight)
-                    .frame(maxWidth: .infinity, alignment: .leading)
+                    .frame(maxWidth: .infinity, minHeight: rowHeight, alignment: .leading)
+                    .fixedSize(horizontal: false, vertical: true)
+                    .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { heights[row.id] = $0 }
                     .padding(.leading, textX - 4)
                     .offset(y: row.top)
             }
@@ -200,28 +209,37 @@ private struct RhythmCanvas: View {
 
     private func rowView(_ block: RhythmBlock) -> some View {
         let start = Calendar.current.date(byAdding: .minute, value: block.start, to: dayStart) ?? dayStart
-        return HStack(spacing: 8) {
+        // Icon and time stay level with the title; the detail wraps under it as far as it needs.
+        return HStack(alignment: .top, spacing: 8) {
             icon(block.kind)
-                .frame(width: iconSlot)
+                .frame(width: iconSlot, height: titleLine)
             VStack(alignment: .leading, spacing: 1) {
                 Text(block.title)
                     .font(.allo(.body, .semibold))
+                if typeSize.isAccessibilitySize { time(start) }
                 Text(block.detail)
                     .font(.allo(.footnote))
                     .foregroundStyle(.secondary)
             }
-            .lineLimit(1)
-            .minimumScaleFactor(0.8)
+            .fixedSize(horizontal: false, vertical: true)
             Spacer(minLength: 4)
-            Text(start, format: .dateTime.hour().minute())
-                .font(.allo(.footnote))
-                .monospacedDigit()
-                .foregroundStyle(.secondary)
+            if !typeSize.isAccessibilitySize {
+                time(start)
+                    .fixedSize()
+                    .frame(height: titleLine)
+            }
         }
         .padding(.horizontal, 4)
         .padding(.trailing, 4)
-        .frame(maxHeight: .infinity)
+        .padding(.vertical, 5)
         .accessibilityElement(children: .combine)
+    }
+
+    private func time(_ date: Date) -> some View {
+        Text(date, format: .dateTime.hour().minute())
+            .font(.allo(.footnote))
+            .monospacedDigit()
+            .foregroundStyle(.secondary)
     }
 
     @ViewBuilder private func icon(_ kind: RhythmBlock.Kind) -> some View {
