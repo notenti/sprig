@@ -2,6 +2,7 @@
 // UserDefaults, where ExtensionStorage writes. On Android the module is missing and this no-ops.
 import { ExtensionStorage } from '@bacons/apple-targets';
 import { Platform } from 'react-native';
+import { syncLiveActivity } from '../../modules/live-activity';
 import type { UnitSystem } from '../data/settings';
 import type { WidgetState } from './snapshot';
 
@@ -44,6 +45,8 @@ export function writeIOSSnapshot(s: WidgetState, units: UnitSystem) {
       : undefined,
   };
   storage.set('widgetSnapshot', JSON.stringify(json));
+  // The Live Activity shows the same running feed (NursingActivityAttributes.ContentState).
+  syncLiveActivity(json.nursing ? JSON.stringify(json.nursing) : null, s.nursingStart === null ? null : swift(s.nursingStart));
   // Units.swift reads the same key and raw values as the Swift app.
   storage.set('unitSystem', units);
   ExtensionStorage.reloadWidget();

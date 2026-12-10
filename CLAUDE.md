@@ -73,7 +73,11 @@ The Expo app and Cloudflare backend that replace the Swift app live beside it as
 - Widgets: `src/widgets/publish.ts` redraws them, and Android's feed notification
   (`src/notifications/feed.ts`, `modules/feed-notification`), after every change. Android draws
   `src/widgets/android/` in JS; iOS reuses the SwiftUI widget in `targets/widget/`, fed by the
-  snapshot JSON in `src/widgets/ios.ts` (Swift dates: seconds since 2001).
+  snapshot JSON in `src/widgets/ios.ts` (Swift dates: seconds since 2001), which also syncs the
+  Live Activity (`modules/live-activity`). Its buttons are app-target LiveActivityIntents in
+  `plugins/app-intents`; `NursingActivityAttributes` exists in the module and the widget and must
+  stay identical. After a native change, `npx expo prebuild` then `pod install` in `ios/` (keep
+  build products out of `ios/`, or `pod install` fails).
 - The iOS simulator only gets the App Group when the build is signed: build with
   `CODE_SIGN_IDENTITY=- CODE_SIGN_STYLE=Manual`, not `CODE_SIGNING_ALLOWED=NO`.
 - An iOS form sheet with a scroll view must hold exactly the header (`collapsable={false}`) and

@@ -98,8 +98,10 @@ struct QuickLogDiaperIntent: AppIntent {
     }
 }
 
-/// Same as tapping a side in the app: start, switch sides, or pause the running side.
-struct NursingTapIntent: AppIntent {
+/// Same as tapping a side in the app: start, switch sides, or pause the running side. A
+/// LiveActivityIntent, so iOS runs the app's copy (plugins/app-intents), which also updates the
+/// Live Activity; this one queues the tap if the app's can't run.
+struct NursingTapIntent: LiveActivityIntent {
     static let title: LocalizedStringResource = "Tap Nursing Side"
     static let isDiscoverable = false
     @Parameter(title: "Side") var side: Side
@@ -127,7 +129,7 @@ struct StartOtherSideIntent: AppIntent {
     }
 }
 
-struct StartSuggestedNursingIntent: AppIntent {
+struct StartSuggestedNursingIntent: LiveActivityIntent {
     static let title: LocalizedStringResource = "Start Nursing on Next Side"
     static let description = IntentDescription("Starts the timer on the side the last feed finished on.")
     func perform() async throws -> some IntentResult {
@@ -139,7 +141,7 @@ struct StartSuggestedNursingIntent: AppIntent {
     }
 }
 
-struct FinishNursingIntent: AppIntent {
+struct FinishNursingIntent: LiveActivityIntent {
     static let title: LocalizedStringResource = "Finish Nursing"
     static let description = IntentDescription("Stops the timer and saves the feed.")
     func perform() async throws -> some IntentResult {

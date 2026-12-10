@@ -1,7 +1,7 @@
 // Taps on the iPhone's widget and Control Center buttons. The widget extension can't write the
 // log, so it queues each tap in the App Group (targets/widget/PendingActions.swift); this writes
-// them through the Tracker, in order and at the time they were tapped, when the app starts and
-// whenever it comes to the front.
+// them through the Tracker, in order and at the time they were tapped: when the app starts, when
+// it comes to the front, and when a LiveActivityIntent runs in the app (modules/live-activity).
 //
 // Taps are taken off the queue before they're written, so a replay never toggles a side twice.
 // A diaper also carries the id its entry gets, so one written twice is still one entry.
@@ -11,6 +11,7 @@ import { DIAPER_KINDS, other, sideName, type DiaperKind } from '../data/model';
 import { activeFeed, lastFinishedFeed, suggestedSide } from '../data/queries';
 import type { Side } from '../data/schema';
 import * as Tracker from '../data/tracker';
+import { onLiveActivityTap } from '../../modules/live-activity';
 import { storage } from './ios';
 
 const KEY = 'pendingActions';
@@ -97,6 +98,8 @@ export function startDrainingPending() {
   if (started || Platform.OS !== 'ios') return;
   started = true;
   drainPending();
+  // A Live Activity or widget button ran in the app's process (it may have been woken for it).
+  onLiveActivityTap(drainPending);
   AppState.addEventListener('change', (s) => {
     if (s === 'active') drainPending();
   });

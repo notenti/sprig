@@ -3,7 +3,7 @@ import SwiftUI
 import AppIntents
 
 // SPIKE: copied from Widgets/SprigWidgets.swift. Buttons and controls queue their tap for the app
-// (PendingActions.swift). The Live Activity is left out until the app can start one.
+// (PendingActions.swift); the nursing ones run in the app, which also updates the Live Activity.
 @main
 struct SprigWidgetBundle: WidgetBundle {
     var body: some Widget {
@@ -13,6 +13,7 @@ struct SprigWidgetBundle: WidgetBundle {
         LogPoopControl()
         LogPeeAndPoopControl()
         StartNursingControl()
+        NursingLiveActivity()
     }
 }
 

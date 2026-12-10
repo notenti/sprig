@@ -140,6 +140,12 @@ During a feed Android shows an ongoing notification (`modules/feed-notification`
 Expo module): the whole feed counting up on its own, the side, and Pause, Switch and Done buttons
 that run as a headless task through the Tracker, with the app open or not. It asks Android 16 to
 promote it to a Live Update (status bar chip), which Android 16 QPR1 (API 36.1) and later do.
+iPhone shows the SwiftUI Live Activity (Lock Screen and Dynamic Island) during a feed, started,
+updated and ended by the app from the log (`modules/live-activity`). Its side and Done buttons, and
+the widgets' nursing buttons, are LiveActivityIntents compiled into the app
+(`plugins/app-intents`, added by `plugins/withAppIntents.js`), so iOS runs them in the app's
+process: they update the activity and widgets at once and queue the tap, which the app writes
+through the Tracker straight away. The Expo app targets iOS 26.
 Notification permission is asked the first time a feed starts with the app on screen. It keeps the log
 in a TinyBase store saved to SQLite on the phone and works with no account; sharing with a partner
 comes with the household server.
