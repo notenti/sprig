@@ -1,6 +1,6 @@
 // Keeps both widgets in step with the log: after any change (a tap here, a widget button, or a
 // partner's change arriving by sync) it recomputes the snapshot and hands it to the widgets.
-import { Platform } from 'react-native';
+import { AppState, Platform } from 'react-native';
 import { requestWidgetUpdate } from 'react-native-android-widget';
 import { entries } from '../data/log';
 import { getSettings } from '../data/settings';
@@ -40,4 +40,9 @@ export function startPublishing() {
   // And once now: the log loaded before this listened, and the notification may be gone (a
   // force stop clears it) or the day may have turned.
   publishSoon();
+  // And on coming back to the front: iOS only lets the app start a Live Activity while it's in
+  // front, so a feed started just before the phone locked gets its activity here.
+  AppState.addEventListener('change', (s) => {
+    if (s === 'active') publishSoon();
+  });
 }

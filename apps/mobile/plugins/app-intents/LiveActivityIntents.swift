@@ -1,10 +1,11 @@
 import AppIntents
 internal import SprigLiveActivity
 
-// The Live Activity's and widgets' nursing buttons, compiled into the app target (by
-// plugins/withAppIntents.js) so iOS runs them in the app's process, where a Live Activity can be
-// started and updated. The widget extension has the same intents (targets/widget/SpikeStubs.swift):
-// type names, titles and parameters must match.
+// The app's App Intents: the Live Activity's and widgets' nursing buttons, and Siri and Shortcuts.
+// Compiled into the app target (by plugins/withAppIntents.js), so iOS runs them in the app's
+// process, where the Live Activity can be started and updated. Each queues its change for the
+// app's Tracker (modules/live-activity). The widget extension has copies of the button intents
+// (targets/widget/SpikeStubs.swift): their type names, titles and parameters must match.
 
 enum Side: String, AppEnum {
     case left, right
@@ -13,6 +14,61 @@ enum Side: String, AppEnum {
     static let caseDisplayRepresentations: [Side: DisplayRepresentation] = [.left: "Left", .right: "Right"]
 
     var nursing: NursingSide { self == .left ? .left : .right }
+    init(_ side: NursingSide) { self = side == .left ? .left : .right }
+    var name: String { self == .left ? "left" : "right" }
+}
+
+enum DiaperKind: String, AppEnum {
+    case pee, poop, both
+
+    static let typeDisplayRepresentation: TypeDisplayRepresentation = "Diaper"
+    static let caseDisplayRepresentations: [DiaperKind: DisplayRepresentation] = [
+        .pee: "Pee",
+        .poop: "Poop",
+        .both: "Pee and Poop",
+    ]
+
+    var spoken: String {
+        switch self {
+        case .pee: "pee"
+        case .poop: "poop"
+        case .both: "pee and poop"
+        }
+    }
+}
+
+/// "12 minutes", "45 seconds", "1 hour 5 minutes".
+private func spokenDuration(_ seconds: TimeInterval) -> String {
+    let s = Int(seconds.rounded())
+    if s < 60 { return "\(s) second\(s == 1 ? "" : "s")" }
+    let m = s / 60
+    if m < 60 { return "\(m) minute\(m == 1 ? "" : "s")" }
+    let rest = m % 60
+    return "\(m / 60) hour\(m / 60 == 1 ? "" : "s")" + (rest > 0 ? " \(rest) minute\(rest == 1 ? "" : "s")" : "")
+}
+
+struct LogDiaperIntent: AppIntent {
+    static let title: LocalizedStringResource = "Log Diaper"
+    static let description = IntentDescription("Logs a pee, a poop, or both, right now.")
+    @Parameter(title: "Type") var kind: DiaperKind
+    init() {}
+    init(kind: DiaperKind) { self.kind = kind }
+    func perform() async throws -> some IntentResult & ProvidesDialog {
+        LiveActivities.logDiaper(kind.rawValue)
+        return .result(dialog: "Logged \(kind.spoken).")
+    }
+}
+
+struct StartNursingIntent: LiveActivityIntent {
+    static let title: LocalizedStringResource = "Start Nursing"
+    static let description = IntentDescription("Starts the nursing timer on a side, or switches to it.")
+    @Parameter(title: "Side") var side: Side
+    init() {}
+    init(side: Side) { self.side = side }
+    func perform() async throws -> some IntentResult & ProvidesDialog {
+        await LiveActivities.start(side.nursing)
+        return .result(dialog: "Nursing on the \(side.name).")
+    }
 }
 
 /// Same as tapping a side in the app: start, switch sides, or pause the running side.
@@ -31,17 +87,68 @@ struct NursingTapIntent: LiveActivityIntent {
 struct StartSuggestedNursingIntent: LiveActivityIntent {
     static let title: LocalizedStringResource = "Start Nursing on Next Side"
     static let description = IntentDescription("Starts the timer on the side the last feed finished on.")
-    func perform() async throws -> some IntentResult {
-        await LiveActivities.startSuggested()
-        return .result()
+    func perform() async throws -> some IntentResult & ProvidesDialog {
+        let (side, started) = await LiveActivities.startSuggested()
+        let name = Side(side).name
+        return .result(dialog: started ? "Nursing on the \(name)." : "Already nursing on the \(name).")
+    }
+}
+
+struct PauseResumeNursingIntent: LiveActivityIntent {
+    static let title: LocalizedStringResource = "Pause or Resume Nursing"
+    func perform() async throws -> some IntentResult & ProvidesDialog {
+        let changed = await LiveActivities.pauseOrResume()
+        return .result(dialog: changed ? "Done." : "No feed is running.")
     }
 }
 
 struct FinishNursingIntent: LiveActivityIntent {
     static let title: LocalizedStringResource = "Finish Nursing"
     static let description = IntentDescription("Stops the timer and saves the feed.")
-    func perform() async throws -> some IntentResult {
-        await LiveActivities.finish()
-        return .result()
+    func perform() async throws -> some IntentResult & ProvidesDialog {
+        guard let seconds = await LiveActivities.finish() else {
+            return .result(dialog: "No feed is running.")
+        }
+        // The app drops a feed under a second, as a mistap.
+        return .result(dialog: seconds < 1 ? "Feed discarded." : "Saved a \(spokenDuration(seconds)) feed.")
+    }
+}
+
+/// Siri phrases, the same as the Swift app's (App/SprigApp.swift).
+struct SprigShortcuts: AppShortcutsProvider {
+    static var appShortcuts: [AppShortcut] {
+        AppShortcut(
+            intent: LogDiaperIntent(),
+            phrases: [
+                "Log a diaper in \(.applicationName)",
+                "Log \(\.$kind) in \(.applicationName)",
+            ],
+            shortTitle: "Log Diaper",
+            systemImageName: "drop.fill"
+        )
+        AppShortcut(
+            intent: StartNursingIntent(),
+            phrases: [
+                "Start nursing on the \(\.$side) in \(.applicationName)",
+                "Switch to \(\.$side) in \(.applicationName)",
+            ],
+            shortTitle: "Start Nursing",
+            systemImageName: "timer"
+        )
+        AppShortcut(
+            intent: StartSuggestedNursingIntent(),
+            phrases: ["Start nursing in \(.applicationName)"],
+            shortTitle: "Start Next Side",
+            systemImageName: "play.fill"
+        )
+        AppShortcut(
+            intent: FinishNursingIntent(),
+            phrases: [
+                "Stop nursing in \(.applicationName)",
+                "Finish nursing in \(.applicationName)",
+            ],
+            shortTitle: "Finish Nursing",
+            systemImageName: "checkmark.circle"
+        )
     }
 }

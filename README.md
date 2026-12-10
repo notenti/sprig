@@ -145,7 +145,11 @@ updated and ended by the app from the log (`modules/live-activity`). Its side an
 the widgets' nursing buttons, are LiveActivityIntents compiled into the app
 (`plugins/app-intents`, added by `plugins/withAppIntents.js`), so iOS runs them in the app's
 process: they update the activity and widgets at once and queue the tap, which the app writes
-through the Tracker straight away. The Expo app targets iOS 26.
+through the Tracker straight away. The Expo app targets iOS 26. Siri and Shortcuts use the same
+intents, with the Swift app's phrases: "Log pee in Sprig", "Start nursing on the left in Sprig",
+"Start nursing in Sprig" (the side up next), "Stop nursing in Sprig", plus Pause or Resume Nursing
+in Shortcuts. The app also syncs the Live Activity whenever it comes to the front, since iOS only
+lets it start one from there.
 When one parent logs something, the Worker sends the household's other phones a silent push
 (APNs on iPhone, FCM on Android) a couple of seconds later; each wakes, syncs and redraws its
 widgets (`src/sync/wake.ts`). It needs the push secrets on the Worker and, on Android, a Firebase
