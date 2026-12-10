@@ -1,36 +1,31 @@
 import { useState, type ReactNode } from 'react';
 import { Alert, Platform, ScrollView, Switch, View } from 'react-native';
 import { requestPinWidget } from 'react-native-android-widget';
-import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useValue } from 'tinybase/ui-react';
-import { benchmarkSave } from '../../data/bench';
-import { tint } from '../../ui/palette';
-import { KIND_TITLES } from '../../data/describe';
-import { TODAY_OPTIONAL_KINDS, updateSettings, useSettings, type UnitSystem } from '../../data/settings';
-import { store } from '../../data/store';
-import * as Tracker from '../../data/tracker';
-import { VALUES, dateFromKey, type BabySex } from '../../data/schema';
-import { DateTimeField, Row, TextField } from '../../features/editor/Form';
-import { Sharing } from '../../features/sharing/Sharing';
-import { ButtonLabel, Hairline, LineButton, Segmented } from '../../ui/components';
-import { Icon, kindColor, Text, usePalette } from '../../ui/theme';
-import { WIDGET_NAME } from '../../widgets/android/SinceLastFeedWidget';
+import { benchmarkSave } from '../data/bench';
+import { tint } from '../ui/palette';
+import { KIND_TITLES } from '../data/describe';
+import { TODAY_OPTIONAL_KINDS, updateSettings, useSettings, type UnitSystem } from '../data/settings';
+import { store } from '../data/store';
+import * as Tracker from '../data/tracker';
+import { VALUES, dateFromKey, type BabySex } from '../data/schema';
+import { DateTimeField, Row, TextField } from '../features/editor/Form';
+import { ScreenHeader } from '../features/timeline/Clock';
+import { Sharing } from '../features/sharing/Sharing';
+import { ButtonLabel, Hairline, LineButton, Segmented } from '../ui/components';
+import { Icon, kindColor, Text, usePalette } from '../ui/theme';
+import { WIDGET_NAME } from '../widgets/android/SinceLastFeedWidget';
 
 export default function Settings() {
   const c = usePalette();
-  const insets = useSafeAreaInsets();
   const settings = useSettings();
 
-  // Content scrolls under a paper band, never under the status bar.
   return (
-    <View style={{ flex: 1, backgroundColor: c.paper, paddingTop: insets.top }}>
+    <View style={{ flex: 1, backgroundColor: c.paper }}>
+      <ScreenHeader title="Settings" />
       <ScrollView
         contentInsetAdjustmentBehavior="automatic"
-        style={{ flex: 1, backgroundColor: c.paper }} contentContainerStyle={{ paddingTop: 8, paddingHorizontal: 20, paddingBottom: 40 }}>
-        <Text variant="largeTitle" weight={700} accessibilityRole="header" style={{ marginBottom: 8 }}>
-          Settings
-        </Text>
-
+        style={{ flex: 1, backgroundColor: c.paper }} contentContainerStyle={{ paddingHorizontal: 20, paddingBottom: 40 }}>
         <Group title="Baby">
           <Baby />
         </Group>

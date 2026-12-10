@@ -19,6 +19,8 @@ export type Palette = {
   paper: string;
   wash: string;
   hairline: string;
+  /** Dims the screen behind the menu drawer. */
+  scrim: string;
 };
 
 export const light: Palette = {
@@ -37,6 +39,7 @@ export const light: Palette = {
   paper: '#FFFFFF',
   wash: '#F1EFE8',
   hairline: '#E3E0D7',
+  scrim: '#2F2D2959',
 };
 
 export const dark: Palette = {
@@ -55,6 +58,7 @@ export const dark: Palette = {
   paper: '#151515',
   wash: '#292826',
   hairline: '#3A3834',
+  scrim: '#000000A6',
 };
 
 /** A soft fill in a woodland color, for controls and selected states (Theme.tint). */

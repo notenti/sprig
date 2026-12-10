@@ -3,6 +3,7 @@ import * as SplashScreen from 'expo-splash-screen';
 import { StatusBar } from 'expo-status-bar';
 import { useEffect, useState } from 'react';
 import { whenReady } from '../data/store';
+import { DrawerProvider } from '../features/drawer/Drawer';
 import { startSharing } from '../sync/session';
 import { usePalette } from '../ui/theme';
 import { startDrainingPending } from '../widgets/pending';
@@ -35,10 +36,13 @@ export default function RootLayout() {
   };
 
   return (
-    <>
+    <DrawerProvider>
       <StatusBar style="auto" />
       <Stack screenOptions={{ headerShown: false, contentStyle: { backgroundColor: c.paper } }}>
-        <Stack.Screen name="(tabs)" />
+        <Stack.Screen name="index" />
+        <Stack.Screen name="history" />
+        <Stack.Screen name="insights" />
+        <Stack.Screen name="settings" />
         <Stack.Screen name="feed" options={sheet} />
         <Stack.Screen name="diaper" options={sheet} />
         <Stack.Screen name="event" options={sheet} />
@@ -47,6 +51,6 @@ export default function RootLayout() {
         <Stack.Screen name="rhythm" />
         <Stack.Screen name="growth" />
       </Stack>
-    </>
+    </DrawerProvider>
   );
 }

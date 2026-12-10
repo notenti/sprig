@@ -4,16 +4,15 @@ import * as Haptics from 'expo-haptics';
 import { router } from 'expo-router';
 import { useMemo, useState } from 'react';
 import { Pressable, ScrollView, View } from 'react-native';
-import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { duration } from '../../data/format';
-import { useEntries } from '../../data/log';
-import { addDays } from '../../data/queries';
-import { ounces, usesMetric, volume, volumeUnit } from '../../data/units';
-import { Card, countAxis, Heatmap, lighter, LinkRow, minutesAxis, number, shortHour, SideBalance, StackedBars, type Bar } from '../../features/insights/charts';
-import * as S from '../../features/insights/stats';
-import { HeaderPill } from '../../features/timeline/Clock';
-import { Hairline, Segmented, useNow } from '../../ui/components';
-import { Icon, Text, usePalette, type Glyph } from '../../ui/theme';
+import { duration } from '../data/format';
+import { useEntries } from '../data/log';
+import { addDays } from '../data/queries';
+import { ounces, usesMetric, volume, volumeUnit } from '../data/units';
+import { Card, countAxis, Heatmap, lighter, LinkRow, minutesAxis, number, shortHour, SideBalance, StackedBars, type Bar } from '../features/insights/charts';
+import * as S from '../features/insights/stats';
+import { HeaderPill, ScreenHeader } from '../features/timeline/Clock';
+import { Hairline, Segmented, useNow } from '../ui/components';
+import { Icon, Text, usePalette, type Glyph } from '../ui/theme';
 
 type Topic = 'Feeding' | 'Diapers' | 'Care';
 const TOPICS: Topic[] = ['Feeding', 'Diapers', 'Care'];
@@ -21,7 +20,6 @@ const DAY = 86_400_000;
 
 export default function Insights() {
   const c = usePalette();
-  const insets = useSafeAreaInsets();
   const log = useEntries();
   const now = useNow(60_000);
   const [topic, setTopic] = useState<Topic>('Feeding');
@@ -51,14 +49,11 @@ export default function Insights() {
   };
 
   return (
-    <View style={{ flex: 1, backgroundColor: c.paper, paddingTop: insets.top }}>
-      <ScrollView contentInsetAdjustmentBehavior="automatic" contentContainerStyle={{ paddingTop: 8, paddingHorizontal: 20, paddingBottom: 32 }}>
-        <View style={{ flexDirection: 'row', alignItems: 'center', marginBottom: 12 }}>
-          <Text variant="largeTitle" weight={700} accessibilityRole="header" style={{ flex: 1 }}>
-            Insights
-          </Text>
-          <HeaderPill title="Growth" glyph="growth" onPress={() => router.push('/growth')} />
-        </View>
+    <View style={{ flex: 1, backgroundColor: c.paper }}>
+      <ScreenHeader title="Insights">
+        <HeaderPill title="Growth" glyph="growth" onPress={() => router.push('/growth')} />
+      </ScreenHeader>
+      <ScrollView contentInsetAdjustmentBehavior="automatic" contentContainerStyle={{ paddingTop: 16, paddingHorizontal: 20, paddingBottom: 32 }}>
         {log.length === 0 ? (
           <View style={{ alignItems: 'center', paddingTop: 80, gap: 8 }}>
             <Text variant="title3" weight={600}>

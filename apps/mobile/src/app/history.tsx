@@ -3,15 +3,15 @@ import { router } from 'expo-router';
 import * as Sharing from 'expo-sharing';
 import { useMemo, useState } from 'react';
 import { Alert, Pressable, ScrollView, SectionList, View } from 'react-native';
-import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { toCSV } from '../../data/csv';
-import { dayTitle } from '../../data/format';
-import { entries, useEntries } from '../../data/log';
-import { dayCounts, startOfDay } from '../../data/queries';
-import type { Entry } from '../../data/schema';
-import { EntryRow } from '../../features/EntryRow';
-import { DaySummary, Hairline, useNow } from '../../ui/components';
-import { Icon, Text, usePalette } from '../../ui/theme';
+import { toCSV } from '../data/csv';
+import { dayTitle } from '../data/format';
+import { entries, useEntries } from '../data/log';
+import { dayCounts, startOfDay } from '../data/queries';
+import type { Entry } from '../data/schema';
+import { EntryRow } from '../features/EntryRow';
+import { ScreenHeader } from '../features/timeline/Clock';
+import { DaySummary, Hairline, useNow } from '../ui/components';
+import { Icon, Text, usePalette } from '../ui/theme';
 
 const FILTERS = ['All', 'Feeds', 'Diapers', 'Pumping', 'Health', 'Care'] as const;
 type Filter = (typeof FILTERS)[number];
@@ -35,7 +35,6 @@ function matches(e: Entry, f: Filter) {
 
 export default function History() {
   const c = usePalette();
-  const insets = useSafeAreaInsets();
   const log = useEntries();
   const now = useNow(60_000);
   const [filter, setFilter] = useState<Filter>('All');
@@ -56,11 +55,8 @@ export default function History() {
   }, [log, filter]);
 
   return (
-    <View style={{ flex: 1, backgroundColor: c.paper, paddingTop: insets.top + 8 }}>
-      <View style={{ flexDirection: 'row', alignItems: 'center', paddingHorizontal: 20, marginBottom: 8 }}>
-        <Text variant="largeTitle" weight={700} style={{ flex: 1 }} accessibilityRole="header">
-          History
-        </Text>
+    <View style={{ flex: 1, backgroundColor: c.paper }}>
+      <ScreenHeader title="History">
         <Pressable
           onPress={exportCSV}
           accessibilityRole="button"
@@ -70,9 +66,9 @@ export default function History() {
         >
           <Icon name="share" size={17} color={c.moss} />
         </Pressable>
-      </View>
+      </ScreenHeader>
       <View>
-        <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ paddingHorizontal: 20, gap: 8, paddingBottom: 8 }}>
+        <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ paddingHorizontal: 20, gap: 8, paddingTop: 8, paddingBottom: 8 }}>
           {FILTERS.map((f) => {
             const selected = f === filter;
             return (

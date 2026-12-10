@@ -38,7 +38,6 @@
     "plugins": [
       "@bacons/apple-targets",
       "./plugins/withAppIntents",
-      "./plugins/withGlyphs",
       "./plugins/withReleaseSigning",
       "expo-apple-authentication",
       [

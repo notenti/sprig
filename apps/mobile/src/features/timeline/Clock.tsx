@@ -25,7 +25,7 @@ export function useClockSizes() {
   }, [fontScale]);
 }
 
-/** A round button in the header, as on the tab screens. */
+/** A round button in a screen header. */
 export function HeaderIcon({ glyph, label, onPress, disabled }: { glyph: Glyph; label: string; onPress: () => void; disabled?: boolean }) {
   const c = usePalette();
   return (
