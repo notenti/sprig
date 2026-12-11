@@ -1,18 +1,17 @@
 // Feeding: nursing on either side, or a bottle.
-// Idle, it shows how the last feed went and which side to start on. While nursing, each side
+// Idle, it offers the side to start on. While nursing, each side
 // keeps its own clock in a tile: tap a side to switch to it, the running one to pause.
 import { router } from 'expo-router';
 import { useEffect, useState } from 'react';
 import { Alert, Animated, Easing, Pressable, View } from 'react-native';
 import { contentsTitle } from '../../data/describe';
-import { ago, clock, duration, time } from '../../data/format';
-import { elapsed, isPaused, lastSide, other, runningSide, runs, sideName, sideSeconds, totalSeconds } from '../../data/model';
+import { clock, duration, time } from '../../data/format';
+import { elapsed, lastSide, other, runningSide, sideName, sideSeconds } from '../../data/model';
 import type { EventEntry, FeedEntry, Side } from '../../data/schema';
 import * as Tracker from '../../data/tracker';
-import { volume } from '../../data/units';
-import { ButtonLabel, LineButton, SectionHeader, SideHeart, tap, useNow } from '../../ui/components';
+import { ButtonLabel, LineButton, SideHeart, tap, useNow } from '../../ui/components';
 import { tint } from '../../ui/palette';
-import { CORNER, Icon, sideColor, solid, Text, usePalette, useReduceMotion } from '../../ui/theme';
+import { Icon, sideColor, solid, Text, TILE, usePalette, useReduceMotion } from '../../ui/theme';
 
 type Props = {
   feed: FeedEntry | undefined;
@@ -34,20 +33,10 @@ function start(side: Side) {
 
 // MARK: Idle
 
-function Idle({ lastFeed, lastBottle }: Props) {
+function Idle({ lastFeed }: Props) {
   const c = usePalette();
-  const now = useNow(60_000);
   const next = Tracker.suggested();
   const leftOff = !!lastFeed && lastSide(lastFeed) === next;
-  const bottleIsLatest = lastBottle && lastBottle.at >= (lastFeed?.at ?? 0);
-
-  let caption = 'Not logged yet';
-  if (bottleIsLatest) {
-    const contents = lastBottle.contents ? ` of ${contentsTitle(lastBottle.contents).toLowerCase()}` : '';
-    caption = `${lastBottle.amountML !== null ? volume(lastBottle.amountML) : 'Bottle'}${contents} · ${ago(lastBottle.at, now)}`;
-  } else if (lastFeed) {
-    caption = `Nursed ${duration(totalSeconds(lastFeed))} · ${ago(lastFeed.at, now)}`;
-  }
 
   const startOther = () => {
     if (!lastFeed) return start(other(next));
@@ -59,33 +48,13 @@ function Idle({ lastFeed, lastBottle }: Props) {
     ]);
   };
 
+  // No heading: the since strip says how long ago, and the Start tile which side was last.
   return (
-    <View style={{ gap: 16 }}>
-      <View style={{ flexDirection: 'row', alignItems: 'flex-start', gap: 12 }}>
-        <View style={{ flex: 1, gap: 4 }}>
-          <SectionHeader title="Feed" glyph="feed" tint={c.ink} />
-          <Text variant="footnote" tone="secondary" figures>
-            {caption}
-          </Text>
-        </View>
-        {lastFeed && (
-          <View style={{ alignItems: 'flex-end', paddingTop: 4 }} accessible accessibilityLabel={runs(lastFeed).map((r) => `${sideName(r.side)} ${duration(r.seconds)}`).join(', then ')}>
-            {runs(lastFeed).map((r, i) => (
-              <Text key={i} variant="subheadline" weight={500} figures numberOfLines={1}>
-                {i > 0 && <Text variant="subheadline" tone="secondary">then </Text>}
-                <Text variant="subheadline" weight={500} color={sideColor(c, r.side)} figures>
-                  {sideName(r.side)} {duration(r.seconds)}
-                </Text>
-              </Text>
-            ))}
-          </View>
-        )}
-      </View>
-
-      <View style={{ flexDirection: 'row', gap: 10, alignItems: 'stretch' }}>
+    <View>
+      <View style={{ flexDirection: 'row', gap: 8, alignItems: 'stretch' }}>
         <LineButton
           look={{ kind: 'solid', color: sideColor(c, next) }}
-          style={{ flex: 1, minHeight: 56 }}
+          style={{ flex: 2.2, minHeight: 76, borderRadius: TILE, paddingHorizontal: 16 }}
           onPress={() => start(next)}
           accessibilityLabel={`Start ${sideName(next).toLowerCase()} side`}
           accessibilityHint={
@@ -95,7 +64,7 @@ function Idle({ lastFeed, lastBottle }: Props) {
           <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
             <Icon name="play" role="lead" color={solid(c, sideColor(c, next)).ink} />
             <View style={{ flexShrink: 1 }}>
-              <Text weight={600} color={solid(c, sideColor(c, next)).ink} numberOfLines={1}>
+              <Text size={19} weight={600} color={solid(c, sideColor(c, next)).ink} numberOfLines={1}>
                 Start {sideName(next)}
               </Text>
               <Text variant="footnote" color={c.night ? c.ink : c.paper} style={{ opacity: c.night ? 1 : 0.8 }} numberOfLines={1}>
@@ -130,14 +99,14 @@ function SmallAction(p: { glyph: 'play' | 'bottle'; color: string; title: string
   return (
     <LineButton
       look={{ kind: 'tinted', colors: [p.color] }}
-      style={{ width: 68, minHeight: 56, alignItems: 'center', paddingHorizontal: 4 }}
+      style={{ flex: 1, minHeight: 76, borderRadius: TILE, alignItems: 'center', paddingHorizontal: 4 }}
       onPress={p.onPress}
       accessibilityLabel={p.label}
       accessibilityHint={p.hint}
     >
       <View style={{ alignItems: 'center', gap: 4 }}>
-        <Icon name={p.glyph} role="solo" text="footnote" color={p.color} />
-        <Text variant="footnote" tone="secondary">
+        <Icon name={p.glyph} role="solo" text="subheadline" color={p.color} />
+        <Text variant="subheadline">
           {p.title}
         </Text>
       </View>
@@ -155,33 +124,28 @@ function Active({ feed }: { feed: FeedEntry }) {
       { text: 'Discard feed', style: 'destructive', onPress: () => Tracker.discardActiveFeed() },
       { text: 'Cancel', style: 'cancel' },
     ]);
+  // The side tiles are the timer; Done and Discard sit under them.
   return (
-    <View style={{ gap: 14 }}>
-      <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
-        <View style={{ flex: 1, gap: 4 }} accessible>
-          <SectionHeader title="Feed" glyph="feed" tint={c.ink} />
-          <Text variant="footnote" tone="secondary">
-            {isPaused(feed) ? 'Paused' : 'Feeding'} · started {time(feed.at)}
-          </Text>
-        </View>
+    <View style={{ gap: 8 }}>
+      <View style={{ flexDirection: 'row', gap: 8 }}>
+        <SideTile side="left" feed={feed} now={now} />
+        <SideTile side="right" feed={feed} now={now} />
+      </View>
+      <View style={{ flexDirection: 'row', gap: 8 }}>
         <LineButton
-          compact
           look={{ kind: 'solid', color: c.moss }}
+          style={{ flex: 1.4, minHeight: 52, borderRadius: 14 }}
           onPress={() => {
             Tracker.finish();
             tap();
           }}
-          accessibilityHint="Saves the feed"
+          accessibilityHint={`Saves the feed, started ${time(feed.at)}`}
         >
-          <ButtonLabel title="Done" glyph="check" color={solid(c, c.moss).ink} />
+          <ButtonLabel title="Done" glyph="check" color={solid(c, c.moss).ink} center />
         </LineButton>
-        <LineButton compact onPress={discard} accessibilityLabel="Discard feed">
-          <Icon name="trash" role="solo" text="subheadline" color={c.secondary} />
+        <LineButton style={{ flex: 1, minHeight: 52, borderRadius: 14 }} onPress={discard} accessibilityLabel="Discard feed">
+          <ButtonLabel title="Discard" center />
         </LineButton>
-      </View>
-      <View style={{ flexDirection: 'row', gap: 10 }}>
-        <SideTile side="left" feed={feed} now={now} />
-        <SideTile side="right" feed={feed} now={now} />
       </View>
     </View>
   );
@@ -207,7 +171,8 @@ function SideTile({ side, feed, now }: { side: Side; feed: FeedEntry; now: numbe
         alignItems: 'center',
         paddingHorizontal: 14,
         paddingVertical: 12,
-        borderRadius: CORNER,
+        minHeight: 96,
+        borderRadius: TILE,
         backgroundColor: running ? solid(c, color).fill : tint(color, pressed),
         // At Midnight both sides are tints, so the running one also gets an outline.
         borderWidth: c.night ? 1.5 : 0,
@@ -217,12 +182,12 @@ function SideTile({ side, feed, now }: { side: Side; feed: FeedEntry; now: numbe
     >
       <View style={{ flex: 1, gap: 2 }}>
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
-          <SideHeart side={side} role="lead" text="subheadline" tintColor={running ? solid(c, color).ink : undefined} />
+          <SideHeart side={side} role="lead" text="subheadline" tintColor={running ? solid(c, color).ink : color} />
           <Text variant="subheadline" weight={600} color={ink}>
             {sideName(side)}
           </Text>
         </View>
-        <Text size={22} weight={500} figures color={ink} numberOfLines={1} adjustsFontSizeToFit>
+        <Text size={32} weight={600} figures color={ink} numberOfLines={1} adjustsFontSizeToFit>
           {clock(seconds)}
         </Text>
       </View>

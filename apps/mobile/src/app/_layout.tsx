@@ -64,6 +64,7 @@ export default function RootLayout() {
         <Stack.Screen name="event" options={sheet} />
         <Stack.Screen name="entry" options={sheet} />
         <Stack.Screen name="ended" options={sheet} />
+        <Stack.Screen name="add" options={{ ...sheet, sheetAllowedDetents: 'fitToContents' }} />
         <Stack.Screen name="rhythm" />
         <Stack.Screen name="sleep" />
         <Stack.Screen name="reminders" />

@@ -99,14 +99,18 @@ const mlFrom = (text: string) => {
 
 export default function EventEditor() {
   const c = usePalette();
-  const params = useLocalSearchParams<{ id?: string; kind?: EventKind }>();
+  // `name` starts a new medicine dose from the last dose of that medicine (Today's Coming up).
+  const params = useLocalSearchParams<{ id?: string; kind?: EventKind; name?: string }>();
   const existing = params.id ? (entry(params.id) as EventEntry | null) : null;
   const kind: EventKind = existing?.kind ?? params.kind ?? 'bottle';
   const metric = Units.usesMetric();
   const running = !!existing && eventIsRunning(existing);
 
   const initial = useMemo(() => {
-    if (!existing) return newDraft(kind, lastEvent(entries(), kind));
+    if (!existing) {
+      const named = kind === 'medicine' && params.name ? recentMedicines(entries(), 50).find((m) => m.name.toLowerCase() === params.name!.toLowerCase()) : undefined;
+      return newDraft(kind, named ?? lastEvent(entries(), kind));
+    }
     // A running timer opens at its length so far; saving stops it.
     const seconds = running ? Math.max(60, elapsed(existing)) : (existing.durationSeconds ?? 0);
     return {
@@ -132,7 +136,7 @@ export default function EventEditor() {
       left: existing.leftML ?? 0,
       right: existing.rightML ?? 0,
     };
-  }, [existing, kind, running]);
+  }, [existing, kind, running, params.name]);
 
   const now = useNow(30_000);
   const [d, setD] = useState<Draft>(initial.d);
