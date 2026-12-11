@@ -16,7 +16,7 @@ import { Row } from '../features/editor/Form';
 import { ScreenHeader } from '../features/timeline/Clock';
 import { Sharing } from '../features/sharing/Sharing';
 import { ButtonLabel, Hairline, LineButton, Segmented } from '../ui/components';
-import { Icon, kindColor, Text, usePalette } from '../ui/theme';
+import { GLYPH, Icon, kindColor, Text, usePalette } from '../ui/theme';
 import { WIDGET_NAME } from '../widgets/android/SinceLastFeedWidget';
 
 export default function Settings() {
@@ -33,7 +33,7 @@ export default function Settings() {
           {TODAY_OPTIONAL_KINDS.map((k, i) => (
             <Row key={k} label={KIND_TITLES[k]} last={i === TODAY_OPTIONAL_KINDS.length - 1}>
               <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
-                <Icon name={k} size={15} color={kindColor(c, k)} />
+                <Icon name={k} size={GLYPH.row} color={kindColor(c, k)} />
                 <Switch
                   accessibilityLabel={`Show ${KIND_TITLES[k].toLowerCase()} on Today`}
                   value={settings.todayKinds.includes(k)}

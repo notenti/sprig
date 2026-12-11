@@ -14,7 +14,7 @@ import { nextDoses } from '../reminders/medicine';
 import { askForReminders, plannedReminders } from '../reminders/schedule';
 import { ButtonLabel, Choices, Hairline, LineButton, useNow } from '../ui/components';
 import { tint } from '../ui/palette';
-import { Icon, Text, usePalette } from '../ui/theme';
+import { GLYPH, Icon, Text, usePalette } from '../ui/theme';
 
 const HOUR = 3600_000;
 
@@ -113,7 +113,7 @@ export default function RemindersScreen() {
               <View key={p.id}>
                 {i > 0 && <Hairline />}
                 <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10, paddingVertical: 10 }} accessible>
-                  <Icon name="bell" size={14} color={c.secondary} />
+                  <Icon name="bell" size={GLYPH.row} color={c.secondary} />
                   <View style={{ flex: 1 }}>
                     <Text variant="subheadline" weight={500}>
                       {p.title}
@@ -181,7 +181,7 @@ function OneOff({ reminders: r, set, turnOn, now }: { reminders: Reminders; set:
             </Text>
           </View>
           <Pressable onPress={() => set({ custom: r.custom.filter((y) => y.id !== x.id) })} accessibilityRole="button" accessibilityLabel={`Delete ${x.title || 'reminder'}`} hitSlop={8}>
-            <Icon name="trash" size={15} color={c.secondary} />
+            <Icon name="trash" size={GLYPH.button} color={c.secondary} />
           </Pressable>
         </View>
       ))}

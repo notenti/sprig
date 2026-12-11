@@ -100,7 +100,9 @@ outline for a single side, and for a feed each cup fills from the bottom by its 
 lopsided feed shows at a glance. Feeds in general (nursing and bottles together) get a bib. The glyphs are Sprig's own, drawn once (`apps/mobile/src/ui/glyphs.ts`) and the same on
 both phones, in the app, widgets and Live Activity, to one spec: a 24-point grid with a 20-point
 live area, one line weight per size (heavier and without inner detail at 14 pt and under), round
-caps, joins and corners everywhere, and a size about 0.875 × the text beside it. They're outlines,
+caps, joins and corners everywhere. A glyph inside a line of text is about 0.875 × that text; one
+standing on its own (leading a row, beside a title, in a button) is 20 to 24 points, and both grow
+with the phone's text size. Pee and poop together get one glyph, a drop behind the poop. They're outlines,
 solid only for state, like a running timer or the selected place in the menu. Motion is small and respects
 Reduce Motion.
 

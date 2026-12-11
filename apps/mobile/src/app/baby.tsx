@@ -18,7 +18,7 @@ import { GrowthChart, METRICS, format, type Point, type Profile } from '../featu
 import { LinkRow } from '../features/insights/charts';
 import { HeaderPill, ScreenHeader } from '../features/timeline/Clock';
 import { Hairline, LineButton, ButtonLabel, Segmented } from '../ui/components';
-import { Icon, Text, usePalette } from '../ui/theme';
+import { GLYPH, Icon, Text, usePalette } from '../ui/theme';
 
 type Measurement = { id: string; at: number; weightKG: number | null; lengthCM: number | null; headCM: number | null; note: string };
 
@@ -170,7 +170,7 @@ function Measurements({ measurements, disabled }: { measurements: Measurement[];
   return (
     <View style={{ paddingTop: 24 }}>
       <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8, paddingBottom: 8 }}>
-        <Icon name="growth" size={15} color={c.moss} />
+        <Icon name="growth" size={GLYPH.row} color={c.moss} />
         <Text variant="body" weight={600} style={{ flex: 1 }} accessibilityRole="header">
           Measurements
         </Text>

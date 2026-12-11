@@ -12,7 +12,7 @@ import { DIAPER_KINDS, diaperKind, diaperShortTitle, diaperTitle, elapsed, isFev
 import type { DiaperEntry, EventEntry, EventKind, FeedEntry, Side } from '../../data/schema';
 import * as Tracker from '../../data/tracker';
 import { DiaperGlyph, Hairline, LineButton, SectionHeader, SideHeart, tap, useNow } from '../../ui/components';
-import { Icon, kindColor, Text, usePalette, useReduceMotion } from '../../ui/theme';
+import { GLYPH, Icon, kindColor, Text, usePalette, useReduceMotion } from '../../ui/theme';
 
 /** Time since the last feed, pee and poop. While feeding, the first column is the feed's clock. */
 export function SinceStrip(p: {
@@ -109,8 +109,8 @@ export function DiaperSection({ last }: { last: DiaperEntry | undefined }) {
             accessibilityHint="Opens a sheet to set the time and amount"
           >
             <View style={{ alignItems: 'center', gap: 8 }}>
-              <View style={{ height: 24, justifyContent: 'center' }}>
-                <DiaperGlyph kind={k} size={20} />
+              <View style={{ minHeight: GLYPH.tile, justifyContent: 'center' }}>
+                <DiaperGlyph kind={k} size={GLYPH.tile} />
               </View>
               <Text variant="subheadline" weight={500}>
                 {diaperShortTitle(k)}
@@ -131,7 +131,7 @@ function QuickRow({ kind, caption, alert, glyphStyle, children }: { kind: EventK
       <View style={{ flex: 1, gap: 4 }}>
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
           <Animated.View style={glyphStyle}>
-            <Icon name={kind} size={15} color={alert ? c.berry : kindColor(c, kind)} />
+            <Icon name={kind} size={GLYPH.header} color={alert ? c.berry : kindColor(c, kind)} />
           </Animated.View>
           <Text variant="title3" weight={600} accessibilityRole="header">
             {KIND_TITLES[kind]}

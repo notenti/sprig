@@ -28,7 +28,7 @@ import { FeedSection } from '../features/today/FeedSection';
 import { DiaperSection, QuickSection, SinceStrip, SleepSection, TummyTimeSection } from '../features/today/Sections';
 import { BabySwitcher } from '../features/babies/BabySwitcher';
 import { DaySummary, Hairline, SectionHeader, useNow } from '../ui/components';
-import { Icon, Text, usePalette } from '../ui/theme';
+import { GLYPH, Icon, Text, usePalette } from '../ui/theme';
 
 export default function Today() {
   const c = usePalette();
@@ -200,7 +200,7 @@ function AddMenu() {
         accessibilityLabel="Add"
         style={{ width: 44, height: 44, borderRadius: 22, backgroundColor: c.wash, alignItems: 'center', justifyContent: 'center' }}
       >
-        <Icon name="plus" size={20} color={c.moss} />
+        <Icon name="plus" size={GLYPH.button} color={c.moss} />
       </View>
     </MenuView>
   );

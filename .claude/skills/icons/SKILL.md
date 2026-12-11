@@ -40,7 +40,14 @@ The comment at the top of `glyphs.ts` is the source of truth. Read it first. In 
 - **Gaps.** Separate parts are at least 2 apart.
 - **View.** Draw it flat and front-on, one object, upright, filling the area like its neighbours.
   Inner detail goes in parts marked `detail: true`, which are dropped at 14 pt and under.
-- **Size in use.** Draw an icon at about 0.875 × the size of the text beside it.
+- **Size in use.** Two kinds. A glyph *inside a line of text* (a count, a button's label, a
+  chevron) is about 0.875 × that text, so its ink spans the capitals. A glyph *on its own*
+  (leading a row, beside a section title, alone in a button, over a button's label) takes a
+  `GLYPH` size from `theme.tsx`: `row` 20, `header` 22, `button` 22, `tile` 24. Don't type a
+  number for those. `Icon` grows both with the system text size.
+- **Pairs.** One object per glyph. The exception, `peePoop`, is drawn for its box: a smaller poop
+  with fewer tiers, not the poop scaled down, and the back part's path stops 2 short of the front
+  part (round caps included), so no mask is needed. Parts carry a `tone` for their own colors.
 - **Meaning.** One glyph, one meaning. `feed` is any feed, nursing or bottle (bottles count as
   feeds everywhere). `nursing` is breastfeeding and its sides. `bottle` is a bottle. Use the
   narrowest glyph that is true for everything the spot covers.
@@ -79,12 +86,14 @@ The comment at the top of `glyphs.ts` is the source of truth. Read it first. In 
    - Update the path, the fill-top formula and the comments in `SidesHeart` in `Theme.swift`.
    - `NursingActivityAttributes` is not involved.
 7. **Use it.** Draw it with `<Icon name="…" size={…} color={c.…} />` in the app and with
-   `Glyph("…", size:)` in Swift, sized by the 0.875 rule. Give it an accessibility label wherever
+   `Glyph("…", size:)` in Swift, sized by the rule above (a `GLYPH` size, or 0.875 × the text it
+   sits in). Give it an accessibility label wherever
    it carries meaning without text.
 8. **Check it.**
    - In `apps/mobile`, run `npm run typecheck`, `npm test` and `npx expo lint`.
    - Look at the screens and widgets that use the glyph on the Android emulator and the iOS
-     Simulator, in light and dark. iPhone widgets need a native build (README › The Expo app).
+     Simulator, in light and dark, and once with the system text size turned up (many Android
+     phones ship that way): sizes that look right at the default can look small on a real phone. iPhone widgets need a native build (README › The Expo app).
    - In the iPhone widget gallery, our app is the `dev.local.sprig.expo` entry.
 9. **Write it down.** If the spec itself changed, update the comment in `glyphs.ts` and the
    design paragraph in `README.md`.

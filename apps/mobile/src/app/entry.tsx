@@ -14,7 +14,7 @@ import * as D from '../features/detail/context';
 import { DeleteButton } from '../features/editor/Form';
 import { EntryGlyph, editEntry } from '../features/EntryRow';
 import { Hairline } from '../ui/components';
-import { CORNER, font, Icon, POOP_SWATCH, sideColor, SIZES, Text, usePalette, useReduceMotion, type Glyph } from '../ui/theme';
+import { CORNER, font, GLYPH, Icon, POOP_SWATCH, sideColor, SIZES, Text, usePalette, useReduceMotion, type Glyph } from '../ui/theme';
 
 export default function EntryDetail() {
   const c = usePalette();
@@ -65,7 +65,7 @@ function Round({ glyph, label, onPress }: { glyph: Glyph; label: string; onPress
       hitSlop={8}
       style={({ pressed }) => ({ width: 44, height: 44, borderRadius: 22, alignItems: 'center', justifyContent: 'center', backgroundColor: pressed ? c.hairline : c.wash })}
     >
-      <Icon name={glyph} size={17} color={c.ink} />
+      <Icon name={glyph} size={GLYPH.button} color={c.ink} />
     </Pressable>
   );
 }

@@ -7,7 +7,7 @@ import type { DiaperKind } from '../data/model';
 import type { Side } from '../data/schema';
 import { heartSvg, sideHeartSvg } from './hearts';
 import { tint } from './palette';
-import { CORNER, Icon, sideColors, Text, Title, useGlyphSize, usePalette, type Glyph } from './theme';
+import { CORNER, GLYPH, Icon, sideColors, Text, Title, useGlyphSize, usePalette, type Glyph } from './theme';
 
 export function Hairline({ inset = 0, vertical }: { inset?: number; vertical?: boolean }) {
   const c = usePalette();
@@ -86,7 +86,7 @@ export function SectionHeader({ title, glyph, tint: glyphTint, trailing }: { tit
   const c = usePalette();
   return (
     <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
-      {glyph && <Icon name={glyph} size={18} color={glyphTint ?? c.moss} />}
+      {glyph && <Icon name={glyph} size={GLYPH.header} color={glyphTint ?? c.moss} />}
       <Title style={{ flex: 1 }}>{title}</Title>
       {trailing}
     </View>
@@ -110,15 +110,11 @@ export function SideHeart({ side, size: nominal = 16, tintColor }: { side: Side;
   );
 }
 
-/** The pee and/or poop glyph for a diaper, in its woodland color. */
-export function DiaperGlyph({ kind, size = 17 }: { kind: DiaperKind; size?: number }) {
+/** The pee, poop or pee-and-poop glyph for a diaper, in its woodland colors. */
+export function DiaperGlyph({ kind, size = GLYPH.row }: { kind: DiaperKind; size?: number }) {
   const c = usePalette();
-  return (
-    <View style={{ flexDirection: 'row', gap: 2, alignItems: 'center' }}>
-      {kind !== 'poop' && <Icon name="pee" size={size} color={c.rain} />}
-      {kind !== 'pee' && <Icon name="poop" size={size} color={c.bark} />}
-    </View>
-  );
+  if (kind === 'both') return <Icon name="peePoop" size={size} />;
+  return <Icon name={kind} size={size} color={kind === 'pee' ? c.rain : c.bark} />;
 }
 
 /** "4 feeds · 6 pee · 1 poop", with glyphs standing in for the words pee and poop. */

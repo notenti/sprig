@@ -8,7 +8,7 @@ import { age } from '../../data/format';
 import * as Tracker from '../../data/tracker';
 import { TextField } from '../editor/Form';
 import { ButtonLabel, Hairline, LineButton } from '../../ui/components';
-import { Icon, Text, usePalette } from '../../ui/theme';
+import { GLYPH, Icon, Text, usePalette } from '../../ui/theme';
 import { babyTitle } from './BabySwitcher';
 
 export function BabyList() {
@@ -58,7 +58,7 @@ export function BabyList() {
                 accessibilityHint="Shows this baby's log on this phone"
                 style={({ pressed }) => ({ flex: 1, flexDirection: 'row', alignItems: 'center', gap: 10, paddingVertical: 12, opacity: pressed ? 0.6 : 1 })}
               >
-                <View style={{ width: 16 }}>{shown && <Icon name="check" size={14} color={c.moss} />}</View>
+                <View style={{ minWidth: GLYPH.row }}>{shown && <Icon name="check" size={GLYPH.row} color={c.moss} />}</View>
                 <View style={{ flex: 1, gap: 2 }}>
                   <Text variant="body" weight={shown ? 600 : 400}>
                     {title}
@@ -72,7 +72,7 @@ export function BabyList() {
               </Pressable>
               {b.id !== null && babies.length > 1 && (
                 <Pressable onPress={() => remove(b.id!, title)} accessibilityRole="button" accessibilityLabel={`Remove ${title}`} hitSlop={8}>
-                  <Icon name="trash" size={15} color={c.secondary} />
+                  <Icon name="trash" size={GLYPH.button} color={c.secondary} />
                 </Pressable>
               )}
             </View>

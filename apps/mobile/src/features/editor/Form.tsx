@@ -6,7 +6,7 @@ import { useState, type ReactNode } from 'react';
 import { Alert, Platform, Pressable, ScrollView, TextInput, View, type TextInputProps } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Hairline, LineButton, useNow } from '../../ui/components';
-import { CORNER, font, Icon, SIZES, Text, usePalette } from '../../ui/theme';
+import { CORNER, font, GLYPH, Icon, SIZES, Text, usePalette } from '../../ui/theme';
 
 export function Sheet({
   title,
@@ -75,7 +75,7 @@ function HeaderButton(p: { title: string; glyph: 'close' | 'check'; prominent?: 
         opacity: p.disabled ? 0.35 : pressed ? 0.7 : 1,
       })}
     >
-      <Icon name={p.glyph} size={17} color={p.prominent ? c.paper : c.ink} />
+      <Icon name={p.glyph} size={GLYPH.button} color={p.prominent ? c.paper : c.ink} />
     </Pressable>
   );
 }

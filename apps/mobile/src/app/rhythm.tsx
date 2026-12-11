@@ -6,7 +6,7 @@ import Svg, { Path, Rect } from 'react-native-svg';
 import { time } from '../data/format';
 import { startOfDay } from '../data/queries';
 import { Hairline, useNow } from '../ui/components';
-import { Icon, Text, usePalette, type Glyph } from '../ui/theme';
+import { GLYPH, Icon, Text, usePalette, type Glyph } from '../ui/theme';
 import { ClockBackdrop, HourLabels, NowLine, ScreenHeader, useClockSizes } from '../features/timeline/Clock';
 import { CLOCK, railX, textX } from '../features/timeline/model';
 import { type RhythmBlock, type RhythmKind } from '../features/timeline/rhythm';
@@ -164,5 +164,5 @@ const BLOCK_GLYPHS: Record<RhythmKind, Glyph> = {
 
 function BlockIcon({ kind }: { kind: RhythmKind }) {
   const c = usePalette();
-  return <Icon name={BLOCK_GLYPHS[kind]} size={15} color={c.ink} />;
+  return <Icon name={BLOCK_GLYPHS[kind]} size={GLYPH.row} color={c.ink} />;
 }

@@ -8,7 +8,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useBabies } from '../../data/babies';
 import { Hairline } from '../../ui/components';
 import { tint } from '../../ui/palette';
-import { Icon, Text, usePalette, useReduceMotion, type Glyph } from '../../ui/theme';
+import { GLYPH, Icon, Text, usePalette, useReduceMotion, type Glyph } from '../../ui/theme';
 
 const DrawerContext = createContext<{ open: () => void }>({ open: () => undefined });
 
@@ -132,7 +132,7 @@ function Place({ title, glyph, selected, onPress }: { title: string; glyph: Glyp
         backgroundColor: selected ? tint(c.moss) : pressed ? c.wash : 'transparent',
       })}
     >
-      <Icon name={glyph} size={20} color={selected ? c.moss : c.ink} filled={selected} />
+      <Icon name={glyph} size={GLYPH.row} color={selected ? c.moss : c.ink} filled={selected} />
       <Text variant="body" weight={selected ? 600 : 500} color={selected ? c.moss : c.ink}>
         {title}
       </Text>

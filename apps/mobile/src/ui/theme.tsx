@@ -99,40 +99,52 @@ export const Title = (p: Props) => <Text variant="title3" weight={600} accessibi
 export type { Glyph };
 
 /**
- * A glyph in one color, with the line weight and detail for its size (glyphs.ts). `filled` draws
- * its solid version, for state: the selected place in the menu, say.
+ * Sizes for a glyph that stands on its own (glyphs.ts, Size). A glyph inside a line of text is
+ * sized from that text instead, about 0.875 × its size.
  */
-/** How much larger than its nominal size a glyph is drawn: about the text's size, not 0.875 of it. */
-export const GLYPH_SCALE = 1.2;
+export const GLYPH = {
+  /** Leading a row or tile of text: log rows, the menu, the Start button, the side tiles. */
+  row: 20,
+  /** Beside a section's title. */
+  header: 22,
+  /** Alone in a button, or over a small button's label. */
+  button: 22,
+  /** Over the label of a large button: the diaper buttons. */
+  tile: 24,
+} as const;
 
-/**
- * The size a glyph is drawn at: its nominal size, scaled up, and grown with the system text size
- * as the text beside it is (like an SF Symbol with Dynamic Type).
- */
+/** A glyph's size as drawn: grown with the system text size, as the text beside it is. */
 export function useGlyphSize(size: number): number {
   const { fontScale } = useWindowDimensions();
-  return Math.round(size * GLYPH_SCALE * Math.min(2, Math.max(1, fontScale)));
+  return Math.round(size * Math.min(2, Math.max(1, fontScale)));
 }
 
+/**
+ * A glyph, with the line weight and detail for its size (glyphs.ts). `filled` draws its solid
+ * version, for state: the selected place in the menu, say. Without a `color`, a part with a tone
+ * takes its meaning's color (pee rain, poop bark) and the rest are ink.
+ */
 export function Icon({ name, size: nominal = 17, color, filled }: { name: Glyph; size?: number; color?: string; filled?: boolean }) {
   const size = useGlyphSize(nominal);
   const scheme = useColorScheme();
   const c = scheme === 'dark' ? dark : light;
-  const tint = color ?? c.ink;
   const width = strokeFor(size, scheme === 'dark');
   return (
     <Svg width={size} height={size} viewBox="0 0 24 24" accessible={false}>
-      {glyphParts(name, size).map((p, i) => (
-        <Path
-          key={i}
-          d={p.d}
-          fill={p.fill === 'always' || (p.fill === 'state' && filled) ? tint : 'none'}
-          stroke={tint}
-          strokeWidth={width}
-          strokeLinecap="round"
-          strokeLinejoin="round"
-        />
-      ))}
+      {glyphParts(name, size).map((p, i) => {
+        const ink = color ?? (p.tone === 'pee' ? c.rain : p.tone === 'poop' ? c.bark : c.ink);
+        return (
+          <Path
+            key={i}
+            d={p.d}
+            fill={p.fill === 'always' || (p.fill === 'state' && filled) ? ink : 'none'}
+            stroke={ink}
+            strokeWidth={width}
+            strokeLinecap="round"
+            strokeLinejoin="round"
+          />
+        );
+      })}
     </Svg>
   );
 }

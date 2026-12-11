@@ -13,9 +13,15 @@
 // - Dots: one size, radius 1.5. Arrows: open heads, 3.5 along each arm.
 // - Gaps: at least 2 between separate parts.
 // - View: flat and front-on, one object. Inner detail is a line marked `detail`, left out at SMALL
-//   sizes and under so nothing clogs.
-// - Size: give an icon a size of about 0.875 × the text beside it. In the app, Icon draws it
-//   GLYPH_SCALE (theme.tsx) larger, about the text's size, and grows it with the system text size.
+//   sizes and under so nothing clogs. The one pairing, peePoop, is drawn for its box (a smaller
+//   poop, not a scaled one), its back part stopping 2 short of the front one.
+// - Size, by what the glyph does:
+//   - Inside a line of text (a count, a button's label, a chevron): about 0.875 × the text's
+//     size, so its ink spans the capitals.
+//   - On its own (leading a row, beside a title, in a button): the GLYPH sizes in theme.tsx,
+//     20 to 24. These are icons, not letters, and are drawn larger than the text, as both
+//     platforms draw theirs.
+//   Both grow with the system text size, as the text does.
 // After changing anything here, run `node scripts/glyphs.mts` to regenerate the native assets.
 
 /** Sizes at or under this are drawn small: a heavier line and no inner detail. */
@@ -31,7 +37,11 @@ export function strokeFor(size: number, dark = false): number {
   return dark ? w - 0.15 : w;
 }
 
-export type GlyphPart = { d: string; fill?: 'always' | 'state'; detail?: true };
+/**
+ * `tone` gives a part its own meaning's color (pee rain, poop bark) when the glyph is drawn in its
+ * own colors; given one color, every part takes it.
+ */
+export type GlyphPart = { d: string; fill?: 'always' | 'state'; detail?: true; tone?: 'pee' | 'poop' };
 
 export const GLYPH_PATHS = {
   pee: [
@@ -40,9 +50,15 @@ export const GLYPH_PATHS = {
   poop: [
     { d: 'M6.35 19.53h11.29a2.35 2.35 0 0 0 0-4.71h-1.41a2.12 2.12 0 0 0 0-4.24h-1.88C14.35 7.29 12.94 5.41 11.06 4.47c.56 1.69-1.41 3.39-1.41 6.12h-1.88a2.12 2.12 0 0 0 0 4.24H6.35a2.35 2.35 0 0 0 0 4.71Z', fill: 'state' },
   ],
+  // Pee and poop in one diaper: a small drop behind a two-tier poop drawn for this size. The drop
+  // stops 2 short of the poop (its round caps included), so the cut is in the path, not a mask.
+  peePoop: [
+    { d: 'M9.67 7.51C8.86 5.52 6.86 3.44 6.5 3c-.45.55-3.5 3.7-3.5 6A3.5 3.5 0 0 0 6.6 12.5', tone: 'pee' },
+    { d: 'M10.75 21h8a2.25 2.25 0 0 0 0-4.5h-1.5a2 2 0 0 0 0-4h-1.25C16 10.4 15.2 9 13.6 8.2c.3 1.4-1.1 2.4-1.1 4.3h-.25a2 2 0 0 0 0 4h-1.5a2.25 2.25 0 0 0 0 4.5Z', tone: 'poop' },
+  ],
+  // A diaper, front on: the waist, and the legs curving in to a wide seat.
   diaper: [
-    { d: 'M5 5.75h14a2 2 0 0 1 2 2v1.5a9 9 0 0 1-18 0V7.75a2 2 0 0 1 2-2Z', fill: 'state' },
-    { d: 'M3 10.25h3.5M21 10.25h-3.5' },
+    { d: 'M4.5 5h15A1.5 1.5 0 0 1 21 6.5v2.75c-3 .5-4.75 3.25-4.75 7.25v1.5a2 2 0 0 1-2 2h-4.5a2 2 0 0 1-2-2v-1.5c0-4-1.75-6.75-4.75-7.25V6.5A1.5 1.5 0 0 1 4.5 5Z', fill: 'state' },
   ],
   // Any feed, nursing or bottle (a bib): what the Feed section and feed counts show.
   feed: [
@@ -238,13 +254,17 @@ export const glyphParts = (name: Glyph, size: number): GlyphPart[] =>
   (GLYPH_PATHS[name] as GlyphPart[]).filter((p) => !(p.detail && size <= SMALL));
 
 /** A glyph as a standalone SVG document, for widgets and native assets. */
-export function glyphSvg(name: Glyph, color: string, opts: { size?: number; filled?: boolean; dark?: boolean } = {}): string {
+export function glyphSvg(
+  name: Glyph,
+  color: string,
+  opts: { size?: number; filled?: boolean; dark?: boolean; tones?: { pee: string; poop: string } } = {},
+): string {
   const size = opts.size ?? 24;
   const w = strokeFor(size, opts.dark);
-  const line = `stroke="${color}" stroke-width="${w}" stroke-linecap="round" stroke-linejoin="round"`;
   const parts = glyphParts(name, size).map((p) => {
-    const fill = p.fill === 'always' || (p.fill === 'state' && opts.filled) ? color : 'none';
-    return `<path d="${p.d}" fill="${fill}" ${line}/>`;
+    const ink = (p.tone && opts.tones?.[p.tone]) || color;
+    const fill = p.fill === 'always' || (p.fill === 'state' && opts.filled) ? ink : 'none';
+    return `<path d="${p.d}" fill="${fill}" stroke="${ink}" stroke-width="${w}" stroke-linecap="round" stroke-linejoin="round"/>`;
   });
   return `<svg xmlns="http://www.w3.org/2000/svg" width="${size}" height="${size}" viewBox="0 0 24 24">${parts.join('')}</svg>`;
 }

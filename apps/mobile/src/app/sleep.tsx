@@ -14,7 +14,7 @@ import { DateTimeField, Row } from '../features/editor/Form';
 import { LinkRow } from '../features/insights/charts';
 import { ScreenHeader } from '../features/timeline/Clock';
 import { ButtonLabel, Choices, Hairline, LineButton, useNow } from '../ui/components';
-import { Icon, Text, usePalette } from '../ui/theme';
+import { GLYPH, Icon, Text, usePalette } from '../ui/theme';
 
 const MIN = 60_000;
 
@@ -180,8 +180,8 @@ function PlanRow({ glyph, title, detail, at, muted }: { glyph: 'today' | 'nap' |
   const c = usePalette();
   return (
     <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12, paddingVertical: 11 }} accessible>
-      <View style={{ width: 18, alignItems: 'center' }}>
-        <Icon name={glyph} size={15} color={muted ? c.secondary : c.ink} />
+      <View style={{ minWidth: GLYPH.row, alignItems: 'center' }}>
+        <Icon name={glyph} size={GLYPH.row} color={muted ? c.secondary : c.ink} />
       </View>
       <View style={{ flex: 1, gap: 2 }}>
         <Text variant="subheadline" weight={muted ? 400 : 600}>

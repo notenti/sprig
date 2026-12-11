@@ -5,7 +5,7 @@ import { time } from '../data/format';
 import { diaperKind, eventIsRunning, isFever, lastSide, sideSeconds } from '../data/model';
 import type { Entry } from '../data/schema';
 import { DiaperGlyph, SidesHeart } from '../ui/components';
-import { Icon, kindColor, Text, usePalette } from '../ui/theme';
+import { GLYPH, Icon, kindColor, Text, usePalette } from '../ui/theme';
 
 /** Opens an entry's editor; `replace` swaps it in for the detail sheet. */
 export function editEntry(e: Entry, replace = false) {
@@ -25,12 +25,12 @@ export function showEntry(e: Entry) {
 export function EntryGlyph({ e }: { e: Entry }) {
   const c = usePalette();
   if (e.kind === 'feed') {
-    if (e.endAt === null) return <SidesHeart left={lastSide(e) === 'left' ? 1 : 0} right={lastSide(e) === 'right' ? 1 : 0} size={15} />;
-    return <SidesHeart left={sideSeconds(e, 'left')} right={sideSeconds(e, 'right')} size={15} />;
+    if (e.endAt === null) return <SidesHeart left={lastSide(e) === 'left' ? 1 : 0} right={lastSide(e) === 'right' ? 1 : 0} size={GLYPH.row} />;
+    return <SidesHeart left={sideSeconds(e, 'left')} right={sideSeconds(e, 'right')} size={GLYPH.row} />;
   }
-  if (e.kind === 'diaper') return <DiaperGlyph kind={diaperKind(e)} size={15} />;
+  if (e.kind === 'diaper') return <DiaperGlyph kind={diaperKind(e)} size={GLYPH.row} />;
   const alert = (e.kind === 'temperature' && isFever(e)) || eventIsRunning(e);
-  return <Icon name={e.kind} size={15} color={alert ? c.berry : kindColor(c, e.kind)} />;
+  return <Icon name={e.kind} size={GLYPH.row} color={alert ? c.berry : kindColor(c, e.kind)} />;
 }
 
 /** One entry: glyph, what it was, details, and the time. Tap to open it (the editor by default). */
