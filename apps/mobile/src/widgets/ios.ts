@@ -36,6 +36,7 @@ export function writeIOSSnapshot(s: WidgetState, settings: Settings) {
     lastBottleML: s.lastBottleML ?? undefined,
     lastPee: opt(s.lastPee),
     lastPoop: opt(s.lastPoop),
+    lastPump: opt(s.lastPump),
     nursing: n
       ? {
           runningSide: n.runningSide ?? undefined,

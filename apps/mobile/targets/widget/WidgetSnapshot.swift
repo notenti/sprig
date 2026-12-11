@@ -18,6 +18,8 @@ struct WidgetSnapshot: Codable, Sendable {
     var lastBottleML: Double?
     var lastPee: Date?
     var lastPoop: Date?
+    /// The last pumping session; the Lock Screen widget shows it only while it's recent.
+    var lastPump: Date?
     var todayFeeds = 0
     var todayPee = 0
     var todayPoop = 0
