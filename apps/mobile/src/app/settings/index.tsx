@@ -1,9 +1,9 @@
-// Settings: one row per group, each opening its own page (Sharing, Today, Reminders, Display, Export),
+// Settings: one row per group, each opening its own page (Sharing, Reminders, Display, Export),
 // and showing what it's set to now so most visits don't need to open anything.
 import { router } from 'expo-router';
 import { Platform } from 'react-native';
 import { requestPinWidget } from 'react-native-android-widget';
-import { TODAY_OPTIONAL_KINDS, useSettings, type Reminders } from '../../data/settings';
+import { useSettings, type Reminders } from '../../data/settings';
 import { APPEARANCE_TITLES, UNIT_SUMMARY } from '../../features/settings/display';
 import { Section, SettingsPage, SettingsRow } from '../../features/settings/Page';
 import { useSharing, type SharingState } from '../../sync/session';
@@ -12,7 +12,6 @@ import { WIDGET_NAME } from '../../widgets/android/SinceLastFeedWidget';
 export default function Settings() {
   const settings = useSettings();
   const sharing = useSharing();
-  const shown = settings.todayKinds.filter((k) => TODAY_OPTIONAL_KINDS.includes(k)).length;
 
   return (
     <SettingsPage title="Settings">
@@ -21,7 +20,6 @@ export default function Settings() {
       </Section>
 
       <Section>
-        <SettingsRow glyph="today" title="Today" value={`${shown} of ${TODAY_OPTIONAL_KINDS.length} shown`} onPress={() => router.push('/settings/today')} />
         <SettingsRow glyph="bell" title="Reminders" value={remindersSummary(settings.reminders)} onPress={() => router.push('/reminders')} />
         <SettingsRow
           glyph="settings"

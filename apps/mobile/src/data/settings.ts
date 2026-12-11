@@ -3,7 +3,6 @@
 // Kept in expo-sqlite's key-value store, which the widget task can read too.
 import Storage from 'expo-sqlite/kv-store';
 import { useSyncExternalStore } from 'react';
-import type { EventKind } from './schema';
 import type { SleepTargets } from './sleep';
 
 /** A one-off reminder the person set: a time and what it's for. */
@@ -28,14 +27,11 @@ export type UnitSystem = 'automatic' | 'metric' | 'us';
 export type Appearance = 'system' | 'light' | 'dark';
 
 type Settings = {
-  todayKinds: EventKind[];
   unitSystem: UnitSystem;
   appearance: Appearance;
   rhythmOnDay: boolean;
   /** The baby this phone shows: null for the first (babies.ts). */
   babyId: string | null;
-  /** Which version of the Today rows these were picked under: new rows are offered once. */
-  todayKindsVersion: number;
   reminders: Reminders;
   /** The least time between two doses of a medicine, in hours, by lowercased name. */
   medicineGaps: Record<string, number>;
@@ -45,17 +41,11 @@ type Settings = {
   babySleepTargets: Record<string, SleepTargets>;
 };
 
-/** Bottles live in the Feed section, so they are never a row of their own. */
-export const TODAY_OPTIONAL_KINDS: EventKind[] = ['sleep', 'pump', 'tummyTime', 'solids', 'potty', 'bath', 'medicine', 'temperature', 'growth'];
-
-const TODAY_KINDS_VERSION = 2;
 const DEFAULTS: Settings = {
-  todayKinds: ['sleep', 'pump', 'tummyTime'],
   unitSystem: 'automatic',
   appearance: 'system',
   rhythmOnDay: false,
   babyId: null,
-  todayKindsVersion: TODAY_KINDS_VERSION,
   reminders: { feed: { on: false, minutes: 180 }, medicine: { on: false }, windDown: { on: false, minutes: 15 }, custom: [] },
   medicineGaps: {},
   sleepTargets: { wakeUp: null, bedtime: null, naps: null },
@@ -82,10 +72,6 @@ try {
   if (raw) {
     const saved = JSON.parse(raw) as Partial<Settings>;
     current = { ...DEFAULTS, ...saved, reminders: { ...DEFAULTS.reminders, ...saved.reminders } };
-    // Rows picked before sleep existed: sleep is shown once; the person can hide it again.
-    if ((saved.todayKindsVersion ?? 1) < 2 && !current.todayKinds.includes('sleep')) {
-      current = { ...current, todayKinds: ['sleep', ...current.todayKinds], todayKindsVersion: TODAY_KINDS_VERSION };
-    }
   }
 } catch {
   current = DEFAULTS;

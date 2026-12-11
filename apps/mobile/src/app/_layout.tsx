@@ -55,7 +55,6 @@ export default function RootLayout() {
         <Stack.Screen name="baby" />
         <Stack.Screen name="settings/index" />
         <Stack.Screen name="settings/sharing" />
-        <Stack.Screen name="settings/today" />
         <Stack.Screen name="settings/display" />
         <Stack.Screen name="settings/export" />
         <Stack.Screen name="feed" options={sheet} />

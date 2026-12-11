@@ -28,9 +28,8 @@ history has it. Its design, data model and iPhone widgets carry on here.
   when the next nap is likely from the baby's own wake windows), pumping, tummy time (a timer too),
   solids (foods, how much, how it went, a possible allergic reaction), potty (pee or poop, in the
   potty or an accident), bath, medicine (with the next dose allowed, when the hours between doses
-  are set), temperature (with a fever flag at 100.4 °F / 38 °C) and growth. Settings › Today
-  picks which rows appear (sleep, pumping and tummy time by default); the others stay in the
-  + menu. A potty pee or poop counts for "since pee" and "since poop".
+  are set), temperature (with a fever flag at 100.4 °F / 38 °C) and growth. Sleep always shows;
+  the others appear once logged from the + menu and stay while logged in the last 7 days (no setting). A potty pee or poop counts for "since pee" and "since poop".
   Today's log lists the day's entries; tap the counts beside Log to open the Log at today.
 - **More than one baby**: Baby › Babies adds another baby, with a log of its own. Today's title
   then switches between them (each phone picks which it shows); widgets, reminders, exports and
@@ -73,7 +72,7 @@ history has it. Its design, data model and iPhone widgets carry on here.
   feeds, diapers, sleep, growth with percentiles, temperatures, medicine, notes and a line a day.
   Averages are over the days with that thing logged, and say how many.
 - **Export**: Settings › Export shares every entry of the baby shown as a CSV file.
-- **Settings**: a short list (Sharing; Today, Reminders, Display; Export), each row saying what
+- **Settings**: a short list (Sharing; Reminders, Display; Export), each row saying what
   it is set to and opening a page of its own.
 - **Units**: Settings › Display › Units, automatic from the region or set to metric or US.
 - **Appearance**: Settings › Display › Appearance, System (follows the phone), Light or Dark, on each phone.

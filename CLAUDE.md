@@ -6,7 +6,7 @@ pull against each other:
 
 1. **Simplicity.** A tired parent, one hand, 3 a.m. The common actions (start a feed, log a diaper)
    are one tap. Don't add a setting, screen or field when a good default will do. New log types go
-   in the + menu or behind Settings › Today, not as new permanent Today sections.
+   in the + menu (Today shows a row while it was logged in the last week), not as new permanent Today sections.
 2. **Usability.** Big targets, clear state (what's running, which side is next, how long since the
    last feed), nothing that needs explaining. Every widget/Live Activity button says what it does.
 3. **Data.** Logs are the baby's health record: never lose, corrupt or silently reshape them.

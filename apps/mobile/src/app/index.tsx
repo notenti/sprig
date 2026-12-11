@@ -17,10 +17,10 @@ import {
   onDay,
   runningEvent,
   startOfDay,
+  todayRows,
 } from '../data/queries';
 import { KIND_ORDER } from '../data/groups';
 import type { EventEntry, EventKind } from '../data/schema';
-import { TODAY_OPTIONAL_KINDS, useSettings } from '../data/settings';
 import { useDrawer } from '../features/drawer/Drawer';
 import { EntryRow, showEntry } from '../features/EntryRow';
 import { HeaderIcon } from '../features/timeline/Clock';
@@ -35,7 +35,6 @@ export default function Today() {
   const insets = useSafeAreaInsets();
   const drawer = useDrawer();
   const log = useEntries();
-  const { todayKinds } = useSettings();
   const now = useNow(60_000);
   const day = startOfDay(now);
 
@@ -44,11 +43,7 @@ export default function Today() {
     const todayEvents = today.filter(isEvent);
     const tummyRunning = runningEvent(log, 'tummyTime');
     const sleepRunning = runningEvent(log, 'sleep');
-    const logged = new Set(todayEvents.map((e) => e.kind));
-    // The rows chosen in Settings, plus any type logged today or still running.
-    const rows = TODAY_OPTIONAL_KINDS.filter(
-      (k) => todayKinds.includes(k) || logged.has(k) || (k === 'tummyTime' && tummyRunning) || (k === 'sleep' && sleepRunning),
-    );
+    const rows = todayRows(log, now);
     return {
       today,
       todayEvents,
@@ -64,7 +59,7 @@ export default function Today() {
       lastPoop: lastPoop(log)?.at,
       counts: dayCounts(today),
     };
-  }, [log, day, todayKinds]);
+  }, [log, day, now]);
 
   // Content scrolls under a paper band, never under the status bar.
   return (
