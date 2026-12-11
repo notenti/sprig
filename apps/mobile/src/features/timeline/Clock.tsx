@@ -26,7 +26,7 @@ export function useClockSizes() {
 }
 
 /** A round button in a screen header. */
-export function HeaderIcon({ glyph, label, onPress, disabled }: { glyph: Glyph; label: string; onPress: () => void; disabled?: boolean }) {
+export function HeaderIcon({ glyph, label, onPress, disabled, selected }: { glyph: Glyph; label: string; onPress: () => void; disabled?: boolean; selected?: boolean }) {
   const c = usePalette();
   return (
     <Pressable
@@ -34,19 +34,19 @@ export function HeaderIcon({ glyph, label, onPress, disabled }: { glyph: Glyph; 
       disabled={disabled}
       accessibilityRole="button"
       accessibilityLabel={label}
-      accessibilityState={{ disabled }}
+      accessibilityState={selected === undefined ? { disabled } : { disabled, selected }}
       hitSlop={4}
       style={({ pressed }) => ({
         width: 44,
         height: 44,
         borderRadius: 22,
-        backgroundColor: pressed ? c.hairline : c.wash,
+        backgroundColor: selected ? c.moss : pressed ? c.hairline : c.wash,
         alignItems: 'center',
         justifyContent: 'center',
-        opacity: disabled ? 0.4 : 1,
+        opacity: disabled ? 0.4 : pressed && selected ? 0.8 : 1,
       })}
     >
-      <Icon name={glyph} size={17} color={c.moss} />
+      <Icon name={glyph} size={17} color={selected ? c.paper : c.moss} />
     </Pressable>
   );
 }

@@ -34,7 +34,9 @@ history has it. Its design, data model and iPhone widgets carry on here.
   arrows). A **day** is a timeline, midnight to midnight, on a scrolling hour scale: feeds,
   bottles, pumping and tummy time draw a bar as tall as they lasted (nursing in each side's color,
   care in muted ink), each entry level with its start. With a group picked, its figures against
-  this time yesterday sit above. A **week or month** shows each figure against the period before:
+  this time yesterday sit above. The rhythm button lays the newborn rhythm beside the hours as a
+  thin strip (feeds dark, sleep in stone), to compare the day with; this phone remembers it. A
+  **week or month** shows each figure against the period before:
   All gives each group's headline figures, Feeds, Diapers and Care add charts by day, a
   time-of-day heatmap and a typical day, and Health lists the medicine, temperatures and
   measurements (too few to chart). Tap a day's bar for its numbers, then Open day to see it.

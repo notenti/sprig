@@ -1,4 +1,5 @@
-// This phone's preferences (not the household's): which rows Today shows, and units.
+// This phone's preferences (not the household's): which rows Today shows, units, and whether the
+// day timeline shows the rhythm guide.
 // Kept in expo-sqlite's key-value store, which the widget task can read too.
 import Storage from 'expo-sqlite/kv-store';
 import { useSyncExternalStore } from 'react';
@@ -6,12 +7,12 @@ import type { EventKind } from './schema';
 
 export type UnitSystem = 'automatic' | 'metric' | 'us';
 
-type Settings = { todayKinds: EventKind[]; unitSystem: UnitSystem };
+type Settings = { todayKinds: EventKind[]; unitSystem: UnitSystem; rhythmOnDay: boolean };
 
 /** Bottles live in the Feed section, so they are never a row of their own. */
 export const TODAY_OPTIONAL_KINDS: EventKind[] = ['pump', 'tummyTime', 'bath', 'medicine', 'temperature', 'growth'];
 
-const DEFAULTS: Settings = { todayKinds: ['pump', 'tummyTime'], unitSystem: 'automatic' };
+const DEFAULTS: Settings = { todayKinds: ['pump', 'tummyTime'], unitSystem: 'automatic', rhythmOnDay: false };
 const KEY = 'settings';
 
 let current: Settings = DEFAULTS;

@@ -1,6 +1,6 @@
 // One day drawn to scale: anything with a length takes as much height as it lasted (a 1 h feed
 // stands four times taller than a 15 m bottle), instant entries are ticks, and every entry has a
-// row you can tap.
+// row you can tap. With `guide`, the newborn rhythm runs faintly beside the hours to compare with.
 import { Fragment, useMemo, useState, type ReactNode } from 'react';
 import { Alert, Pressable, View } from 'react-native';
 import Svg, { Rect } from 'react-native-svg';
@@ -13,11 +13,12 @@ import type { Palette } from '../../ui/palette';
 import { CORNER, Icon, sideColor, Text, usePalette } from '../../ui/theme';
 import { EntryGlyph, showEntry } from '../EntryRow';
 import { ClockBackdrop, HourLabels, NowLine, useClockSizes } from './Clock';
+import { RHYTHM } from './rhythm';
 import { CLOCK, layout, railX, textX, type DayModel, type Row, type Scale } from './model';
 
 const HOUR = 3600_000;
 
-export function DayCanvas({ model }: { model: DayModel }) {
+export function DayCanvas({ model, guide }: { model: DayModel; guide?: boolean }) {
   const c = usePalette();
   const sizes = useClockSizes();
   const [width, setWidth] = useState(0);
@@ -33,6 +34,7 @@ export function DayCanvas({ model }: { model: DayModel }) {
       {width > 0 && (
         <Svg width={width} height={plan.height} style={{ position: 'absolute' }} accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
           <ClockBackdrop width={width} y={hourY} gutter={sizes.gutter} solidTo={nowY ?? dayEnd} dayEnd={dayEnd} />
+          {guide && <RhythmGuide s={s} dayStart={model.dayStart} x={x - 9} c={c} />}
           {rows.map((row) =>
             row.nested ? null : (
               <Fragment key={row.item.entry.id}>
@@ -97,6 +99,34 @@ function Span({ row, s, x, shortRow, model, c }: { row: Row; s: Scale; x: number
       {item.running && <Rect x={left - 2.5} y={top - 2.5} width={w + 5} height={length + 5} rx={5} fill="none" stroke={c.berry} strokeWidth={1.5} />}
     </>
   );
+}
+
+/** The rhythm as a thin strip between the hours and the rail, on the same clock (its blocks stretch
+ * where rows push the time apart). Feeds dark, sleep in stone, the rest pale: a guide, not the log. */
+function RhythmGuide({ s, dayStart, x, c }: { s: Scale; dayStart: number; x: number; c: Palette }) {
+  const y = (minutes: number) => s.y(new Date(dayStart).setHours(0, minutes, 0, 0));
+  const w = 5;
+  const bar = (key: string, from: number, to: number, fill: string, opacity: number) => (
+    <Rect key={key} x={x - w / 2} y={y(from) + 1} width={w} height={Math.max(y(to) - y(from) - 2, 3)} rx={2.5} fill={fill} fillOpacity={opacity} />
+  );
+  return RHYTHM.flatMap((b) => {
+    switch (b.kind) {
+      case 'feed':
+        return [bar(`f${b.start}`, b.start, b.end, c.ink, 0.7)];
+      case 'clusterFeed': {
+        // A short feed every 40 minutes over a pale span, as on the Rhythm page.
+        const feeds = [bar(`c${b.start}`, b.start, b.end, c.ink, 0.1)];
+        for (let m = b.start; m < b.end; m += 40) feeds.push(bar(`c${m}f`, m, m + 15, c.ink, 0.7));
+        return feeds;
+      }
+      case 'nap':
+      case 'sleep':
+        return [bar(`s${b.start}`, b.start, b.end, c.stone, 0.55)];
+      case 'activity':
+      case 'windDown':
+        return [bar(`a${b.start}`, b.start, b.end, c.ink, 0.15)];
+    }
+  });
 }
 
 function RowButton({ row, now, left, iconSlot }: { row: Row; now: number; left: number; iconSlot: number }) {
