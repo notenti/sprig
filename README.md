@@ -87,7 +87,8 @@ history has it. Its design, data model and iPhone widgets carry on here.
   half an hour when the app is closed), and so does the Live Activity at its next update. Lock Screen
   widgets are drawn by iOS in its own tint, so they stay as they are.
 - **Sharing** (optional): sign in with Apple or Google, start a household and invite a partner with
-  a short code. Both phones log offline and sync when they can.
+  a short code. Both phones log offline and sync when they can. When a shared log has been out of step for
+  over five minutes, Today says so under the clocks ("Not synced since 9:40"); Sharing shows the last sync.
 - **Widgets**. iPhone: "Since Last" (small, medium with buttons, and the Lock Screen sizes) and
   "Quick Log" (start the side up next, or log a pee, poop or both), plus Control Center controls
   (Log Pee, Log Poop, Log Pee + Poop, Start Nursing). Android: "Since last feed" and "Quick Log".
