@@ -14,7 +14,18 @@ import * as Shared from '@sprig/shared';
 export type Side = Shared.Side;
 export const SIDES = Shared.SIDES;
 
-export const EVENT_KINDS = ['bottle', 'pump', 'medicine', 'temperature', 'growth', 'tummyTime', 'bath'] as const satisfies readonly Shared.Kind[];
+export const EVENT_KINDS = [
+  'bottle',
+  'pump',
+  'medicine',
+  'temperature',
+  'growth',
+  'tummyTime',
+  'bath',
+  'sleep',
+  'solids',
+  'potty',
+] as const satisfies readonly Shared.Kind[];
 export type EventKind = (typeof EVENT_KINDS)[number];
 export type EntryKind = Shared.Kind;
 
@@ -28,6 +39,14 @@ export const BOTTLE_CONTENTS = Shared.BOTTLE_CONTENTS;
 export type BottleContents = (typeof BOTTLE_CONTENTS)[number];
 export const TEMPERATURE_METHODS = Shared.TEMPERATURE_METHODS;
 export type TemperatureMethod = (typeof TEMPERATURE_METHODS)[number];
+export const SLEEP_PLACES = Shared.SLEEP_PLACES;
+export type SleepPlace = (typeof SLEEP_PLACES)[number];
+export const SOLIDS_AMOUNTS = Shared.SOLIDS_AMOUNTS;
+export type SolidsAmount = (typeof SOLIDS_AMOUNTS)[number];
+export const SOLIDS_REACTIONS = Shared.SOLIDS_REACTIONS;
+export type SolidsReaction = (typeof SOLIDS_REACTIONS)[number];
+export const POTTY_OUTCOMES = Shared.POTTY_OUTCOMES;
+export type PottyOutcome = (typeof POTTY_OUTCOMES)[number];
 
 /**
  * One timed turn on a side. `end` is null while it is the side running now. Times in ms. In the
@@ -63,11 +82,24 @@ export type EventEntry = Base & {
   weightKG: number | null;
   lengthCM: number | null;
   headCM: number | null;
+  place: SleepPlace | null;
+  foods: string;
+  solidsAmount: SolidsAmount | null;
+  reaction: SolidsReaction | null;
+  possibleAllergy: boolean | null;
+  /** A potty try: what came, and whether it was in the potty or an accident. */
+  pee: boolean;
+  poop: boolean;
+  outcome: PottyOutcome | null;
+  prompted: boolean | null;
 };
 
 export type Entry = FeedEntry | DiaperEntry | EventEntry;
 
+/** The first baby's entries. Further babies each have their own table: `Shared.entriesTableOf`. */
 export const TABLE = Shared.ENTRIES;
+export const BABIES = Shared.BABIES;
+export const entriesTableOf = Shared.entriesTableOf;
 export type Cell = string | number | boolean | null;
 export type Row = Record<string, Cell>;
 
@@ -128,6 +160,15 @@ export function parseEntry(id: string, row: Row): Entry | null {
         weightKG: n('weightKG'),
         lengthCM: n('lengthCM'),
         headCM: n('headCM'),
+        place: (f.place as SleepPlace | undefined) ?? null,
+        foods: typeof f.foods === 'string' ? f.foods : '',
+        solidsAmount: (f.solidsAmount as SolidsAmount | undefined) ?? null,
+        reaction: (f.reaction as SolidsReaction | undefined) ?? null,
+        possibleAllergy: typeof f.possibleAllergy === 'boolean' ? f.possibleAllergy : null,
+        pee: f.pee === true,
+        poop: f.poop === true,
+        outcome: (f.outcome as PottyOutcome | undefined) ?? null,
+        prompted: typeof f.prompted === 'boolean' ? f.prompted : null,
       };
     }
   }
@@ -162,9 +203,9 @@ export function entryToRow(entry: Entry): Row {
       break;
     default: {
       // Shared's entryToRow keeps only the cells of the entry's kind.
-      const { id, at, note, kind, name, dose, ...rest } = entry;
+      const { id, at, note, kind, name, dose, foods, pee, poop, ...rest } = entry;
       const fields = Object.fromEntries(Object.entries(rest).filter(([, v]) => v !== null));
-      shared = { ...common, ...fields, kind, name, dose } as Shared.Entry;
+      shared = { ...common, ...fields, kind, name, dose, foods, pee, poop } as Shared.Entry;
     }
   }
   return Shared.entryToRow(shared);

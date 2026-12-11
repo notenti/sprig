@@ -2,8 +2,8 @@
 
 [![Checks](https://github.com/notenti/sprig/actions/workflows/checks.yml/badge.svg)](https://github.com/notenti/sprig/actions/workflows/checks.yml)
 
-Sprig logs a baby's feeds (each breast timed on its own, and bottles), diapers and the rest of the
-day, for iPhone and Android. It's an Expo app (`apps/mobile/`) that keeps the log on the phone and
+Sprig logs a baby's feeds (each breast timed on its own, and bottles), diapers, sleep and the rest
+of the day, for iPhone and Android. It's an Expo app (`apps/mobile/`) that keeps the log on the phone and
 works with no account. Two parents can share one log through a small Cloudflare Worker
 (`apps/server/`), each phone keeping its own full copy.
 
@@ -23,21 +23,30 @@ history has it. Its design, data model and iPhone widgets carry on here.
   feed but don't change which breast is next. A bottle can be logged afterwards or timed with the
   bottle timer. **Diaper** buttons log a pee, poop or both, and the sheet sets the time, amount and
   a poop's color and consistency (red, white or black show a note to call the pediatrician). Below
-  them, one row per type: pumping, tummy time (a timer that keeps running with the app closed),
-  bath, medicine, temperature (with a fever flag at 100.4 °F / 38 °C) and growth. Settings › Show on
-  Today picks which rows appear (pumping and tummy time by default); the others stay in the + menu.
+  them, one row per type: sleep (Asleep, then Woke up: a timer that keeps running with the app
+  closed; awake, it says how long the baby has been up and, once a few days of naps are logged,
+  when the next nap is likely from the baby's own wake windows), pumping, tummy time (a timer too),
+  solids (foods, how much, how it went, a possible allergic reaction), potty (pee or poop, in the
+  potty or an accident), bath, medicine (with the next dose allowed, when the hours between doses
+  are set), temperature (with a fever flag at 100.4 °F / 38 °C) and growth. Settings › Show on
+  Today picks which rows appear (sleep, pumping and tummy time by default); the others stay in the
+  + menu. A potty pee or poop counts for "since pee" and "since poop".
   Today's log lists the day's entries; tap the counts beside Log to open the Log at today.
+- **More than one baby**: Baby › Babies adds another baby, with a log of its own. Today's title
+  then switches between them (each phone picks which it shows); widgets, reminders, exports and
+  reports follow the baby shown.
 - **Menu**: the button at Today's top left slides a menu in from the left with Log and Baby, and
   Settings at the foot. Tap outside it, swipe it left or press Back to close.
-- **Log**: everything logged, looked back on, with two controls: what (All, Feeds, Diapers, Care,
-  Health; `src/data/groups.ts` puts every kind in one group) and when (Day, Week or Month, with
+- **Log**: everything logged, looked back on, with two controls: what (All, Feeds, Diapers, Sleep,
+  Care, Health; `src/data/groups.ts` puts every kind in one group) and when (Day, Week or Month, with
   arrows). A **day** is a timeline, midnight to midnight, on a scrolling hour scale: feeds,
   bottles, pumping and tummy time draw a bar as tall as they lasted (nursing in each side's color,
   care in muted ink), each entry level with its start. With a group picked, its figures against
   this time yesterday sit above. The rhythm button lays the newborn rhythm beside the hours as a
   thin strip (feeds dark, sleep in stone), to compare the day with; this phone remembers it. A
   **week or month** shows each figure against the period before:
-  All gives each group's headline figures, Feeds, Diapers and Care add charts by day, a
+  All gives each group's headline figures, Feeds, Diapers, Sleep and Care add charts by day (Sleep:
+  night sleep, 7 pm to 6 am, and naps), a
   time-of-day heatmap and a typical day, and Health lists the medicine, temperatures and
   measurements (too few to chart). Tap a day's bar for its numbers, then Open day to see it.
 - **Entry details**: tap an entry to see it in full (sides and times, poop color and consistency,
@@ -50,8 +59,20 @@ history has it. Its design, data model and iPhone widgets carry on here.
   the CDC's copies (`apps/mobile/scripts/generate_growth_standards.py`). **Rhythm** opens a
   newborn's day and night rhythm (feeds, diapers, tummy time and naps every three hours from 7 am,
   cluster feeding from 7 pm, bed around 10:30 pm, one night feed) on the timeline's clock, a
-  general guide to look at, not a plan to follow. **Details** holds the name, birth date and sex.
-- **Export**: Settings › Export shares every entry as a CSV file.
+  general guide to look at, not a plan to follow; with a bedtime in the sleep plan, the whole rhythm
+  moves to it. **Sleep plan** lays out a day from the parent's wake-up, bedtime and nap targets,
+  any left open filled in from the baby's own last week of sleep, with even wake windows (no age
+  norms, no method). **Foods** lists each food first given, and which of the FDA's nine major
+  allergens have come up, matched by food name. **Details** holds the name, birth date and sex, and
+  **Babies** the household's babies.
+- **Reminders** (Settings › Reminders, on each phone, all off at first): a feed some time after the
+  last feed started, a medicine's next allowed dose, a wind-down before the next nap and the plan's
+  bedtime, and one-off reminders. Local notifications worked out again after every change to the
+  log (`src/reminders/`), so a partner's logging moves them too.
+- **Doctor report**: Settings › Export › Doctor report shares a PDF of the last 7 to 90 days:
+  feeds, diapers, sleep, growth with percentiles, temperatures, medicine, notes and a line a day.
+  Averages are over the days with that thing logged, and say how many.
+- **Export**: Settings › Export shares every entry of the baby shown as a CSV file.
 - **Units**: Settings › Units, automatic from the region or set to metric or US.
 - **Sharing** (optional): sign in with Apple or Google, start a household and invite a partner with
   a short code. Both phones log offline and sync when they can.
@@ -63,7 +84,8 @@ history has it. Its design, data model and iPhone widgets carry on here.
 - **During a feed**: on iPhone, a Live Activity on the Lock Screen and in the Dynamic Island (the
   side in use and its own time, even when another app's activity shares the island); on Android, an ongoing notification (a Live Update on Android 16). Both have side and Done buttons.
 - **Siri and Shortcuts** (iPhone): "Log pee in Sprig", "Start nursing on the left in Sprig",
-  "Start nursing in Sprig" (the side up next), "Stop nursing in Sprig", and Pause or Resume Nursing.
+  "Start nursing in Sprig" (the side up next), "Stop nursing in Sprig", Pause or Resume Nursing,
+  "Baby fell asleep in Sprig" and "Baby woke up in Sprig".
 
 ## Design
 
@@ -111,9 +133,11 @@ npx expo start                  # Metro alone, for a debug build that's already 
 ## How it fits together
 
 - **The log** is one TinyBase MergeableStore (`src/data/store.ts`), saved to SQLite by an
-  incremental persister (`src/data/persister.ts`). One `entries` table holds every kind; the cell
-  spec in `packages/shared` (`@sprig/shared`) says what each cell may hold, and the server refuses
-  anything else.
+  incremental persister (`src/data/persister.ts`). One `entries` table holds every kind for the
+  first baby, whose profile is three store values; each further baby is a row of `babies` with its
+  own `entries:<id>` table, so a phone on an older build (which reads only `entries`) never mixes
+  two babies (`src/data/babies.ts`). The cell spec in `packages/shared` (`@sprig/shared`) says
+  what each cell may hold, and the server refuses anything else.
 - **One writer**: every change goes through `src/data/tracker.ts`. Screens read through
   `src/data/log.ts`. After every change `src/widgets/publish.ts` redraws the widgets, the Android
   feed notification and the iPhone Live Activity.

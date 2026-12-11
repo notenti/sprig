@@ -2,7 +2,7 @@
 // Times are ms.
 import { getCalendars } from 'expo-localization';
 import { elapsed, isDiaper, isEvent, isFeed, pumpedML } from '../../data/model';
-import { addDays, startOfDay } from '../../data/queries';
+import { addDays, splitFoods, startOfDay } from '../../data/queries';
 import type { BottleContents, Entry, Side } from '../../data/schema';
 
 export type Interval = { start: number; end: number };
@@ -76,6 +76,8 @@ export type FeedRecord = { start: number; end: number; segments: SegmentRecord[]
 export type DiaperRecord = { at: number; pee: boolean; poop: boolean };
 export type VolumeRecord = { at: number; kind: 'bottle' | 'pump'; contents: BottleContents | null; ml: number };
 export type CareRecord = { at: number; kind: 'tummyTime' | 'bath'; seconds: number };
+export type SolidsRecord = { at: number; foods: string[] };
+export type PottyRecord = { at: number; accident: boolean };
 
 /** The entries near the shown periods, reduced to what the charts need. */
 export type InsightData = {
@@ -83,11 +85,13 @@ export type InsightData = {
   diapers: DiaperRecord[];
   volumes: VolumeRecord[];
   care: CareRecord[];
+  solids: SolidsRecord[];
+  potty: PottyRecord[];
   now: number;
 };
 
 export function insightData(log: readonly Entry[], window: Interval, now: number): InsightData {
-  const data: InsightData = { feeds: [], diapers: [], volumes: [], care: [], now };
+  const data: InsightData = { feeds: [], diapers: [], volumes: [], care: [], solids: [], potty: [], now };
   for (const e of log) {
     if (isFeed(e)) {
       const end = e.endAt ?? now;
@@ -109,6 +113,8 @@ export function insightData(log: readonly Entry[], window: Interval, now: number
       else if (e.kind === 'pump') data.volumes.push({ at: e.at, kind: 'pump', contents: null, ml: pumpedML(e) });
       else if (e.kind === 'tummyTime') data.care.push({ at: e.at, kind: 'tummyTime', seconds: elapsed(e, now) });
       else if (e.kind === 'bath') data.care.push({ at: e.at, kind: 'bath', seconds: 0 });
+      else if (e.kind === 'solids') data.solids.push({ at: e.at, foods: splitFoods(e.foods) });
+      else if (e.kind === 'potty') data.potty.push({ at: e.at, accident: e.outcome === 'accident' });
     }
   }
   return data;
@@ -352,7 +358,28 @@ export function careDays(i: Interval, d: InsightData): CareDay[] {
   return [...map.values()];
 }
 
+// MARK: Solids and potty
+
+export type SolidsTotals = { meals: number; foods: number };
+export function solids(i: Interval, d: InsightData): SolidsTotals {
+  const inside = d.solids.filter((r) => contains(i, r.at));
+  return { meals: inside.length, foods: new Set(inside.flatMap((r) => r.foods.map((f) => f.toLowerCase()))).size };
+}
+
+export type PottyTotals = { tries: number; inPotty: number; accidents: number };
+export function potty(i: Interval, d: InsightData): PottyTotals {
+  const inside = d.potty.filter((r) => contains(i, r.at));
+  const accidents = inside.filter((r) => r.accident).length;
+  return { tries: inside.length, inPotty: inside.length - accidents, accidents };
+}
+
 // MARK: Comparison
 
-export type Totals = { summary: Summary; volumes: VolumeTotals; care: CareTotals };
-export const totals = (i: Interval, d: InsightData): Totals => ({ summary: summary(i, d), volumes: volumes(i, d), care: care(i, d) });
+export type Totals = { summary: Summary; volumes: VolumeTotals; care: CareTotals; solids: SolidsTotals; potty: PottyTotals };
+export const totals = (i: Interval, d: InsightData): Totals => ({
+  summary: summary(i, d),
+  volumes: volumes(i, d),
+  care: care(i, d),
+  solids: solids(i, d),
+  potty: potty(i, d),
+});

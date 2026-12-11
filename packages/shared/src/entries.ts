@@ -1,5 +1,7 @@
-// A household's log is one TinyBase MergeableStore: every entry is a row in the `entries` table, and the baby's
-// profile is three store values. Two phones merge it cell by cell, so this file is the one place that says
+// A household's log is one TinyBase MergeableStore: every entry of the first baby is a row in the `entries`
+// table, and that baby's profile is three store values. A household with more than one baby keeps each further
+// baby as a row of `babies` and that baby's entries in a table of their own, `entries:<baby id>`, so a phone on an
+// older build (which reads only `entries`) never mixes two babies' logs. Two phones merge it cell by cell, so this file is the one place that says
 // which cells exist, what each may hold, and which belong to which kind.
 //
 // Raw values came from the original Swift app's enums and never change: they are stored, synced to phones on
@@ -7,7 +9,30 @@
 
 export const ENTRIES = "entries";
 
-export const KINDS = ["feed", "diaper", "bottle", "pump", "medicine", "temperature", "growth", "tummyTime", "bath"] as const;
+export const BABIES = "babies";
+/** The table of a further baby's entries. The first baby's are in `entries`. */
+export const entriesTableOf = (babyId: string | null): string => (babyId === null ? ENTRIES : `${ENTRIES}:${babyId}`);
+/** The baby a table of entries belongs to: null for `entries`, undefined for a table that isn't one. */
+export function babyOfTable(tableId: string): string | null | undefined {
+	if (tableId === ENTRIES) return null;
+	const id = tableId.startsWith(`${ENTRIES}:`) ? tableId.slice(ENTRIES.length + 1) : "";
+	return isEntryId(id) ? id : undefined;
+}
+
+export const KINDS = [
+	"feed",
+	"diaper",
+	"bottle",
+	"pump",
+	"medicine",
+	"temperature",
+	"growth",
+	"tummyTime",
+	"bath",
+	"sleep",
+	"solids",
+	"potty",
+] as const;
 export const SIDES = ["left", "right"] as const;
 /** Small, medium, large. */
 export const DIAPER_AMOUNTS = [0, 1, 2] as const;
@@ -16,6 +41,10 @@ export const POOP_CONSISTENCIES = ["runny", "loose", "seedy", "soft", "hard", "m
 export const BOTTLE_CONTENTS = ["breastMilk", "formula"] as const;
 export const TEMPERATURE_METHODS = ["rectal", "armpit", "ear", "forehead"] as const;
 export const BABY_SEXES = ["girl", "boy"] as const;
+export const SLEEP_PLACES = ["crib", "bassinet", "bed", "arms", "carrier", "stroller", "car"] as const;
+export const SOLIDS_AMOUNTS = ["taste", "some", "lots"] as const;
+export const SOLIDS_REACTIONS = ["liked", "okay", "disliked"] as const;
+export const POTTY_OUTCOMES = ["potty", "accident"] as const;
 
 export type Kind = (typeof KINDS)[number];
 export type Side = (typeof SIDES)[number];
@@ -62,7 +91,26 @@ const KIND_CELLS = {
 	growth: { weightKG: optional("number"), lengthCM: optional("number"), headCM: optional("number") },
 	tummyTime: { durationSeconds: optional("number") },
 	bath: {},
+	/** `durationSeconds` is absent or null while the baby is still asleep. */
+	sleep: { durationSeconds: optional("number"), place: optional(SLEEP_PLACES) },
+	/** `foods` as typed, comma-separated: "Avocado, banana". */
+	solids: {
+		foods: required("string"),
+		solidsAmount: optional(SOLIDS_AMOUNTS),
+		reaction: optional(SOLIDS_REACTIONS),
+		possibleAllergy: optional("boolean"),
+	},
+	potty: { pee: required("boolean"), poop: required("boolean"), outcome: required(POTTY_OUTCOMES), prompted: optional("boolean") },
 } as const satisfies Record<Kind, Record<string, CellSpec>>;
+
+/** A further baby (the first baby is the store values below). Deletes are soft, like entries. */
+const BABY_CELLS = {
+	name: required("string"),
+	birthDate: optional("date"),
+	sex: optional(BABY_SEXES),
+	createdAt: required("number"),
+	deleted: required("boolean"),
+} as const satisfies Record<string, CellSpec>;
 
 const VALUES = {
 	babyBirthDate: optional("date"),
@@ -87,6 +135,8 @@ type Fields<S extends Record<string, CellSpec>> = {
 	[C in keyof S as S[C]["optional"] extends true ? C : never]?: TypeOf<S[C]["type"]>;
 };
 type Simplify<T> = { [K in keyof T]: T[K] } & {};
+
+export type Baby = Simplify<{ id: EntryId } & Fields<typeof BABY_CELLS>>;
 
 export type EntryOf<K extends Kind> = Simplify<
 	{ id: EntryId; kind: K } & Fields<typeof COMMON_CELLS> & Fields<(typeof KIND_CELLS)[K]>
@@ -162,11 +212,36 @@ const isValid = (spec: CellSpec | undefined, value: unknown) =>
 	spec !== undefined && value !== undefined && (value === null ? spec.optional : isOfType(spec.type, value));
 
 /**
- * Whether a phone may write this cell: a known cell of the `entries` table, on a lowercase UUID row, holding its
- * type. `undefined` means removing the cell, which is refused, so deletes stay soft and rows stay whole.
+ * Whether a phone may write this cell: a known cell of a baby's entries table or of `babies`, on a lowercase UUID
+ * row, holding its type. `undefined` means removing the cell, which is refused, so deletes stay soft and rows stay
+ * whole.
  */
 export function isValidCell(tableId: string, rowId: string, cellId: string, cell: unknown): boolean {
-	return tableId === ENTRIES && isEntryId(rowId) && isValid(CELLS.get(cellId), cell);
+	if (!isEntryId(rowId)) return false;
+	if (tableId === BABIES) return isValid(Object.hasOwn(BABY_CELLS, cellId) ? BABY_CELLS[cellId as keyof typeof BABY_CELLS] : undefined, cell);
+	return babyOfTable(tableId) !== undefined && isValid(CELLS.get(cellId), cell);
+}
+
+/** Reads a stored row of `babies`, or null for a deleted or broken one. */
+export function parseBaby(id: string, row: Readonly<Record<string, unknown>>): Baby | null {
+	if (!isEntryId(id)) return null;
+	const baby: Record<string, unknown> = { id };
+	for (const [cellId, spec] of Object.entries<CellSpec>(BABY_CELLS)) {
+		const cell = row[cellId];
+		if (cell === undefined || cell === null) {
+			if (spec.optional) continue;
+			return null;
+		}
+		if (!isOfType(spec.type, cell)) return null;
+		baby[cellId] = cell;
+	}
+	return baby.deleted ? null : (baby as Baby);
+}
+
+/** A baby's row: every cell, null for what isn't set. */
+export function babyToRow(baby: Baby): EntryRow {
+	const fields: Readonly<Record<string, unknown>> = baby;
+	return Object.fromEntries(Object.keys(BABY_CELLS).map((cellId) => [cellId, (fields[cellId] ?? null) as EntryRow[string]]));
 }
 
 /** Whether a phone may write this store value. Clearing one writes null; removing it is refused. */
@@ -228,10 +303,14 @@ function toSchema({ type, optional }: CellSpec, onEveryRow: boolean): SchemaCell
 	return { type: type === "segments" || type === "date" ? "string" : type, ...presence };
 }
 
-export const tablesSchema: { [ENTRIES]: Record<string, SchemaCell> } = {
-	[ENTRIES]: Object.fromEntries(
-		[...CELLS].map(([cellId, spec]) => [cellId, toSchema(spec, cellId === "kind" || Object.hasOwn(COMMON_CELLS, cellId))]),
-	),
+/** The schema of any baby's entries table (`entries`, `entries:<baby id>`). */
+export const entriesSchema: Record<string, SchemaCell> = Object.fromEntries(
+	[...CELLS].map(([cellId, spec]) => [cellId, toSchema(spec, cellId === "kind" || Object.hasOwn(COMMON_CELLS, cellId))]),
+);
+
+export const tablesSchema: Record<typeof ENTRIES | typeof BABIES, Record<string, SchemaCell>> = {
+	[ENTRIES]: entriesSchema,
+	[BABIES]: Object.fromEntries(Object.entries<CellSpec>(BABY_CELLS).map(([cellId, spec]) => [cellId, toSchema(spec, !spec.optional)])),
 };
 
 export const valuesSchema: Record<keyof typeof VALUES, SchemaCell> = {

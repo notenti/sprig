@@ -1,0 +1,64 @@
+// The doctor report: pick how many days, then share a PDF of the shown baby's log (src/report/report.ts).
+import { File, Paths } from 'expo-file-system';
+import * as Print from 'expo-print';
+import * as Share from 'expo-sharing';
+import { useState } from 'react';
+import { Alert, ScrollView, View } from 'react-native';
+import { currentBaby, useBabies } from '../data/babies';
+import { entries } from '../data/log';
+import { ScreenHeader } from '../features/timeline/Clock';
+import { reportHTML } from '../report/report';
+import { ButtonLabel, Hairline, LineButton, Segmented } from '../ui/components';
+import { Text, usePalette } from '../ui/theme';
+
+const PERIODS = [7, 14, 30, 90] as const;
+
+export default function ReportScreen() {
+  const c = usePalette();
+  const { current } = useBabies();
+  const [days, setDays] = useState<(typeof PERIODS)[number]>(14);
+  const [busy, setBusy] = useState(false);
+
+  async function share() {
+    setBusy(true);
+    try {
+      const baby = currentBaby();
+      const { uri } = await Print.printToFileAsync({ html: reportHTML(entries(), baby, days) });
+      // A readable name for the file the doctor's office receives: "Sprig report Wren 2026-12-10.pdf".
+      const day = new Date().toLocaleDateString('en-CA');
+      const named = new File(Paths.cache, `Sprig report ${baby.name.replace(/[\\/:*?"<>|]+/g, ' ').trim() || 'baby'} ${day}.pdf`);
+      if (named.exists) named.delete();
+      new File(uri).move(named);
+      await Share.shareAsync(named.uri, { mimeType: 'application/pdf', dialogTitle: 'Sprig report', UTI: 'com.adobe.pdf' });
+    } catch (error) {
+      Alert.alert("Couldn't make the report", String(error));
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  return (
+    <View style={{ flex: 1, backgroundColor: c.paper }}>
+      <ScreenHeader title="Doctor report" />
+      <ScrollView contentContainerStyle={{ paddingHorizontal: 20, paddingBottom: 40, gap: 16 }}>
+        <Text variant="subheadline" tone="secondary" style={{ paddingTop: 4 }}>
+          A PDF of {current.name || 'the baby'}’s log to share with your pediatrician: feeds, diapers, sleep, growth, temperatures, medicine and
+          notes, with a line for each day. Only what was logged, with units and periods on every figure.
+        </Text>
+        <Segmented<number>
+          label="Days"
+          value={days}
+          onChange={(d) => setDays(d as (typeof PERIODS)[number])}
+          options={PERIODS.map((d) => ({ value: d, title: `${d} days` }))}
+        />
+        <LineButton look={{ kind: 'tinted', colors: [c.moss] }} onPress={share} disabled={busy}>
+          <ButtonLabel title={busy ? 'Making the report…' : 'Share PDF'} glyph="report" center />
+        </LineButton>
+        <Hairline />
+        <Text variant="footnote" tone="secondary">
+          Averages are over the days that had that thing logged, and say how many. Days with nothing logged show a dash.
+        </Text>
+      </ScrollView>
+    </View>
+  );
+}

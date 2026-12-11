@@ -4,14 +4,14 @@
 //
 // Writes use setPartialRow and never remove a row or cell: deletes are soft, "not set" is null.
 import { randomUUID as uuid } from 'expo-crypto';
-import { entries, entry } from './log';
+import { entries, entriesTable, entry } from './log';
 import { other, runningSegment, totalSeconds, type DiaperKind, hasPee, hasPoop } from './model';
 import { activeFeed, runningEvent, suggestedSide } from './queries';
 import {
   dateKey,
   entryToRow,
   isEntryId,
-  TABLE,
+  BABIES,
   VALUES,
   type BabySex,
   type BottleContents,
@@ -28,7 +28,8 @@ import { store } from './store';
 /** A new row id: a lowercase UUID, which the server requires. */
 const newId = () => uuid().toLowerCase();
 
-const write = (e: Entry) => store.setPartialRow(TABLE, e.id, entryToRow(e) as Record<string, never>);
+/** Writes to the shown baby's log. */
+const write = (e: Entry) => store.setPartialRow(entriesTable(), e.id, entryToRow(e) as Record<string, never>);
 
 /** A blank event of a kind: every field present, nothing set. */
 export function blankEvent(kind: EventKind, at = Date.now()): EventEntry {
@@ -49,6 +50,15 @@ export function blankEvent(kind: EventKind, at = Date.now()): EventEntry {
     weightKG: null,
     lengthCM: null,
     headCM: null,
+    place: null,
+    foods: '',
+    solidsAmount: null,
+    reaction: null,
+    possibleAllergy: null,
+    pee: false,
+    poop: false,
+    outcome: null,
+    prompted: null,
   };
 }
 
@@ -77,7 +87,7 @@ export function saveDiaper(id: string | null, f: DiaperFields) {
 /** One tap from a widget: a diaper now, nothing else set. With an `id` (a queued iPhone widget
  *  tap) it is written once: a row with that id already there, even deleted, is left alone. */
 export function logDiaper(type: DiaperKind, at = Date.now(), id?: string) {
-  if (id && (!isEntryId(id) || store.hasRow(TABLE, id))) return;
+  if (id && (!isEntryId(id) || store.hasRow(entriesTable(), id))) return;
   saveDiaper(id ?? null, { type, at, note: '', peeAmount: null, poopAmount: null, poopColor: null, poopConsistency: null });
 }
 
@@ -88,16 +98,22 @@ export function saveEvent(e: EventEntry) {
   write(e);
 }
 
-export function startTummyTime(now = Date.now()) {
-  if (runningEvent(entries(), 'tummyTime')) return;
-  write(blankEvent('tummyTime', now));
+/** Starts a timer (tummy time or sleep); one of each kind runs at a time. */
+export function startTimer(kind: 'tummyTime' | 'sleep', now = Date.now()) {
+  if (runningEvent(entries(), kind)) return;
+  write(blankEvent(kind, now));
 }
 
-export function stopTummyTime(now = Date.now()) {
-  const running = runningEvent(entries(), 'tummyTime');
+export function stopTimer(kind: 'tummyTime' | 'sleep', now = Date.now()) {
+  const running = runningEvent(entries(), kind);
   if (!running) return;
   write({ ...running, durationSeconds: Math.max(1, (now - running.at) / 1000) });
 }
+
+export const startTummyTime = (now = Date.now()) => startTimer('tummyTime', now);
+export const stopTummyTime = (now = Date.now()) => stopTimer('tummyTime', now);
+export const startSleep = (now = Date.now()) => startTimer('sleep', now);
+export const stopSleep = (now = Date.now()) => stopTimer('sleep', now);
 
 /** Time a bottle as it happens: it has no amount until it's finished in the bottle sheet. */
 export function startBottle(contents: BottleContents, now = Date.now()) {
@@ -172,22 +188,51 @@ export function saveFeed(id: string | null, at: number, firstSide: Side, left: n
 
 /** Replaces an entry's note and leaves everything else as it was. */
 export function setNote(id: string, note: string) {
-  if (entry(id)) store.setCell(TABLE, id, 'note', note);
+  if (entry(id)) store.setCell(entriesTable(), id, 'note', note);
 }
 
 /** Soft delete: the row stays, marked deleted, so the delete syncs and nothing vanishes by accident. */
 export function remove(id: string) {
-  store.setCell(TABLE, id, 'deleted', true);
+  // Only an entry of the baby shown: a stale id must not make a row without a kind.
+  if (!store.hasRow(entriesTable(), id)) return;
+  store.setCell(entriesTable(), id, 'deleted', true);
 }
 
 export const suggested = () => suggestedSide(entries());
 
 // MARK: Baby
 
-export function setBaby(values: { name?: string; birthDate?: number | null; sex?: BabySex | null }) {
+/** Changes a baby's details: the first baby's are the store values, a further baby's its row of `babies`. */
+export function setBaby(values: { name?: string; birthDate?: number | null; sex?: BabySex | null }, babyId: string | null = null) {
+  if (babyId !== null) {
+    const row: Record<string, string | null> = {};
+    if (values.name !== undefined) row.name = values.name;
+    if (values.birthDate !== undefined) row.birthDate = values.birthDate == null ? null : dateKey(values.birthDate);
+    if (values.sex !== undefined) row.sex = values.sex;
+    if (store.hasRow(BABIES, babyId)) store.setPartialRow(BABIES, babyId, row as Record<string, never>);
+    return;
+  }
   store.transaction(() => {
     if (values.name !== undefined) store.setValue(VALUES.babyName, values.name);
     if (values.birthDate !== undefined) store.setValue(VALUES.babyBirthDate, (values.birthDate == null ? null : dateKey(values.birthDate)) as never);
     if (values.sex !== undefined) store.setValue(VALUES.babySex, values.sex as never);
   });
+}
+
+/** Adds a baby to the household, with its own empty log. Returns its id. */
+export function addBaby(name: string, birthDate: number | null = null) {
+  const id = newId();
+  store.setPartialRow(BABIES, id, {
+    name: name.trim(),
+    birthDate: birthDate == null ? null : dateKey(birthDate),
+    sex: null,
+    createdAt: Date.now(),
+    deleted: false,
+  } as Record<string, unknown> as Record<string, never>);
+  return id;
+}
+
+/** Soft delete, like entries: the baby's log stays in the store, out of sight. The first baby can't be removed. */
+export function removeBaby(id: string) {
+  if (store.hasRow(BABIES, id)) store.setCell(BABIES, id, 'deleted', true);
 }

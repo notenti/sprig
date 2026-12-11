@@ -1,5 +1,6 @@
 // A newborn's day and night rhythm on the day timeline's clock. A general guide to look at, not a
-// plan to follow: the times are fixed for now, around a 10:30 pm bedtime.
+// plan to follow: the times are around a 10:30 pm bedtime, moved as a whole to the baby's own bedtime
+// when the sleep plan has one.
 
 export type RhythmKind = 'feed' | 'clusterFeed' | 'activity' | 'nap' | 'sleep' | 'windDown';
 
@@ -27,8 +28,36 @@ export const RHYTHM: RhythmBlock[] = [
   block('sleep', 22 * 60 + 30, 24 * 60, 'Bed', 'Aim for 4–6 h stretches'),
 ];
 
+/** The bedtime the rhythm is written around, in minutes since midnight. */
+export const RHYTHM_BEDTIME = 22 * 60 + 30;
+const DAY_MIN = 24 * 60;
+
+/**
+ * The rhythm moved as a whole so its bedtime falls at `bedtime` (minutes since midnight), keeping every block's
+ * length and order. A block pushed past midnight is split there. Null keeps the written times.
+ */
+export function shiftRhythm(bedtime: number | null): RhythmBlock[] {
+  const delta = bedtime === null ? 0 : Math.round(bedtime - RHYTHM_BEDTIME);
+  if (delta === 0) return RHYTHM;
+  const out: RhythmBlock[] = [];
+  for (const b of RHYTHM) {
+    const start = (((b.start + delta) % DAY_MIN) + DAY_MIN) % DAY_MIN;
+    const end = start + (b.end - b.start);
+    if (end <= DAY_MIN) out.push({ ...b, start, end });
+    else out.push({ ...b, start, end: DAY_MIN }, { ...b, start: 0, end: end - DAY_MIN });
+  }
+  // Night sleep split at midnight on both sides joins back up.
+  out.sort((a, b) => a.start - b.start);
+  const merged: RhythmBlock[] = [];
+  for (const b of out) {
+    const last = merged.at(-1);
+    if (last && last.kind === b.kind && last.end === b.start && last.title === b.title) last.end = b.end;
+    else merged.push({ ...b });
+  }
+  return merged;
+}
+
 export const RHYTHM_NOTES = [
-  'Times are an example around a 10:30 pm bedtime.',
   'The aim is to move night feeds into the day and evening, so most eating happens by day and most sleep at night.',
   'Expect 8 to 12 diapers a day. Change a dirty one promptly, day or night.',
   'This is one pediatrician’s approach from about 1 month. Check it with your own pediatrician.',

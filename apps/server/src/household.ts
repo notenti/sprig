@@ -1,4 +1,4 @@
-import { CLOSE_NOT_A_MEMBER, ENTRIES, isInstallId, isUserId, isValidCell, isValidValue, type HouseholdId, type UserId } from "@sprig/shared";
+import { CLOSE_NOT_A_MEMBER, isInstallId, isUserId, isValidCell, isValidValue, type HouseholdId, type UserId } from "@sprig/shared";
 import { createMergeableStore, type MergeableStore } from "tinybase";
 import { createDurableObjectSqlStoragePersister } from "tinybase/persisters/persister-durable-object-sql-storage";
 import { WsServerDurableObject } from "tinybase/synchronizers/synchronizer-ws-server-durable-object";
@@ -69,11 +69,12 @@ export class Household extends WsServerDurableObject<Env> {
 		);
 	}
 
-	/** Only valid cells of `entries`. No removals, so deletes stay soft, and an entry's kind never changes. */
+	/** Only valid cells of a baby's entries or of `babies`. No removals, so deletes stay soft, and an entry's kind
+	 * never changes. */
 	canWriteCell(_pathId: string, tableId: string, rowId: string, cellId: string, cell: unknown, context?: Context) {
 		if (this.deleted || !isValidCell(tableId, rowId, cellId, cell)) return false;
 		if (cellId === "kind") {
-			const kind = this.store.getCell(ENTRIES, rowId, "kind");
+			const kind = this.store.getCell(tableId, rowId, "kind");
 			if (kind !== undefined && kind !== cell) return false;
 		}
 		this.changedFrom(context);

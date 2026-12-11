@@ -29,6 +29,7 @@ function sample(i: number, now: number): Entry {
       return {
         id, kind: 'bottle', at, note: i % 7 === 0 ? 'Sleepy' : '', amountML: 90, contents: 'formula', leftML: null, rightML: null,
         durationSeconds: null, name: '', dose: '', temperatureC: null, method: null, weightKG: null, lengthCM: null, headCM: null,
+        place: null, foods: '', solidsAmount: null, reaction: null, possibleAllergy: null, pee: false, poop: false, outcome: null, prompted: null,
       };
   }
 }

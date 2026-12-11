@@ -1,15 +1,17 @@
-// The baby: age, weight, length and head over time against the WHO curves, every measurement, the
-// newborn rhythm guide, and the name, birth date and sex the household shares.
+// The baby: age, weight, length and head over time against the WHO curves, every measurement, sleep (the plan and
+// the newborn rhythm guide), the foods tried, the name, birth date and sex the household shares, and the
+// household's other babies.
 // Debug builds: /baby?preview=1 shows made-up measurements and never touches the log.
 import { router, useLocalSearchParams } from 'expo-router';
 import { useMemo, useState } from 'react';
 import { Pressable, ScrollView, View } from 'react-native';
-import { useValue } from 'tinybase/ui-react';
+import { useBabies } from '../data/babies';
 import { age } from '../data/format';
+import { allergensTried, foodsTried } from '../data/foods';
+import { BabyList } from '../features/babies/BabyList';
 import { useEntries } from '../data/log';
 import { isEvent } from '../data/model';
-import { dateFromKey, VALUES, type BabySex, type EventEntry } from '../data/schema';
-import { store } from '../data/store';
+import { type BabySex, type EventEntry } from '../data/schema';
 import * as Tracker from '../data/tracker';
 import { DateTimeField, Row, TextField } from '../features/editor/Form';
 import { GrowthChart, METRICS, format, type Point, type Profile } from '../features/growth/GrowthChart';
@@ -38,10 +40,10 @@ export default function Baby() {
   const params = useLocalSearchParams<{ preview?: string }>();
   const isPreview = __DEV__ && params.preview === '1';
   const log = useEntries();
-  const birth = dateFromKey(useValue(VALUES.babyBirthDate, store));
-  const sex = useValue(VALUES.babySex, store) as BabySex | null | undefined;
-  const name = ((useValue(VALUES.babyName, store) as string | undefined) ?? '').trim();
+  const { current } = useBabies();
+  const { birth, sex, name } = current;
   const [opened] = useState(() => Date.now());
+  const foods = useMemo(() => foodsTried(log), [log]);
 
   const { measurements, profile } = useMemo(() => {
     if (isPreview) return preview(opened);
@@ -91,10 +93,21 @@ export default function Baby() {
             <Measurements measurements={measurements} disabled={isPreview} />
           </>
         )}
-        <Heading title="Rhythm" />
-        <LinkRow title="A newborn’s day" subtitle="Feeds, naps and bedtime on a clock: a general guide, not a plan" onPress={() => router.push('/rhythm')} />
+        <Heading title="Sleep" />
+        <View style={{ gap: 14 }}>
+          <LinkRow title="Sleep plan" subtitle="Wake-up, naps and bedtime from your targets and the baby’s own sleep" onPress={() => router.push('/sleep')} />
+          <LinkRow title="A newborn’s day" subtitle="Feeds, naps and bedtime on a clock: a general guide, not a plan" onPress={() => router.push('/rhythm')} />
+        </View>
+        {foods.length > 0 && (
+          <>
+            <Heading title="Foods" />
+            <Foods foods={foods} />
+          </>
+        )}
         <Heading title="Details" />
-        <Details />
+        <Details key={current.id ?? 'first'} />
+        <Heading title="Babies" />
+        <BabyList />
       </ScrollView>
     </View>
   );
@@ -111,27 +124,26 @@ function Heading({ title }: { title: string }) {
   );
 }
 
-/** The baby's name, birth date and sex: shared by the household, used by the growth charts. */
+/** The shown baby's name, birth date and sex: shared by the household, used by the growth charts. */
 function Details() {
-  const name = (useValue(VALUES.babyName, store) as string | undefined) ?? '';
-  const birth = dateFromKey(useValue(VALUES.babyBirthDate, store));
-  const sex = useValue(VALUES.babySex, store) as BabySex | null | undefined;
+  const { current } = useBabies();
+  const { name, birth, sex, id } = current;
   const [draft, setDraft] = useState(name);
   return (
     <View>
       <TextField
         value={draft}
         onChangeText={setDraft}
-        onEndEditing={() => Tracker.setBaby({ name: draft.trim() })}
+        onEndEditing={() => Tracker.setBaby({ name: draft.trim() }, id)}
         placeholder="Name"
         accessibilityLabel="Baby's name"
         autoCapitalize="words"
       />
       <Row label="Born">
         {birth != null ? (
-          <DateTimeField value={birth} onChange={(t) => Tracker.setBaby({ birthDate: t })} />
+          <DateTimeField value={birth} onChange={(t) => Tracker.setBaby({ birthDate: t }, id)} />
         ) : (
-          <LineButton compact onPress={() => Tracker.setBaby({ birthDate: new Date(new Date().setHours(0, 0, 0, 0)).getTime() })}>
+          <LineButton compact onPress={() => Tracker.setBaby({ birthDate: new Date(new Date().setHours(0, 0, 0, 0)).getTime() }, id)}>
             <ButtonLabel title="Set birth date" />
           </LineButton>
         )}
@@ -140,7 +152,7 @@ function Details() {
         <Segmented<BabySex>
           label="Sex, for the growth charts"
           value={sex ?? null}
-          onChange={(s) => Tracker.setBaby({ sex: s })}
+          onChange={(s) => Tracker.setBaby({ sex: s }, id)}
           options={[
             { value: 'girl', title: 'Girl' },
             { value: 'boy', title: 'Boy' },
@@ -200,6 +212,70 @@ function Measurements({ measurements, disabled }: { measurements: Measurement[];
           </View>
         );
       })}
+    </View>
+  );
+}
+
+/** Foods first given, newest first, and which of the common allergens have come up so far. */
+function Foods({ foods }: { foods: ReturnType<typeof foodsTried> }) {
+  const c = usePalette();
+  const [all, setAll] = useState(false);
+  const shown = all ? foods : foods.slice(0, 8);
+  const allergens = allergensTried(foods);
+  const thisYear = new Date().getFullYear();
+  const day = (t: number) => {
+    const d = new Date(t);
+    return d.toLocaleDateString([], { month: 'short', day: 'numeric', ...(d.getFullYear() === thisYear ? {} : { year: 'numeric' }) });
+  };
+  return (
+    <View>
+      <Text variant="subheadline" tone="secondary" style={{ paddingBottom: 4 }}>
+        {foods.length === 1 ? '1 food so far' : `${foods.length} foods so far`}
+      </Text>
+      {shown.map((f, i) => (
+        <View key={f.food}>
+          {i > 0 && <Hairline />}
+          <View style={{ flexDirection: 'row', alignItems: 'baseline', paddingVertical: 10, gap: 8 }} accessible>
+            <View style={{ flex: 1, gap: 2 }}>
+              <Text variant="body">{f.food}</Text>
+              <Text variant="footnote" color={f.possibleAllergy ? c.berry : c.secondary}>
+                {[f.times === 1 ? 'Once' : `${f.times} times`, f.liked > 0 && `liked ${f.liked}`, f.disliked > 0 && `didn’t like ${f.disliked}`, f.possibleAllergy && 'possible reaction']
+                  .filter(Boolean)
+                  .join(' · ')}
+              </Text>
+            </View>
+            <Text variant="subheadline" tone="secondary">
+              First {day(f.first)}
+            </Text>
+          </View>
+        </View>
+      ))}
+      {foods.length > 8 && (
+        <LineButton compact style={{ alignSelf: 'flex-start', marginTop: 8 }} onPress={() => setAll(!all)}>
+          <ButtonLabel title={all ? 'Show fewer' : `Show all ${foods.length}`} />
+        </LineButton>
+      )}
+      <Text variant="body" weight={600} style={{ paddingTop: 24, paddingBottom: 4 }} accessibilityRole="header">
+        Common allergens
+      </Text>
+      {allergens.map((a, i) => (
+        <View key={a.name}>
+          {i > 0 && <Hairline />}
+          <View style={{ flexDirection: 'row', alignItems: 'center', paddingVertical: 10, gap: 10 }} accessible>
+            <Icon name={a.food ? 'check' : 'gap'} size={14} color={a.food ? c.moss : c.tertiary} />
+            <Text variant="body" style={{ flex: 1 }}>
+              {a.name}
+            </Text>
+            <Text variant="subheadline" tone="secondary" numberOfLines={1} style={{ flexShrink: 1 }}>
+              {a.food ? `${a.food.food}, ${day(a.food.first)}` : 'Not yet'}
+            </Text>
+          </View>
+        </View>
+      ))}
+      <Text variant="footnote" tone="secondary" style={{ paddingTop: 10 }}>
+        The nine major food allergens the US FDA lists, matched by the names of the foods you’ve logged. Ask your pediatrician
+        how and when to introduce them.
+      </Text>
     </View>
   );
 }

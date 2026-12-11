@@ -1,12 +1,13 @@
-// The four groups every kind of entry belongs to. One table, so the Log's chips, the + menu and
+// The groups every kind of entry belongs to. One table, so the Log's chips, the + menu and
 // anything else that sorts kinds agree. Growth is logged under Health; the Baby page charts it.
 import type { Entry, EntryKind } from './schema';
 
-export type Group = 'feeds' | 'diapers' | 'care' | 'health';
+export type Group = 'feeds' | 'diapers' | 'sleep' | 'care' | 'health';
 
 export const GROUPS: readonly { id: Group; title: string }[] = [
   { id: 'feeds', title: 'Feeds' },
   { id: 'diapers', title: 'Diapers' },
+  { id: 'sleep', title: 'Sleep' },
   { id: 'care', title: 'Care' },
   { id: 'health', title: 'Health' },
 ];
@@ -16,7 +17,10 @@ export const GROUP_OF: Record<EntryKind, Group> = {
   feed: 'feeds',
   bottle: 'feeds',
   pump: 'feeds',
+  solids: 'feeds',
   diaper: 'diapers',
+  potty: 'diapers',
+  sleep: 'sleep',
   tummyTime: 'care',
   bath: 'care',
   medicine: 'health',

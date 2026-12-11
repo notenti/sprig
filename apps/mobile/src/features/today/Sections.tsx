@@ -3,7 +3,11 @@ import { router } from 'expo-router';
 import { useEffect, useState, type ReactNode } from 'react';
 import { Animated, Easing, View } from 'react-native';
 import { eventSummary, KIND_TITLES } from '../../data/describe';
-import { ago, clock, duration, since } from '../../data/format';
+import { ago, clock, duration, since, time } from '../../data/format';
+import { entries } from '../../data/log';
+import { lastWake, nextNap, sleepTotals } from '../../data/sleep';
+import { addDays, startOfDay } from '../../data/queries';
+import { nextDoses } from '../../reminders/medicine';
 import { DIAPER_KINDS, diaperKind, diaperShortTitle, diaperTitle, elapsed, isFever, totalSeconds, type DiaperKind } from '../../data/model';
 import type { DiaperEntry, EventEntry, EventKind, FeedEntry, Side } from '../../data/schema';
 import * as Tracker from '../../data/tracker';
@@ -145,8 +149,18 @@ function QuickRow({ kind, caption, alert, glyphStyle, children }: { kind: EventK
 export function QuickSection({ kind, last }: { kind: EventKind; last: EventEntry | undefined }) {
   const c = usePalette();
   const now = useNow(60_000);
+  let caption = last ? eventSummary(last, now) : 'Not logged yet';
+  let alert = !!last && isFever(last);
+  if (kind === 'medicine' && last) {
+    // With a gap set for the last medicine given: when its next dose is allowed.
+    const next = nextDoses(entries()).find((d) => d.name.toLowerCase() === last.name.toLowerCase());
+    if (next && next.at > now) {
+      caption = `${caption} · next ${time(next.at)}`;
+      alert = false;
+    } else if (next) caption = `${caption} · next dose allowed`;
+  }
   return (
-    <QuickRow kind={kind} caption={last ? eventSummary(last, now) : 'Not logged yet'} alert={!!last && isFever(last)}>
+    <QuickRow kind={kind} caption={caption} alert={alert}>
       <LineButton
         look={{ kind: 'tinted', colors: [kind === 'pump' ? c.clay : c.moss] }}
         onPress={() => router.push({ pathname: '/event', params: { kind } })}
@@ -162,6 +176,64 @@ export function QuickSection({ kind, last }: { kind: EventKind; last: EventEntry
 
 /** Tummy time runs as a timer: Start, then Stop. Touch and hold to add one from earlier. */
 export function TummyTimeSection({ running, today }: { running: EventEntry | undefined; today: EventEntry[] }) {
+  let caption: string | undefined;
+  if (!running) {
+    const done = today.filter((e) => e.durationSeconds !== null);
+    const total = done.reduce((t, e) => t + elapsed(e), 0);
+    caption = done.length ? `${duration(total)} today · ${done.length} ${done.length === 1 ? 'time' : 'times'}` : 'None today';
+  }
+  return (
+    <TimerSection
+      kind="tummyTime"
+      running={running}
+      caption={caption}
+      start={{ title: 'Start', label: 'Start tummy time' }}
+      stop={{ title: 'Stop', label: 'Stop tummy time' }}
+    />
+  );
+}
+
+/**
+ * Sleep runs as a timer too: Asleep, then Woke up. Awake, it says how long the baby has been up, and the next nap
+ * from the baby's own recent wake windows once there are enough of them.
+ */
+export function SleepSection({ running }: { running: EventEntry | undefined }) {
+  const now = useNow(60_000);
+  let caption: string | undefined;
+  if (!running) {
+    const log = entries();
+    const woke = lastWake(log);
+    const nap = nextNap(log, now);
+    const today = sleepTotals(log, startOfDay(now), addDays(startOfDay(now), 1), now);
+    if (nap) caption = nap.to < now ? `Awake ${since(woke, now)} · past the usual nap time` : `Awake ${since(woke, now)} · nap around ${time(nap.from)}–${time(nap.to)}`;
+    else if (woke !== null && now - woke < 12 * 3600_000) caption = `Awake ${since(woke, now)}${today.totalSec > 0 ? ` · slept ${duration(today.totalSec)} today` : ''}`;
+    else caption = today.totalSec > 0 ? `Slept ${duration(today.totalSec)} today` : 'Not logged yet';
+  }
+  return (
+    <TimerSection
+      kind="sleep"
+      running={running}
+      caption={caption}
+      start={{ title: 'Asleep', label: 'Baby fell asleep' }}
+      stop={{ title: 'Woke up', label: 'Baby woke up' }}
+    />
+  );
+}
+
+/** A timer row: the kind, its caption (the running clock while it runs), and Start or Stop. */
+function TimerSection({
+  kind,
+  running,
+  caption: idle,
+  start,
+  stop,
+}: {
+  kind: 'tummyTime' | 'sleep';
+  running: EventEntry | undefined;
+  caption: string | undefined;
+  start: { title: string; label: string };
+  stop: { title: string; label: string };
+}) {
   const c = usePalette();
   const now = useNow(running ? 1000 : 60_000);
   const reduce = useReduceMotion();
@@ -181,28 +253,22 @@ export function TummyTimeSection({ running, today }: { running: EventEntry | und
     return () => loop.stop();
   }, [running, reduce, breathe]);
 
-  let caption: string;
-  if (running) caption = clock(elapsed(running, now));
-  else {
-    const done = today.filter((e) => e.durationSeconds !== null);
-    const total = done.reduce((t, e) => t + elapsed(e), 0);
-    caption = done.length ? `${duration(total)} today · ${done.length} ${done.length === 1 ? 'time' : 'times'}` : 'None today';
-  }
+  const caption = running ? (kind === 'sleep' ? `Asleep · ${clock(elapsed(running, now))}` : clock(elapsed(running, now))) : (idle ?? '');
   return (
-    <QuickRow kind="tummyTime" caption={caption} alert={!!running} glyphStyle={{ transform: [{ scale: breathe }] }}>
+    <QuickRow kind={kind} caption={caption} alert={!!running} glyphStyle={{ transform: [{ scale: breathe }] }}>
       <LineButton
         look={running ? { kind: 'solid', color: c.berry } : { kind: 'tinted', colors: [c.moss] }}
         onPress={() => {
-          if (running) Tracker.stopTummyTime();
-          else Tracker.startTummyTime();
+          if (running) Tracker.stopTimer(kind);
+          else Tracker.startTimer(kind);
           tap();
         }}
-        onLongPress={() => router.push({ pathname: '/event', params: running ? { id: running.id } : { kind: 'tummyTime' } })}
-        accessibilityLabel={running ? 'Stop tummy time' : 'Start tummy time'}
+        onLongPress={() => router.push({ pathname: '/event', params: running ? { id: running.id } : { kind } })}
+        accessibilityLabel={running ? stop.label : start.label}
         accessibilityHint={running ? 'Touch and hold to edit the timer' : 'Touch and hold to add one from earlier'}
       >
         <Text variant="subheadline" weight={500} color={running ? c.paper : c.ink}>
-          {running ? 'Stop' : 'Start'}
+          {running ? stop.title : start.title}
         </Text>
       </LineButton>
     </QuickRow>

@@ -5,9 +5,7 @@ import { router, type Href } from 'expo-router';
 import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from 'react';
 import { Animated, BackHandler, PanResponder, Pressable, StyleSheet, useWindowDimensions, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { useValue } from 'tinybase/ui-react';
-import { VALUES } from '../../data/schema';
-import { store } from '../../data/store';
+import { useBabies } from '../../data/babies';
 import { Hairline } from '../../ui/components';
 import { tint } from '../../ui/palette';
 import { Icon, Text, usePalette, useReduceMotion, type Glyph } from '../../ui/theme';
@@ -70,7 +68,7 @@ export function DrawerProvider({ children }: { children: ReactNode }) {
     [progress, width, close, animate],
   );
 
-  const name = ((useValue(VALUES.babyName, store) as string | undefined) ?? '').trim();
+  const { name } = useBabies().current;
   const translateX = progress.interpolate({ inputRange: [0, 1], outputRange: [-width, 0] });
 
   return (

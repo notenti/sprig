@@ -1,23 +1,42 @@
-// Add or edit a bottle, pumping, medicine, temperature, growth, tummy time or bath entry. Typed
+// Add or edit a bottle, pumping, medicine, temperature, growth, tummy time, bath, sleep, solids or potty entry. Typed
 // numbers are kept as text in the display units and converted to metric on save. Port of
 // EventEditor.swift and EventDraft in Events.swift.
 import { router, useLocalSearchParams } from 'expo-router';
 import { useMemo, useState } from 'react';
-import { ScrollView, View } from 'react-native';
-import { contentsTitle, KIND_TITLES, methodTitle } from '../data/describe';
-import { duration } from '../data/format';
+import { ScrollView, Switch, View } from 'react-native';
+import { contentsTitle, KIND_TITLES, methodTitle, OUTCOME_TITLES, placeTitle, REACTION_TITLES, SOLIDS_AMOUNT_TITLES } from '../data/describe';
+import { duration, time } from '../data/format';
 import { entries, entry } from '../data/log';
 import { elapsed, eventIsRunning } from '../data/model';
-import { lastEvent, recentMedicines } from '../data/queries';
-import { BOTTLE_CONTENTS, TEMPERATURE_METHODS, type BottleContents, type EventEntry, type EventKind, type TemperatureMethod } from '../data/schema';
+import { lastEvent, recentFoods, recentMedicines, splitFoods } from '../data/queries';
+import {
+  BOTTLE_CONTENTS,
+  POTTY_OUTCOMES,
+  SLEEP_PLACES,
+  SOLIDS_AMOUNTS,
+  SOLIDS_REACTIONS,
+  TEMPERATURE_METHODS,
+  type BottleContents,
+  type EventEntry,
+  type EventKind,
+  type PottyOutcome,
+  type SleepPlace,
+  type SolidsAmount,
+  type SolidsReaction,
+  type TemperatureMethod,
+} from '../data/schema';
+import { medicineGap, nextDoseAt, setMedicineGap } from '../reminders/medicine';
+import { tint } from '../ui/palette';
 import * as Tracker from '../data/tracker';
 import * as Units from '../data/units';
 import { DateTimeField, DeleteButton, NoteField, NumberInput, numberText, parseNumber, Row, Section, Sheet, TextField } from '../features/editor/Form';
-import { ButtonLabel, LineButton, Segmented, success, useNow } from '../ui/components';
+import { ButtonLabel, Choices, LineButton, Segmented, success, useNow } from '../ui/components';
 import { Icon, Text, usePalette } from '../ui/theme';
 
 const MIN = 60_000;
-const timed = (k: EventKind) => k === 'pump' || k === 'tummyTime';
+const timed = (k: EventKind) => k === 'pump' || k === 'tummyTime' || k === 'sleep';
+/** The longest a timed entry can be set to by moving its start: a night's sleep runs long. */
+const maxHours = (k: EventKind) => (k === 'sleep' ? 16 : 6);
 
 type Draft = {
   at: number;
@@ -28,11 +47,21 @@ type Draft = {
   name: string;
   dose: string;
   method: TemperatureMethod;
+  place: SleepPlace | null;
+  foods: string;
+  solidsAmount: SolidsAmount | null;
+  reaction: SolidsReaction | null;
+  possibleAllergy: boolean;
+  pee: boolean;
+  poop: boolean;
+  outcome: PottyOutcome;
+  prompted: boolean | null;
 };
 
 /** A new entry starts from the last one of its kind (same bottle size, same medicine…). */
 function newDraft(kind: EventKind, last: EventEntry | undefined): { d: Draft; ml: number; left: number; right: number } {
-  let seconds = kind === 'tummyTime' ? 5 * 60 : kind === 'pump' ? 15 * 60 : 0;
+  let seconds = kind === 'tummyTime' ? 5 * 60 : kind === 'pump' ? 15 * 60 : kind === 'sleep' ? 60 * 60 : 0;
+  if (kind === 'sleep' && last?.durationSeconds) seconds = Math.max(5, Math.round(last.durationSeconds / 300) * 5) * 60;
   if (kind === 'pump' && last?.durationSeconds) seconds = Math.round(last.durationSeconds / 60) * 60;
   if (kind === 'tummyTime' && last?.durationSeconds) seconds = Math.max(1, Math.round(last.durationSeconds / 60)) * 60;
   const now = Date.now();
@@ -46,6 +75,15 @@ function newDraft(kind: EventKind, last: EventEntry | undefined): { d: Draft; ml
       name: kind === 'medicine' ? (last?.name ?? '') : '',
       dose: kind === 'medicine' ? (last?.dose ?? '') : '',
       method: last?.method ?? 'armpit',
+      place: kind === 'sleep' ? (last?.place ?? null) : null,
+      foods: '',
+      solidsAmount: kind === 'solids' ? (last?.solidsAmount ?? null) : null,
+      reaction: null,
+      possibleAllergy: false,
+      pee: true,
+      poop: false,
+      outcome: 'potty',
+      prompted: kind === 'potty' ? (last?.prompted ?? null) : null,
     },
     ml: kind === 'bottle' ? (last?.amountML ?? (Units.usesMetric() ? 60 : Units.ml(2))) : 0,
     left: kind === 'pump' ? (last?.leftML ?? 0) : 0,
@@ -80,6 +118,15 @@ export default function EventEditor() {
         name: existing.name,
         dose: existing.dose,
         method: existing.method ?? 'armpit',
+        place: existing.place,
+        foods: existing.foods,
+        solidsAmount: existing.solidsAmount,
+        reaction: existing.reaction,
+        possibleAllergy: existing.possibleAllergy ?? false,
+        pee: existing.pee,
+        poop: existing.poop,
+        outcome: existing.outcome ?? 'potty',
+        prompted: existing.prompted,
       },
       ml: existing.amountML ?? 0,
       left: existing.leftML ?? 0,
@@ -144,7 +191,7 @@ export default function EventEditor() {
    * 6 hours keeps the length instead. */
   function setStart(t: number) {
     const len = (end - t) / 1000;
-    if (hasEnd && len >= 60 && len <= 6 * 3600) set({ at: t, seconds: len });
+    if (hasEnd && len >= 60 && len <= maxHours(kind) * 3600) set({ at: t, seconds: len });
     else set({ at: t });
   }
 
@@ -168,6 +215,13 @@ export default function EventEditor() {
         return d.seconds > 0;
       case 'bath':
         return true;
+      case 'sleep':
+        return d.seconds > 0;
+      case 'solids':
+        return d.foods.trim().length > 0;
+      case 'potty':
+        // An accident is always something; a try in the potty can come to nothing.
+        return d.outcome === 'potty' || d.pee || d.poop;
     }
   })();
 
@@ -191,6 +245,15 @@ export default function EventEditor() {
       weightKG: kind === 'growth' ? weightKG : null,
       lengthCM: kind === 'growth' ? lengthCM : null,
       headCM: kind === 'growth' ? headCM : null,
+      place: kind === 'sleep' ? d.place : null,
+      foods: kind === 'solids' ? splitFoods(d.foods).join(', ') : '',
+      solidsAmount: kind === 'solids' ? d.solidsAmount : null,
+      reaction: kind === 'solids' ? d.reaction : null,
+      possibleAllergy: kind === 'solids' ? d.possibleAllergy : null,
+      pee: kind === 'potty' ? d.pee : false,
+      poop: kind === 'potty' ? d.poop : false,
+      outcome: kind === 'potty' ? d.outcome : null,
+      prompted: kind === 'potty' ? d.prompted : null,
     });
     success();
     router.back();
@@ -198,13 +261,24 @@ export default function EventEditor() {
 
   const title = !existing ? `Add ${KIND_TITLES[kind].toLowerCase()}` : running && kind === 'bottle' ? 'Finish bottle' : `Edit ${KIND_TITLES[kind].toLowerCase()}`;
   const medicines = kind === 'medicine' ? recentMedicines(entries()) : [];
+  const foods = kind === 'solids' ? recentFoods(entries()) : [];
+  const chosenFoods = new Set(splitFoods(d.foods).map((f) => f.toLowerCase()));
+  const toggleFood = (food: string) => {
+    const list = splitFoods(d.foods);
+    const on = chosenFoods.has(food.toLowerCase());
+    set({ foods: (on ? list.filter((f) => f.toLowerCase() !== food.toLowerCase()) : [...list, food]).join(', ') });
+  };
+  const gap = kind === 'medicine' ? medicineGap(d.name) : null;
+  const nextDose = kind === 'medicine' && !existing ? nextDoseAt(entries(), d.name) : null;
 
   return (
     <Sheet title={title} onSave={save} canSave={canSave}>
       <Section
         footer={
           running
-            ? 'The timer is running. Saving stops it at the end time.'
+            ? kind === 'sleep'
+              ? 'Still asleep. Saving ends the sleep at the end time.'
+              : 'The timer is running. Saving stops it at the end time.'
             : kind === 'bottle' && !existing ? (
                 <LineButton
                   look={{ kind: 'tinted', colors: [c.heather] }}
@@ -299,6 +373,25 @@ export default function EventEditor() {
         </Section>
       )}
 
+      {kind === 'medicine' && d.name.trim() !== '' && (
+        <Section
+          footer={
+            nextDose !== null && nextDose > now ? (
+              <View style={{ flexDirection: 'row', gap: 6, alignItems: 'center' }}>
+                <Icon name="warning" size={14} color={c.berry} />
+                <Text variant="footnote" color={c.berry}>
+                  The last dose was less than {gap} h ago. Next dose allowed at {time(nextDose)}.
+                </Text>
+              </View>
+            ) : (
+              'The least time between doses, as the label or your pediatrician says. Sprig shows when the next dose is allowed, and can remind you.'
+            )
+          }
+        >
+          <MedicineGapRow name={d.name} />
+        </Section>
+      )}
+
       {kind === 'temperature' && (
         <Section
           footer={
@@ -347,8 +440,154 @@ export default function EventEditor() {
         </Section>
       )}
 
+      {kind === 'sleep' && (
+        <Section header="Where">
+          <View style={{ paddingVertical: 10 }}>
+            <Choices
+              label="Where"
+              optional
+              value={d.place}
+              onChange={(place) => set({ place })}
+              options={SLEEP_PLACES.map((p) => ({ value: p, title: placeTitle(p) }))}
+            />
+          </View>
+        </Section>
+      )}
+
+      {kind === 'solids' && (
+        <>
+          <Section
+            footer={
+              foods.length ? (
+                <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 8 }}>
+                  {foods.map((f) => {
+                    const on = chosenFoods.has(f.toLowerCase());
+                    return (
+                      <LineButton
+                        key={f}
+                        compact
+                        look={on ? { kind: 'solid', color: c.moss } : { kind: 'tinted', colors: [c.moss] }}
+                        onPress={() => toggleFood(f)}
+                        accessibilityState={{ selected: on }}
+                      >
+                        <Text variant="footnote" weight={500} color={on ? c.paper : c.ink}>
+                          {f}
+                        </Text>
+                      </LineButton>
+                    );
+                  })}
+                </ScrollView>
+              ) : (
+                'Separate foods with commas.'
+              )
+            }
+          >
+            <TextField
+              value={d.foods}
+              onChangeText={(text) => set({ foods: text })}
+              placeholder="Foods (e.g. avocado, banana)"
+              autoCapitalize="sentences"
+              autoFocus={!existing && foods.length === 0}
+              accessibilityLabel="Foods"
+            />
+          </Section>
+          <Section header="How it went">
+            <View style={{ paddingVertical: 10, gap: 10 }}>
+              <Segmented<SolidsAmount>
+                label="How much"
+                value={d.solidsAmount}
+                onChange={(solidsAmount) => set({ solidsAmount: solidsAmount === d.solidsAmount ? null : solidsAmount })}
+                options={SOLIDS_AMOUNTS.map((a) => ({ value: a, title: SOLIDS_AMOUNT_TITLES[a] }))}
+              />
+              <Segmented<SolidsReaction>
+                label="Reaction"
+                value={d.reaction}
+                onChange={(reaction) => set({ reaction: reaction === d.reaction ? null : reaction })}
+                options={SOLIDS_REACTIONS.map((r) => ({ value: r, title: REACTION_TITLES[r] }))}
+              />
+            </View>
+            <Row label="Possible allergic reaction" last>
+              <Switch
+                accessibilityLabel="Possible allergic reaction"
+                value={d.possibleAllergy}
+                onValueChange={(possibleAllergy) => set({ possibleAllergy })}
+                trackColor={{ true: tint(c.berry, true), false: c.hairline }}
+                thumbColor={d.possibleAllergy ? c.berry : c.stone}
+              />
+            </Row>
+          </Section>
+        </>
+      )}
+
+      {kind === 'potty' && (
+        <Section header="What happened">
+          <View style={{ paddingVertical: 10, gap: 10 }}>
+            <Segmented<PottyOutcome>
+              label="Where"
+              value={d.outcome}
+              onChange={(outcome) => set({ outcome })}
+              options={POTTY_OUTCOMES.map((o) => ({ value: o, title: OUTCOME_TITLES[o] }))}
+            />
+            <View style={{ flexDirection: 'row', gap: 10 }}>
+              {(['pee', 'poop'] as const).map((k) => {
+                const on = d[k];
+                const color = k === 'pee' ? c.rain : c.bark;
+                return (
+                  <LineButton
+                    key={k}
+                    look={on ? { kind: 'tinted', colors: [color] } : { kind: 'line' }}
+                    style={{ flex: 1, alignItems: 'center' }}
+                    onPress={() => set({ [k]: !on })}
+                    accessibilityRole="checkbox"
+                    accessibilityState={{ checked: on }}
+                  >
+                    <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
+                      <Icon name={k} size={15} color={color} filled={on} />
+                      <Text variant="subheadline" weight={on ? 600 : 400}>
+                        {k === 'pee' ? 'Pee' : 'Poop'}
+                      </Text>
+                    </View>
+                  </LineButton>
+                );
+              })}
+            </View>
+            <Segmented<'prompted' | 'asked'>
+              label="Who started it"
+              value={d.prompted === null ? null : d.prompted ? 'prompted' : 'asked'}
+              onChange={(v) => {
+                const prompted = v === 'prompted';
+                set({ prompted: d.prompted === prompted ? null : prompted });
+              }}
+              options={[
+                { value: 'prompted', title: 'We prompted' },
+                { value: 'asked', title: 'Asked to go' },
+              ]}
+            />
+          </View>
+        </Section>
+      )}
+
       <NoteField value={d.note} onChange={(note) => set({ note })} />
       {existing && <DeleteButton what={KIND_TITLES[kind].toLowerCase()} onDelete={() => Tracker.remove(existing.id)} />}
     </Sheet>
+  );
+}
+
+/** The least hours between two doses of this medicine, kept on this phone by name. */
+function MedicineGapRow({ name }: { name: string }) {
+  const gap = medicineGap(name);
+  const [text, setText] = useState(gap !== null ? numberText(gap) : '');
+  return (
+    <Row label="Hours between doses" last>
+      <NumberInput
+        value={text}
+        onChangeText={(t) => {
+          setText(t);
+          setMedicineGap(name, parseNumber(t));
+        }}
+        unit="h"
+        accessibilityLabel="Least hours between doses"
+      />
+    </Row>
   );
 }

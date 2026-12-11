@@ -1,20 +1,23 @@
-// Keeps both widgets in step with the log: after any change (a tap here, a widget button, or a
-// partner's change arriving by sync) it recomputes the snapshot and hands it to the widgets.
+// Keeps both widgets, and this phone's reminders, in step with the log: after any change (a tap here, a widget
+// button, or a partner's change arriving by sync) it recomputes the snapshot and hands it to the widgets.
 import { AppState, Platform } from 'react-native';
 import { requestWidgetUpdate } from 'react-native-android-widget';
 import { entries } from '../data/log';
-import { getSettings } from '../data/settings';
+import { getSettings, subscribeSettings } from '../data/settings';
 import { store } from '../data/store';
 import { QUICK_LOG_NAME, renderQuickLog } from './android/QuickLogWidget';
 import { renderSinceLastFeed, WIDGET_NAME } from './android/SinceLastFeedWidget';
 import { syncFeedNotification } from '../notifications/feed';
+import { syncReminders } from '../reminders/schedule';
 import { writeIOSSnapshot } from './ios';
 import { makeWidgetState } from './snapshot';
 
 let timer: ReturnType<typeof setTimeout> | undefined;
 
 export async function publishNow() {
-  const state = makeWidgetState(entries());
+  const log = entries();
+  syncReminders(log);
+  const state = makeWidgetState(log);
   if (Platform.OS === 'ios') writeIOSSnapshot(state, getSettings().unitSystem);
   if (Platform.OS === 'android') {
     syncFeedNotification(state);
@@ -37,6 +40,8 @@ export function startPublishing() {
   started = true;
   // Any finished transaction: ours, a widget's, the first load, or one that arrived by sync.
   store.addDidFinishTransactionListener(publishSoon);
+  // And when this phone's settings change: a reminder turned on, or another baby shown.
+  subscribeSettings(publishSoon);
   // And once now: the log loaded before this listened, and the notification may be gone (a
   // force stop clears it) or the day may have turned.
   publishSoon();

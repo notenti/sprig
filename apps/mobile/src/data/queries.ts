@@ -26,8 +26,11 @@ export const runningEvent = (log: Entry[], kind: EventKind) =>
   log.find((e): e is EventEntry => e.kind === kind && eventIsRunning(e as EventEntry));
 
 export const lastDiaper = (log: Entry[]) => log.find(isDiaper);
-export const lastPee = (log: Entry[]) => log.find((e): e is DiaperEntry => isDiaper(e) && e.pee);
-export const lastPoop = (log: Entry[]) => log.find((e): e is DiaperEntry => isDiaper(e) && e.poop);
+/** A pee or poop, in a diaper or the potty (an accident counts too): what "since pee" measures. */
+const withPee = (e: Entry) => (isDiaper(e) || e.kind === 'potty') && (e as DiaperEntry | EventEntry).pee;
+const withPoop = (e: Entry) => (isDiaper(e) || e.kind === 'potty') && (e as DiaperEntry | EventEntry).poop;
+export const lastPee = (log: Entry[]) => log.find(withPee);
+export const lastPoop = (log: Entry[]) => log.find(withPoop);
 
 /** Entries that started on the day starting at `day` (local midnight). */
 export function onDay(log: Entry[], day: number): Entry[] {
@@ -55,6 +58,30 @@ export function dayCounts(entries: Entry[]): DayCounts {
   }
   return c;
 }
+
+/** Foods given before, newest first, one per food (a solids entry can list several). */
+export function recentFoods(log: Entry[], limit = 8): string[] {
+  const seen = new Set<string>();
+  const out: string[] = [];
+  for (const e of log) {
+    if (!isEvent(e) || e.kind !== 'solids') continue;
+    for (const food of splitFoods(e.foods)) {
+      const key = food.toLowerCase();
+      if (seen.has(key)) continue;
+      seen.add(key);
+      out.push(food);
+      if (out.length >= limit) return out;
+    }
+  }
+  return out;
+}
+
+/** "Avocado, banana" → ["Avocado", "banana"]. */
+export const splitFoods = (foods: string) =>
+  foods
+    .split(/[,;\n]/)
+    .map((f) => f.trim())
+    .filter(Boolean);
 
 /** Medicines given before, newest first, one per name. */
 export function recentMedicines(log: Entry[], limit = 5): EventEntry[] {

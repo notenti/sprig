@@ -51,8 +51,8 @@ export type DayModel = {
   nursingSeconds: number;
 };
 
-/** How far before midnight to look for a feed or session that ran into the day. */
-const LOOK_BACK = 6 * 3600_000;
+/** How far before midnight to look for a feed, session or night's sleep that ran into the day. */
+const LOOK_BACK = 16 * 3600_000;
 
 /** Every entry that shows on the day starting at `dayStart`, from the newest-first log. */
 export function dayModel(log: readonly Entry[], dayStart: number, now: number): DayModel {
@@ -75,7 +75,7 @@ export function dayModel(log: readonly Entry[], dayStart: number, now: number): 
       if (e.poop) poop++;
       continue;
     }
-    const running = isFeed(e) ? feedIsActive(e) : isEvent(e) && (e.kind === 'bottle' || e.kind === 'tummyTime') && eventIsRunning(e);
+    const running = isFeed(e) ? feedIsActive(e) : isEvent(e) && eventIsRunning(e);
     const end = Math.min(running ? clampEnd : (endOf(e) ?? e.at), dayEnd);
     if (!contains(e.at) && end <= dayStart) continue;
     const start = Math.max(e.at, dayStart);

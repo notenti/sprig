@@ -1,7 +1,12 @@
 import { createMergeableStore } from "tinybase";
 import { describe, expect, it } from "vite-plus/test";
 import {
+	BABIES,
+	babyOfTable,
+	babyToRow,
 	ENTRIES,
+	entriesTableOf,
+	parseBaby,
 	entryToRow,
 	isValidCell,
 	isValidValue,
@@ -30,6 +35,10 @@ const FULL: Entry[] = [
 	{ id: id(), kind: "growth", at, deleted: false, note: "", weightKG: 5.2, lengthCM: 58, headCM: 39.5 },
 	{ id: id(), kind: "tummyTime", at, deleted: false, note: "", durationSeconds: 300 },
 	{ id: id(), kind: "bath", at, deleted: true, note: "first bath" },
+	{ id: id(), kind: "sleep", at, deleted: false, note: "", durationSeconds: 5400, place: "crib" },
+	{ id: id(), kind: "solids", at, deleted: false, note: "", foods: "Avocado, banana", solidsAmount: "some", reaction: "liked",
+		possibleAllergy: false },
+	{ id: id(), kind: "potty", at, deleted: false, note: "", pee: true, poop: false, outcome: "potty", prompted: true },
 ];
 const MINIMAL: Entry[] = [
 	{ id: id(), kind: "feed", at, deleted: false, note: "", segments: [{ side: "right", start: at }] },
@@ -37,6 +46,9 @@ const MINIMAL: Entry[] = [
 	{ id: id(), kind: "bottle", at, deleted: false, note: "" },
 	{ id: id(), kind: "medicine", at, deleted: false, note: "", name: "", dose: "" },
 	{ id: id(), kind: "tummyTime", at, deleted: false, note: "" },
+	{ id: id(), kind: "sleep", at, deleted: false, note: "" },
+	{ id: id(), kind: "solids", at, deleted: false, note: "", foods: "Peas" },
+	{ id: id(), kind: "potty", at, deleted: false, note: "", pee: false, poop: true, outcome: "accident" },
 ];
 
 const phoneStore = () => createMergeableStore().setTablesSchema(tablesSchema).setValuesSchema(valuesSchema);
@@ -124,6 +136,12 @@ describe("what a phone may write", () => {
 			[ENTRIES, rowId, "segments", "not json"],
 			[ENTRIES, rowId, "segments", JSON.stringify([{ side: "left", start: at, extra: 1 }])],
 			[ENTRIES, rowId, "segments", JSON.stringify({ side: "left", start: at })],
+			["entries:not-a-uuid", rowId, "note", ""],
+			[`entries:${rowId.toUpperCase()}`, rowId, "note", ""],
+			["entriesx", rowId, "note", ""],
+			[BABIES, rowId, "note", ""],
+			[BABIES, rowId, "sex", "other"],
+			[BABIES, rowId, "name", undefined],
 		];
 		for (const [tableId, row, cellId, cell] of refused) {
 			expect(isValidCell(tableId, row, cellId, cell), `${tableId} ${row} ${cellId} ${String(cell)}`).toBe(false);
@@ -137,5 +155,32 @@ describe("what a phone may write", () => {
 		for (const [valueId, value] of [["babySex", "other"], ["babyBirthDate", "2026-02-30"], ["babyBirthDate", "10/31/2026"], ["babyName", undefined], ["theme", "dark"]] as const) {
 			expect(isValidValue(valueId, value), `${valueId} ${value}`).toBe(false);
 		}
+	});
+
+	it("accepts the same cells in a further baby's table", () => {
+		const table = entriesTableOf(id());
+		for (const entry of FULL) {
+			for (const [cellId, cell] of Object.entries(entryToRow(entry))) expect(isValidCell(table, entry.id, cellId, cell)).toBe(true);
+		}
+	});
+});
+
+describe("more than one baby", () => {
+	it("keeps the first baby in `entries` and each further baby in a table of its own", () => {
+		const baby = id();
+		expect(entriesTableOf(null)).toBe(ENTRIES);
+		expect(babyOfTable(entriesTableOf(baby))).toBe(baby);
+		expect(babyOfTable(ENTRIES)).toBeNull();
+		expect(babyOfTable("settings")).toBeUndefined();
+	});
+
+	it("round-trips a baby through its row, and every cell is one a phone may write", () => {
+		const baby = { id: id(), name: "Fern", birthDate: "2026-10-31", sex: "girl", createdAt: at, deleted: false } as const;
+		const row = babyToRow(baby);
+		expect(parseBaby(baby.id, row)).toEqual(baby);
+		for (const [cellId, cell] of Object.entries(row)) expect(isValidCell(BABIES, baby.id, cellId, cell), cellId).toBe(true);
+		expect(parseBaby(baby.id, { ...row, deleted: true })).toBeNull();
+		const minimal = { id: id(), name: "", createdAt: at, deleted: false } as const;
+		expect(parseBaby(minimal.id, babyToRow(minimal))).toEqual(minimal);
 	});
 });

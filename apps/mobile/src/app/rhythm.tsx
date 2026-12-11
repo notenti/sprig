@@ -9,7 +9,8 @@ import { Hairline, useNow } from '../ui/components';
 import { Icon, Text, usePalette, type Glyph } from '../ui/theme';
 import { ClockBackdrop, HourLabels, NowLine, ScreenHeader, useClockSizes } from '../features/timeline/Clock';
 import { CLOCK, railX, textX } from '../features/timeline/model';
-import { RHYTHM, RHYTHM_NOTES, type RhythmBlock, type RhythmKind } from '../features/timeline/rhythm';
+import { type RhythmBlock, type RhythmKind } from '../features/timeline/rhythm';
+import { useRhythm } from '../features/timeline/useRhythm';
 
 export default function Rhythm() {
   const c = usePalette();
@@ -17,6 +18,7 @@ export default function Rhythm() {
   const sizes = useClockSizes();
   const scroll = useRef<ComponentRef<typeof ScrollView>>(null);
   const scrolled = useRef(false);
+  const { blocks, notes } = useRhythm();
 
   return (
     <View style={{ flex: 1, backgroundColor: c.paper }}>
@@ -32,13 +34,13 @@ export default function Rhythm() {
           scroll.current?.scrollTo({ y: hour * sizes.hourHeight, animated: false });
         }}
       >
-        <RhythmCanvas now={now} />
+        <RhythmCanvas now={now} blocks={blocks} />
         <View style={{ gap: 8 }}>
           <Hairline />
           <Text variant="body" weight={600} style={{ marginTop: 12 }} accessibilityRole="header">
             Good to know
           </Text>
-          {RHYTHM_NOTES.map((line) => (
+          {notes.map((line) => (
             <Text key={line} variant="subheadline" tone="secondary">
               {line}
             </Text>
@@ -51,7 +53,7 @@ export default function Rhythm() {
 
 /** The blocks on the hour scale. Bars are always to scale; when rows crowd, the row moves down and
  * a short line ties it back to its start on the rail. */
-function RhythmCanvas({ now }: { now: number }) {
+function RhythmCanvas({ now, blocks }: { now: number; blocks: RhythmBlock[] }) {
   const c = usePalette();
   const sizes = useClockSizes();
   const [width, setWidth] = useState(0);
@@ -61,7 +63,7 @@ function RhythmCanvas({ now }: { now: number }) {
   const y = (minutes: number) => (minutes / 60) * sizes.hourHeight;
   const rowHeight = (b: RhythmBlock) => Math.max(heights[b.start] ?? sizes.tallRow, sizes.tallRow);
 
-  const rows = stackRows(y, sizes.shortRow, rowHeight);
+  const rows = stackRows(blocks, y, sizes.shortRow, rowHeight);
   const last = rows.at(-1);
   const height = Math.max(y(24 * 60), last ? last.top + rowHeight(last.block) : 0) + 12;
   const nowY = y((now - dayStart) / 60_000);
@@ -78,7 +80,7 @@ function RhythmCanvas({ now }: { now: number }) {
             const d = `M${x + 4} ${anchor}${rowY - anchor > 1 ? ` L${x + 10} ${rowY}` : ''} L${x + 14} ${rowY}`;
             return <Path key={`t${block.start}`} d={d} stroke={c.ink} strokeOpacity={0.35} strokeWidth={1.5} strokeLinecap="round" fill="none" />;
           })}
-          {RHYTHM.map((b) => {
+          {blocks.map((b) => {
             const top = y(b.start);
             const h = Math.max(y(b.end) - top - 2, 3);
             const bar = (fill: string, opacity = 1, key = `b${b.start}`, t = top + 1, hh = h) => (
@@ -139,10 +141,10 @@ function RhythmCanvas({ now }: { now: number }) {
 }
 
 /** Each block's row, level with its start unless the row above is in the way. */
-function stackRows(y: (minutes: number) => number, shortRow: number, rowHeight: (b: RhythmBlock) => number) {
+function stackRows(blocks: RhythmBlock[], y: (minutes: number) => number, shortRow: number, rowHeight: (b: RhythmBlock) => number) {
   const rows: { block: RhythmBlock; anchor: number; top: number }[] = [];
   let floor = -Infinity;
-  for (const block of RHYTHM) {
+  for (const block of blocks) {
     const anchor = y(block.start);
     const top = Math.max(anchor - shortRow / 2, floor);
     floor = top + rowHeight(block) + 2;

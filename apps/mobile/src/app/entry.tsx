@@ -191,7 +191,7 @@ function WeekBars({ chart, now }: { chart: D.WeekChart; now: number }) {
   const c = usePalette();
   const reduceMotion = useReduceMotion();
   const [width, setWidth] = useState(0);
-  const tint = { left: c.pine, pee: c.rain, poop: c.bark, bottle: c.heather }[chart.tint];
+  const tint = { left: c.pine, pee: c.rain, poop: c.bark, bottle: c.heather, ink: c.ink }[chart.tint];
   const avg = D.average(chart);
   const isToday = chart.highlight === D.weekOf(now)[6];
   const top = Math.max(...chart.bars.map((b) => b.value), avg ?? 0);
