@@ -6,7 +6,7 @@ import { Pressable, useWindowDimensions, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Line, Rect } from 'react-native-svg';
 import { time } from '../../data/format';
-import { Icon, Text, usePalette, type Glyph } from '../../ui/theme';
+import { glyphSize, Icon, Text, usePalette, type Glyph } from '../../ui/theme';
 import { CLOCK, hourLabel, railX } from './model';
 
 /** The clock's sizes, grown with the text size like @ScaledMetric. */
@@ -19,7 +19,8 @@ export function useClockSizes() {
       shortRow: CLOCK.shortRow * k,
       tallRow: CLOCK.tallRow * k,
       subRow: CLOCK.subRow * k,
-      iconSlot: 24 * k,
+      // Room for a row's lead glyph, beside body text.
+      iconSlot: Math.max(24 * k, glyphSize({ role: 'lead' }, fontScale)),
       gutter: CLOCK.gutter * Math.min(k, 1.6),
     };
   }, [fontScale]);
@@ -46,7 +47,7 @@ export function HeaderIcon({ glyph, label, onPress, disabled, selected }: { glyp
         opacity: disabled ? 0.4 : pressed && selected ? 0.8 : 1,
       })}
     >
-      <Icon name={glyph} size={17} color={selected ? c.paper : c.moss} />
+      <Icon name={glyph} role="solo" color={selected ? c.paper : c.moss} />
     </Pressable>
   );
 }
@@ -68,7 +69,7 @@ export function HeaderPill({ title, glyph, onPress }: { title: string; glyph: Gl
         backgroundColor: pressed ? c.hairline : c.wash,
       })}
     >
-      <Icon name={glyph} size={15} color={c.moss} />
+      <Icon name={glyph} text="subheadline" color={c.moss} />
       <Text variant="subheadline" weight={600} color={c.moss}>
         {title}
       </Text>

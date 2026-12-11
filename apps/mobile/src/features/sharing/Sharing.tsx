@@ -60,7 +60,7 @@ export function Sharing() {
   return (
     <View style={{ gap: 8 }}>
       <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
-        <Icon name="sync" size={15} color={s.status === 'synced' ? c.moss : c.secondary} />
+        <Icon name="sync" role="lead" text="subheadline" color={s.status === 'synced' ? c.moss : c.secondary} />
         <Text variant="subheadline" style={{ flex: 1 }}>
           {status}
         </Text>

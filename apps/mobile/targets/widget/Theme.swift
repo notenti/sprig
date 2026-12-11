@@ -134,15 +134,21 @@ extension Font {
 
 /// One of Sprig's own glyphs, the same drawing as the app's (src/ui/glyphs.ts, written into
 /// Assets.xcassets by scripts/glyphs.mts), tinted by the foreground style. Unlike an SF Symbol it
-/// doesn't follow the font, so give it a size: about 1.2 × the text size it sits beside. At 14 pt
-/// and under it draws the small version: a heavier line and no inner detail.
+/// doesn't follow the font, so give it a size by how it sits beside its text (the spec in glyphs.ts):
+/// 1 × the text in a line of text, 1.35 × leading a row, 1.5 × alone in a button. It grows with
+/// Dynamic Type as the text does. At 14 pt and under it draws the small version: a heavier line and
+/// no inner detail.
 struct Glyph: View {
     let name: String
-    var size: CGFloat
+    private let base: CGFloat
+    @ScaledMetric private var scaled: CGFloat
+    /// Widgets have fixed frames, so a glyph grows at most half again.
+    private var size: CGFloat { min(scaled, base * 1.5) }
 
     init(_ name: String, size: CGFloat) {
         self.name = name
-        self.size = size
+        base = size
+        _scaled = ScaledMetric(wrappedValue: size, relativeTo: .body)
     }
 
     var body: some View {
@@ -155,16 +161,23 @@ struct Glyph: View {
     }
 }
 
-/// The pee and/or poop glyph for a diaper, in its woodland color.
+/// A diaper's glyph, in its woodland colors: pee, poop, or both in one glyph (the drop in pee's
+/// color, the poop in poop's: two template images, glyph.peeAndPoop and its .second layer).
 struct DiaperGlyph: View {
     let kind: DiaperKind
-    var size: CGFloat = 18
+    var size: CGFloat = 20
     var body: some View {
-        // Both side by side would crowd a round button, so each shrinks a little.
-        let s = kind.hasPee && kind.hasPoop ? size * 0.8 : size
-        HStack(spacing: 0) {
-            if kind.hasPee { Glyph("pee", size: s).foregroundStyle(Theme.pee) }
-            if kind.hasPoop { Glyph("poop", size: s).foregroundStyle(Theme.poop) }
+        Group {
+            if kind.hasPee && kind.hasPoop {
+                ZStack {
+                    Glyph("peeAndPoop", size: size).foregroundStyle(Theme.pee)
+                    Glyph("peeAndPoop.second", size: size).foregroundStyle(Theme.poop)
+                }
+            } else if kind.hasPee {
+                Glyph("pee", size: size).foregroundStyle(Theme.pee)
+            } else {
+                Glyph("poop", size: size).foregroundStyle(Theme.poop)
+            }
         }
         .accessibilityLabel(kind.title)
     }

@@ -158,7 +158,7 @@ function RowButton({ row, now, left, iconSlot }: { row: Row; now: number; left: 
       })}
     >
       <View style={{ width: iconSlot, alignItems: 'center', transform: [{ scale: row.nested ? 0.85 : 1 }] }}>
-        <EntryGlyph e={e} />
+        <EntryGlyph e={e} role="lead" />
       </View>
       <View style={{ flex: 1, gap: 1 }}>
         <Text variant={row.nested ? 'subheadline' : 'body'} weight={row.nested ? 500 : 600} figures numberOfLines={1} color={row.item.running ? c.berry : c.ink}>
@@ -173,7 +173,7 @@ function RowButton({ row, now, left, iconSlot }: { row: Row; now: number; left: 
       <Text variant="footnote" tone="secondary" figures>
         {time(e.at)}
       </Text>
-      <Icon name="chevron" size={12} color={c.tertiary} />
+      <Icon name="chevron" text="footnote" color={c.tertiary} />
     </Pressable>
   );
 }

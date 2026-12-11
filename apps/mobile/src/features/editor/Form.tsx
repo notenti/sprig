@@ -75,7 +75,7 @@ function HeaderButton(p: { title: string; glyph: 'close' | 'check'; prominent?: 
         opacity: p.disabled ? 0.35 : pressed ? 0.7 : 1,
       })}
     >
-      <Icon name={p.glyph} size={17} color={p.prominent ? c.paper : c.ink} />
+      <Icon name={p.glyph} role="solo" color={p.prominent ? c.paper : c.ink} />
     </Pressable>
   );
 }

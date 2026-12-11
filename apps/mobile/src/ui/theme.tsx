@@ -4,6 +4,7 @@ import {
   AccessibilityInfo,
   Text as RNText,
   useColorScheme,
+  useWindowDimensions,
   type TextProps,
   type TextStyle,
 } from 'react-native';
@@ -98,27 +99,66 @@ export const Title = (p: Props) => <Text variant="title3" weight={600} accessibi
 export type { Glyph };
 
 /**
- * A glyph in one color, with the line weight and detail for its size (glyphs.ts). `filled` draws
- * its solid version, for state: the selected place in the menu, say.
+ * How a glyph sits beside its text, which sets its size (the spec in glyphs.ts):
+ * - inline: inside a line of text ("6 pee", a button's label), as tall as the text.
+ * - lead: on its own, leading a row or beside a title (Android draws 24 dp beside 16 sp).
+ * - solo: alone in a button, over a short label or none.
  */
-export function Icon({ name, size = 17, color, filled }: { name: Glyph; size?: number; color?: string; filled?: boolean }) {
+export type GlyphRole = 'inline' | 'lead' | 'solo';
+
+/** Each role's size, as a multiple of the size of the text beside it. */
+export const GLYPH_SCALE: Record<GlyphRole, number> = { inline: 1, lead: 1.35, solo: 1.5 };
+
+/** Where a glyph sits: its role and the text beside it (a text style or a point size). */
+export type GlyphFit = { role?: GlyphRole; text?: TextVariant | number };
+
+/**
+ * A glyph's size in points, from its role and its text, grown with the phone's text size as the
+ * text is. Rounded to a half point.
+ */
+export function glyphSize({ role = 'inline', text = 'body' }: GlyphFit, fontScale: number): number {
+  const base = typeof text === 'number' ? text : SIZES[text];
+  return Math.round(base * GLYPH_SCALE[role] * fontScale * 2) / 2;
+}
+
+export const useGlyphSize = (fit: GlyphFit) => glyphSize(fit, useWindowDimensions().fontScale);
+
+/**
+ * A glyph in one color, with the line weight and detail for its size (glyphs.ts). `filled` draws
+ * its solid version, for state: the selected place in the menu, say. Sized by `role` and `text`;
+ * a fixed `size` is only for a glyph with no text near it. `second` colors a two-color glyph's
+ * second parts (pee and poop: the poop).
+ */
+export function Icon({
+  name,
+  color,
+  second,
+  filled,
+  size: fixed,
+  ...fit
+}: GlyphFit & { name: Glyph; size?: number; color?: string; second?: string; filled?: boolean }) {
   const scheme = useColorScheme();
+  const fitted = useGlyphSize(fit);
+  const size = fixed ?? fitted;
   const c = scheme === 'dark' ? dark : light;
   const tint = color ?? c.ink;
   const width = strokeFor(size, scheme === 'dark');
   return (
     <Svg width={size} height={size} viewBox="0 0 24 24" accessible={false}>
-      {glyphParts(name, size).map((p, i) => (
-        <Path
-          key={i}
-          d={p.d}
-          fill={p.fill === 'always' || (p.fill === 'state' && filled) ? tint : 'none'}
-          stroke={tint}
-          strokeWidth={width}
-          strokeLinecap="round"
-          strokeLinejoin="round"
-        />
-      ))}
+      {glyphParts(name, size).map((p, i) => {
+        const ink = p.second ? (second ?? tint) : tint;
+        return (
+          <Path
+            key={i}
+            d={p.d}
+            fill={p.fill === 'always' || (p.fill === 'state' && filled) ? ink : 'none'}
+            stroke={ink}
+            strokeWidth={width}
+            strokeLinecap="round"
+            strokeLinejoin="round"
+          />
+        );
+      })}
     </Svg>
   );
 }

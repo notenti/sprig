@@ -170,7 +170,7 @@ function Measurements({ measurements, disabled }: { measurements: Measurement[];
   return (
     <View style={{ paddingTop: 24 }}>
       <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8, paddingBottom: 8 }}>
-        <Icon name="growth" size={15} color={c.moss} />
+        <Icon name="growth" role="lead" color={c.moss} />
         <Text variant="body" weight={600} style={{ flex: 1 }} accessibilityRole="header">
           Measurements
         </Text>
@@ -262,7 +262,7 @@ function Foods({ foods }: { foods: ReturnType<typeof foodsTried> }) {
         <View key={a.name}>
           {i > 0 && <Hairline />}
           <View style={{ flexDirection: 'row', alignItems: 'center', paddingVertical: 10, gap: 10 }} accessible>
-            <Icon name={a.food ? 'check' : 'gap'} size={14} color={a.food ? c.moss : c.tertiary} />
+            <Icon name={a.food ? 'check' : 'gap'} role="lead" color={a.food ? c.moss : c.tertiary} />
             <Text variant="body" style={{ flex: 1 }}>
               {a.name}
             </Text>

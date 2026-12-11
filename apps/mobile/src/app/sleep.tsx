@@ -180,8 +180,8 @@ function PlanRow({ glyph, title, detail, at, muted }: { glyph: 'today' | 'nap' |
   const c = usePalette();
   return (
     <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12, paddingVertical: 11 }} accessible>
-      <View style={{ width: 18, alignItems: 'center' }}>
-        <Icon name={glyph} size={15} color={muted ? c.secondary : c.ink} />
+      <View style={{ alignItems: 'center' }}>
+        <Icon name={glyph} role="lead" text="subheadline" color={muted ? c.secondary : c.ink} />
       </View>
       <View style={{ flex: 1, gap: 2 }}>
         <Text variant="subheadline" weight={muted ? 400 : 600}>

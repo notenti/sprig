@@ -5,16 +5,23 @@
 // The drawing spec, which every glyph follows (the rules SF Symbols, Material Symbols and Lucide share):
 // - Grid: 24 × 24, drawn to a 20-point live area: round shapes fill the 20 circle, boxy ones the
 //   18 square, centered.
+// - Weight: a glyph's ink fills the area like its neighbours'. A tall, narrow object is drawn at
+//   least 12 wide (a bottle, a thermometer), or it reads lighter than a round one at the same size.
 // - Line: one weight per size (strokeFor), round caps and joins on every line.
 // - Solids: a part marked fill 'always' (a dot, play, pause) is filled and stroked in the same color,
 //   so its corners round like a line's. A part marked 'state' fills only in the solid version, which
 //   means "this is on": the selected place in the menu, say.
 // - Corners: radius 2 on boxes 8 or wider, 1 on smaller parts; points round by the join.
 // - Dots: one size, radius 1.5. Arrows: open heads, 3.5 along each arm.
-// - Gaps: at least 2 between separate parts.
+// - Gaps: at least 2 between separate parts. Where one shape passes behind another, its line stops
+//   2 short of the front one's.
 // - View: flat and front-on, one object. Inner detail is a line marked `detail`, left out at SMALL
 //   sizes and under so nothing clogs.
-// - Size: draw an icon at about 0.875 × the size of the text beside it, so its ink spans the capitals.
+// - Color: one, the color of what the glyph stands for. A glyph that stands for two things (pee and
+//   poop) marks the second one's parts `second`, drawn in the second thing's color.
+// - Size: set by how the glyph sits beside its text, never typed in points (GlyphRole in theme.tsx):
+//   inline in a line of text, 1 × the text; leading a row or beside a title, 1.35 ×; alone in a
+//   button, 1.5 ×. Both grow with the phone's text size.
 // After changing anything here, run `node scripts/glyphs.mts` to regenerate the native assets.
 
 /** Sizes at or under this are drawn small: a heavier line and no inner detail. */
@@ -30,7 +37,7 @@ export function strokeFor(size: number, dark = false): number {
   return dark ? w - 0.15 : w;
 }
 
-export type GlyphPart = { d: string; fill?: 'always' | 'state'; detail?: true };
+export type GlyphPart = { d: string; fill?: 'always' | 'state'; detail?: true; second?: true };
 
 export const GLYPH_PATHS = {
   pee: [
@@ -38,6 +45,11 @@ export const GLYPH_PATHS = {
   ],
   poop: [
     { d: 'M6.35 19.53h11.29a2.35 2.35 0 0 0 0-4.71h-1.41a2.12 2.12 0 0 0 0-4.24h-1.88C14.35 7.29 12.94 5.41 11.06 4.47c.56 1.69-1.41 3.39-1.41 6.12h-1.88a2.12 2.12 0 0 0 0 4.24H6.35a2.35 2.35 0 0 0 0 4.71Z', fill: 'state' },
+  ],
+  // A diaper with both: the drop behind, the poop in front. Two colors, pee's and poop's.
+  peeAndPoop: [
+    { d: 'M10.11 5.73C9.18 4.52 8.3 3.53 8 3C7.29 4.28 3.25 8.1 3.25 11.5A4.75 4.75 0 0 0 5.52 15.55' },
+    { d: 'M11.63 21H18.38a2.63 2.63 0 0 0 0-5.25H17.38a2.38 2.38 0 0 0 0-4.75H16.95C16.95 8.03 16 6.35 14.35 5.5c.5 1.52-1.1 3.05-1.1 5.5H12.88a2.38 2.38 0 0 0 0 4.75H11.63a2.63 2.63 0 0 0 0 5.25Z', second: true },
   ],
   diaper: [
     { d: 'M5 5.75h14a2 2 0 0 1 2 2v1.5a9 9 0 0 1-18 0V7.75a2 2 0 0 1 2-2Z', fill: 'state' },
@@ -56,10 +68,10 @@ export const GLYPH_PATHS = {
     { d: 'M19.6 9.6V4.6' },
   ],
   bottle: [
-    { d: 'M10.08 6.12V4.92a1.92 1.92 0 0 1 3.84 0V6.12', fill: 'state' },
-    { d: 'M7.68 7.08a.96 .96 0 0 1 .96-.96h6.72a.96 .96 0 0 1 .96 .96v1.44a.96 .96 0 0 1-.96 .96h-6.72a.96 .96 0 0 1-.96-.96Z', fill: 'state' },
-    { d: 'M8.64 9.48h6.72V18.6a2.4 2.4 0 0 1-2.4 2.4h-1.92A2.4 2.4 0 0 1 8.64 18.6Z', fill: 'state' },
-    { d: 'M8.64 12.84H11.04M8.64 16.2H11.04', detail: true },
+    { d: 'M10 6.12V5a2 2 0 0 1 4 0v1.12', fill: 'state' },
+    { d: 'M6.5 7.12a1 1 0 0 1 1-1h9a1 1 0 0 1 1 1v1.36a1 1 0 0 1-1 1h-9a1 1 0 0 1-1-1Z', fill: 'state' },
+    { d: 'M7.75 9.48h8.5V18.5a2.5 2.5 0 0 1-2.5 2.5h-3.5a2.5 2.5 0 0 1-2.5-2.5Z', fill: 'state' },
+    { d: 'M7.75 12.84H10.75M7.75 16.2H10.75', detail: true },
   ],
   pump: [
     { d: 'M4.3 3.13 11.61 6v1.57L4.3 10.43c-.83-1.04-1.3-2.3-1.3-3.65S3.47 4.17 4.3 3.13Z', fill: 'state' },
@@ -68,17 +80,17 @@ export const GLYPH_PATHS = {
     { d: 'M13.7 13.04h2.09', detail: true },
   ],
   medicine: [
-    { d: 'M4.1 14.68 14.68 4.1a3.7 3.7 0 0 1 5.24 5.24L9.33 19.91a3.7 3.7 0 0 1-5.24-5.24Z', fill: 'state' },
-    { d: 'M9.36 9.36l5.29 5.29' },
+    { d: 'M4.25 13.75 13.75 4.25a4.24 4.24 0 0 1 6 6L10.25 19.75a4.24 4.24 0 0 1-6-6Z', fill: 'state' },
+    { d: 'M9 9l6 6' },
   ],
   temperature: [
-    { d: 'M10.06 13.26V4.94a1.94 1.94 0 0 1 3.87 0v8.32a4.11 4.11 0 1 1-3.87 0Z', fill: 'state' },
-    { d: 'M12 8.81v4.84', detail: true },
-    { d: 'M12 15.34a1.69 1.69 0 1 1 0 3.39 1.69 1.69 0 0 1 0-3.39Z', fill: 'always' },
+    { d: 'M9.75 11.53V5.25a2.25 2.25 0 0 1 4.5 0v6.28a5 5 0 1 1-4.5 0Z', fill: 'state' },
+    { d: 'M12 8v5.5', detail: true },
+    { d: 'M12 14.1a1.9 1.9 0 1 1 0 3.8 1.9 1.9 0 0 1 0-3.8Z', fill: 'always' },
   ],
   growth: [
-    { d: 'M9.63 3h4.74a1.89 1.89 0 0 1 1.89 1.89v14.21a1.89 1.89 0 0 1-1.89 1.89h-4.74a1.89 1.89 0 0 1-1.89-1.89v-14.21a1.89 1.89 0 0 1 1.89-1.89Z', fill: 'state' },
-    { d: 'M7.74 7.26H10.11M7.74 12h3.79M7.74 16.74H10.11' },
+    { d: 'M8.5 3h7a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2h-7a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2Z', fill: 'state' },
+    { d: 'M6.5 7.25H9.5M6.5 12H11.5M6.5 16.75H9.5' },
   ],
   tummyTime: [
     { d: 'M7.24 3.53a3.18 3.18 0 1 1 0 6.35 3.18 3.18 0 0 1 0-6.35Z', fill: 'state' },
@@ -236,14 +248,27 @@ export const GLYPH_NAMES = Object.keys(GLYPH_PATHS) as Glyph[];
 export const glyphParts = (name: Glyph, size: number): GlyphPart[] =>
   (GLYPH_PATHS[name] as GlyphPart[]).filter((p) => !(p.detail && size <= SMALL));
 
-/** A glyph as a standalone SVG document, for widgets and native assets. */
-export function glyphSvg(name: Glyph, color: string, opts: { size?: number; filled?: boolean; dark?: boolean } = {}): string {
+/**
+ * A glyph as a standalone SVG document, for widgets and native assets. `second` colors the parts
+ * marked `second` (the first color otherwise); `only` draws just the first or second color's parts,
+ * for a one-color template image.
+ */
+export function glyphSvg(
+  name: Glyph,
+  color: string,
+  opts: { size?: number; filled?: boolean; dark?: boolean; second?: string; only?: 'first' | 'second' } = {},
+): string {
   const size = opts.size ?? 24;
   const w = strokeFor(size, opts.dark);
-  const line = `stroke="${color}" stroke-width="${w}" stroke-linecap="round" stroke-linejoin="round"`;
-  const parts = glyphParts(name, size).map((p) => {
-    const fill = p.fill === 'always' || (p.fill === 'state' && opts.filled) ? color : 'none';
-    return `<path d="${p.d}" fill="${fill}" ${line}/>`;
-  });
+  const parts = glyphParts(name, size)
+    .filter((p) => !opts.only || (opts.only === 'second') === !!p.second)
+    .map((p) => {
+      const ink = p.second ? (opts.second ?? color) : color;
+      const fill = p.fill === 'always' || (p.fill === 'state' && opts.filled) ? ink : 'none';
+      return `<path d="${p.d}" fill="${fill}" stroke="${ink}" stroke-width="${w}" stroke-linecap="round" stroke-linejoin="round"/>`;
+    });
   return `<svg xmlns="http://www.w3.org/2000/svg" width="${size}" height="${size}" viewBox="0 0 24 24">${parts.join('')}</svg>`;
 }
+
+/** Whether a glyph has parts in a second color. */
+export const hasSecond = (name: Glyph) => (GLYPH_PATHS[name] as GlyphPart[]).some((p) => p.second);

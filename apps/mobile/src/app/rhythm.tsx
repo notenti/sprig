@@ -164,5 +164,5 @@ const BLOCK_GLYPHS: Record<RhythmKind, Glyph> = {
 
 function BlockIcon({ kind }: { kind: RhythmKind }) {
   const c = usePalette();
-  return <Icon name={BLOCK_GLYPHS[kind]} size={15} color={c.ink} />;
+  return <Icon name={BLOCK_GLYPHS[kind]} role="lead" color={c.ink} />;
 }

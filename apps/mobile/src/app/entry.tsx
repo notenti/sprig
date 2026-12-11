@@ -65,7 +65,7 @@ function Round({ glyph, label, onPress }: { glyph: Glyph; label: string; onPress
       hitSlop={8}
       style={({ pressed }) => ({ width: 44, height: 44, borderRadius: 22, alignItems: 'center', justifyContent: 'center', backgroundColor: pressed ? c.hairline : c.wash })}
     >
-      <Icon name={glyph} size={17} color={c.ink} />
+      <Icon name={glyph} role="solo" color={c.ink} />
     </Pressable>
   );
 }
@@ -91,7 +91,7 @@ function Step({ target, glyph, label, onPress, now, leading }: { target: Entry |
         backgroundColor: pressed ? c.hairline : c.wash,
       })}
     >
-      <Icon name={glyph} size={13} color={c.moss} />
+      <Icon name={glyph} text="subheadline" color={c.moss} />
       <Text variant="subheadline" weight={500} color={c.moss} figures>
         {time(target.at)}
       </Text>
