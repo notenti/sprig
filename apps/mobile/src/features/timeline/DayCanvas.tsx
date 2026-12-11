@@ -1,8 +1,8 @@
 // One day drawn to scale: anything with a length takes as much height as it lasted (a 1 h feed
 // stands four times taller than a 15 m bottle), instant entries are ticks, and every entry has a
 // row you can tap. With `guide`, the newborn rhythm runs faintly beside the hours to compare with.
-import { Fragment, useMemo, useState, type ReactNode } from 'react';
-import { Alert, Pressable, View } from 'react-native';
+import { Fragment, useCallback, useMemo, useState, type ReactNode } from 'react';
+import { Alert, Pressable, useWindowDimensions, View } from 'react-native';
 import Svg, { Rect } from 'react-native-svg';
 import { entryDetail, entryTitle } from '../../data/describe';
 import { time } from '../../data/format';
@@ -23,7 +23,10 @@ export function DayCanvas({ model, guide }: { model: DayModel; guide?: boolean }
   const c = usePalette();
   const sizes = useClockSizes();
   const [width, setWidth] = useState(0);
-  const plan = useMemo(() => layout(model, sizes, (e) => entryDetail(e, model.now) !== null), [model, sizes]);
+  // Rows wrap their text at large sizes and report the height it takes, and the layout makes room.
+  const [fit, setFit] = useState<Record<string, number>>({});
+  const measured = useCallback((id: string, h: number) => setFit((f) => (Math.abs((f[id] ?? 0) - h) < 1 ? f : { ...f, [id]: h })), []);
+  const plan = useMemo(() => layout(model, sizes, (e) => entryDetail(e, model.now) !== null, (e) => fit[e.id] ?? 0), [model, sizes, fit]);
   const { scale: s, rows } = plan;
   const hourY = (h: number) => s.y(model.dayStart + h * HOUR);
   const dayEnd = s.y(model.dayEnd);
@@ -60,7 +63,7 @@ export function DayCanvas({ model, guide }: { model: DayModel; guide?: boolean }
       <HourLabels y={hourY} gutter={sizes.gutter} nowY={nowY} now={model.now} dimAfterNow />
 
       {rows.map((row) => (
-        <RowButton key={row.item.entry.id} row={row} now={model.now} left={textX(sizes.gutter) - 4} iconSlot={sizes.iconSlot} />
+        <RowButton key={row.item.entry.id} row={row} now={model.now} left={textX(sizes.gutter) - 4} iconSlot={sizes.iconSlot} onMeasure={measured} />
       ))}
 
       {model.items.length === 0 && (
@@ -131,10 +134,15 @@ function RhythmGuide({ blocks, s, dayStart, x, c }: { blocks: RhythmBlock[]; s: 
   });
 }
 
-function RowButton({ row, now, left, iconSlot }: { row: Row; now: number; left: number; iconSlot: number }) {
+const ROW_PADDING = 8;
+
+function RowButton({ row, now, left, iconSlot, onMeasure }: { row: Row; now: number; left: number; iconSlot: number; onMeasure: (id: string, height: number) => void }) {
   const c = usePalette();
   const e = row.item.entry;
   const detail = row.nested ? null : entryDetail(e, now);
+  // At large text the time leaves its column and leads the second line, so the title has the width.
+  const compact = useWindowDimensions().fontScale >= 1.2;
+  const second = compact ? [time(e.at), detail].filter(Boolean).join(' · ') : detail;
   return (
     <Pressable
       onPress={() => showEntry(e)}
@@ -160,19 +168,21 @@ function RowButton({ row, now, left, iconSlot }: { row: Row; now: number; left: 
       <View style={{ width: iconSlot, alignItems: 'center', transform: [{ scale: row.nested ? 0.85 : 1 }] }}>
         <EntryGlyph e={e} role="lead" />
       </View>
-      <View style={{ flex: 1, gap: 1 }}>
-        <Text variant={row.nested ? 'subheadline' : 'body'} weight={row.nested ? 500 : 600} figures numberOfLines={1} color={row.item.running ? c.berry : c.ink}>
+      <View style={{ flex: 1, gap: 1 }} onLayout={(ev) => onMeasure(e.id, ev.nativeEvent.layout.height + ROW_PADDING)}>
+        <Text variant={row.nested ? 'subheadline' : 'body'} weight={row.nested ? 500 : 600} figures numberOfLines={2} color={row.item.running ? c.berry : c.ink}>
           {entryTitle(e, now)}
         </Text>
-        {detail && (
-          <Text variant="footnote" tone="secondary" numberOfLines={1}>
-            {detail}
+        {second && (
+          <Text variant="footnote" tone="secondary" figures numberOfLines={2}>
+            {second}
           </Text>
         )}
       </View>
-      <Text variant="footnote" tone="secondary" figures>
-        {time(e.at)}
-      </Text>
+      {!compact && (
+        <Text variant="footnote" tone="secondary" figures>
+          {time(e.at)}
+        </Text>
+      )}
       <Icon name="chevron" text="footnote" color={c.tertiary} />
     </Pressable>
   );
