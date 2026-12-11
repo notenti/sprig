@@ -36,8 +36,11 @@ sleep, solids, potty and the `babies` / `entries:<id>` tables did). The deployed
 what it doesn't know cell by cell, so a phone ahead of it would sync rows without a `kind` that
 partners' phones can't read, and a further baby's log would stay on one phone.
 
-The version people see is `version` in `apps/mobile/app.json`; raise it for a release worth
-noticing. Build numbers come from the clock, so every upload sorts after the last: `YYYYMMDD.HHMM`
+The tag is the version people see on both stores: `mobile-v2.0.1` builds 2.0.1 (the scripts pass it
+to `app.config.js` as `SPRIG_VERSION`, which refuses anything but `X.Y.Z`). Run from the Actions tab
+or on this Mac without a release tag on the commit, a build takes `version` from
+`apps/mobile/app.json`, so keep that at the last tag. (`mobile-v2.0.1` itself predates this and
+went out labelled 2.0.0.) Build numbers come from the clock, so every upload sorts after the last: `YYYYMMDD.HHMM`
 on iPhone (as the Swift app's were) and minutes since 1970 on Android.
 
 ## iPhone

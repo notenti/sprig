@@ -4,7 +4,7 @@
 #   apps/mobile/scripts/release-ios.sh
 #
 # The build number is the time (YYYYMMDD.HHMM), so every upload sorts after the last; the version
-# people see is "version" in app.json.
+# people see is the mobile-vX.Y.Z tag being built (else "version" in app.json).
 #
 # Identity and signing come from the environment (CI) or ~/.config/sprig/release.env (this Mac,
 # lines like SPRIG_ID_PREFIX=com.example):
@@ -36,6 +36,21 @@ fi
 
 export LANG=en_US.UTF-8 LC_ALL=en_US.UTF-8
 export SPRIG_RELEASE_PREFIX=$prefix
+# The version people see is the mobile-vX.Y.Z tag being released: the tag CI was pushed, or one on
+# HEAD here. With no tag it is "version" in app.json. app.config.js checks the form.
+if [[ ${GITHUB_REF_TYPE:-} == tag ]]; then
+  tag=$GITHUB_REF_NAME
+else
+  tag=$(git tag --points-at HEAD --list 'mobile-v*' --sort=-v:refname | head -n 1)
+fi
+if [[ -n $tag ]]; then
+  if [[ $tag != mobile-v* ]]; then
+    echo "Tag $tag is not a mobile-v* release tag." >&2
+    exit 1
+  fi
+  export SPRIG_VERSION=${tag#mobile-v}
+fi
+version=${SPRIG_VERSION:-$(node -p "require('./app.json').expo.version")}
 export SPRIG_BUILD_NUMBER=$(date +%Y%m%d.%H%M)
 commit=$(git rev-parse --short HEAD)
 out=$root/build/release-mobile/$SPRIG_BUILD_NUMBER
@@ -50,13 +65,13 @@ fi
 
 restore_dev() {
   echo "Putting the dev identity back in ios/"
-  unset SPRIG_RELEASE_PREFIX SPRIG_BUILD_NUMBER
+  unset SPRIG_RELEASE_PREFIX SPRIG_BUILD_NUMBER SPRIG_VERSION
   npx expo prebuild --platform ios --clean --no-install > /dev/null
   (cd ios && pod install > /dev/null)
 }
 [[ -z ${CI:-} ]] && trap restore_dev EXIT
 
-echo "Building $SPRIG_BUILD_NUMBER from $commit"
+echo "Building $version ($SPRIG_BUILD_NUMBER) from $commit"
 npx expo prebuild --platform ios --clean --no-install > /dev/null
 (cd ios && pod install > /dev/null)
 
@@ -85,4 +100,4 @@ xcodebuild -exportArchive \
   -archivePath $archive -exportOptionsPlist $out/ExportOptions.plist -exportPath $out \
   -allowProvisioningUpdates $auth -quiet
 
-echo "Uploaded build $SPRIG_BUILD_NUMBER ($commit). It reaches TestFlight once App Store Connect finishes processing."
+echo "Uploaded $version build $SPRIG_BUILD_NUMBER ($commit). It reaches TestFlight once App Store Connect finishes processing."
