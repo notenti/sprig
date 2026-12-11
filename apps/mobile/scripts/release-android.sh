@@ -1,4 +1,4 @@
-#!/bin/zsh
+#!/usr/bin/env bash
 # Build the signed Android app bundle for Google Play's internal testing track.
 #
 #   apps/mobile/scripts/release-android.sh
@@ -14,9 +14,10 @@
 # "sprig-upload-key" and the alias "upload".
 set -euo pipefail
 
-mobile=${0:A:h:h}
-root=${mobile:h:h}
-cd $mobile
+# bash, not zsh: CI runs this on Ubuntu, which has no zsh.
+mobile=$(cd "$(dirname "$0")/.." && pwd)
+root=$(cd "$mobile/../.." && pwd)
+cd "$mobile"
 
 export SPRIG_UPLOAD_KEYSTORE=${SPRIG_UPLOAD_KEYSTORE:-$HOME/.config/sprig/upload.p12}
 export SPRIG_UPLOAD_ALIAS=${SPRIG_UPLOAD_ALIAS:-upload}
@@ -24,7 +25,7 @@ if [[ -z ${SPRIG_UPLOAD_PASSWORD:-} ]] && [[ $(uname) == Darwin ]]; then
   SPRIG_UPLOAD_PASSWORD=$(security find-generic-password -s sprig-upload-key -w 2>/dev/null || true)
 fi
 export SPRIG_UPLOAD_PASSWORD=${SPRIG_UPLOAD_PASSWORD:-}
-if [[ ! -f $SPRIG_UPLOAD_KEYSTORE || -z $SPRIG_UPLOAD_PASSWORD ]]; then
+if [[ ! -f "$SPRIG_UPLOAD_KEYSTORE" || -z "$SPRIG_UPLOAD_PASSWORD" ]]; then
   echo "No upload key: see README › Google Play internal testing." >&2
   exit 1
 fi
@@ -41,10 +42,10 @@ fi
 export SPRIG_VERSION_CODE=$(( $(date +%s) / 60 ))
 commit=$(git rev-parse --short HEAD)
 out=$root/build/release-mobile/android/$SPRIG_VERSION_CODE
-mkdir -p $out
+mkdir -p "$out"
 
 echo "Building version code $SPRIG_VERSION_CODE from $commit"
 npx expo prebuild --platform android --clean --no-install > /dev/null
 (cd android && ./gradlew :app:bundleRelease -q)
-cp android/app/build/outputs/bundle/release/app-release.aab $out/
+cp android/app/build/outputs/bundle/release/app-release.aab "$out/"
 echo "$out/app-release.aab"
