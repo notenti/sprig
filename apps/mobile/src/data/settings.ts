@@ -1,4 +1,4 @@
-// This phone's preferences (not the household's): which rows Today shows, units, whether the day
+// This phone's preferences (not the household's): which rows Today shows, units, light or dark, whether the day
 // timeline shows the rhythm guide, and which baby this phone shows.
 // Kept in expo-sqlite's key-value store, which the widget task can read too.
 import Storage from 'expo-sqlite/kv-store';
@@ -24,9 +24,13 @@ export type Reminders = {
 
 export type UnitSystem = 'automatic' | 'metric' | 'us';
 
+/** Light or dark: 'system' follows the phone. */
+export type Appearance = 'system' | 'light' | 'dark';
+
 type Settings = {
   todayKinds: EventKind[];
   unitSystem: UnitSystem;
+  appearance: Appearance;
   rhythmOnDay: boolean;
   /** The baby this phone shows: null for the first (babies.ts). */
   babyId: string | null;
@@ -48,6 +52,7 @@ const TODAY_KINDS_VERSION = 2;
 const DEFAULTS: Settings = {
   todayKinds: ['sleep', 'pump', 'tummyTime'],
   unitSystem: 'automatic',
+  appearance: 'system',
   rhythmOnDay: false,
   babyId: null,
   todayKindsVersion: TODAY_KINDS_VERSION,
