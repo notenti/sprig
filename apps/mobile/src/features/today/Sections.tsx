@@ -2,7 +2,7 @@
 import { router } from 'expo-router';
 import { Label } from './Upcoming';
 import { useEffect, useState } from 'react';
-import { Animated, View } from 'react-native';
+import { Animated, Easing, View } from 'react-native';
 import { clock, since } from '../../data/format';
 import { DIAPER_KINDS, diaperShortTitle, diaperTitle, elapsed, runningSide, sideName, totalSeconds, type DiaperKind } from '../../data/model';
 import type { EventEntry, FeedEntry } from '../../data/schema';
@@ -30,8 +30,8 @@ export function SinceStrip(p: {
     : p.runningBottle
       ? clock(elapsed(p.runningBottle, now))
       : since(lastFedAt, now);
-  // While feeding, the caption names what's running, after a breathing dot in its own color (pine left,
-  // amber right, heather bottle). A paused feed has no dot.
+  // While feeding, the caption names what's running, after the Suckle mark in its own color (pine left,
+  // amber right, heather bottle). A paused feed has no mark.
   const side = p.activeFeed ? runningSide(p.activeFeed) : null;
   const live = side ? sideColor(c, side) : p.runningBottle ? c.heather : null;
   const label = p.activeFeed
@@ -66,7 +66,7 @@ function Column({ value, label, live, wide }: { value: string; label: string; li
         {value}
       </Text>
       <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
-        {live && <LiveDot color={live} />}
+        {live && <Suckle color={live} />}
         <Text variant="footnote" tone="secondary">
           {label}
         </Text>
@@ -75,25 +75,58 @@ function Column({ value, label, live, wide }: { value: string; label: string; li
   );
 }
 
-/** A small dot that breathes while something runs; still under Reduce Motion. */
-function LiveDot({ color }: { color: string }) {
+// The feeding mark: three bars drawn down toward their base, as if by suction, then sprung back.
+// A burst of six sucks, each a little softer, then a rest, about the rhythm of a feed. The middle
+// bar leads. Still under Reduce Motion.
+const SUCKS = [1, 0.96, 0.92, 0.86, 0.8, 0.72];
+const SUCK_MS = 800;
+const CYCLE_MS = 7000;
+const PULL = Easing.bezier(0.7, 0, 0.45, 1); // starts slowly, then gives: a little resistance
+const SPRING = Easing.bezier(0.3, 1.6, 0.5, 1); // back up with a small bounce
+const BARS = [
+  { height: 10, lag: 80 },
+  { height: 13, lag: 0 },
+  { height: 10, lag: 80 },
+];
+
+function Suckle({ color }: { color: string }) {
   const reduce = useReduceMotion();
-  const [opacity] = useState(() => new Animated.Value(1));
+  const [scales] = useState(() => BARS.map(() => new Animated.Value(1)));
   useEffect(() => {
     if (reduce) {
-      opacity.setValue(1);
+      scales.forEach((v) => v.setValue(1));
       return;
     }
-    const loop = Animated.loop(
-      Animated.sequence([
-        Animated.timing(opacity, { toValue: 0.3, duration: 900, useNativeDriver: true }),
-        Animated.timing(opacity, { toValue: 1, duration: 900, useNativeDriver: true }),
-      ]),
-    );
-    loop.start();
-    return () => loop.stop();
-  }, [reduce, opacity]);
-  return <Animated.View style={{ width: 8, height: 8, borderRadius: 4, backgroundColor: color, opacity }} />;
+    const loops = scales.map((v, i) => {
+      const lag = BARS[i].lag;
+      const sucks = SUCKS.flatMap((amp) => [
+        Animated.timing(v, { toValue: 1 - 0.55 * amp, duration: SUCK_MS * 0.55, easing: PULL, useNativeDriver: true }),
+        Animated.timing(v, { toValue: 1, duration: SUCK_MS * 0.45, easing: SPRING, useNativeDriver: true }),
+      ]);
+      return Animated.loop(
+        Animated.sequence([Animated.delay(lag), ...sucks, Animated.delay(CYCLE_MS - lag - SUCKS.length * SUCK_MS)]),
+      );
+    });
+    loops.forEach((l) => l.start());
+    return () => loops.forEach((l) => l.stop());
+  }, [reduce, scales]);
+  return (
+    <View style={{ flexDirection: 'row', alignItems: 'flex-end', gap: 2.5, height: 13 }}>
+      {BARS.map((bar, i) => (
+        <Animated.View
+          key={i}
+          style={{
+            width: 3,
+            height: bar.height,
+            borderRadius: 1.5,
+            backgroundColor: color,
+            transformOrigin: 'bottom',
+            transform: [{ scaleY: scales[i] }],
+          }}
+        />
+      ))}
+    </View>
+  );
 }
 
 /** Pee, poop or both. No heading: the since strip already says how long since each. */
