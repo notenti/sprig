@@ -34,6 +34,9 @@ history has it. Its design, data model and iPhone widgets carry on here.
 - **More than one baby**: Baby › Babies adds another baby, with a log of its own. Today's title
   then switches between them (each phone picks which it shows); widgets, reminders, exports and
   reports follow the baby shown.
+- **Timers left running**: a feed, bottle, tummy time or sleep timer that's gone on much longer than usual (90, 45
+  and 30 minutes, 14 hours) gets a question on Today: Still going (asks again in half an hour) or It ended…, which
+  stops it at the time picked. Nothing changes until answered.
 - **Menu**: the button at Today's top left slides a menu in from the left with Log and Baby, and
   Settings at the foot. Tap outside it, swipe it left or press Back to close.
 - **Log**: everything logged, looked back on, with two controls: what (All, Feeds, Diapers, Sleep,
