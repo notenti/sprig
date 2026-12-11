@@ -4,7 +4,7 @@ import { ExtensionStorage } from '@bacons/apple-targets';
 import Constants from 'expo-constants';
 import { Platform } from 'react-native';
 import { syncLiveActivity } from '../../modules/live-activity';
-import type { UnitSystem } from '../data/settings';
+import type { Settings } from '../data/settings';
 import type { WidgetState } from './snapshot';
 
 /** Always "group." + the bundle id (app.config.js). */
@@ -19,7 +19,7 @@ export const storage = Platform.OS === 'ios' ? new ExtensionStorage(APP_GROUP) :
 
 /** The Codable WidgetSnapshot. `day`, `nextSide` and the three counts are required keys; a
  * missing one fails the decode and the widget silently shows nothing. */
-export function writeIOSSnapshot(s: WidgetState, units: UnitSystem) {
+export function writeIOSSnapshot(s: WidgetState, settings: Settings) {
   if (!storage) return;
   const n = s.nursing;
   const json = {
@@ -50,6 +50,11 @@ export function writeIOSSnapshot(s: WidgetState, units: UnitSystem) {
   // The Live Activity shows the same running feed (NursingActivityAttributes.ContentState).
   syncLiveActivity(json.nursing ? JSON.stringify(json.nursing) : null, s.nursingStart === null ? null : swift(s.nursingStart));
   // The widget's Settings reads this key with the same raw values.
-  storage.set('unitSystem', units);
+  storage.set('unitSystem', settings.unitSystem);
+  // And Midnight's two settings (Theme.swift, Midnight.isOn), so the widget switches at its start and end by itself.
+  storage.set('appearance', settings.appearance);
+  storage.set('midnightAtNight', settings.midnightAtNight ? 1 : 0);
+  storage.set('midnightFrom', settings.midnightFrom);
+  storage.set('midnightTo', settings.midnightTo);
   ExtensionStorage.reloadWidget();
 }

@@ -12,67 +12,52 @@ import {
 import Svg, { Path } from 'react-native-svg';
 import type { EventKind, PoopColor, Side } from '../data/schema';
 import { glyphParts, strokeFor, type Glyph } from './glyphs';
-import { useSettings } from '../data/settings';
-import { dark, light, midnight, tint, type Palette } from './palette';
+import { getSettings, subscribeSettings } from '../data/settings';
+import { isMidnight, nextNightChange } from './midnight';
+import { dark, light, midnight, type Palette } from './palette';
 
 // MARK: Midnight
 
-/** Midnight's hours, local time: 10 PM to 6 AM. */
-export const isNightHour = (d: Date) => d.getHours() >= 22 || d.getHours() < 6;
-
-/** The next 6 AM or 10 PM after `d`, when isNightHour changes. */
-export function nextNightChange(d: Date): Date {
-  const next = new Date(d);
-  next.setMinutes(0, 0, 0);
-  const h = d.getHours();
-  if (h < 6) next.setHours(6);
-  else if (h < 22) next.setHours(22);
-  else {
-    next.setDate(next.getDate() + 1);
-    next.setHours(6);
-  }
-  return next;
-}
-
-// Whether it's night now: flips at 10 PM and 6 AM, and is checked again when the app comes back.
-let night = isNightHour(new Date());
+// Whether the app is in Midnight now: rechecked at the next start or end of its hours, when the
+// settings change and when the app comes back.
+let midnightNow = isMidnight(getSettings(), new Date());
 const nightListeners = new Set<() => void>();
 let nightTimer: ReturnType<typeof setTimeout> | undefined;
-let nightState: { remove: () => void } | undefined;
+let nightStops: (() => void)[] = [];
 
 function checkNight() {
   const now = new Date();
-  const next = isNightHour(now);
+  const s = getSettings();
+  const next = isMidnight(s, now);
   clearTimeout(nightTimer);
-  nightTimer = setTimeout(checkNight, nextNightChange(now).getTime() - now.getTime() + 1000);
-  if (next === night) return;
-  night = next;
+  nightTimer = setTimeout(checkNight, nextNightChange(now, s.midnightFrom, s.midnightTo).getTime() - now.getTime() + 1000);
+  if (next === midnightNow) return;
+  midnightNow = next;
   nightListeners.forEach((l) => l());
 }
 
-function subscribeNight(listener: () => void) {
+/** Calls `listener` whenever Midnight starts or ends. */
+export function subscribeNight(listener: () => void) {
   nightListeners.add(listener);
   if (nightListeners.size === 1) {
     checkNight();
-    nightState = AppState.addEventListener('change', (s) => s === 'active' && checkNight());
+    const app = AppState.addEventListener('change', (st) => st === 'active' && checkNight());
+    const settings = subscribeSettings(checkNight);
+    nightStops = [() => app.remove(), () => void settings()];
   }
   return () => {
     nightListeners.delete(listener);
     if (nightListeners.size === 0) {
       clearTimeout(nightTimer);
-      nightState?.remove();
+      nightStops.forEach((stop) => stop());
     }
   };
 }
 
-/**
- * Whether the app is in Midnight: chosen in Settings › Display › Appearance, or 10 PM to 6 AM unless
- * Appearance is Light (or that's turned off).
- */
+/** Whether the app is in Midnight: chosen in Settings › Display › Appearance, or in its hours unless
+ * Appearance is Light (or the schedule is off). */
 export function useMidnight(): boolean {
-  const { appearance, midnightAtNight } = useSettings();
-  const isNight = useSyncExternalStore(subscribeNight, () => night);
-  return appearance === 'midnight' || (midnightAtNight && appearance !== 'light' && isNight);
+  return useSyncExternalStore(subscribeNight, () => midnightNow);
 }
 
 export function usePalette(): Palette {
@@ -80,11 +65,7 @@ export function usePalette(): Palette {
   return useMidnight() ? midnight : scheme === 'dark' ? dark : light;
 }
 
-/**
- * A solid button or tile in a color: its fill, and the ink for what's on it. At Midnight a strong tint
- * with the color as ink, so no block of color lights a dark room.
- */
-export const solid = (c: Palette, color: string) => (c.night ? { fill: tint(color, true), ink: color } : { fill: color, ink: c.paper });
+export { solid } from './palette';
 
 export const sideColor = (c: Palette, side: Side) => (side === 'left' ? c.pine : c.amber);
 export const sideColors = (c: Palette) => ({ left: c.pine, right: c.amber });

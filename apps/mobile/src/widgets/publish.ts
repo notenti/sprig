@@ -9,6 +9,7 @@ import { QUICK_LOG_NAME, renderQuickLog } from './android/QuickLogWidget';
 import { renderSinceLastFeed, WIDGET_NAME } from './android/SinceLastFeedWidget';
 import { syncFeedNotification } from '../notifications/feed';
 import { syncReminders } from '../reminders/schedule';
+import { subscribeNight } from '../ui/theme';
 import { writeIOSSnapshot } from './ios';
 import { makeWidgetState } from './snapshot';
 
@@ -18,7 +19,7 @@ export async function publishNow() {
   const log = entries();
   syncReminders(log);
   const state = makeWidgetState(log);
-  if (Platform.OS === 'ios') writeIOSSnapshot(state, getSettings().unitSystem);
+  if (Platform.OS === 'ios') writeIOSSnapshot(state, getSettings());
   if (Platform.OS === 'android') {
     syncFeedNotification(state);
     await Promise.all([
@@ -42,6 +43,9 @@ export function startPublishing() {
   store.addDidFinishTransactionListener(publishSoon);
   // And when this phone's settings change: a reminder turned on, or another baby shown.
   subscribeSettings(publishSoon);
+  // And when Midnight starts or ends: Android's widgets are pictures, so they
+  // need redrawing (the iPhone widget switches by itself, on its own timeline).
+  subscribeNight(publishSoon);
   // And once now: the log loaded before this listened, and the notification may be gone (a
   // force stop clears it) or the day may have turned.
   publishSoon();

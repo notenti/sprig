@@ -3,7 +3,8 @@ import { FlexWidget, SvgWidget, TextWidget, type HexColor, type WidgetRepresenta
 import { sideName } from '../../data/model';
 import type { Side } from '../../data/schema';
 import { sideHeartSvg } from '../../ui/hearts';
-import { dark, light, type Palette } from '../../ui/palette';
+import { solid, tint, type Palette } from '../../ui/palette';
+import { widgetPalettes } from './palettes';
 import { FINISH, LOG_BOTH, LOG_PEE, LOG_POOP, PAUSE, startAction } from '../actions';
 import type { WidgetState } from '../snapshot';
 
@@ -16,6 +17,8 @@ const FONT = 'AlloVariable';
 const hex = (c: string) => c as HexColor;
 
 function Pill({ action, label, a11y, color, filled, c, glyph }: { action: string; label: string; a11y: string; color: string; filled: boolean; c: Palette; glyph?: Side }) {
+  // At Midnight a filled pill is a strong tint with an outline in its color, not a bright block.
+  const look = filled ? solid(c, color) : { fill: tint(color), ink: color };
   return (
     <FlexWidget
       clickAction={action}
@@ -23,15 +26,16 @@ function Pill({ action, label, a11y, color, filled, c, glyph }: { action: string
       style={{
         flex: 1,
         height: 'match_parent',
-        backgroundColor: hex(filled ? color : color + '21'),
+        backgroundColor: hex(look.fill),
         borderRadius: 14,
+        ...(filled && c.night ? { borderWidth: 2, borderColor: hex(color) } : {}),
         flexDirection: 'row',
         alignItems: 'center',
         justifyContent: 'center',
       }}
     >
-      {glyph && <SvgWidget svg={sideHeartSvg(glyph, { left: filled ? c.paper : c.pine, right: filled ? c.paper : c.amber }, undefined, 15)} style={{ width: 15, height: 15, marginRight: 6 }} />}
-      <TextWidget text={label} style={{ fontSize: 15, fontFamily: FONT, fontWeight: '600', color: hex(filled ? c.paper : color) }} />
+      {glyph && <SvgWidget svg={sideHeartSvg(glyph, look.ink === c.paper ? { left: c.paper, right: c.paper } : { left: c.pine, right: c.amber }, undefined, 15)} style={{ width: 15, height: 15, marginRight: 6 }} />}
+      <TextWidget text={label} style={{ fontSize: 15, fontFamily: FONT, fontWeight: '600', color: hex(look.ink) }} />
     </FlexWidget>
   );
 }
@@ -41,7 +45,7 @@ function Diaper({ action, label, color, c }: { action: string; label: string; co
     <FlexWidget
       clickAction={action}
       accessibilityLabel={`Log ${label.toLowerCase()}`}
-      style={{ flex: 1, height: 'match_parent', backgroundColor: hex(color + '21'), borderRadius: 12, alignItems: 'center', justifyContent: 'center' }}
+      style={{ flex: 1, height: 'match_parent', backgroundColor: hex(tint(color)), borderRadius: 12, alignItems: 'center', justifyContent: 'center' }}
     >
       <TextWidget text={label} style={{ fontSize: 14, fontFamily: FONT, fontWeight: '600', color: hex(c.ink) }} />
     </FlexWidget>
@@ -95,5 +99,6 @@ function QuickLog({ s, c }: { s: WidgetState; c: Palette }) {
 }
 
 export function renderQuickLog(s: WidgetState): WidgetRepresentation {
-  return { light: <QuickLog s={s} c={light} />, dark: <QuickLog s={s} c={dark} /> };
+  const c = widgetPalettes();
+  return { light: <QuickLog s={s} c={c.light} />, dark: <QuickLog s={s} c={c.dark} /> };
 }

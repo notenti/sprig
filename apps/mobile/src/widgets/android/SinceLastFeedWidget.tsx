@@ -3,7 +3,8 @@ import { FlexWidget, SvgWidget, TextWidget, type HexColor, type WidgetRepresenta
 import { duration, time } from '../../data/format';
 import { sideName } from '../../data/model';
 import { sideHeartSvg } from '../../ui/hearts';
-import { dark, light, type Palette } from '../../ui/palette';
+import type { Palette } from '../../ui/palette';
+import { widgetPalettes } from './palettes';
 import { LOG_PEE, LOG_POOP } from '../actions';
 import { lastFedAt, type WidgetState } from '../snapshot';
 
@@ -79,8 +80,9 @@ function DiaperButton({ action, label, color, c }: { action: string; label: stri
 }
 
 export function renderSinceLastFeed(s: WidgetState, now = Date.now()): WidgetRepresentation {
+  const c = widgetPalettes(new Date(now));
   return {
-    light: <SinceLastFeed s={s} now={now} c={light} />,
-    dark: <SinceLastFeed s={s} now={now} c={dark} />,
+    light: <SinceLastFeed s={s} now={now} c={c.light} />,
+    dark: <SinceLastFeed s={s} now={now} c={c.dark} />,
   };
 }
