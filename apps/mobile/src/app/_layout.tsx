@@ -63,6 +63,7 @@ export default function RootLayout() {
         <Stack.Screen name="diaper" options={sheet} />
         <Stack.Screen name="event" options={sheet} />
         <Stack.Screen name="entry" options={sheet} />
+        <Stack.Screen name="ended" options={sheet} />
         <Stack.Screen name="rhythm" />
         <Stack.Screen name="sleep" />
         <Stack.Screen name="reminders" />
