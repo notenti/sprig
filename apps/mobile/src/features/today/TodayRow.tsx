@@ -5,6 +5,7 @@ import { entryDetail, entryTitle, feedSidesDetail } from '../../data/describe';
 import { time } from '../../data/format';
 import { isPaused, runs } from '../../data/model';
 import type { Entry, FeedEntry } from '../../data/schema';
+import { useNow } from '../../ui/components';
 import { Text, usePalette } from '../../ui/theme';
 import { EntryGlyph } from '../EntryRow';
 
@@ -25,7 +26,19 @@ function SidesBar({ f, now }: { f: FeedEntry; now: number }) {
   );
 }
 
-export function TodayRow({ e, now, open }: { e: Entry; now: number; open: (e: Entry) => void }) {
+type RowProps = { e: Entry; now: number; open: (e: Entry) => void };
+
+export function TodayRow(p: RowProps) {
+  // A feed that's running redraws every second, so its bar and totals keep up with the timer above.
+  return p.e.kind === 'feed' && p.e.endAt === null ? <LiveRow {...p} /> : <Row {...p} />;
+}
+
+function LiveRow(p: RowProps) {
+  const now = useNow(1000);
+  return <Row {...p} now={Math.max(now, p.now)} />;
+}
+
+function Row({ e, now, open }: RowProps) {
   const c = usePalette();
   const feed = e.kind === 'feed' ? e : null;
   const running = feed !== null && feed.endAt === null && !isPaused(feed);
