@@ -74,11 +74,11 @@ history has it. Its design, data model and iPhone widgets carry on here.
 - **Doctor report**: Settings › Export › Doctor report shares a PDF of the last 7 to 90 days:
   feeds, diapers, sleep, growth with percentiles, temperatures, medicine, notes and a line a day.
   Averages are over the days with that thing logged, and say how many.
-- **Backup**: Settings › Export › Back up the log shares one file (`sprig-backup-<date>.jsonl`, JSON Lines) with
-  every entry of every baby, deleted ones included, and the baby's profile: keep it in iCloud Drive, Drive or
-  your email, so a lost phone isn't a lost log. **Restore from a backup** adds what this phone is missing and
-  never changes or removes a row that's already here (format and rules: `packages/shared/src/backup.ts`).
-- **Export**: Settings › Export shares every entry of the baby shown as a CSV file, for a spreadsheet.
+- **Export and import**: Settings › Export and import shares a doctor report (PDF), the baby shown as a CSV file
+  for a spreadsheet, or the **whole log as a Sprig file** (`sprig-backup-<date>.jsonl`, JSON Lines: every entry of
+  every baby, deleted ones included, and the baby's profile), which you keep in iCloud Drive, Drive or your
+  email so a lost phone isn't a lost log. **Import › From a Sprig file** adds what this phone is missing and never
+  changes or removes a row that's already here (format and rules: `packages/shared/src/backup.ts`).
 - **Settings**: a short list (Sharing; Reminders, Display; Export), each row saying what
   it is set to and opening a page of its own.
 - **Units**: Settings › Display › Units, automatic from the region or set to metric or US.

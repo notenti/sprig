@@ -1,5 +1,5 @@
-// Settings › Export: a PDF report for the pediatrician, a backup of the whole log (and restoring one), or the
-// shown baby's entries as a CSV file for a spreadsheet.
+// Settings › Export and import: a PDF report for the pediatrician, the shown baby's entries as a CSV file, or the
+// whole log as a Sprig file; and restoring from a Sprig file.
 import { File, Paths } from 'expo-file-system';
 import { router } from 'expo-router';
 import * as Share from 'expo-sharing';
@@ -12,19 +12,17 @@ import { Section, SettingsPage, SettingsRow } from '../../features/settings/Page
 
 export default function ExportSettings() {
   return (
-    <SettingsPage title="Export">
-      <Section footer="A PDF report for your pediatrician.">
-        <SettingsRow glyph="report" title="Doctor report (PDF)" value="7 to 90 days" onPress={() => router.push('/report')} last />
-      </Section>
+    <SettingsPage title="Export and import">
       <Section
-        title="Backup"
-        footer="A backup file holds every entry of every baby, so a lost or replaced phone isn’t a lost log. Keep it in iCloud Drive, Google Drive or your email. Restoring adds what’s missing and never changes what’s already here."
+        title="Export"
+        footer="The report is for your pediatrician and the spreadsheet is for you; neither can be imported. The Sprig file holds every entry of every baby, so a lost or replaced phone isn’t a lost log: keep it in iCloud Drive, Google Drive or your email."
       >
-        <SettingsRow glyph="share" title="Back up the log" action onPress={backUp} />
-        <SettingsRow glyph="import" title="Restore from a backup" action onPress={restore} last />
+        <SettingsRow glyph="report" title="Doctor report (PDF)" value="7 to 90 days" onPress={() => router.push('/report')} />
+        <SettingsRow glyph="share" title="Spreadsheet (CSV)" action onPress={exportCSV} />
+        <SettingsRow glyph="share" title="Whole log (Sprig file)" action onPress={backUp} last />
       </Section>
-      <Section footer="The shown baby’s entries as a spreadsheet file. It can’t be restored; use a backup for that.">
-        <SettingsRow glyph="share" title="Export CSV" action onPress={exportCSV} last />
+      <Section title="Import" footer="Adds what this phone is missing from a Sprig file. Nothing already here is changed or removed.">
+        <SettingsRow glyph="import" title="From a Sprig file" action onPress={restore} last />
       </Section>
     </SettingsPage>
   );
@@ -51,9 +49,9 @@ async function restore() {
     const picked = await File.pickFileAsync({ mimeTypes: '*/*' });
     if (picked.canceled) return;
     const text = await picked.result.text();
-    Alert.alert('Restore this backup?', "Adds the entries this phone doesn’t have. Nothing already here is changed or deleted. If you share your log, your partner gets them too.", [
+    Alert.alert('Import this Sprig file?', "Adds the entries this phone doesn’t have. Nothing already here is changed or deleted. If you share your log, your partner gets them too.", [
       { text: 'Cancel', style: 'cancel' },
-      { text: 'Restore', onPress: () => finish(restoreBackup(text)) },
+      { text: 'Import', onPress: () => finish(restoreBackup(text)) },
     ]);
   } catch (error) {
     Alert.alert("Couldn't open the file", String(error));
@@ -64,7 +62,7 @@ function finish(r: ReturnType<typeof restoreBackup>) {
   if (!r.ok) {
     return Alert.alert(
       r.problem === 'newer_version' ? 'Made by a newer Sprig' : 'That isn’t a Sprig backup',
-      r.problem === 'newer_version' ? 'Update Sprig, then try again.' : 'Pick a file made by Back up the log.',
+      r.problem === 'newer_version' ? 'Update Sprig, then try again.' : 'Pick a file made by Export › Whole log.',
     );
   }
   const parts = [
@@ -72,7 +70,7 @@ function finish(r: ReturnType<typeof restoreBackup>) {
     r.alreadyHere > 0 && `${r.alreadyHere} ${r.alreadyHere === 1 ? 'was' : 'were'} already here.`,
     r.skipped > 0 && `${r.skipped} ${r.skipped === 1 ? 'line' : 'lines'} couldn't be read and ${r.skipped === 1 ? 'was' : 'were'} left out.`,
   ].filter(Boolean);
-  Alert.alert('Restored', parts.join(' '));
+  Alert.alert('Imported', parts.join(' '));
 }
 
 /** Every entry of the shown baby as a CSV file, through the share sheet. */
