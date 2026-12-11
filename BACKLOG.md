@@ -99,3 +99,4 @@ phone build that writes them; an older build skips the new kinds' rows.
       older builds (which read only `entries`) never mix two babies; they just don't see the second one.
       Each phone picks the baby it shows (Today's title); widgets, reminders and exports follow it
 - [ ] Twins: tandem feeds, and widgets that show both babies
+- [ ] Apple Watch quick log: start the next nursing side and log pee, poop or both from the wrist (a watchOS target)
