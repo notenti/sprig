@@ -18,6 +18,15 @@ module.exports = ({ config }) => {
     }
     config.ios = { ...config.ios, bundleIdentifier: `${prefix}.sprig` };
   }
+  // The release scripts set SPRIG_VERSION from the mobile-vX.Y.Z tag they build, so the tag is the
+  // version both stores show. Without it the version is app.json's.
+  const version = process.env.SPRIG_VERSION;
+  if (version) {
+    if (!/^\d+\.\d+\.\d+$/.test(version)) {
+      throw new Error(`SPRIG_VERSION must look like 2.0.1 (from a mobile-v2.0.1 tag), not "${version}"`);
+    }
+    config.version = version;
+  }
   // scripts/release-ios.sh stamps each upload with the time (YYYYMMDD.HHMM).
   if (process.env.SPRIG_BUILD_NUMBER) config.ios.buildNumber = process.env.SPRIG_BUILD_NUMBER;
   // scripts/release-android.sh: Play needs a rising integer, so minutes since 1970.
