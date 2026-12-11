@@ -11,7 +11,8 @@ import * as Tracker from '../../data/tracker';
 import { medicineGap, nextDoses } from '../../reminders/medicine';
 import { Hairline, LineButton, tap, useNow } from '../../ui/components';
 import { Icon, solid, Text, usePalette, type Glyph } from '../../ui/theme';
-import { EntryRow, showEntry } from '../EntryRow';
+import { showEntry } from '../EntryRow';
+import { TodayRow } from './TodayRow';
 
 const HOUR = 3600_000;
 const WEEK = 7 * 24 * HOUR;
@@ -212,7 +213,7 @@ export function SoFar({ log, today, counts, now }: { log: Entry[]; today: Entry[
         latest.map((e, i) => (
           <View key={e.id}>
             {i > 0 && <Hairline />}
-            <EntryRow e={e} now={now} open={showEntry} />
+            <TodayRow e={e} now={now} open={showEntry} />
           </View>
         ))
       )}
