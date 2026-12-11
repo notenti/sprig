@@ -75,8 +75,14 @@ history has it. Its design, data model and iPhone widgets carry on here.
 - **Settings**: a short list (Sharing; Reminders, Display; Export), each row saying what
   it is set to and opening a page of its own.
 - **Units**: Settings › Display › Units, automatic from the region or set to metric or US.
-- **Appearance**: Settings › Display › Appearance, System (follows the phone), Light or Dark, on each phone.
-  The widgets keep following the phone.
+- **Appearance**: Settings › Display › Appearance, System (follows the phone), Light, Dark or Midnight, on
+  each phone. The widgets keep following the phone.
+- **Midnight**: for a dark nursery at 3 a.m. A black background (OLED pixels off), warm parchment text
+  at about half the light of white and with much less blue, and every woodland color dimmed and warmed
+  but still itself. Solid buttons become strong tints, so no block of color lights the room; text is one
+  weight heavier and glyph lines stay whole, since thin strokes fade first when dim; nothing pulses.
+  Menus, alerts and the keyboard go dark with it. It comes on by itself from 10 PM to 6 AM unless
+  Appearance is Light (Settings › Display can turn that off), or all day when chosen.
 - **Sharing** (optional): sign in with Apple or Google, start a household and invite a partner with
   a short code. Both phones log offline and sync when they can.
 - **Widgets**. iPhone: "Since Last" (small, medium with buttons, and the Lock Screen sizes) and

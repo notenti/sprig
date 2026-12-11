@@ -1,7 +1,8 @@
 // Colors, type and glyphs. Everything visual comes from here (CLAUDE.md design rules).
-import { useEffect, useState } from 'react';
+import { useEffect, useState, useSyncExternalStore } from 'react';
 import {
   AccessibilityInfo,
+  AppState,
   Text as RNText,
   useColorScheme,
   useWindowDimensions,
@@ -11,11 +12,79 @@ import {
 import Svg, { Path } from 'react-native-svg';
 import type { EventKind, PoopColor, Side } from '../data/schema';
 import { glyphParts, strokeFor, type Glyph } from './glyphs';
-import { dark, light, type Palette } from './palette';
+import { useSettings } from '../data/settings';
+import { dark, light, midnight, tint, type Palette } from './palette';
+
+// MARK: Midnight
+
+/** Midnight's hours, local time: 10 PM to 6 AM. */
+export const isNightHour = (d: Date) => d.getHours() >= 22 || d.getHours() < 6;
+
+/** The next 6 AM or 10 PM after `d`, when isNightHour changes. */
+export function nextNightChange(d: Date): Date {
+  const next = new Date(d);
+  next.setMinutes(0, 0, 0);
+  const h = d.getHours();
+  if (h < 6) next.setHours(6);
+  else if (h < 22) next.setHours(22);
+  else {
+    next.setDate(next.getDate() + 1);
+    next.setHours(6);
+  }
+  return next;
+}
+
+// Whether it's night now: flips at 10 PM and 6 AM, and is checked again when the app comes back.
+let night = isNightHour(new Date());
+const nightListeners = new Set<() => void>();
+let nightTimer: ReturnType<typeof setTimeout> | undefined;
+let nightState: { remove: () => void } | undefined;
+
+function checkNight() {
+  const now = new Date();
+  const next = isNightHour(now);
+  clearTimeout(nightTimer);
+  nightTimer = setTimeout(checkNight, nextNightChange(now).getTime() - now.getTime() + 1000);
+  if (next === night) return;
+  night = next;
+  nightListeners.forEach((l) => l());
+}
+
+function subscribeNight(listener: () => void) {
+  nightListeners.add(listener);
+  if (nightListeners.size === 1) {
+    checkNight();
+    nightState = AppState.addEventListener('change', (s) => s === 'active' && checkNight());
+  }
+  return () => {
+    nightListeners.delete(listener);
+    if (nightListeners.size === 0) {
+      clearTimeout(nightTimer);
+      nightState?.remove();
+    }
+  };
+}
+
+/**
+ * Whether the app is in Midnight: chosen in Settings › Display › Appearance, or 10 PM to 6 AM unless
+ * Appearance is Light (or that's turned off).
+ */
+export function useMidnight(): boolean {
+  const { appearance, midnightAtNight } = useSettings();
+  const isNight = useSyncExternalStore(subscribeNight, () => night);
+  return appearance === 'midnight' || (midnightAtNight && appearance !== 'light' && isNight);
+}
 
 export function usePalette(): Palette {
-  return useColorScheme() === 'dark' ? dark : light;
+  const scheme = useColorScheme();
+  return useMidnight() ? midnight : scheme === 'dark' ? dark : light;
 }
+
+/**
+ * A solid button or tile in a color: its fill, and the ink for what's on it. At Midnight a strong tint
+ * with the color as ink, so no block of color lights a dark room.
+ */
+export const solid = (c: Palette, color: string) => (c.night ? { fill: tint(color, true), ink: color } : { fill: color, ink: c.paper });
 
 export const sideColor = (c: Palette, side: Side) => (side === 'left' ? c.pine : c.amber);
 export const sideColors = (c: Palette) => ({ left: c.pine, right: c.amber });
@@ -81,12 +150,15 @@ type Props = TextProps & {
   tone?: 'ink' | 'secondary' | 'tertiary';
 };
 
-export function Text({ variant = 'body', size, weight, color, figures, tone = 'ink', style, ...rest }: Props) {
+/** One step heavier, for Midnight: thin strokes lose the most when the screen is dim. */
+const HEAVIER: Record<Weight, Weight> = { 400: 500, 500: 600, 600: 700, 700: 700 };
+
+export function Text({ variant = 'body', size, weight = 400, color, figures, tone = 'ink', style, ...rest }: Props) {
   const c = usePalette();
   return (
     <RNText
       {...rest}
-      style={[font(size ?? SIZES[variant], weight ?? 400, figures), { color: color ?? c[tone] }, style]}
+      style={[font(size ?? SIZES[variant], c.night ? HEAVIER[weight] : weight, figures), { color: color ?? c[tone] }, style]}
     />
   );
 }
@@ -137,12 +209,12 @@ export function Icon({
   size: fixed,
   ...fit
 }: GlyphFit & { name: Glyph; size?: number; color?: string; second?: string; filled?: boolean }) {
-  const scheme = useColorScheme();
+  const c = usePalette();
   const fitted = useGlyphSize(fit);
   const size = fixed ?? fitted;
-  const c = scheme === 'dark' ? dark : light;
   const tint = color ?? c.ink;
-  const width = strokeFor(size, scheme === 'dark');
+  // Dark thins the line a little against the glare of light ink; Midnight's dimmer ink keeps it whole.
+  const width = strokeFor(size, c === dark);
   return (
     <Svg width={size} height={size} viewBox="0 0 24 24" accessible={false}>
       {glyphParts(name, size).map((p, i) => {

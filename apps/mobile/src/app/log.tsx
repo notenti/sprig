@@ -20,7 +20,7 @@ import { HeaderIcon, HeaderPill, ScreenHeader, useClockSizes } from '../features
 import { DayCanvas } from '../features/timeline/DayCanvas';
 import { dayModel, initialHour, layout } from '../features/timeline/model';
 import { DaySummary, Hairline, Segmented, useNow } from '../ui/components';
-import { Text, usePalette } from '../ui/theme';
+import { solid, Text, usePalette } from '../ui/theme';
 
 export default function Log() {
   const c = usePalette();
@@ -100,9 +100,9 @@ function Chips({ group, onChange }: { group: Group | null; onChange: (g: Group |
               if (!selected) Haptics.selectionAsync().catch(() => undefined);
               onChange(g.id);
             }}
-            style={{ paddingHorizontal: 14, paddingVertical: 8, borderRadius: 18, backgroundColor: selected ? c.moss : c.wash }}
+            style={{ paddingHorizontal: 14, paddingVertical: 8, borderRadius: 18, backgroundColor: selected ? solid(c, c.moss).fill : c.wash }}
           >
-            <Text variant="subheadline" weight={selected ? 600 : 400} color={selected ? c.paper : c.ink}>
+            <Text variant="subheadline" weight={selected ? 600 : 400} color={selected ? solid(c, c.moss).ink : c.ink}>
               {g.title}
             </Text>
           </Pressable>

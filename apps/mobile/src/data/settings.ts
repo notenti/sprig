@@ -23,12 +23,14 @@ export type Reminders = {
 
 export type UnitSystem = 'automatic' | 'metric' | 'us';
 
-/** Light or dark: 'system' follows the phone. */
-export type Appearance = 'system' | 'light' | 'dark';
+/** Light, dark or midnight (dark, dimmed for a dark room): 'system' follows the phone. */
+export type Appearance = 'system' | 'light' | 'dark' | 'midnight';
 
 type Settings = {
   unitSystem: UnitSystem;
   appearance: Appearance;
+  /** Midnight from 10 PM to 6 AM, unless Appearance is Light. */
+  midnightAtNight: boolean;
   rhythmOnDay: boolean;
   /** The baby this phone shows: null for the first (babies.ts). */
   babyId: string | null;
@@ -44,6 +46,7 @@ type Settings = {
 const DEFAULTS: Settings = {
   unitSystem: 'automatic',
   appearance: 'system',
+  midnightAtNight: true,
   rhythmOnDay: false,
   babyId: null,
   reminders: { feed: { on: false, minutes: 180 }, medicine: { on: false }, windDown: { on: false, minutes: 15 }, custom: [] },

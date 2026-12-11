@@ -98,7 +98,7 @@
           "image": "./assets/splash-icon.png",
           "imageWidth": 150,
           "dark": {
-            "backgroundColor": "#151515"
+            "backgroundColor": "#000000"
           }
         }
       ],
