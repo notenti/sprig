@@ -5,7 +5,7 @@ import { TODAY_OPTIONAL_KINDS, updateSettings, useSettings } from '../../data/se
 import { Section, SettingsPage } from '../../features/settings/Page';
 import { Hairline } from '../../ui/components';
 import { tint } from '../../ui/palette';
-import { Icon, kindColor, Text, usePalette } from '../../ui/theme';
+import { Icon, Text, usePalette } from '../../ui/theme';
 
 export default function TodaySettings() {
   const c = usePalette();
@@ -16,7 +16,7 @@ export default function TodaySettings() {
         {TODAY_OPTIONAL_KINDS.map((k, i) => (
           <View key={k}>
             <View style={{ flexDirection: 'row', alignItems: 'center', gap: 14, minHeight: 52, paddingVertical: 6 }}>
-              <Icon name={k} role="lead" color={kindColor(c, k)} />
+              <Icon name={k} role="lead" color={c.ink} />
               <Text style={{ flex: 1 }}>{KIND_TITLES[k]}</Text>
               <Switch
                 accessibilityLabel={`Show ${KIND_TITLES[k].toLowerCase()} on Today`}
