@@ -134,8 +134,7 @@ npx expo start                  # Metro alone, for a debug build that's already 
 - Debug builds are `com.notenti.sprig` on Android and `dev.local.sprig.expo` on iPhone, which sits
   beside the installed release app. Release builds take the real identity
   ([docs/releasing.md](docs/releasing.md)).
-- In a debug build, Settings › Debug measures save time, and `sprig://baby?preview=1` shows
-  the Baby page with made-up measurements without touching the log.
+- In a debug build, `sprig://baby?preview=1` shows the Baby page with made-up measurements without touching the log.
 - Screenshots are in `docs/img/expo/`.
 
 ## How it fits together

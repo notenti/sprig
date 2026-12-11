@@ -1,9 +1,8 @@
 // Settings: one row per group, each opening its own page (Sharing, Today, Reminders, Display, Export),
 // and showing what it's set to now so most visits don't need to open anything.
 import { router } from 'expo-router';
-import { Alert, Platform } from 'react-native';
+import { Platform } from 'react-native';
 import { requestPinWidget } from 'react-native-android-widget';
-import { benchmarkSave } from '../../data/bench';
 import { TODAY_OPTIONAL_KINDS, useSettings, type Reminders } from '../../data/settings';
 import { APPEARANCE_TITLES, UNIT_SUMMARY } from '../../features/settings/display';
 import { Section, SettingsPage, SettingsRow } from '../../features/settings/Page';
@@ -39,25 +38,6 @@ export default function Settings() {
           <SettingsRow glyph="plus" title="Add widget to home screen" action onPress={() => requestPinWidget({ widgetName: WIDGET_NAME }).catch(() => undefined)} last />
         )}
       </Section>
-
-      {__DEV__ && (
-        <Section title="Debug">
-          <SettingsRow
-            glyph="clock"
-            title="Measure save time"
-            action
-            last
-            onPress={async () => {
-              const lines: string[] = [];
-              for (const which of ['json', 'incremental'] as const) {
-                const r = await benchmarkSave(which);
-                lines.push(`${which}: ${r.entries} entries, ${(r.bytes / 1e6).toFixed(1)} MB, save median ${r.saveMedianMs} ms (max ${r.saveMaxMs}), load ${r.loadMs} ms`);
-              }
-              Alert.alert('Save time (separate test database)', lines.join('\n\n'));
-            }}
-          />
-        </Section>
-      )}
     </SettingsPage>
   );
 }
