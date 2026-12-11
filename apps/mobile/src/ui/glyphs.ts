@@ -14,7 +14,8 @@
 // - Gaps: at least 2 between separate parts.
 // - View: flat and front-on, one object. Inner detail is a line marked `detail`, left out at SMALL
 //   sizes and under so nothing clogs.
-// - Size: draw an icon at about 0.875 × the size of the text beside it, so its ink spans the capitals.
+// - Size: give an icon a size of about 0.875 × the text beside it. In the app, Icon draws it
+//   GLYPH_SCALE (theme.tsx) larger, about the text's size, and grows it with the system text size.
 // After changing anything here, run `node scripts/glyphs.mts` to regenerate the native assets.
 
 /** Sizes at or under this are drawn small: a heavier line and no inner detail. */

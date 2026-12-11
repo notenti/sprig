@@ -7,7 +7,7 @@ import type { DiaperKind } from '../data/model';
 import type { Side } from '../data/schema';
 import { heartSvg, sideHeartSvg } from './hearts';
 import { tint } from './palette';
-import { CORNER, Icon, sideColors, Text, Title, usePalette, type Glyph } from './theme';
+import { CORNER, Icon, sideColors, Text, Title, useGlyphSize, usePalette, type Glyph } from './theme';
 
 export function Hairline({ inset = 0, vertical }: { inset?: number; vertical?: boolean }) {
   const c = usePalette();
@@ -94,13 +94,15 @@ export function SectionHeader({ title, glyph, tint: glyphTint, trailing }: { tit
 }
 
 /** The two sides as the two cups, each filled by its time. */
-export function SidesHeart({ left, right, size = 16, tintColor }: { left: number; right: number; size?: number; tintColor?: string }) {
+export function SidesHeart({ left, right, size: nominal = 16, tintColor }: { left: number; right: number; size?: number; tintColor?: string }) {
   const c = usePalette();
+  const size = useGlyphSize(nominal);
   return <SvgXml xml={heartSvg(left, right, sideColors(c), tintColor, size)} width={size} height={size} />;
 }
 
-export function SideHeart({ side, size = 16, tintColor }: { side: Side; size?: number; tintColor?: string }) {
+export function SideHeart({ side, size: nominal = 16, tintColor }: { side: Side; size?: number; tintColor?: string }) {
   const c = usePalette();
+  const size = useGlyphSize(nominal);
   return (
     <View accessible accessibilityLabel={side === 'left' ? 'Left' : 'Right'}>
       <SvgXml xml={sideHeartSvg(side, sideColors(c), tintColor, size)} width={size} height={size} />

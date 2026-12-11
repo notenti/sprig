@@ -4,6 +4,7 @@ import {
   AccessibilityInfo,
   Text as RNText,
   useColorScheme,
+  useWindowDimensions,
   type TextProps,
   type TextStyle,
 } from 'react-native';
@@ -101,7 +102,20 @@ export type { Glyph };
  * A glyph in one color, with the line weight and detail for its size (glyphs.ts). `filled` draws
  * its solid version, for state: the selected place in the menu, say.
  */
-export function Icon({ name, size = 17, color, filled }: { name: Glyph; size?: number; color?: string; filled?: boolean }) {
+/** How much larger than its nominal size a glyph is drawn: about the text's size, not 0.875 of it. */
+export const GLYPH_SCALE = 1.2;
+
+/**
+ * The size a glyph is drawn at: its nominal size, scaled up, and grown with the system text size
+ * as the text beside it is (like an SF Symbol with Dynamic Type).
+ */
+export function useGlyphSize(size: number): number {
+  const { fontScale } = useWindowDimensions();
+  return Math.round(size * GLYPH_SCALE * Math.min(2, Math.max(1, fontScale)));
+}
+
+export function Icon({ name, size: nominal = 17, color, filled }: { name: Glyph; size?: number; color?: string; filled?: boolean }) {
+  const size = useGlyphSize(nominal);
   const scheme = useColorScheme();
   const c = scheme === 'dark' ? dark : light;
   const tint = color ?? c.ink;
