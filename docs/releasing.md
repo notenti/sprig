@@ -4,13 +4,13 @@ How the app (`apps/mobile/`) gets to phones, and where each part of the set-up s
 
 ## Where things stand
 
-As of 2026-12-10.
+As of 2026-12-11.
 
 | | State |
 | --- | --- |
 | iPhone → TestFlight | **Working.** CI uploads on `mobile-v*` tags; build 2.0.0 (20261210.2008) is in the OT group. |
 | The iPhone switch | **Done.** The family iPhone runs the Expo app under the Swift app's identity, in the household, with its full history. |
-| Android → Play internal testing | **Waiting on Google's identity check** of the Play developer account. Upload key made, first bundle built. |
+| Android → Play internal testing | **Working.** CI uploads on `mobile-v*` tags; 2.0.0 is on the internal track. The only tester is the Pixel's owner. The Pixel still runs a sideloaded build (step 4 below). |
 | Partner pushes | **Off.** Needs the APNs key and Firebase (apps/server/README.md, step 8). Widgets still update when their app syncs. |
 | Apple sign-in on the Worker | **On** for the release id. The dev id (`dev.local.sprig.expo`) isn't in `APPLE_CLIENT_IDS`. |
 | The Swift app | **Gone.** Replaced on the iPhone, and its code removed from the repository on 2026-12-10. |
@@ -26,7 +26,7 @@ git tag mobile-v2.0.1 && git push origin mobile-v2.0.1
 - `.github/workflows/mobile-ios-release.yml` runs `apps/mobile/scripts/release-ios.sh` on macOS and
   uploads to TestFlight (about 20 minutes). Builds in the OT group reach testers by themselves.
 - `.github/workflows/mobile-android-release.yml` runs `apps/mobile/scripts/release-android.sh` on
-  Ubuntu and uploads to Play's internal track, once its secrets are in (below).
+  Ubuntu and uploads to Play's internal track. Testers' phones update from Play by themselves.
 
 Either can also be run from the Actions tab, or the scripts run on this Mac. A tag ships to the
 family's phones: ask before pushing one.
@@ -82,34 +82,38 @@ Release builds are signed with the Play upload key when it's in the environment
 `sprig-upload-key` (`security find-generic-password -s sprig-upload-key -w`). Back both up: Google
 can reset a lost upload key, but it takes days.
 
-Still to do, once Google has verified the account:
+Set up once (done 2026-12-11, apart from step 4):
 
-1. In the Play Console, create the app with package `com.notenti.sprig`. Under Test and release ›
-   Testing › Internal testing, add the testers' Google accounts, create a release with the bundle
-   from `release-android.sh` (keep the Google-managed app signing key), and roll it out. Testers
-   accept through the opt-in link.
-2. Google sign-in: Play re-signs the app with its own key, so put the **app signing key** SHA-1
-   (Test and release › App integrity) on a new Android OAuth client for `com.notenti.sprig` in
-   Google Cloud, next to the debug keystore's.
-3. For CI: in Google Cloud, enable the Google Play Android Developer API and create a service
-   account with a JSON key; in the Play Console, Users and permissions › invite its email with
-   release rights for Sprig. Then:
+1. The Play Console app `com.notenti.sprig`, with Google-managed app signing. Internal testing
+   uses the "Sprig Testers" email list. A tester accepts once through the opt-in link (Internal
+   testing › Testers › Join on the web), then installs Sprig from the Play Store. The Play
+   Console app only manages releases; it never installs them.
+2. Google sign-in: Play re-signs the app with its own key, so the **app signing key** SHA-1
+   (Test and release › App integrity) is on its own Android OAuth client, "Sprig (Play)", in the
+   Google Cloud project `sprig-517314`, next to the debug keystore's client "Sprig".
+3. For CI: the Google Play Android Developer API is on in `sprig-517314`, and the service account
+   `sprig-play-publisher` (no Cloud roles) is a Play Console user with three rights on Sprig only:
+   view app information, edit draft apps and release to testing tracks. Its JSON key lives only
+   in the repository secret. The secrets were set with:
 
    ```bash
    base64 -i ~/.config/sprig/upload.p12 | gh secret set SPRIG_UPLOAD_KEYSTORE_B64
    ```
 
    ```bash
-   security find-generic-password -s sprig-upload-key -w | gh secret set SPRIG_UPLOAD_PASSWORD
+   security find-generic-password -s sprig-upload-key -w | tr -d '\n' | gh secret set SPRIG_UPLOAD_PASSWORD
    ```
 
    ```bash
    gh secret set PLAY_SERVICE_ACCOUNT < path/to/service-account.json
    ```
 
-4. Move the Pixel over. A phone with a debug build (`adb install`) can't take the Play build over
-   it, because the signatures differ, and uninstalling deletes its local log. Check the household
-   has everything, uninstall, install from Play and sign in.
+   To replace the key, make a new one on the service account's Keys page, set the secret again,
+   delete the downloaded file, and delete the old key.
+4. Move the Pixel over (not done yet). A sideloaded build can't take the Play build over it,
+   because the signatures differ, and uninstalling deletes its local log. Check the household has
+   everything, uninstall, install from Play and sign in. A brand-new app's Play page can show
+   "not found" for up to an hour after its first release.
 
 To sideload instead, without Play: `./gradlew assembleRelease` in `apps/mobile/android`, then
 `adb install -r app/build/outputs/apk/release/app-release.apk` (debug-signed, for your own phone).
