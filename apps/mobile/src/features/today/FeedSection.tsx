@@ -209,6 +209,9 @@ function SideTile({ side, feed, now }: { side: Side; feed: FeedEntry; now: numbe
         paddingVertical: 12,
         borderRadius: CORNER,
         backgroundColor: running ? solid(c, color).fill : tint(color, pressed),
+        // At Midnight both sides are tints, so the running one also gets an outline.
+        borderWidth: c.night ? 1.5 : 0,
+        borderColor: running ? color : 'transparent',
         opacity: pressed && running ? 0.85 : 1,
       })}
     >

@@ -25,7 +25,7 @@ export default function DisplaySettings() {
           options={(['system', 'light', 'dark', 'midnight'] as const).map((value) => ({ value, title: APPEARANCE_TITLES[value] }))}
         />
         {canSchedule && (
-          <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12, minHeight: 56, marginTop: 12 }}>
+          <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12, paddingVertical: 12, marginTop: 4 }}>
             <Text variant="body" weight={500} style={{ flex: 1 }}>
               Midnight from 10 PM to 6 AM
             </Text>
