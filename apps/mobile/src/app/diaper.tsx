@@ -17,7 +17,7 @@ import {
 import * as Tracker from '../data/tracker';
 import { DateTimeField, DeleteButton, NoteField, Row, Section, Sheet } from '../features/editor/Form';
 import { Segmented, success } from '../ui/components';
-import { Icon, POOP_SWATCH as SWATCH, Text, usePalette } from '../ui/theme';
+import { Icon, POOP_SWATCH as SWATCH, solid, Text, usePalette } from '../ui/theme';
 
 /** Worth a call to the pediatrician (black is normal only in the first few days). */
 const isWarning = (color: PoopColor | null) => color === 'red' || color === 'white' || color === 'black';
@@ -140,10 +140,10 @@ export default function DiaperEditor() {
                     paddingHorizontal: 14,
                     paddingVertical: 8,
                     borderRadius: 18,
-                    backgroundColor: selected ? c.bark : c.wash,
+                    backgroundColor: selected ? solid(c, c.bark).fill : c.wash,
                   }}
                 >
-                  <Text variant="subheadline" color={selected ? c.paper : c.ink}>
+                  <Text variant="subheadline" color={selected ? solid(c, c.bark).ink : c.ink}>
                     {capitalize(k)}
                   </Text>
                 </Pressable>

@@ -12,7 +12,7 @@ import { DIAPER_KINDS, diaperKind, diaperShortTitle, diaperTitle, elapsed, isFev
 import type { DiaperEntry, EventEntry, EventKind, FeedEntry, Side } from '../../data/schema';
 import * as Tracker from '../../data/tracker';
 import { DiaperGlyph, Hairline, LineButton, SectionHeader, SideHeart, tap, useNow } from '../../ui/components';
-import { Icon, kindColor, Text, usePalette, useReduceMotion } from '../../ui/theme';
+import { Icon, kindColor, solid, Text, usePalette, useReduceMotion } from '../../ui/theme';
 
 /** Time since the last feed, pee and poop. While feeding, the first column is the feed's clock. */
 export function SinceStrip(p: {
@@ -234,7 +234,8 @@ function TimerSection({
 }) {
   const c = usePalette();
   const now = useNow(running ? 1000 : 60_000);
-  const reduce = useReduceMotion();
+  // Still with Reduce Motion, and at Midnight: nothing pulses in a dark room.
+  const reduce = useReduceMotion() || c.night;
   const [breathe] = useState(() => new Animated.Value(1));
   useEffect(() => {
     if (!running || reduce) {
@@ -265,7 +266,7 @@ function TimerSection({
         accessibilityLabel={running ? stop.label : start.label}
         accessibilityHint={running ? 'Touch and hold to edit the timer' : 'Touch and hold to add one from earlier'}
       >
-        <Text variant="subheadline" weight={500} color={running ? c.paper : c.ink}>
+        <Text variant="subheadline" weight={500} color={running ? solid(c, c.berry).ink : c.ink}>
           {running ? stop.title : start.title}
         </Text>
       </LineButton>

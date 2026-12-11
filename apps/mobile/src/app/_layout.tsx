@@ -7,7 +7,7 @@ import { useSettings } from '../data/settings';
 import { whenReady } from '../data/store';
 import { DrawerProvider } from '../features/drawer/Drawer';
 import { startSharing } from '../sync/session';
-import { usePalette } from '../ui/theme';
+import { useMidnight, usePalette } from '../ui/theme';
 import { startDrainingPending } from '../widgets/pending';
 import { startPublishing } from '../widgets/publish';
 
@@ -17,12 +17,14 @@ export default function RootLayout() {
   const c = usePalette();
   const [ready, setReady] = useState(false);
   const { appearance } = useSettings();
+  const isMidnight = useMidnight();
   const scheme = useColorScheme();
 
-  // Settings › Display › Appearance: the whole app, its sheets and alerts follow it. The widgets follow the phone.
+  // Settings › Display › Appearance: the whole app, its sheets and alerts follow it. Midnight is dark to the
+  // system, so its menus, alerts and keyboard never flash white. The widgets follow the phone.
   useEffect(() => {
-    Appearance.setColorScheme(appearance === 'system' ? 'auto' : appearance);
-  }, [appearance]);
+    Appearance.setColorScheme(isMidnight || appearance === 'midnight' ? 'dark' : appearance === 'system' ? 'auto' : appearance);
+  }, [appearance, isMidnight]);
 
   useEffect(() => {
     whenReady().then(() => {

@@ -31,7 +31,7 @@ import * as Tracker from '../data/tracker';
 import * as Units from '../data/units';
 import { DateTimeField, DeleteButton, NoteField, NumberInput, numberText, parseNumber, Row, Section, Sheet, TextField } from '../features/editor/Form';
 import { ButtonLabel, Choices, LineButton, Segmented, success, useNow } from '../ui/components';
-import { Icon, Text, usePalette } from '../ui/theme';
+import { Icon, solid, Text, usePalette } from '../ui/theme';
 
 const MIN = 60_000;
 const timed = (k: EventKind) => k === 'pump' || k === 'tummyTime' || k === 'sleep';
@@ -470,7 +470,7 @@ export default function EventEditor() {
                         onPress={() => toggleFood(f)}
                         accessibilityState={{ selected: on }}
                       >
-                        <Text variant="footnote" weight={500} color={on ? c.paper : c.ink}>
+                        <Text variant="footnote" weight={500} color={on ? solid(c, c.moss).ink : c.ink}>
                           {f}
                         </Text>
                       </LineButton>

@@ -6,7 +6,7 @@ import { Pressable, useWindowDimensions, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Line, Rect } from 'react-native-svg';
 import { time } from '../../data/format';
-import { glyphSize, Icon, Text, usePalette, type Glyph } from '../../ui/theme';
+import { glyphSize, Icon, solid, Text, usePalette, type Glyph } from '../../ui/theme';
 import { CLOCK, hourLabel, railX } from './model';
 
 /** The clock's sizes, grown with the text size like @ScaledMetric. */
@@ -41,13 +41,13 @@ export function HeaderIcon({ glyph, label, onPress, disabled, selected }: { glyp
         width: 44,
         height: 44,
         borderRadius: 22,
-        backgroundColor: selected ? c.moss : pressed ? c.hairline : c.wash,
+        backgroundColor: selected ? solid(c, c.moss).fill : pressed ? c.hairline : c.wash,
         alignItems: 'center',
         justifyContent: 'center',
         opacity: disabled ? 0.4 : pressed && selected ? 0.8 : 1,
       })}
     >
-      <Icon name={glyph} role="solo" color={selected ? c.paper : c.moss} />
+      <Icon name={glyph} role="solo" color={selected ? solid(c, c.moss).ink : c.moss} />
     </Pressable>
   );
 }

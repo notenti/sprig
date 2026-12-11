@@ -21,6 +21,8 @@ export type Palette = {
   hairline: string;
   /** Dims the screen behind the menu drawer. */
   scrim: string;
+  /** Midnight: no solid color blocks, so nothing lights a dark room (see `solid` in theme.tsx). */
+  night: boolean;
 };
 
 export const light: Palette = {
@@ -40,6 +42,7 @@ export const light: Palette = {
   wash: '#F1EFE8',
   hairline: '#E3E0D7',
   scrim: '#2F2D2959',
+  night: false,
 };
 
 export const dark: Palette = {
@@ -59,6 +62,33 @@ export const dark: Palette = {
   wash: '#292826',
   hairline: '#3A3834',
   scrim: '#000000A6',
+  night: false,
+};
+
+/**
+ * For a dark room at night (Settings › Display › Appearance › Midnight, and 10 PM to 6 AM): a black
+ * background, so OLED pixels are off; warm text at about half the light of white, with much less blue
+ * (white on black glares and halos, and short wavelengths matter most at night); every woodland color
+ * dimmed and warmed but still itself, so each keeps its one meaning. Only the app, not the widgets.
+ */
+export const midnight: Palette = {
+  moss: '#8EA276',
+  pine: '#6E9F8F',
+  amber: '#D39A52',
+  berry: '#CF6A50',
+  rain: '#7391B0',
+  bark: '#A88264',
+  heather: '#9D8CB4',
+  clay: '#C2848B',
+  ink: '#CDB896',
+  secondary: '#968670',
+  tertiary: '#6B5F4D',
+  stone: '#6B5F4D',
+  paper: '#000000',
+  wash: '#16130F',
+  hairline: '#2A241C',
+  scrim: '#000000B3',
+  night: true,
 };
 
 /** A soft fill in a woodland color, for controls and selected states (Theme.tint). */

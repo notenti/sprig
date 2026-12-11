@@ -7,7 +7,7 @@ import type { DiaperKind } from '../data/model';
 import type { Side } from '../data/schema';
 import { heartSvg, sideHeartSvg } from './hearts';
 import { tint } from './palette';
-import { CORNER, Icon, sideColors, Text, Title, useGlyphSize, usePalette, type Glyph, type GlyphFit } from './theme';
+import { CORNER, Icon, sideColors, solid, Text, Title, useGlyphSize, usePalette, type Glyph, type GlyphFit } from './theme';
 
 export function Hairline({ inset = 0, vertical }: { inset?: number; vertical?: boolean }) {
   const c = usePalette();
@@ -23,7 +23,7 @@ type ButtonKind =
   | { kind: 'tinted'; colors: string[] }
   | { kind: 'solid'; color: string };
 
-/** A flat button: a soft fill (neutral or tinted), or solid. No shadow. */
+/** A flat button: a soft fill (neutral or tinted), or solid (a strong tint at Midnight: `solid`). No shadow. */
 export function LineButton({
   style,
   look = { kind: 'line' },
@@ -41,7 +41,7 @@ export function LineButton({
       style={({ pressed }) => {
         let backgroundColor: string;
         let experimental_backgroundImage: string | undefined;
-        if (look.kind === 'solid') backgroundColor = look.color;
+        if (look.kind === 'solid') backgroundColor = solid(c, look.color).fill;
         else if (look.kind === 'tinted') {
           backgroundColor = tint(look.colors[0], pressed);
           if (look.colors.length > 1) {

@@ -12,7 +12,7 @@ import * as Tracker from '../../data/tracker';
 import { volume } from '../../data/units';
 import { ButtonLabel, LineButton, SectionHeader, SideHeart, tap, useNow } from '../../ui/components';
 import { tint } from '../../ui/palette';
-import { CORNER, Icon, sideColor, Text, usePalette, useReduceMotion } from '../../ui/theme';
+import { CORNER, Icon, sideColor, solid, Text, usePalette, useReduceMotion } from '../../ui/theme';
 
 type Props = {
   feed: FeedEntry | undefined;
@@ -93,12 +93,12 @@ function Idle({ lastFeed, lastBottle }: Props) {
           }
         >
           <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
-            <Icon name="play" role="lead" color={c.paper} />
+            <Icon name="play" role="lead" color={solid(c, sideColor(c, next)).ink} />
             <View style={{ flexShrink: 1 }}>
-              <Text weight={600} color={c.paper} numberOfLines={1}>
+              <Text weight={600} color={solid(c, sideColor(c, next)).ink} numberOfLines={1}>
                 Start {sideName(next)}
               </Text>
-              <Text variant="footnote" color={c.paper} style={{ opacity: 0.8 }} numberOfLines={1}>
+              <Text variant="footnote" color={c.night ? c.ink : c.paper} style={{ opacity: c.night ? 1 : 0.8 }} numberOfLines={1}>
                 {!lastFeed ? 'First feed' : leftOff ? 'Where you left off' : `Only ${sideName(other(next)).toLowerCase()} last time`}
               </Text>
             </View>
@@ -173,7 +173,7 @@ function Active({ feed }: { feed: FeedEntry }) {
           }}
           accessibilityHint="Saves the feed"
         >
-          <ButtonLabel title="Done" glyph="check" color={c.paper} />
+          <ButtonLabel title="Done" glyph="check" color={solid(c, c.moss).ink} />
         </LineButton>
         <LineButton compact onPress={discard} accessibilityLabel="Discard feed">
           <Icon name="trash" role="solo" text="subheadline" color={c.secondary} />
@@ -193,7 +193,7 @@ function SideTile({ side, feed, now }: { side: Side; feed: FeedEntry; now: numbe
   const running = runningSide(feed) === side;
   const seconds = sideSeconds(feed, side, now);
   const color = sideColor(c, side);
-  const ink = running ? c.paper : color;
+  const ink = running ? solid(c, color).ink : color;
   return (
     <Pressable
       onPress={() => start(side)}
@@ -208,13 +208,16 @@ function SideTile({ side, feed, now }: { side: Side; feed: FeedEntry; now: numbe
         paddingHorizontal: 14,
         paddingVertical: 12,
         borderRadius: CORNER,
-        backgroundColor: running ? color : tint(color, pressed),
+        backgroundColor: running ? solid(c, color).fill : tint(color, pressed),
+        // At Midnight both sides are tints, so the running one also gets an outline.
+        borderWidth: c.night ? 1.5 : 0,
+        borderColor: running ? color : 'transparent',
         opacity: pressed && running ? 0.85 : 1,
       })}
     >
       <View style={{ flex: 1, gap: 2 }}>
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
-          <SideHeart side={side} role="lead" text="subheadline" tintColor={running ? c.paper : undefined} />
+          <SideHeart side={side} role="lead" text="subheadline" tintColor={running ? solid(c, color).ink : undefined} />
           <Text variant="subheadline" weight={600} color={ink}>
             {sideName(side)}
           </Text>
@@ -266,7 +269,7 @@ function BottleRunning({ bottle }: { bottle: EventEntry }) {
           onPress={() => router.push({ pathname: '/event', params: { id: bottle.id } })}
           accessibilityHint="Stops the timer and asks how much was fed"
         >
-          <ButtonLabel title="Done" glyph="check" color={c.paper} center />
+          <ButtonLabel title="Done" glyph="check" color={solid(c, c.heather).ink} center />
         </LineButton>
         <LineButton onPress={discard} accessibilityLabel="Discard bottle">
           <Icon name="trash" role="solo" text="subheadline" color={c.secondary} />
@@ -276,10 +279,10 @@ function BottleRunning({ bottle }: { bottle: EventEntry }) {
   );
 }
 
-/** The bottle tips back and forth while it's being fed. Still with Reduce Motion. */
+/** The bottle tips back and forth while it's being fed. Still with Reduce Motion, and at Midnight. */
 function TippingBottle() {
   const c = usePalette();
-  const reduce = useReduceMotion();
+  const reduce = useReduceMotion() || c.night;
   const [angle] = useState(() => new Animated.Value(0));
   useEffect(() => {
     if (reduce) {
