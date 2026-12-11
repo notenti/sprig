@@ -97,3 +97,23 @@ export function recentMedicines(log: Entry[], limit = 5): EventEntry[] {
   }
   return out;
 }
+
+/** The kinds Today can show a row for. Bottles live in the Feed section, so they are never a row of their own. */
+export const TODAY_OPTIONAL_KINDS: EventKind[] = ['sleep', 'pump', 'tummyTime', 'solids', 'potty', 'bath', 'medicine', 'temperature', 'growth'];
+const RECENT_DAYS = 7;
+
+/**
+ * Today's optional rows: sleep always, and any other kind logged in the last week or still running.
+ * A row appears the first time something is logged from the + menu and goes after a quiet week.
+ */
+export function todayRows(log: Entry[], now: number): EventKind[] {
+  const cutoff = now - RECENT_DAYS * 86_400_000;
+  const shown = new Set<EventKind>(['sleep']);
+  for (const e of log) {
+    // Newest first: everything after the cutoff has been seen.
+    if (e.at < cutoff) break;
+    if (TODAY_OPTIONAL_KINDS.includes(e.kind as EventKind)) shown.add(e.kind as EventKind);
+  }
+  for (const k of TODAY_OPTIONAL_KINDS) if (runningEvent(log, k)) shown.add(k);
+  return TODAY_OPTIONAL_KINDS.filter((k) => shown.has(k));
+}

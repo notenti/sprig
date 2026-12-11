@@ -19,7 +19,7 @@ export default function RootLayout() {
   const { appearance } = useSettings();
   const scheme = useColorScheme();
 
-  // Settings › Appearance: the whole app, its sheets and alerts follow it. The widgets follow the phone.
+  // Settings › Display › Appearance: the whole app, its sheets and alerts follow it. The widgets follow the phone.
   useEffect(() => {
     Appearance.setColorScheme(appearance === 'system' ? 'auto' : appearance);
   }, [appearance]);
@@ -53,7 +53,10 @@ export default function RootLayout() {
         <Stack.Screen name="index" />
         <Stack.Screen name="log" />
         <Stack.Screen name="baby" />
-        <Stack.Screen name="settings" />
+        <Stack.Screen name="settings/index" />
+        <Stack.Screen name="settings/sharing" />
+        <Stack.Screen name="settings/display" />
+        <Stack.Screen name="settings/export" />
         <Stack.Screen name="feed" options={sheet} />
         <Stack.Screen name="diaper" options={sheet} />
         <Stack.Screen name="event" options={sheet} />
