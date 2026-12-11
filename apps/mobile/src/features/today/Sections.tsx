@@ -1,14 +1,15 @@
 // Today's since strip and Diaper buttons.
 import { router } from 'expo-router';
-import type { ReactNode } from 'react';
+import { Label } from './Upcoming';
 import { View } from 'react-native';
 import { clock, since } from '../../data/format';
 import { DIAPER_KINDS, diaperShortTitle, diaperTitle, elapsed, totalSeconds, type DiaperKind } from '../../data/model';
-import type { EventEntry, FeedEntry, Side } from '../../data/schema';
-import { DiaperGlyph, Hairline, LineButton, SideHeart, useNow } from '../../ui/components';
-import { Icon, Text, TILE, usePalette } from '../../ui/theme';
+import type { EventEntry, FeedEntry } from '../../data/schema';
+import { DiaperGlyph, Hairline, LineButton, useNow } from '../../ui/components';
+import { Text, TILE, usePalette } from '../../ui/theme';
 
-/** Time since the last feed, pee and poop. While feeding, the first column is the feed's clock. */
+/** Time since the last feed, pee and poop, under one quiet label. While feeding, the first column is the feed's clock.
+ * No glyphs: the Diaper buttons right below carry pee and poop's colors. */
 export function SinceStrip(p: {
   lastFeed: FeedEntry | undefined;
   lastBottle: EventEntry | undefined;
@@ -28,53 +29,34 @@ export function SinceStrip(p: {
     : p.runningBottle
       ? clock(elapsed(p.runningBottle, now))
       : since(lastFedAt, now);
-  const label = p.activeFeed ? 'Feeding' : p.runningBottle ? 'Bottle' : bottleIsLatest ? 'Since bottle' : 'Since feed';
-  let side: Side | null = null;
-  if (!bottleIsLatest && (!p.runningBottle || p.activeFeed)) {
-    side = p.activeFeed
-      ? (p.activeFeed.segments.find((s) => s.end === null)?.side ?? p.activeFeed.segments.at(-1)?.side ?? null)
-      : (p.lastFeed?.segments.at(-1)?.side ?? null);
-  }
+  const label = p.activeFeed ? 'Feeding' : p.runningBottle ? 'Bottle' : bottleIsLatest ? 'Bottle' : 'Feed';
   return (
-    <View style={{ flexDirection: 'row' }}>
-      <Column value={value} color={feeding ? c.berry : c.ink} wide>
-        <Text variant="footnote" tone="secondary">
-          {label}
-        </Text>
-        {side && (
-          <>
-            <Text variant="footnote" tone="secondary">
-              ·
-            </Text>
-            <SideHeart side={side} text="footnote" />
-          </>
-        )}
-      </Column>
-      <Hairline vertical />
-      <Column value={since(p.lastPee, now)}>
-        <Icon name="pee" text="footnote" color={c.rain} />
-        <Text variant="footnote" tone="secondary">
-          Since pee
-        </Text>
-      </Column>
-      <Hairline vertical />
-      <Column value={since(p.lastPoop, now)}>
-        <Icon name="poop" text="footnote" color={c.bark} />
-        <Text variant="footnote" tone="secondary">
-          Since poop
-        </Text>
-      </Column>
+    <View>
+      <Label title="Since last" />
+      <View style={{ flexDirection: 'row' }}>
+        <Column value={value} label={label} color={feeding ? c.berry : c.ink} wide />
+        <Hairline vertical />
+        <Column value={since(p.lastPee, now)} label="Pee" />
+        <Hairline vertical />
+        <Column value={since(p.lastPoop, now)} label="Poop" />
+      </View>
     </View>
   );
 }
 
-function Column({ value, color, wide, children }: { value: string; color?: string; wide?: boolean; children: ReactNode }) {
+function Column({ value, label, color, wide }: { value: string; label: string; color?: string; wide?: boolean }) {
   return (
-    <View style={{ flex: wide ? 1.35 : 1, gap: 4, paddingHorizontal: 12 }} accessible>
+    <View
+      style={{ flex: wide ? 1.35 : 1, gap: 2, paddingLeft: wide ? 0 : 14 }}
+      accessible
+      accessibilityLabel={value === '—' ? `No ${label.toLowerCase()} yet` : `${label}, ${value}`}
+    >
       <Text size={26} weight={600} figures color={color} numberOfLines={1} adjustsFontSizeToFit>
         {value}
       </Text>
-      <View style={{ flexDirection: 'row', alignItems: 'center', gap: 4 }}>{children}</View>
+      <Text variant="footnote" tone="secondary">
+        {label}
+      </Text>
     </View>
   );
 }

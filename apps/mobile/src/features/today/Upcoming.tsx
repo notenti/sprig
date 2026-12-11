@@ -68,7 +68,7 @@ export function RunningTimer({ running }: { running: EventEntry }) {
 }
 
 /** A quiet section label, as on the mock-up: small, secondary, with an optional note on the right. */
-function Label({ title, note }: { title: string; note?: string }) {
+export function Label({ title, note }: { title: string; note?: string }) {
   return (
     <View style={{ flexDirection: 'row', alignItems: 'baseline', justifyContent: 'space-between', marginBottom: 4 }}>
       <Text size={15} weight={600} tone="secondary" accessibilityRole="header">
@@ -200,8 +200,8 @@ export function SoFar({ log, today, counts, now }: { log: Entry[]; today: Entry[
       <Label title="Today so far" note="since midnight" />
       <View style={{ flexDirection: 'row', paddingBottom: 6 }}>
         <Stat value={String(counts.feeds)} label={counts.feeds === 1 ? 'feed' : 'feeds'} />
-        <Stat value={String(counts.pee)} label="pee" glyph="pee" color={c.rain} />
-        <Stat value={String(counts.poop)} label="poop" glyph="poop" color={c.bark} />
+        <Stat value={String(counts.pee)} label="pee" />
+        <Stat value={String(counts.poop)} label="poop" />
         <Stat value={slept > 0 ? duration(slept) : '–'} label="sleep" wide />
       </View>
       {latest.length === 0 ? (
@@ -231,18 +231,15 @@ export function SoFar({ log, today, counts, now }: { log: Entry[]; today: Entry[
   );
 }
 
-function Stat({ value, label, glyph, color, wide }: { value: string; label: string; glyph?: Glyph; color?: string; wide?: boolean }) {
+function Stat({ value, label, wide }: { value: string; label: string; wide?: boolean }) {
   return (
     <View style={{ flex: wide ? 1.6 : 1, gap: 2 }} accessible accessibilityLabel={`${value} ${label}`}>
       <Text size={22} weight={600} figures numberOfLines={1} adjustsFontSizeToFit>
         {value}
       </Text>
-      <View style={{ flexDirection: 'row', alignItems: 'center', gap: 4 }}>
-        {glyph && <Icon name={glyph} text="footnote" color={color} />}
-        <Text variant="footnote" tone="secondary">
-          {label}
-        </Text>
-      </View>
+      <Text variant="footnote" tone="secondary">
+        {label}
+      </Text>
     </View>
   );
 }
