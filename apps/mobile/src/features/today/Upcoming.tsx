@@ -8,48 +8,77 @@ import { addDays, startOfDay, type DayCounts } from '../../data/queries';
 import type { Entry, EventEntry } from '../../data/schema';
 import { lastWake, nextNap, sleepTotals } from '../../data/sleep';
 import * as Tracker from '../../data/tracker';
-import { nextDoses } from '../../reminders/medicine';
-import { tint } from '../../ui/palette';
-import { Hairline, LineButton, SectionHeader, tap, useNow } from '../../ui/components';
-import { CORNER, Icon, solid, Text, usePalette, type Glyph } from '../../ui/theme';
+import { medicineGap, nextDoses } from '../../reminders/medicine';
+import { Hairline, LineButton, tap, useNow } from '../../ui/components';
+import { Icon, solid, Text, usePalette, type Glyph } from '../../ui/theme';
 import { EntryRow, showEntry } from '../EntryRow';
 
 const HOUR = 3600_000;
 const WEEK = 7 * 24 * HOUR;
 
-/** A sleep or tummy-time timer that's running: the top of Today, with its clock and one tap to stop it. */
+/** A sleep or tummy-time timer that's running: an ink card at the top of Today, with its clock and one tap to stop it. */
 export function RunningTimer({ running }: { running: EventEntry }) {
   const c = usePalette();
   const now = useNow(1000);
   const kind = running.kind as 'sleep' | 'tummyTime';
   const title = `${kind === 'sleep' ? 'Asleep' : 'Tummy time'} since ${time(running.at)}`;
   const seconds = elapsed(running, now);
+  // At Midnight `solid` is a strong tint, so the card doesn't light the room.
+  const card = solid(c, c.ink);
   return (
-    <View style={{ flexDirection: 'row', alignItems: 'center', gap: 14, padding: 16, borderRadius: CORNER, backgroundColor: tint(c.berry, false) }}>
-      <Icon name={kind} role="lead" text="title3" color={c.berry} />
+    <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12, paddingVertical: 14, paddingLeft: 16, paddingRight: 14, borderRadius: 20, backgroundColor: card.fill }}>
+      <Icon name={kind} role="lead" text="title3" color={card.ink} />
       <View style={{ flex: 1, gap: 2 }} accessible accessibilityLabel={`${title}, ${duration(seconds)}`}>
-        <Text variant="footnote" tone="secondary" numberOfLines={1}>
-          {title}
-        </Text>
-        <Text size={30} weight={500} figures color={c.berry} numberOfLines={1}>
+        <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
+          <View style={{ width: 7, height: 7, borderRadius: 4, backgroundColor: c.berry }} />
+          <Text variant="footnote" color={card.ink} style={{ opacity: 0.85 }} numberOfLines={1}>
+            {title}
+          </Text>
+        </View>
+        <Text size={30} weight={700} figures color={card.ink} numberOfLines={1}>
           {clock(seconds)}
         </Text>
       </View>
-      <LineButton
-        look={{ kind: 'solid', color: c.berry }}
-        style={{ minHeight: 56, paddingHorizontal: 20 }}
+      <Pressable
         onPress={() => {
           Tracker.stopTimer(kind, Date.now());
           tap();
         }}
         onLongPress={() => router.push({ pathname: '/event', params: { id: running.id } })}
+        accessibilityRole="button"
         accessibilityLabel={kind === 'sleep' ? 'Baby woke up' : 'Stop tummy time'}
         accessibilityHint="Touch and hold to edit the timer"
+        style={({ pressed }) => ({
+          minHeight: 48,
+          paddingHorizontal: 18,
+          borderRadius: 24,
+          justifyContent: 'center',
+          backgroundColor: c.night ? 'transparent' : c.paper,
+          borderWidth: c.night ? 1.5 : 0,
+          borderColor: card.ink,
+          opacity: pressed ? 0.8 : 1,
+        })}
       >
-        <Text variant="body" weight={600} color={solid(c, c.berry).ink}>
+        <Text variant="body" weight={600} color={c.night ? card.ink : c.ink}>
           {kind === 'sleep' ? 'Woke up' : 'Stop'}
         </Text>
-      </LineButton>
+      </Pressable>
+    </View>
+  );
+}
+
+/** A quiet section label, as on the mock-up: small, secondary, with an optional note on the right. */
+function Label({ title, note }: { title: string; note?: string }) {
+  return (
+    <View style={{ flexDirection: 'row', alignItems: 'baseline', justifyContent: 'space-between', marginBottom: 4 }}>
+      <Text size={15} weight={600} tone="secondary" accessibilityRole="header">
+        {title}
+      </Text>
+      {note && (
+        <Text variant="footnote" tone="secondary">
+          {note}
+        </Text>
+      )}
     </View>
   );
 }
@@ -84,9 +113,13 @@ export function ComingUp({ log, now, sleeping }: { log: Entry[]; now: number; sl
       items.push({
         key: 'sleep',
         glyph: 'sleep',
-        title: nap ? (nap.to < now ? 'Past the usual nap time' : `Nap around ${time(nap.from)}–${time(nap.to)}`) : 'Sleep',
+        title: nap ? (nap.to < now ? 'Past the usual nap time' : `Nap around ${time(nap.from)}`) : 'Sleep',
         caption:
-          woke !== null && now - woke < 12 * HOUR ? `Awake ${since(woke, now)}` : slept > 0 ? `Slept ${duration(slept)} today` : 'Not logged today',
+          woke !== null && now - woke < 12 * HOUR
+            ? `Awake ${since(woke, now)}${nap ? ' · from recent wake windows' : ''}`
+            : slept > 0
+              ? `Slept ${duration(slept)} today`
+              : 'Not logged today',
         button: 'Asleep',
         label: 'Baby fell asleep',
         hint: 'Starts a sleep timer. Touch and hold to add one from earlier',
@@ -104,13 +137,15 @@ export function ComingUp({ log, now, sleeping }: { log: Entry[]; now: number; sl
     .filter((d) => d.at >= now - 6 * HOUR)
     .sort((a, b) => a.at - b.at);
   for (const d of doses) {
+    const gap = medicineGap(d.name) ?? 0;
     items.push({
       key: `medicine:${d.name.toLowerCase()}`,
       glyph: 'medicine',
-      title: d.name,
-      caption: d.at > now ? `Next dose allowed at ${time(d.at)}` : 'Next dose allowed now',
-      button: 'Log dose',
+      title: d.at > now ? `${d.name} from ${time(d.at)}` : `${d.name} allowed now`,
+      caption: `Last dose ${time(d.at - gap * HOUR)} · ${gap}h apart`,
+      button: 'Gave it',
       label: `Log a dose of ${d.name}`,
+      hint: 'Opens the medicine at its last dose',
       onPress: () => router.push({ pathname: '/event', params: { kind: 'medicine', name: d.name } }),
     });
   }
@@ -118,12 +153,12 @@ export function ComingUp({ log, now, sleeping }: { log: Entry[]; now: number; sl
   if (!items.length) return null;
   return (
     <View style={{ paddingTop: 24 }}>
-      <SectionHeader title="Coming up" glyph="clock" tint={c.ink} />
+      <Label title="Coming up" />
       {items.map((it, i) => (
         <View key={it.key}>
-          {i > 0 && <Hairline inset={36} />}
-          <View style={{ flexDirection: 'row', alignItems: 'center', gap: 14, paddingVertical: 14 }}>
-            <Icon name={it.glyph} role="lead" text="body" color={c.ink} />
+          {i > 0 && <Hairline />}
+          <View style={{ flexDirection: 'row', alignItems: 'center', gap: 14, paddingVertical: 12 }}>
+            <Icon name={it.glyph} role="lead" text="title3" color={c.ink} />
             <View style={{ flex: 1, gap: 2 }}>
               <Text variant="body" weight={600} numberOfLines={2}>
                 {it.title}
@@ -134,13 +169,13 @@ export function ComingUp({ log, now, sleeping }: { log: Entry[]; now: number; sl
             </View>
             <LineButton
               look={{ kind: 'tinted', colors: [c.moss] }}
-              style={{ minHeight: 48, paddingHorizontal: 18 }}
+              style={{ minHeight: 44, paddingHorizontal: 16, borderRadius: 22 }}
               onPress={it.onPress}
               onLongPress={it.onLongPress}
               accessibilityLabel={it.label}
               accessibilityHint={it.hint}
             >
-              <Text variant="subheadline" weight={500}>
+              <Text variant="subheadline" weight={600} color={c.moss}>
                 {it.button}
               </Text>
             </LineButton>
@@ -161,24 +196,12 @@ export function SoFar({ log, today, counts, now }: { log: Entry[]; today: Entry[
   const slept = sleepTotals(log, day, addDays(day, 1), now).totalSec;
   const latest = today.slice(0, 3);
   return (
-    <View style={{ paddingTop: 24, gap: 6 }}>
-      <SectionHeader
-        title="Today so far"
-        glyph="list"
-        tint={c.ink}
-        trailing={
-          <Text variant="footnote" tone="secondary">
-            since midnight
-          </Text>
-        }
-      />
-      <View style={{ flexDirection: 'row', paddingVertical: 12 }}>
+    <View style={{ paddingTop: 22, gap: 6 }}>
+      <Label title="Today so far" note="since midnight" />
+      <View style={{ flexDirection: 'row', paddingBottom: 6 }}>
         <Stat value={String(counts.feeds)} label={counts.feeds === 1 ? 'feed' : 'feeds'} />
-        <Hairline vertical />
         <Stat value={String(counts.pee)} label="pee" glyph="pee" color={c.rain} />
-        <Hairline vertical />
         <Stat value={String(counts.poop)} label="poop" glyph="poop" color={c.bark} />
-        <Hairline vertical />
         <Stat value={slept > 0 ? duration(slept) : '–'} label="sleep" wide />
       </View>
       {latest.length === 0 ? (
@@ -186,24 +209,23 @@ export function SoFar({ log, today, counts, now }: { log: Entry[]; today: Entry[
           Nothing logged today yet.
         </Text>
       ) : (
-        latest.map((e) => (
+        latest.map((e, i) => (
           <View key={e.id}>
-            <Hairline inset={42} />
+            {i > 0 && <Hairline />}
             <EntryRow e={e} now={now} open={showEntry} />
           </View>
         ))
       )}
-      <Hairline />
       <Pressable
         onPress={() => router.push('/log')}
         accessibilityRole="button"
         accessibilityHint="Opens the log at today"
-        style={({ pressed }) => ({ flexDirection: 'row', alignItems: 'center', gap: 8, minHeight: 48, opacity: pressed ? 0.6 : 1 })}
+        style={({ pressed }) => ({ flexDirection: 'row', alignItems: 'center', gap: 4, minHeight: 44, opacity: pressed ? 0.6 : 1 })}
       >
-        <Text variant="subheadline" weight={500} style={{ flex: 1 }}>
-          {today.length > latest.length ? `All ${today.length} from today in the Log` : 'Open the Log'}
+        <Text variant="subheadline" weight={600} color={c.moss}>
+          Whole day in the Log
         </Text>
-        <Icon name="chevron" text="footnote" color={c.tertiary} />
+        <Icon name="chevron" text="footnote" color={c.moss} />
       </Pressable>
     </View>
   );
@@ -211,8 +233,8 @@ export function SoFar({ log, today, counts, now }: { log: Entry[]; today: Entry[
 
 function Stat({ value, label, glyph, color, wide }: { value: string; label: string; glyph?: Glyph; color?: string; wide?: boolean }) {
   return (
-    <View style={{ flex: wide ? 1.6 : 1, gap: 2, paddingHorizontal: 12 }} accessible accessibilityLabel={`${value} ${label}`}>
-      <Text size={20} weight={500} figures numberOfLines={1} adjustsFontSizeToFit>
+    <View style={{ flex: wide ? 1.6 : 1, gap: 2 }} accessible accessibilityLabel={`${value} ${label}`}>
+      <Text size={22} weight={600} figures numberOfLines={1} adjustsFontSizeToFit>
         {value}
       </Text>
       <View style={{ flexDirection: 'row', alignItems: 'center', gap: 4 }}>

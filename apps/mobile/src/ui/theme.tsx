@@ -89,6 +89,8 @@ export const POOP_SWATCH: Record<PoopColor, string> = {
 
 /** Soft corner for controls. Content sections stay flat. */
 export const CORNER = 10;
+/** Today's big tiles (Feed, Diaper): rounder than controls. */
+export const TILE = 16;
 
 // MARK: Type
 

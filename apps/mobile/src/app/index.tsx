@@ -3,7 +3,7 @@ import { useMemo } from 'react';
 import { Pressable, ScrollView, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useEntries } from '../data/log';
-import { activeFeed, dayCounts, lastDiaper, lastEvent, lastFinishedFeed, lastPee, lastPoop, onDay, runningEvent, startOfDay } from '../data/queries';
+import { activeFeed, dayCounts, lastEvent, lastFinishedFeed, lastPee, lastPoop, onDay, runningEvent, startOfDay } from '../data/queries';
 import { useDrawer } from '../features/drawer/Drawer';
 import { HeaderIcon } from '../features/timeline/Clock';
 import { FeedSection } from '../features/today/FeedSection';
@@ -12,7 +12,7 @@ import { StaleTimerNote } from '../features/today/StaleTimerNote';
 import { DiaperSection, SinceStrip } from '../features/today/Sections';
 import { ComingUp, RunningTimer, SoFar } from '../features/today/Upcoming';
 import { BabySwitcher } from '../features/babies/BabySwitcher';
-import { Hairline, useNow } from '../ui/components';
+import { useNow } from '../ui/components';
 import { Icon, Text, usePalette } from '../ui/theme';
 
 export default function Today() {
@@ -33,7 +33,6 @@ export default function Today() {
       lastFeed: lastFinishedFeed(log),
       lastBottle: lastEvent(log, 'bottle'),
       runningBottle: runningEvent(log, 'bottle'),
-      lastDiaper: lastDiaper(log),
       lastPee: lastPee(log)?.at,
       lastPoop: lastPoop(log)?.at,
       counts: dayCounts(today),
@@ -72,7 +71,7 @@ export default function Today() {
             <RunningTimer running={r} />
           </View>
         ))}
-        <View style={{ paddingVertical: 20 }}>
+        <View style={{ paddingTop: 10, paddingBottom: 18 }}>
           <SinceStrip
             activeFeed={t.active}
             lastFeed={t.lastFeed}
@@ -84,15 +83,10 @@ export default function Today() {
         </View>
         <SyncNote />
         <StaleTimerNote />
-        <Hairline />
-        <View style={{ paddingVertical: 24 }}>
-          <FeedSection feed={t.active} lastFeed={t.lastFeed} lastBottle={t.lastBottle} runningBottle={t.runningBottle} />
-        </View>
-        <Hairline />
-        <View style={{ paddingVertical: 24 }}>
-          <DiaperSection last={t.lastDiaper} />
-        </View>
-        <Hairline />
+        {/* Feed and Diaper read as one block of buttons: no headings, no hairline between them. */}
+        <FeedSection feed={t.active} lastFeed={t.lastFeed} lastBottle={t.lastBottle} runningBottle={t.runningBottle} />
+        <View style={{ height: 10 }} />
+        <DiaperSection />
         <ComingUp log={log} now={now} sleeping={t.timers.some((r) => r.kind === 'sleep')} />
         <SoFar log={log} today={t.today} counts={t.counts} now={now} />
       </ScrollView>

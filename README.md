@@ -14,7 +14,7 @@ history has it. Its design, data model and iPhone widgets carry on here.
 ## What's in it
 
 - **Today** answers three things: how long since the last feed, pee and poop; what to tap now (Feed and
-  Diaper); and what's coming up. **Feed** holds both kinds of feeding: nursing, where each feed starts
+  Diaper, one block of big buttons with no headings); and what's coming up. **Feed** holds both kinds of feeding: nursing, where each feed starts
   on the side the last one finished on, or on the other side when the last feed used only one
   (a big Start button for that side, "Where you left off" or "Only left last time",
   and a smaller ▶ for the other, which asks before starting off-turn), and a Bottle button whose
@@ -26,8 +26,8 @@ history has it. Its design, data model and iPhone widgets carry on here.
   **Coming up** shows sleep while it's being logged (Asleep starts a timer that keeps running with the
   app closed; it says how long the baby has been up and, once a few days of naps are logged, when the
   next nap is likely from the baby's own wake windows) and the next dose of each medicine given lately
-  with the hours between doses set (Log dose opens the medicine at its last dose). A running sleep or
-  tummy-time timer moves to the top of Today with its clock and Woke up or Stop. **Today so far**
+  with the hours between doses set (Gave it opens the medicine at its last dose). A running sleep or
+  tummy-time timer moves to the top of Today as an ink card with its clock and Woke up or Stop. **Today so far**
   counts feeds, pee, poop and sleep since midnight and lists the latest three entries, with the whole
   day one tap away in the Log. A potty pee or poop counts for "since pee" and "since poop".
 - **The + sheet** logs everything else in one tap: tummy time and sleep start their timer now;
