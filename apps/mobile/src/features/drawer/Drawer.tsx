@@ -132,7 +132,7 @@ function Place({ title, glyph, selected, onPress }: { title: string; glyph: Glyp
         backgroundColor: selected ? tint(c.moss) : pressed ? c.wash : 'transparent',
       })}
     >
-      <Icon name={glyph} size={20} color={selected ? c.moss : c.ink} filled={selected} />
+      <Icon name={glyph} role="lead" color={selected ? c.moss : c.ink} filled={selected} />
       <Text variant="body" weight={selected ? 600 : 500} color={selected ? c.moss : c.ink}>
         {title}
       </Text>

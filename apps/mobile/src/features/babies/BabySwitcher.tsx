@@ -37,7 +37,7 @@ export function BabySwitcher() {
           {babyTitle(current, index)}
         </Text>
         <View style={{ transform: [{ rotate: '90deg' }] }}>
-          <Icon name="chevron" size={11} color={c.moss} />
+          <Icon name="chevron" text="subheadline" color={c.moss} />
         </View>
       </View>
     </MenuView>

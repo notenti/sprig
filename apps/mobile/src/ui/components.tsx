@@ -7,7 +7,7 @@ import type { DiaperKind } from '../data/model';
 import type { Side } from '../data/schema';
 import { heartSvg, sideHeartSvg } from './hearts';
 import { tint } from './palette';
-import { CORNER, Icon, sideColors, Text, Title, usePalette, type Glyph } from './theme';
+import { CORNER, Icon, sideColors, Text, Title, useGlyphSize, usePalette, type Glyph, type GlyphFit } from './theme';
 
 export function Hairline({ inset = 0, vertical }: { inset?: number; vertical?: boolean }) {
   const c = usePalette();
@@ -73,7 +73,7 @@ export function ButtonLabel({ title, glyph, color, center }: { title: string; gl
   const ink = color ?? c.ink;
   return (
     <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6, justifyContent: center ? 'center' : 'flex-start' }}>
-      {glyph && <Icon name={glyph} size={15} color={ink} />}
+      {glyph && <Icon name={glyph} text="subheadline" color={ink} />}
       <Text variant="subheadline" weight={500} color={ink}>
         {title}
       </Text>
@@ -86,21 +86,23 @@ export function SectionHeader({ title, glyph, tint: glyphTint, trailing }: { tit
   const c = usePalette();
   return (
     <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
-      {glyph && <Icon name={glyph} size={18} color={glyphTint ?? c.moss} />}
+      {glyph && <Icon name={glyph} role="lead" text="title3" color={glyphTint ?? c.moss} />}
       <Title style={{ flex: 1 }}>{title}</Title>
       {trailing}
     </View>
   );
 }
 
-/** The two sides as the two cups, each filled by its time. */
-export function SidesHeart({ left, right, size = 16, tintColor }: { left: number; right: number; size?: number; tintColor?: string }) {
+/** The two sides as the two cups, each filled by its time. Sized like an `Icon`. */
+export function SidesHeart({ left, right, tintColor, ...fit }: GlyphFit & { left: number; right: number; tintColor?: string }) {
   const c = usePalette();
+  const size = useGlyphSize(fit);
   return <SvgXml xml={heartSvg(left, right, sideColors(c), tintColor, size)} width={size} height={size} />;
 }
 
-export function SideHeart({ side, size = 16, tintColor }: { side: Side; size?: number; tintColor?: string }) {
+export function SideHeart({ side, tintColor, ...fit }: GlyphFit & { side: Side; tintColor?: string }) {
   const c = usePalette();
+  const size = useGlyphSize(fit);
   return (
     <View accessible accessibilityLabel={side === 'left' ? 'Left' : 'Right'}>
       <SvgXml xml={sideHeartSvg(side, sideColors(c), tintColor, size)} width={size} height={size} />
@@ -108,15 +110,12 @@ export function SideHeart({ side, size = 16, tintColor }: { side: Side; size?: n
   );
 }
 
-/** The pee and/or poop glyph for a diaper, in its woodland color. */
-export function DiaperGlyph({ kind, size = 17 }: { kind: DiaperKind; size?: number }) {
+/** A diaper's glyph: pee, poop, or both in one glyph, in their woodland colors. Sized like an `Icon`. */
+export function DiaperGlyph({ kind, ...fit }: GlyphFit & { kind: DiaperKind }) {
   const c = usePalette();
-  return (
-    <View style={{ flexDirection: 'row', gap: 2, alignItems: 'center' }}>
-      {kind !== 'poop' && <Icon name="pee" size={size} color={c.rain} />}
-      {kind !== 'pee' && <Icon name="poop" size={size} color={c.bark} />}
-    </View>
-  );
+  if (kind === 'pee') return <Icon name="pee" {...fit} color={c.rain} />;
+  if (kind === 'poop') return <Icon name="poop" {...fit} color={c.bark} />;
+  return <Icon name="peeAndPoop" {...fit} color={c.rain} second={c.bark} />;
 }
 
 /** "4 feeds · 6 pee · 1 poop", with glyphs standing in for the words pee and poop. */
@@ -132,13 +131,13 @@ export function DaySummary({ feeds, pee, poop }: { feeds: number; pee: number; p
         {feeds} {feeds === 1 ? 'feed' : 'feeds'}
       </Text>
       <View style={{ flexDirection: 'row', alignItems: 'center', gap: 3 }}>
-        <Icon name="pee" size={13} color={c.rain} />
+        <Icon name="pee" text="footnote" color={c.rain} />
         <Text variant="footnote" tone="secondary" figures>
           {pee}
         </Text>
       </View>
       <View style={{ flexDirection: 'row', alignItems: 'center', gap: 3 }}>
-        <Icon name="poop" size={13} color={c.bark} />
+        <Icon name="poop" text="footnote" color={c.bark} />
         <Text variant="footnote" tone="secondary" figures>
           {poop}
         </Text>

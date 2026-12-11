@@ -378,7 +378,7 @@ export default function EventEditor() {
           footer={
             nextDose !== null && nextDose > now ? (
               <View style={{ flexDirection: 'row', gap: 6, alignItems: 'center' }}>
-                <Icon name="warning" size={14} color={c.berry} />
+                <Icon name="warning" text="footnote" color={c.berry} />
                 <Text variant="footnote" color={c.berry}>
                   The last dose was less than {gap} h ago. Next dose allowed at {time(nextDose)}.
                 </Text>
@@ -397,7 +397,7 @@ export default function EventEditor() {
           footer={
             temperatureC !== null && temperatureC >= 38 ? (
               <View style={{ flexDirection: 'row', gap: 6, alignItems: 'center' }}>
-                <Icon name="warning" size={14} color={c.berry} />
+                <Icon name="warning" text="footnote" color={c.berry} />
                 <Text variant="footnote" color={c.berry}>
                   Fever: {Units.temperature(38)} or higher
                 </Text>
@@ -542,7 +542,7 @@ export default function EventEditor() {
                     accessibilityState={{ checked: on }}
                   >
                     <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
-                      <Icon name={k} size={15} color={color} filled={on} />
+                      <Icon name={k} text="subheadline" color={color} filled={on} />
                       <Text variant="subheadline" weight={on ? 600 : 400}>
                         {k === 'pee' ? 'Pee' : 'Poop'}
                       </Text>

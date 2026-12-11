@@ -97,10 +97,14 @@ bottles, clay for pumping, berry for a running timer and moss for actions. Care 
 time, baths, medicine, temperature, growth) stay in plain ink so the color keeps its meaning. The
 sides are drawn as the nursing glyph's two cups instead of L and R: one filled cup beside a pale
 outline for a single side, and for a feed each cup fills from the bottom by its time there, so a
-lopsided feed shows at a glance. Feeds in general (nursing and bottles together) get a bib. The glyphs are Sprig's own, drawn once (`apps/mobile/src/ui/glyphs.ts`) and the same on
-both phones, in the app, widgets and Live Activity, to one spec: a 24-point grid with a 20-point
-live area, one line weight per size (heavier and without inner detail at 14 pt and under), round
-caps, joins and corners everywhere, and a size about 0.875 × the text beside it. They're outlines,
+lopsided feed shows at a glance. Feeds in general (nursing and bottles together) get a bib. A
+diaper with both is one glyph in both colors: the pee drop behind the poop. The glyphs are Sprig's
+own, drawn once (`apps/mobile/src/ui/glyphs.ts`) and the same on both phones, in the app, widgets
+and Live Activity, to one spec: a 24-point grid with a 20-point live area filled like its
+neighbours (narrow things drawn wider), one line weight per size (heavier and without inner detail
+at 14 pt and under), and round caps, joins and corners everywhere. A glyph's size comes from how it
+sits beside its text: as tall as the text inside a line of it, 1.35 × the text leading a row or
+beside a title, 1.5 × alone in a button, and it grows with the phone's text size. They're outlines,
 solid only for state, like a running timer or the selected place in the menu. Motion is small and respects
 Reduce Motion.
 

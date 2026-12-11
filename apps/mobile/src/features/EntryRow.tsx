@@ -5,7 +5,7 @@ import { time } from '../data/format';
 import { diaperKind, eventIsRunning, isFever, lastSide, sideSeconds } from '../data/model';
 import type { Entry } from '../data/schema';
 import { DiaperGlyph, SidesHeart } from '../ui/components';
-import { Icon, kindColor, Text, usePalette } from '../ui/theme';
+import { Icon, kindColor, Text, usePalette, type GlyphFit } from '../ui/theme';
 
 /** Opens an entry's editor; `replace` swaps it in for the detail sheet. */
 export function editEntry(e: Entry, replace = false) {
@@ -22,15 +22,16 @@ export function showEntry(e: Entry) {
   router.push({ pathname: '/entry', params: { id: e.id } });
 }
 
-export function EntryGlyph({ e }: { e: Entry }) {
+/** An entry's glyph: the sides for a feed, pee and poop for a diaper. Sized like an `Icon`. */
+export function EntryGlyph({ e, ...fit }: GlyphFit & { e: Entry }) {
   const c = usePalette();
   if (e.kind === 'feed') {
-    if (e.endAt === null) return <SidesHeart left={lastSide(e) === 'left' ? 1 : 0} right={lastSide(e) === 'right' ? 1 : 0} size={15} />;
-    return <SidesHeart left={sideSeconds(e, 'left')} right={sideSeconds(e, 'right')} size={15} />;
+    if (e.endAt === null) return <SidesHeart left={lastSide(e) === 'left' ? 1 : 0} right={lastSide(e) === 'right' ? 1 : 0} {...fit} />;
+    return <SidesHeart left={sideSeconds(e, 'left')} right={sideSeconds(e, 'right')} {...fit} />;
   }
-  if (e.kind === 'diaper') return <DiaperGlyph kind={diaperKind(e)} size={15} />;
+  if (e.kind === 'diaper') return <DiaperGlyph kind={diaperKind(e)} {...fit} />;
   const alert = (e.kind === 'temperature' && isFever(e)) || eventIsRunning(e);
-  return <Icon name={e.kind} size={15} color={alert ? c.berry : kindColor(c, e.kind)} />;
+  return <Icon name={e.kind} {...fit} color={alert ? c.berry : kindColor(c, e.kind)} />;
 }
 
 /** One entry: glyph, what it was, details, and the time. Tap to open it (the editor by default). */
@@ -43,8 +44,8 @@ export function EntryRow({ e, now, open = editEntry }: { e: Entry; now: number; 
       accessibilityHint={open === editEntry ? 'Opens it to edit' : 'Opens it in full'}
       style={({ pressed }) => ({ opacity: pressed ? 0.6 : 1, flexDirection: 'row', alignItems: 'center', paddingVertical: 11, gap: 12 })}
     >
-      <View style={{ width: 30, alignItems: 'center' }}>
-        <EntryGlyph e={e} />
+      <View style={{ minWidth: 30, alignItems: 'center' }}>
+        <EntryGlyph e={e} role="lead" text="subheadline" />
       </View>
       <View style={{ flex: 1, gap: 2 }}>
         <Text variant="subheadline" weight={500} figures>

@@ -8,11 +8,12 @@ import { age } from '../../data/format';
 import * as Tracker from '../../data/tracker';
 import { TextField } from '../editor/Form';
 import { ButtonLabel, Hairline, LineButton } from '../../ui/components';
-import { Icon, Text, usePalette } from '../../ui/theme';
+import { Icon, Text, useGlyphSize, usePalette } from '../../ui/theme';
 import { babyTitle } from './BabySwitcher';
 
 export function BabyList() {
   const c = usePalette();
+  const checkSize = useGlyphSize({ role: 'lead' });
   const { babies, current } = useBabies();
   const [adding, setAdding] = useState(false);
   const [name, setName] = useState('');
@@ -58,7 +59,7 @@ export function BabyList() {
                 accessibilityHint="Shows this baby's log on this phone"
                 style={({ pressed }) => ({ flex: 1, flexDirection: 'row', alignItems: 'center', gap: 10, paddingVertical: 12, opacity: pressed ? 0.6 : 1 })}
               >
-                <View style={{ width: 16 }}>{shown && <Icon name="check" size={14} color={c.moss} />}</View>
+                <View style={{ width: checkSize }}>{shown && <Icon name="check" role="lead" color={c.moss} />}</View>
                 <View style={{ flex: 1, gap: 2 }}>
                   <Text variant="body" weight={shown ? 600 : 400}>
                     {title}
@@ -72,7 +73,7 @@ export function BabyList() {
               </Pressable>
               {b.id !== null && babies.length > 1 && (
                 <Pressable onPress={() => remove(b.id!, title)} accessibilityRole="button" accessibilityLabel={`Remove ${title}`} hitSlop={8}>
-                  <Icon name="trash" size={15} color={c.secondary} />
+                  <Icon name="trash" role="solo" text="subheadline" color={c.secondary} />
                 </Pressable>
               )}
             </View>

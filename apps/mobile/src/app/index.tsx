@@ -134,7 +134,7 @@ export default function Today() {
                 style={({ pressed }) => ({ flexDirection: 'row', alignItems: 'center', gap: 6, opacity: pressed ? 0.6 : 1 })}
               >
                 <DaySummary {...t.counts} />
-                <Icon name="chevron" size={12} color={c.tertiary} />
+                <Icon name="chevron" text="footnote" color={c.tertiary} />
               </Pressable>
             }
           />
@@ -200,7 +200,7 @@ function AddMenu() {
         accessibilityLabel="Add"
         style={{ width: 44, height: 44, borderRadius: 22, backgroundColor: c.wash, alignItems: 'center', justifyContent: 'center' }}
       >
-        <Icon name="plus" size={20} color={c.moss} />
+        <Icon name="plus" role="solo" color={c.moss} />
       </View>
     </MenuView>
   );

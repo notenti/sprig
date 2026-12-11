@@ -317,7 +317,7 @@ export function Overview({ trends, onOpen }: { trends: Trends; onOpen: (group: G
             <Text variant="body" weight={600} style={{ flex: 1 }} accessibilityRole="header">
               {g.title}
             </Text>
-            <Icon name="chevron" size={12} color={p.tertiary} />
+            <Icon name="chevron" color={p.tertiary} />
           </Pressable>
           <StatGrid rows={[rows[g.id]]} />
         </View>
@@ -351,7 +351,7 @@ function StatGrid({ rows, footer }: { rows: Stat[][]; footer?: { title: string; 
                     {stat.value}
                   </Text>
                   <View style={{ flexDirection: 'row', alignItems: 'center', gap: 4 }}>
-                    {stat.glyph && <Icon name={stat.glyph} size={13} color={stat.tint ?? c.secondary} />}
+                    {stat.glyph && <Icon name={stat.glyph} text="footnote" color={stat.tint ?? c.secondary} />}
                     <Text variant="footnote" tone="secondary">
                       {stat.title}
                     </Text>
@@ -374,7 +374,7 @@ function StatGrid({ rows, footer }: { rows: Stat[][]; footer?: { title: string; 
       {footer && (
         <View>
           <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6, paddingVertical: 14 }}>
-            <Icon name={footer.glyph} size={14} color={c.secondary} />
+            <Icon name={footer.glyph} role="lead" text="subheadline" color={c.secondary} />
             <Text variant="subheadline" tone="secondary" style={{ flex: 1 }}>
               {footer.title}
             </Text>

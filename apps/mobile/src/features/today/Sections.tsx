@@ -52,20 +52,20 @@ export function SinceStrip(p: {
             <Text variant="footnote" tone="secondary">
               ·
             </Text>
-            <SideHeart side={side} size={14} />
+            <SideHeart side={side} text="footnote" />
           </>
         )}
       </Column>
       <Hairline vertical />
       <Column value={since(p.lastPee, now)}>
-        <Icon name="pee" size={13} color={c.rain} />
+        <Icon name="pee" text="footnote" color={c.rain} />
         <Text variant="footnote" tone="secondary">
           Since pee
         </Text>
       </Column>
       <Hairline vertical />
       <Column value={since(p.lastPoop, now)}>
-        <Icon name="poop" size={13} color={c.bark} />
+        <Icon name="poop" text="footnote" color={c.bark} />
         <Text variant="footnote" tone="secondary">
           Since poop
         </Text>
@@ -109,9 +109,7 @@ export function DiaperSection({ last }: { last: DiaperEntry | undefined }) {
             accessibilityHint="Opens a sheet to set the time and amount"
           >
             <View style={{ alignItems: 'center', gap: 8 }}>
-              <View style={{ height: 24, justifyContent: 'center' }}>
-                <DiaperGlyph kind={k} size={20} />
-              </View>
+              <DiaperGlyph kind={k} role="solo" text="subheadline" />
               <Text variant="subheadline" weight={500}>
                 {diaperShortTitle(k)}
               </Text>
@@ -131,7 +129,7 @@ function QuickRow({ kind, caption, alert, glyphStyle, children }: { kind: EventK
       <View style={{ flex: 1, gap: 4 }}>
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
           <Animated.View style={glyphStyle}>
-            <Icon name={kind} size={15} color={alert ? c.berry : kindColor(c, kind)} />
+            <Icon name={kind} role="lead" text="title3" color={alert ? c.berry : kindColor(c, kind)} />
           </Animated.View>
           <Text variant="title3" weight={600} accessibilityRole="header">
             {KIND_TITLES[kind]}

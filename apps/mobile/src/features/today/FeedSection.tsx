@@ -93,7 +93,7 @@ function Idle({ lastFeed, lastBottle }: Props) {
           }
         >
           <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
-            <Icon name="play" size={16} color={c.paper} />
+            <Icon name="play" role="lead" color={c.paper} />
             <View style={{ flexShrink: 1 }}>
               <Text weight={600} color={c.paper} numberOfLines={1}>
                 Start {sideName(next)}
@@ -136,7 +136,7 @@ function SmallAction(p: { glyph: 'play' | 'bottle'; color: string; title: string
       accessibilityHint={p.hint}
     >
       <View style={{ alignItems: 'center', gap: 4 }}>
-        <Icon name={p.glyph} size={p.glyph === 'bottle' ? 20 : 15} color={p.color} />
+        <Icon name={p.glyph} role="solo" text="footnote" color={p.color} />
         <Text variant="footnote" tone="secondary">
           {p.title}
         </Text>
@@ -176,7 +176,7 @@ function Active({ feed }: { feed: FeedEntry }) {
           <ButtonLabel title="Done" glyph="check" color={c.paper} />
         </LineButton>
         <LineButton compact onPress={discard} accessibilityLabel="Discard feed">
-          <Icon name="trash" size={15} color={c.secondary} />
+          <Icon name="trash" role="solo" text="subheadline" color={c.secondary} />
         </LineButton>
       </View>
       <View style={{ flexDirection: 'row', gap: 10 }}>
@@ -214,7 +214,7 @@ function SideTile({ side, feed, now }: { side: Side; feed: FeedEntry; now: numbe
     >
       <View style={{ flex: 1, gap: 2 }}>
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
-          <SideHeart side={side} size={17} tintColor={running ? c.paper : undefined} />
+          <SideHeart side={side} role="lead" text="subheadline" tintColor={running ? c.paper : undefined} />
           <Text variant="subheadline" weight={600} color={ink}>
             {sideName(side)}
           </Text>
@@ -224,7 +224,7 @@ function SideTile({ side, feed, now }: { side: Side; feed: FeedEntry; now: numbe
         </Text>
       </View>
       <View style={{ opacity: 0.8 }}>
-        <Icon name={running ? 'pause' : 'play'} size={13} color={ink} />
+        <Icon name={running ? 'pause' : 'play'} role="solo" text="footnote" color={ink} />
       </View>
     </Pressable>
   );
@@ -269,7 +269,7 @@ function BottleRunning({ bottle }: { bottle: EventEntry }) {
           <ButtonLabel title="Done" glyph="check" color={c.paper} center />
         </LineButton>
         <LineButton onPress={discard} accessibilityLabel="Discard bottle">
-          <Icon name="trash" size={15} color={c.secondary} />
+          <Icon name="trash" role="solo" text="subheadline" color={c.secondary} />
         </LineButton>
       </View>
     </View>

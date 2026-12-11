@@ -33,7 +33,7 @@ export default function Settings() {
           {TODAY_OPTIONAL_KINDS.map((k, i) => (
             <Row key={k} label={KIND_TITLES[k]} last={i === TODAY_OPTIONAL_KINDS.length - 1}>
               <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
-                <Icon name={k} size={15} color={kindColor(c, k)} />
+                <Icon name={k} role="lead" color={kindColor(c, k)} />
                 <Switch
                   accessibilityLabel={`Show ${KIND_TITLES[k].toLowerCase()} on Today`}
                   value={settings.todayKinds.includes(k)}
