@@ -25,6 +25,7 @@ import { useDrawer } from '../features/drawer/Drawer';
 import { EntryRow, showEntry } from '../features/EntryRow';
 import { HeaderIcon } from '../features/timeline/Clock';
 import { FeedSection } from '../features/today/FeedSection';
+import { SyncNote } from '../features/today/SyncNote';
 import { DiaperSection, QuickSection, SinceStrip, SleepSection, TummyTimeSection } from '../features/today/Sections';
 import { BabySwitcher } from '../features/babies/BabySwitcher';
 import { DaySummary, Hairline, SectionHeader, useNow } from '../ui/components';
@@ -90,6 +91,7 @@ export default function Today() {
             lastPoop={t.lastPoop}
           />
         </View>
+        <SyncNote />
         <Hairline />
         <View style={{ paddingVertical: 24 }}>
           <FeedSection feed={t.active} lastFeed={t.lastFeed} lastBottle={t.lastBottle} runningBottle={t.runningBottle} />
