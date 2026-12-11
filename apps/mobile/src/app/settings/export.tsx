@@ -18,12 +18,12 @@ export default function ExportSettings() {
       </Section>
       <Section
         title="Backup"
-        footer="A backup file holds every entry of every baby, so a lost or replaced phone isn't a lost log. Keep it in iCloud Drive, Google Drive or your email. Restoring adds what's missing and never changes what's already here."
+        footer="A backup file holds every entry of every baby, so a lost or replaced phone isn’t a lost log. Keep it in iCloud Drive, Google Drive or your email. Restoring adds what’s missing and never changes what’s already here."
       >
         <SettingsRow glyph="share" title="Back up the log" action onPress={backUp} />
         <SettingsRow glyph="import" title="Restore from a backup" action onPress={restore} last />
       </Section>
-      <Section footer="The shown baby's entries as a spreadsheet file. It can't be restored; use a backup for that.">
+      <Section footer="The shown baby’s entries as a spreadsheet file. It can’t be restored; use a backup for that.">
         <SettingsRow glyph="share" title="Export CSV" action onPress={exportCSV} last />
       </Section>
     </SettingsPage>
@@ -51,7 +51,7 @@ async function restore() {
     const picked = await File.pickFileAsync({ mimeTypes: '*/*' });
     if (picked.canceled) return;
     const text = await picked.result.text();
-    Alert.alert('Restore this backup?', "Adds the entries this phone doesn't have. Nothing already here is changed or deleted. If you share your log, your partner gets them too.", [
+    Alert.alert('Restore this backup?', "Adds the entries this phone doesn’t have. Nothing already here is changed or deleted. If you share your log, your partner gets them too.", [
       { text: 'Cancel', style: 'cancel' },
       { text: 'Restore', onPress: () => finish(restoreBackup(text)) },
     ]);
@@ -63,7 +63,7 @@ async function restore() {
 function finish(r: ReturnType<typeof restoreBackup>) {
   if (!r.ok) {
     return Alert.alert(
-      r.problem === 'newer_version' ? 'Made by a newer Sprig' : "That isn't a Sprig backup",
+      r.problem === 'newer_version' ? 'Made by a newer Sprig' : 'That isn’t a Sprig backup',
       r.problem === 'newer_version' ? 'Update Sprig, then try again.' : 'Pick a file made by Back up the log.',
     );
   }

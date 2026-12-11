@@ -31,7 +31,7 @@ export default function Settings() {
       </Section>
 
       <Section>
-        <SettingsRow glyph="share" title="Export" value="PDF, CSV" onPress={() => router.push('/settings/export')} last={Platform.OS !== 'android'} />
+        <SettingsRow glyph="share" title="Export" value="Backup, PDF, CSV" onPress={() => router.push('/settings/export')} last={Platform.OS !== 'android'} />
         {Platform.OS === 'android' && (
           <SettingsRow glyph="plus" title="Add widget to home screen" action onPress={() => requestPinWidget({ widgetName: WIDGET_NAME }).catch(() => undefined)} last />
         )}
