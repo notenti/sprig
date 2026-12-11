@@ -22,6 +22,8 @@ struct SprigWidgetBundle: WidgetBundle {
 struct SprigEntry: TimelineEntry {
     var date: Date
     var snapshot: WidgetSnapshot
+    /// Each minute's entry checks Midnight's hours, so the widget switches within a minute of them.
+    var midnight: Bool { Midnight.isOn(at: date) }
 }
 
 struct SprigProvider: TimelineProvider {
@@ -71,6 +73,7 @@ struct TileButtonLabel<Icon: View>: View {
     var tint: Color? = nil
     /// Two or more colors blend left to right, as for Both (pee and poop).
     var blend: [Color] = []
+    @Environment(\.midnight) private var midnight
 
     init(title: String, filled: Bool = false, tint: Color? = nil, blend: [Color] = [],
          @ViewBuilder icon: () -> Icon) {
@@ -88,15 +91,18 @@ struct TileButtonLabel<Icon: View>: View {
                 Text(title).font(.allo(.caption2)).lineLimit(1).minimumScaleFactor(0.7)
             }
         }
-        .foregroundStyle(filled ? Theme.paper : Theme.ink)
+        .foregroundStyle(filled ? Theme.tile(tint ?? Theme.moss, filled: true, midnight: midnight).ink : Theme.ink)
         .frame(maxWidth: .infinity, maxHeight: .infinity)
         .background {
             let shape = RoundedRectangle(cornerRadius: Theme.corner, style: .continuous)
             if blend.count > 1 && !filled {
                 shape.fill(LinearGradient(colors: blend.map { Theme.tint($0) },
                                           startPoint: .leading, endPoint: .trailing))
+            } else if filled {
+                let look = Theme.tile(tint ?? Theme.moss, filled: true, midnight: midnight)
+                shape.fill(look.fill).overlay(shape.strokeBorder(look.outline, lineWidth: 1.5))
             } else {
-                shape.fill(filled ? (tint ?? Theme.moss) : tint.map { Theme.tint($0) } ?? Theme.wash)
+                shape.fill(tint.map { Theme.tint($0) } ?? Theme.wash)
             }
         }
     }
@@ -108,9 +114,10 @@ struct SideTile<Caption: View>: View {
     let symbol: String
     var filled = false
     @ViewBuilder let caption: Caption
+    @Environment(\.midnight) private var midnight
 
     var body: some View {
-        let color = Theme.color(side)
+        let look = Theme.tile(Theme.color(side), filled: filled, midnight: midnight)
         VStack(spacing: 4) {
             Glyph(symbol, size: 20)
             HStack(spacing: 4) {
@@ -121,12 +128,9 @@ struct SideTile<Caption: View>: View {
             .lineLimit(1)
             .minimumScaleFactor(0.7)
         }
-        .foregroundStyle(filled ? Theme.paper : color)
+        .foregroundStyle(look.ink)
         .frame(maxWidth: .infinity, maxHeight: .infinity)
-        .background {
-            RoundedRectangle(cornerRadius: Theme.corner, style: .continuous)
-                .fill(filled ? color : Theme.tint(color))
-        }
+        .tileBackground(RoundedRectangle(cornerRadius: Theme.corner, style: .continuous), look)
     }
 }
 
@@ -166,7 +170,9 @@ struct StatusWidget: Widget {
         StaticConfiguration(kind: "SprigStatus", provider: SprigProvider()) { entry in
             StatusWidgetView(entry: entry)
                 .font(.allo(.body))
-                .containerBackground(Theme.paper, for: .widget)
+                .midnight(entry.midnight)
+                // iOS draws the background outside the view's traits, so Midnight's black is named.
+                .containerBackground(entry.midnight ? Theme.midnightPaper : Theme.paper, for: .widget)
         }
         .configurationDisplayName("Since Last")
         .description("Which side to start on, how the last feed went, and time since the last pee and poop.")
@@ -322,6 +328,7 @@ struct QuickButtons: View {
     let snapshot: WidgetSnapshot
     /// The timeline entry's date, which decides whether a just-tapped button still says "Logged".
     var now: Date = .now
+    @Environment(\.midnight) private var midnight
 
     var body: some View {
         VStack(spacing: 8) {
@@ -376,14 +383,14 @@ struct QuickButtons: View {
     }
 
     private func pill<Content: View>(side: Side, filled: Bool, @ViewBuilder _ content: () -> Content) -> some View {
-        let color = Theme.color(side)
+        let look = Theme.tile(Theme.color(side), filled: filled, midnight: midnight)
         return HStack(spacing: 5) { content() }
             .lineLimit(1)
             .minimumScaleFactor(0.7)
-            .foregroundStyle(filled ? Theme.paper : color)
+            .foregroundStyle(look.ink)
             .padding(.horizontal, 8)
             .frame(maxWidth: .infinity, maxHeight: .infinity)
-            .background(ContainerRelativeShape().fill(filled ? color : Theme.tint(color)))
+            .tileBackground(ContainerRelativeShape(), look)
     }
 }
 
@@ -394,7 +401,9 @@ struct QuickLogWidget: Widget {
         StaticConfiguration(kind: "SprigQuickLog", provider: SprigProvider()) { entry in
             QuickLogSmallView(snapshot: entry.snapshot, now: entry.date)
                 .font(.allo(.body))
-                .containerBackground(Theme.paper, for: .widget)
+                .midnight(entry.midnight)
+                // iOS draws the background outside the view's traits, so Midnight's black is named.
+                .containerBackground(entry.midnight ? Theme.midnightPaper : Theme.paper, for: .widget)
         }
         .configurationDisplayName("Quick Log")
         .description("Start the side up next, or log a pee, poop or both, without opening the app.")
@@ -468,6 +477,7 @@ struct StartNursingControl: ControlWidget {
 struct QuickLogSmallView: View {
     let snapshot: WidgetSnapshot
     let now: Date
+    @Environment(\.midnight) private var midnight
 
     var body: some View {
         VStack(spacing: 8) {
@@ -497,6 +507,7 @@ struct QuickLogSmallView: View {
 
     private var startButton: some View {
         let side = snapshot.nextSide
+        let look = Theme.tile(Theme.color(side), filled: true, midnight: midnight)
         return Button(intent: NursingTapIntent(side: side)) {
             VStack(alignment: .leading, spacing: 2) {
                 HStack(spacing: 5) {
@@ -509,10 +520,10 @@ struct QuickLogSmallView: View {
             }
             .lineLimit(1)
             .minimumScaleFactor(0.7)
-            .foregroundStyle(Theme.paper)
+            .foregroundStyle(look.ink)
             .padding(.horizontal, 12)
             .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .leading)
-            .background(ContainerRelativeShape().fill(Theme.color(side)))
+            .tileBackground(ContainerRelativeShape(), look)
         }
         .accessibilityLabel("Start \(side.name.lowercased()) side. \(lastFed)")
     }
@@ -526,7 +537,7 @@ struct QuickLogSmallView: View {
 
     private func nursingButton(_ n: NursingActivityAttributes.ContentState) -> some View {
         let side = n.runningSide ?? n.lastSide ?? snapshot.nextSide
-        let color = Theme.color(side)
+        let look = Theme.tile(Theme.color(side), filled: !n.isPaused, midnight: midnight)
         return Button(intent: NursingTapIntent(side: side)) {
             VStack(alignment: .leading, spacing: 0) {
                 HStack(spacing: 5) {
@@ -540,10 +551,10 @@ struct QuickLogSmallView: View {
                     .lineLimit(1)
                     .minimumScaleFactor(0.6)
             }
-            .foregroundStyle(n.isPaused ? color : Theme.paper)
+            .foregroundStyle(look.ink)
             .padding(.horizontal, 12)
             .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .leading)
-            .background(ContainerRelativeShape().fill(n.isPaused ? Theme.tint(color) : color))
+            .tileBackground(ContainerRelativeShape(), look)
         }
         .accessibilityLabel(n.isPaused ? "Resume \(side.name.lowercased()) side" : "Pause \(side.name.lowercased()) side")
     }

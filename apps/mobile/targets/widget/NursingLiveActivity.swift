@@ -10,19 +10,24 @@ import AppIntents
 struct NursingLiveActivity: Widget {
     var body: some WidgetConfiguration {
         ActivityConfiguration(for: NursingActivityAttributes.self) { context in
+            // Midnight as of each update (a tap, a pause): the activity isn't redrawn on the hour.
+            let midnight = Midnight.isOn()
             NursingLockScreenView(state: context.state)
                 .padding(16)
                 .font(.allo(.body))
+                .midnight(midnight)
+                .activityBackgroundTint(midnight ? Theme.midnightPaper : nil)
                 .activitySystemActionForegroundColor(Theme.ink)
         } dynamicIsland: { context in
             let state = context.state
+            let midnight = Midnight.isOn()
             let current = state.runningSide ?? state.lastSide ?? .left
             return DynamicIsland {
                 DynamicIslandExpandedRegion(.leading) {
-                    NursingSideButton(side: .left, state: state).frame(width: 84, height: 54)
+                    NursingSideButton(side: .left, state: state).frame(width: 84, height: 54).midnight(midnight)
                 }
                 DynamicIslandExpandedRegion(.trailing) {
-                    NursingSideButton(side: .right, state: state).frame(width: 84, height: 54)
+                    NursingSideButton(side: .right, state: state).frame(width: 84, height: 54).midnight(midnight)
                 }
                 DynamicIslandExpandedRegion(.center) {
                     VStack(spacing: 0) {
@@ -31,7 +36,7 @@ struct NursingLiveActivity: Widget {
                     }
                 }
                 DynamicIslandExpandedRegion(.bottom) {
-                    NursingDoneButton().frame(height: 44).padding(.top, 6)
+                    NursingDoneButton().frame(height: 44).padding(.top, 6).midnight(midnight)
                 }
             } compactLeading: {
                 // The side in use, by name and color; its own time sits across the island.

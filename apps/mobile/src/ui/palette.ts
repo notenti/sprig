@@ -93,3 +93,9 @@ export const midnight: Palette = {
 
 /** A soft fill in a woodland color, for controls and selected states (Theme.tint). */
 export const tint = (hex: string, pressed = false) => hex + (pressed ? '3D' : '21');
+
+/**
+ * A solid button or tile in a color: its fill, and the ink for what's on it. At Midnight a strong tint
+ * with the color as ink, so no block of color lights a dark room.
+ */
+export const solid = (c: Palette, color: string) => (c.night ? { fill: tint(color, true), ink: color } : { fill: color, ink: c.paper });

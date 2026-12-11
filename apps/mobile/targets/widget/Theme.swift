@@ -7,22 +7,25 @@ import UIKit
 /// emoji, and woodland colors that each stand for one thing and show up wherever that thing does.
 enum Theme {
     // Woodland accents. Each has one job.
-    static let moss = dynamic(light: 0x4E6B43, dark: 0x93B285)   // app accent, primary actions
-    static let pine = dynamic(light: 0x2F6B5D, dark: 0x7DBDAB)   // left side
-    static let amber = dynamic(light: 0xC07A2B, dark: 0xE2A45C)  // right side
-    static let berry = dynamic(light: 0xA6402E, dark: 0xD9705B)  // something running right now
-    static let rain = dynamic(light: 0x3F7BAA, dark: 0x82B2D8)   // pee
-    static let bark = dynamic(light: 0x7A5A3E, dark: 0xA88363)   // poop
-    static let heather = dynamic(light: 0x7A6596, dark: 0xB3A2D1) // bottle
-    static let clay = dynamic(light: 0xA35D6A, dark: 0xD8939F)   // pumping
+    static let moss = dynamic(light: 0x4E6B43, dark: 0x93B285, midnight: 0x8EA276)   // app accent, primary actions
+    static let pine = dynamic(light: 0x2F6B5D, dark: 0x7DBDAB, midnight: 0x6E9F8F)   // left side
+    static let amber = dynamic(light: 0xC07A2B, dark: 0xE2A45C, midnight: 0xD39A52)  // right side
+    static let berry = dynamic(light: 0xA6402E, dark: 0xD9705B, midnight: 0xCF6A50)  // something running right now
+    static let rain = dynamic(light: 0x3F7BAA, dark: 0x82B2D8, midnight: 0x7391B0)   // pee
+    static let bark = dynamic(light: 0x7A5A3E, dark: 0xA88363, midnight: 0xA88264)   // poop
+    static let heather = dynamic(light: 0x7A6596, dark: 0xB3A2D1, midnight: 0x9D8CB4) // bottle
+    static let clay = dynamic(light: 0xA35D6A, dark: 0xD8939F, midnight: 0xC2848B)   // pumping
 
     // Neutrals: warm charcoal on white, the Claude docs page background.
-    static let ink = dynamic(light: 0x2F2D29, dark: 0xECE9E1)
-    static let stone = dynamic(light: 0xB2ADA3, dark: 0x6F6B63)  // second series in charts
-    static let paper = dynamic(light: 0xFFFFFF, dark: 0x151515)   // the Claude docs page background
-    static let sidebar = dynamic(light: 0xF3F3F2, dark: 0x1C1C1C)  // grey off-white behind the sidebar
-    static let wash = dynamic(light: 0xF1EFE8, dark: 0x292826)   // quiet fill behind controls
-    static let hairline = dynamic(light: 0xE3E0D7, dark: 0x3A3834)
+    static let ink = dynamic(light: 0x2F2D29, dark: 0xECE9E1, midnight: 0xCDB896)
+    static let stone = dynamic(light: 0xB2ADA3, dark: 0x6F6B63, midnight: 0x6B5F4D)  // second series in charts
+    static let paper = dynamic(light: 0xFFFFFF, dark: 0x151515, midnight: 0x000000)   // the Claude docs page background
+    static let sidebar = dynamic(light: 0xF3F3F2, dark: 0x1C1C1C, midnight: 0x0E0C09)  // grey off-white behind the sidebar
+    static let wash = dynamic(light: 0xF1EFE8, dark: 0x292826, midnight: 0x16130F)   // quiet fill behind controls
+    /// Midnight's paper on its own, for system surfaces drawn outside the widget's traits (the
+    /// widgets' container and the Live Activity's background).
+    static let midnightPaper = Color(UIColor(hex: 0x000000))
+    static let hairline = dynamic(light: 0xE3E0D7, dark: 0x3A3834, midnight: 0x2A241C)
 
     /// Soft corner for controls. Content sections stay flat.
     static let corner: CGFloat = 10
@@ -51,6 +54,14 @@ enum Theme {
     /// A soft fill in a woodland color, for controls and selected states.
     static func tint(_ color: Color, pressed: Bool = false) -> Color { color.opacity(pressed ? 0.24 : 0.13) }
 
+    /// A tile in a color: solid with paper-colored ink, or (`filled` false) a soft tint with the color
+    /// as ink. At Midnight a solid tile becomes a strong tint outlined in its color, so no block of
+    /// color lights a dark room (src/ui/palette.ts `solid`).
+    static func tile(_ color: Color, filled: Bool, midnight: Bool) -> (fill: Color, ink: Color, outline: Color) {
+        if !filled { return (tint(color), color, .clear) }
+        return midnight ? (tint(color, pressed: true), color, color) : (color, paper, .clear)
+    }
+
     /// Headings: Allo, a touch heavier than body text.
     static func display(_ style: Font.TextStyle, _ weight: Font.Weight = .semibold) -> Font {
         .allo(style, weight)
@@ -61,8 +72,64 @@ enum Theme {
         .allo(size: size, weight).monospacedDigit()
     }
 
-    private static func dynamic(light: UInt32, dark: UInt32) -> Color {
-        Color(UIColor { $0.userInterfaceStyle == .dark ? UIColor(hex: dark) : UIColor(hex: light) })
+    /// A color for light, dark and Midnight (src/ui/palette.ts `midnight`), picked from the traits
+    /// it's drawn with: the `.midnight(_:)` modifier below sets the Midnight one.
+    private static func dynamic(light: UInt32, dark: UInt32, midnight: UInt32) -> Color {
+        Color(UIColor {
+            $0[MidnightTrait.self] ? UIColor(hex: midnight) : $0.userInterfaceStyle == .dark ? UIColor(hex: dark) : UIColor(hex: light)
+        })
+    }
+}
+
+// MARK: - Midnight
+
+/// Sprig's Midnight, for a dark room: the same rule as the app's (src/ui/midnight.ts), from the
+/// settings the app writes to the App Group (src/widgets/ios.ts).
+enum Midnight {
+    static func isOn(at date: Date = .now) -> Bool {
+        let d = SprigSettings.defaults
+        let appearance = d.string(forKey: "appearance") ?? "system"
+        if appearance == "midnight" { return true }
+        let scheduled = (d.object(forKey: "midnightAtNight") as? Int ?? 1) != 0
+        guard scheduled, appearance != "light" else { return false }
+        let from = d.object(forKey: "midnightFrom") as? Int ?? 22 * 60
+        let to = d.object(forKey: "midnightTo") as? Int ?? 6 * 60
+        let parts = Calendar.current.dateComponents([.hour, .minute], from: date)
+        let m = (parts.hour ?? 0) * 60 + (parts.minute ?? 0)
+        return from <= to ? m >= from && m < to : m >= from || m < to
+    }
+}
+
+/// Carries Midnight from SwiftUI's environment into the trait collection Theme's colors resolve with.
+struct MidnightTrait: UITraitDefinition {
+    static let defaultValue = false
+}
+
+struct MidnightKey: EnvironmentKey {
+    static let defaultValue = false
+}
+
+extension MidnightKey: UITraitBridgedEnvironmentKey {
+    static func read(from traitCollection: UITraitCollection) -> Bool { traitCollection[MidnightTrait.self] }
+    static func write(to mutableTraits: inout UIMutableTraits, value: Bool) { mutableTraits[MidnightTrait.self] = value }
+}
+
+extension EnvironmentValues {
+    var midnight: Bool {
+        get { self[MidnightKey.self] }
+        set { self[MidnightKey.self] = newValue }
+    }
+}
+
+extension View {
+    /// A tile's background (Theme.tile) in `shape`.
+    func tileBackground<S: InsettableShape>(_ shape: S, _ look: (fill: Color, ink: Color, outline: Color)) -> some View {
+        background { shape.fill(look.fill).overlay(shape.strokeBorder(look.outline, lineWidth: 1.5)) }
+    }
+
+    /// Draws this in Midnight's colors (always dark) when `on`.
+    @ViewBuilder func midnight(_ on: Bool) -> some View {
+        if on { environment(\.midnight, true).environment(\.colorScheme, .dark) } else { self }
     }
 }
 
