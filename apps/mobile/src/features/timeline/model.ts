@@ -141,10 +141,11 @@ export type Row = {
 
 export type Sizes = { hourHeight: number; shortRow: number; tallRow: number; subRow: number };
 
-/** Rows sit level with their entry's start; when the row above is in the way, the empty time
+/** Rows sit level with their entry's start (`fit` is the height a row's text needs when large
+ * text wraps it, as measured); when the row above is in the way, the empty time
  * before the entry grows. Anything that started while a feed or session was still going is
  * listed under that row instead, so spans are never stretched. */
-export function layout(m: DayModel, sizes: Sizes, hasDetail: (e: Entry) => boolean) {
+export function layout(m: DayModel, sizes: Sizes, hasDetail: (e: Entry) => boolean, fit: (e: Entry) => number = () => 0) {
   const scale = new Scale(m.dayStart, sizes.hourHeight / 3600_000);
   const rows: Row[] = [];
   let floor = -Infinity;
@@ -153,11 +154,12 @@ export function layout(m: DayModel, sizes: Sizes, hasDetail: (e: Entry) => boole
   for (const item of m.items) {
     const overlaps = item.start < busyUntil;
     if (overlaps && !item.hasDuration) {
-      rows.push({ item, anchor: floor, top: floor, height: sizes.subRow, nested: true, lane: 0 });
-      floor += sizes.subRow + 2;
+      const height = Math.max(sizes.subRow, fit(item.entry));
+      rows.push({ item, anchor: floor, top: floor, height, nested: true, lane: 0 });
+      floor += height + 2;
       continue;
     }
-    const height = hasDetail(item.entry) || item.running ? sizes.tallRow : sizes.shortRow;
+    const height = Math.max(hasDetail(item.entry) || item.running ? sizes.tallRow : sizes.shortRow, fit(item.entry));
     let anchor = scale.y(item.start);
     let top = anchor - sizes.shortRow / 2;
     if (top < floor) {
