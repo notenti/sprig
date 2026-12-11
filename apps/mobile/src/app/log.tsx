@@ -1,6 +1,7 @@
 // The log, looked back on. Two controls everywhere: what (All or one group) and when (a day, a week
 // or a month). A day is the timeline drawn to scale, with a group's figures on top; a week or month
-// is figures and charts, and a day's bar opens that day here. Opens on today, All.
+// is figures and charts, and a day's bar opens that day here. Opens on today, All. On a day, the
+// rhythm button lays the newborn rhythm beside the hours to compare with (remembered on this phone).
 import * as Haptics from 'expo-haptics';
 import { router } from 'expo-router';
 import { useMemo, useRef, useState, type ComponentRef } from 'react';
@@ -9,6 +10,7 @@ import { entryDetail } from '../data/describe';
 import { duration } from '../data/format';
 import { GROUPS, inGroup, type Group } from '../data/groups';
 import { useEntries } from '../data/log';
+import { updateSettings, useSettings } from '../data/settings';
 import type { Entry } from '../data/schema';
 import { EntryRow, showEntry } from '../features/EntryRow';
 import { LinkRow } from '../features/insights/charts';
@@ -27,6 +29,7 @@ export default function Log() {
   const [scale, setScale] = useState<S.Period>('day');
   const [anchor, setAnchor] = useState(() => Date.now());
   const [group, setGroup] = useState<Group | null>(null);
+  const { rhythmOnDay } = useSettings();
 
   const interval = S.periodInterval(scale, anchor);
   const isCurrent = S.contains(interval, now);
@@ -48,6 +51,17 @@ export default function Log() {
         title={S.periodTitle(scale, interval, now)}
         beside={
           <>
+            {scale === 'day' && (
+              <HeaderIcon
+                glyph="rhythm"
+                label="Rhythm guide"
+                selected={rhythmOnDay}
+                onPress={() => {
+                  Haptics.selectionAsync().catch(() => undefined);
+                  updateSettings({ rhythmOnDay: !rhythmOnDay });
+                }}
+              />
+            )}
             <HeaderIcon glyph="previous" label={`Previous ${scale}`} onPress={() => step(-1)} />
             <HeaderIcon glyph="chevron" label={`Next ${scale}`} onPress={() => step(1)} disabled={isCurrent} />
           </>
@@ -61,7 +75,7 @@ export default function Log() {
       <Chips group={group} onChange={setGroup} />
       <Hairline />
       {scale === 'day' ? (
-        <Day key={`${interval.start}-${group}`} log={log} day={interval.start} now={now} group={group} />
+        <Day key={`${interval.start}-${group}`} log={log} day={interval.start} now={now} group={group} guide={rhythmOnDay} />
       ) : (
         <Period log={log} period={scale} anchor={anchor} now={now} group={group} onGroup={setGroup} openDay={openDay} />
       )}
@@ -105,7 +119,7 @@ function Chips({ group, onChange }: { group: Group | null; onChange: (g: Group |
  * The day's timeline. All: the day's counts stay above it and it opens where things happened. A
  * group: its figures against yesterday come first, and the timeline scrolls under them.
  */
-function Day({ log, day, now, group }: { log: readonly Entry[]; day: number; now: number; group: Group | null }) {
+function Day({ log, day, now, group, guide }: { log: readonly Entry[]; day: number; now: number; group: Group | null; guide: boolean }) {
   const sizes = useClockSizes();
   const scroll = useRef<ComponentRef<typeof ScrollView>>(null);
   const scrolled = useRef(false);
@@ -146,11 +160,24 @@ function Day({ log, day, now, group }: { log: readonly Entry[]; day: number; now
             {emptyDay(group)}
           </Text>
         )}
+        {guide && <GuideNote />}
         <View style={{ paddingTop: 16 }}>
-          <DayCanvas model={model} />
+          <DayCanvas model={model} guide={guide} />
         </View>
       </ScrollView>
     </>
+  );
+}
+
+/** Says what the strip beside the hours is, and opens the rhythm in full. */
+function GuideNote() {
+  const c = usePalette();
+  return (
+    <Pressable onPress={() => router.push('/rhythm')} accessibilityRole="link" accessibilityHint="Opens the rhythm in full" style={({ pressed }) => ({ paddingTop: 12, opacity: pressed ? 0.6 : 1 })}>
+      <Text variant="footnote" tone="secondary">
+        Beside the hours: a newborn’s rhythm. <Text variant="footnote" color={c.moss}>See it ›</Text>
+      </Text>
+    </Pressable>
   );
 }
 

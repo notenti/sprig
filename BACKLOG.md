@@ -68,4 +68,5 @@ shown in the units picked in Settings (defaulting to the phone's region).
 ## Rhythm
 
 - [x] Day and night rhythm on the day timeline's clock, with fixed times
+- [x] Rhythm guide beside the hours on the Log's day timeline
 - [ ] Shift the rhythm to the baby's own wake-up and bedtime
