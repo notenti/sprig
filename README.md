@@ -13,8 +13,8 @@ history has it. Its design, data model and iPhone widgets carry on here.
 
 ## What's in it
 
-- **Today**: time since the last feed, pee and poop, then one section per log type, each with its
-  last entry under the title. **Feed** holds both kinds of feeding: nursing, where each feed starts
+- **Today** answers three things: how long since the last feed, pee and poop; what to tap now (Feed and
+  Diaper); and what's coming up. **Feed** holds both kinds of feeding: nursing, where each feed starts
   on the side the last one finished on, or on the other side when the last feed used only one
   (a big Start button for that side, "Where you left off" or "Only left last time",
   and a smaller ▶ for the other, which asks before starting off-turn), and a Bottle button whose
@@ -22,15 +22,19 @@ history has it. Its design, data model and iPhone widgets carry on here.
   (tap a side to switch, the running side to pause) and **Done** saves the feed. Bottles count as a
   feed but don't change which breast is next. A bottle can be logged afterwards or timed with the
   bottle timer. **Diaper** buttons log a pee, poop or both, and the sheet sets the time, amount and
-  a poop's color and consistency (red, white or black show a note to call the pediatrician). Below
-  them, one row per type: sleep (Asleep, then Woke up: a timer that keeps running with the app
-  closed; awake, it says how long the baby has been up and, once a few days of naps are logged,
-  when the next nap is likely from the baby's own wake windows), pumping, tummy time (a timer too),
-  solids (foods, how much, how it went, a possible allergic reaction), potty (pee or poop, in the
-  potty or an accident), bath, medicine (with the next dose allowed, when the hours between doses
-  are set), temperature (with a fever flag at 100.4 °F / 38 °C) and growth. Sleep always shows;
-  the others appear once logged from the + menu and stay while logged in the last 7 days (no setting). A potty pee or poop counts for "since pee" and "since poop".
-  Today's log lists the day's entries; tap the counts beside Log to open the Log at today.
+  a poop's color and consistency (red, white or black show a note to call the pediatrician).
+  **Coming up** shows sleep while it's being logged (Asleep starts a timer that keeps running with the
+  app closed; it says how long the baby has been up and, once a few days of naps are logged, when the
+  next nap is likely from the baby's own wake windows) and the next dose of each medicine given lately
+  with the hours between doses set (Log dose opens the medicine at its last dose). A running sleep or
+  tummy-time timer moves to the top of Today with its clock and Woke up or Stop. **Today so far**
+  counts feeds, pee, poop and sleep since midnight and lists the latest three entries, with the whole
+  day one tap away in the Log. A potty pee or poop counts for "since pee" and "since poop".
+- **The + sheet** logs everything else in one tap: tummy time and sleep start their timer now;
+  pumping, bath, solids (foods, how much, how it went, a possible allergic reaction), potty (pee or
+  poop, in the potty or an accident), medicine, temperature (with a fever flag at 100.4 °F / 38 °C)
+  and growth open their sheet at now, each tile showing when it was last logged. **Add something
+  from earlier** adds any kind, a past feed or diaper too, at an earlier time.
 - **More than one baby**: Baby › Babies adds another baby, with a log of its own. Today's title
   then switches between them (each phone picks which it shows); widgets, reminders, exports and
   reports follow the baby shown.

@@ -1,35 +1,18 @@
-import { MenuView } from '@expo/ui/community/menu';
 import { router } from 'expo-router';
 import { useMemo } from 'react';
 import { Pressable, ScrollView, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { KIND_TITLES } from '../data/describe';
 import { useEntries } from '../data/log';
-import { isEvent } from '../data/model';
-import {
-  activeFeed,
-  dayCounts,
-  lastDiaper,
-  lastEvent,
-  lastFinishedFeed,
-  lastPee,
-  lastPoop,
-  onDay,
-  runningEvent,
-  startOfDay,
-  todayRows,
-} from '../data/queries';
-import { KIND_ORDER } from '../data/groups';
-import type { EventEntry, EventKind } from '../data/schema';
+import { activeFeed, dayCounts, lastDiaper, lastEvent, lastFinishedFeed, lastPee, lastPoop, onDay, runningEvent, startOfDay } from '../data/queries';
 import { useDrawer } from '../features/drawer/Drawer';
-import { EntryRow, showEntry } from '../features/EntryRow';
 import { HeaderIcon } from '../features/timeline/Clock';
 import { FeedSection } from '../features/today/FeedSection';
 import { SyncNote } from '../features/today/SyncNote';
 import { StaleTimerNote } from '../features/today/StaleTimerNote';
-import { DiaperSection, QuickSection, SinceStrip, SleepSection, TummyTimeSection } from '../features/today/Sections';
+import { DiaperSection, SinceStrip } from '../features/today/Sections';
+import { ComingUp, RunningTimer, SoFar } from '../features/today/Upcoming';
 import { BabySwitcher } from '../features/babies/BabySwitcher';
-import { DaySummary, Hairline, SectionHeader, useNow } from '../ui/components';
+import { Hairline, useNow } from '../ui/components';
 import { Icon, Text, usePalette } from '../ui/theme';
 
 export default function Today() {
@@ -42,16 +25,10 @@ export default function Today() {
 
   const t = useMemo(() => {
     const today = onDay(log, day);
-    const todayEvents = today.filter(isEvent);
-    const tummyRunning = runningEvent(log, 'tummyTime');
-    const sleepRunning = runningEvent(log, 'sleep');
-    const rows = todayRows(log, now);
     return {
       today,
-      todayEvents,
-      rows,
-      tummyRunning,
-      sleepRunning,
+      // A sleep or tummy-time timer comes to the top of Today while it runs.
+      timers: [runningEvent(log, 'sleep'), runningEvent(log, 'tummyTime')].filter((e) => !!e),
       active: activeFeed(log),
       lastFeed: lastFinishedFeed(log),
       lastBottle: lastEvent(log, 'bottle'),
@@ -61,7 +38,7 @@ export default function Today() {
       lastPoop: lastPoop(log)?.at,
       counts: dayCounts(today),
     };
-  }, [log, day, now]);
+  }, [log, day]);
 
   // Content scrolls under a paper band, never under the status bar.
   return (
@@ -79,9 +56,22 @@ export default function Today() {
             </Text>
             <BabySwitcher />
           </View>
-          <AddMenu />
+          <Pressable
+            onPress={() => router.push('/add')}
+            accessibilityRole="button"
+            accessibilityLabel="Log something else"
+            accessibilityHint="Tummy time, sleep, pumping, bath, medicine and more"
+            style={({ pressed }) => ({ width: 44, height: 44, borderRadius: 22, backgroundColor: pressed ? c.hairline : c.wash, alignItems: 'center', justifyContent: 'center' })}
+          >
+            <Icon name="plus" role="solo" color={c.moss} />
+          </Pressable>
         </View>
 
+        {t.timers.map((r) => (
+          <View key={r.id} style={{ paddingTop: 8 }}>
+            <RunningTimer running={r} />
+          </View>
+        ))}
         <View style={{ paddingVertical: 20 }}>
           <SinceStrip
             activeFeed={t.active}
@@ -103,104 +93,9 @@ export default function Today() {
           <DiaperSection last={t.lastDiaper} />
         </View>
         <Hairline />
-        {t.rows.map((kind) => (
-          <View key={kind}>
-            {kind === 'sleep' ? (
-              <SleepSection running={t.sleepRunning} />
-            ) : kind === 'tummyTime' ? (
-              <TummyTimeSection
-                running={t.tummyRunning}
-                today={t.todayEvents.filter((e): e is EventEntry => e.kind === 'tummyTime')}
-              />
-            ) : (
-              <QuickSection kind={kind} last={lastEvent(log, kind)} />
-            )}
-            <Hairline />
-          </View>
-        ))}
-
-        <View style={{ paddingTop: 24, gap: 6 }}>
-          <SectionHeader
-            title="Log"
-            glyph="list"
-            tint={c.ink}
-            trailing={
-              <Pressable
-                onPress={() => router.push('/log')}
-                accessibilityRole="button"
-                accessibilityHint="Opens the log at today"
-                hitSlop={8}
-                style={({ pressed }) => ({ flexDirection: 'row', alignItems: 'center', gap: 6, opacity: pressed ? 0.6 : 1 })}
-              >
-                <DaySummary {...t.counts} />
-                <Icon name="chevron" text="footnote" color={c.tertiary} />
-              </Pressable>
-            }
-          />
-          {t.today.length === 0 ? (
-            <Text variant="footnote" tone="secondary" style={{ paddingVertical: 12 }}>
-              Nothing logged today yet.
-            </Text>
-          ) : (
-            t.today.map((e, i) => (
-              <View key={e.id}>
-                {i > 0 && <Hairline inset={42} />}
-                <EntryRow e={e} now={now} open={showEntry} />
-              </View>
-            ))
-          )}
-        </View>
+        <ComingUp log={log} now={now} sleeping={t.timers.some((r) => r.kind === 'sleep')} />
+        <SoFar log={log} today={t.today} counts={t.counts} now={now} />
       </ScrollView>
     </View>
-  );
-}
-
-/**
- * The + menu is the system's own menu, which on iPhone takes only SF Symbol names (and Android's
- * draws no icons for them), so it keeps its own close matches to Sprig's glyphs.
- */
-const MENU_SYMBOLS = {
-  feed: 'timer',
-  diaper: 'drop.fill',
-  bottle: 'waterbottle',
-  pump: 'drop.halffull',
-  medicine: 'eyedropper',
-  temperature: 'thermometer.medium',
-  growth: 'ruler',
-  tummyTime: 'figure.child',
-  bath: 'bathtub',
-  sleep: 'moon.zzz',
-  solids: 'fork.knife',
-  potty: 'toilet',
-} as const satisfies Record<'feed' | 'diaper' | EventKind, string>;
-
-/** Add anything from earlier: a past feed, a diaper, or any other kind. */
-function AddMenu() {
-  const c = usePalette();
-  // In group order: feeds, diapers, care, health.
-  const actions = KIND_ORDER.map((k) => ({
-    id: k,
-    title: k === 'feed' ? 'Add past feed' : k === 'diaper' ? 'Add diaper' : `Add ${KIND_TITLES[k].toLowerCase()}`,
-    image: MENU_SYMBOLS[k],
-  }));
-  return (
-    <MenuView
-      actions={actions}
-      onPressAction={({ nativeEvent }) => {
-        const id = nativeEvent.event;
-        if (id === 'feed') router.push('/feed');
-        else if (id === 'diaper') router.push({ pathname: '/diaper', params: { type: 'pee' } });
-        else router.push({ pathname: '/event', params: { kind: id as EventKind } });
-      }}
-    >
-      <View
-        accessible
-        accessibilityRole="button"
-        accessibilityLabel="Add"
-        style={{ width: 44, height: 44, borderRadius: 22, backgroundColor: c.wash, alignItems: 'center', justifyContent: 'center' }}
-      >
-        <Icon name="plus" role="solo" color={c.moss} />
-      </View>
-    </MenuView>
   );
 }

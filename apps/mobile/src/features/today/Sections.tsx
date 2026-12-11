@@ -1,18 +1,12 @@
-// Today's smaller sections: the since strip, Diaper, and one-action rows. Port of TodayView.swift.
+// Today's since strip and Diaper section.
 import { router } from 'expo-router';
-import { useEffect, useState, type ReactNode } from 'react';
-import { Animated, Easing, View } from 'react-native';
-import { eventSummary, KIND_TITLES } from '../../data/describe';
-import { ago, clock, duration, since, time } from '../../data/format';
-import { entries } from '../../data/log';
-import { lastWake, nextNap, sleepTotals } from '../../data/sleep';
-import { addDays, startOfDay } from '../../data/queries';
-import { nextDoses } from '../../reminders/medicine';
-import { DIAPER_KINDS, diaperKind, diaperShortTitle, diaperTitle, elapsed, isFever, totalSeconds, type DiaperKind } from '../../data/model';
-import type { DiaperEntry, EventEntry, EventKind, FeedEntry, Side } from '../../data/schema';
-import * as Tracker from '../../data/tracker';
-import { DiaperGlyph, Hairline, LineButton, SectionHeader, SideHeart, tap, useNow } from '../../ui/components';
-import { Icon, kindColor, solid, Text, usePalette, useReduceMotion } from '../../ui/theme';
+import type { ReactNode } from 'react';
+import { View } from 'react-native';
+import { ago, clock, since } from '../../data/format';
+import { DIAPER_KINDS, diaperKind, diaperShortTitle, diaperTitle, elapsed, totalSeconds, type DiaperKind } from '../../data/model';
+import type { DiaperEntry, EventEntry, FeedEntry, Side } from '../../data/schema';
+import { DiaperGlyph, Hairline, LineButton, SectionHeader, SideHeart, useNow } from '../../ui/components';
+import { Icon, Text, usePalette } from '../../ui/theme';
 
 /** Time since the last feed, pee and poop. While feeding, the first column is the feed's clock. */
 export function SinceStrip(p: {
@@ -118,158 +112,5 @@ export function DiaperSection({ last }: { last: DiaperEntry | undefined }) {
         ))}
       </View>
     </View>
-  );
-}
-
-/** The shared layout of a one-action section: its name and last entry, the button on the right. */
-function QuickRow({ kind, caption, alert, glyphStyle, children }: { kind: EventKind; caption: string; alert?: boolean; glyphStyle?: object; children: ReactNode }) {
-  const c = usePalette();
-  return (
-    <View style={{ flexDirection: 'row', alignItems: 'center', gap: 16, paddingVertical: 18 }}>
-      <View style={{ flex: 1, gap: 4 }}>
-        <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
-          <Animated.View style={glyphStyle}>
-            <Icon name={kind} role="lead" text="title3" color={alert ? c.berry : kindColor(c, kind)} />
-          </Animated.View>
-          <Text variant="title3" weight={600} accessibilityRole="header">
-            {KIND_TITLES[kind]}
-          </Text>
-        </View>
-        <Text variant="footnote" color={alert ? c.berry : c.secondary} figures numberOfLines={1}>
-          {caption}
-        </Text>
-      </View>
-      {children}
-    </View>
-  );
-}
-
-export function QuickSection({ kind, last }: { kind: EventKind; last: EventEntry | undefined }) {
-  const c = usePalette();
-  const now = useNow(60_000);
-  let caption = last ? eventSummary(last, now) : 'Not logged yet';
-  let alert = !!last && isFever(last);
-  if (kind === 'medicine' && last) {
-    // With a gap set for the last medicine given: when its next dose is allowed.
-    const next = nextDoses(entries()).find((d) => d.name.toLowerCase() === last.name.toLowerCase());
-    if (next && next.at > now) {
-      caption = `${caption} · next ${time(next.at)}`;
-      alert = false;
-    } else if (next) caption = `${caption} · next dose allowed`;
-  }
-  return (
-    <QuickRow kind={kind} caption={caption} alert={alert}>
-      <LineButton
-        look={{ kind: 'tinted', colors: [kind === 'pump' ? c.clay : c.moss] }}
-        onPress={() => router.push({ pathname: '/event', params: { kind } })}
-        accessibilityLabel={`Log ${KIND_TITLES[kind].toLowerCase()}`}
-      >
-        <Text variant="subheadline" weight={500}>
-          Log
-        </Text>
-      </LineButton>
-    </QuickRow>
-  );
-}
-
-/** Tummy time runs as a timer: Start, then Stop. Touch and hold to add one from earlier. */
-export function TummyTimeSection({ running, today }: { running: EventEntry | undefined; today: EventEntry[] }) {
-  let caption: string | undefined;
-  if (!running) {
-    const done = today.filter((e) => e.durationSeconds !== null);
-    const total = done.reduce((t, e) => t + elapsed(e), 0);
-    caption = done.length ? `${duration(total)} today · ${done.length} ${done.length === 1 ? 'time' : 'times'}` : 'None today';
-  }
-  return (
-    <TimerSection
-      kind="tummyTime"
-      running={running}
-      caption={caption}
-      start={{ title: 'Start', label: 'Start tummy time' }}
-      stop={{ title: 'Stop', label: 'Stop tummy time' }}
-    />
-  );
-}
-
-/**
- * Sleep runs as a timer too: Asleep, then Woke up. Awake, it says how long the baby has been up, and the next nap
- * from the baby's own recent wake windows once there are enough of them.
- */
-export function SleepSection({ running }: { running: EventEntry | undefined }) {
-  const now = useNow(60_000);
-  let caption: string | undefined;
-  if (!running) {
-    const log = entries();
-    const woke = lastWake(log);
-    const nap = nextNap(log, now);
-    const today = sleepTotals(log, startOfDay(now), addDays(startOfDay(now), 1), now);
-    if (nap) caption = nap.to < now ? `Awake ${since(woke, now)} · past the usual nap time` : `Awake ${since(woke, now)} · nap around ${time(nap.from)}–${time(nap.to)}`;
-    else if (woke !== null && now - woke < 12 * 3600_000) caption = `Awake ${since(woke, now)}${today.totalSec > 0 ? ` · slept ${duration(today.totalSec)} today` : ''}`;
-    else caption = today.totalSec > 0 ? `Slept ${duration(today.totalSec)} today` : 'Not logged yet';
-  }
-  return (
-    <TimerSection
-      kind="sleep"
-      running={running}
-      caption={caption}
-      start={{ title: 'Asleep', label: 'Baby fell asleep' }}
-      stop={{ title: 'Woke up', label: 'Baby woke up' }}
-    />
-  );
-}
-
-/** A timer row: the kind, its caption (the running clock while it runs), and Start or Stop. */
-function TimerSection({
-  kind,
-  running,
-  caption: idle,
-  start,
-  stop,
-}: {
-  kind: 'tummyTime' | 'sleep';
-  running: EventEntry | undefined;
-  caption: string | undefined;
-  start: { title: string; label: string };
-  stop: { title: string; label: string };
-}) {
-  const c = usePalette();
-  const now = useNow(running ? 1000 : 60_000);
-  // Still with Reduce Motion, and at Midnight: nothing pulses in a dark room.
-  const reduce = useReduceMotion() || c.night;
-  const [breathe] = useState(() => new Animated.Value(1));
-  useEffect(() => {
-    if (!running || reduce) {
-      breathe.setValue(1);
-      return;
-    }
-    const loop = Animated.loop(
-      Animated.sequence([
-        Animated.timing(breathe, { toValue: 1.18, duration: 1200, easing: Easing.inOut(Easing.ease), useNativeDriver: true }),
-        Animated.timing(breathe, { toValue: 1, duration: 1200, easing: Easing.inOut(Easing.ease), useNativeDriver: true }),
-      ]),
-    );
-    loop.start();
-    return () => loop.stop();
-  }, [running, reduce, breathe]);
-
-  const caption = running ? (kind === 'sleep' ? `Asleep · ${clock(elapsed(running, now))}` : clock(elapsed(running, now))) : (idle ?? '');
-  return (
-    <QuickRow kind={kind} caption={caption} alert={!!running} glyphStyle={{ transform: [{ scale: breathe }] }}>
-      <LineButton
-        look={running ? { kind: 'solid', color: c.berry } : { kind: 'tinted', colors: [c.moss] }}
-        onPress={() => {
-          if (running) Tracker.stopTimer(kind);
-          else Tracker.startTimer(kind);
-          tap();
-        }}
-        onLongPress={() => router.push({ pathname: '/event', params: running ? { id: running.id } : { kind } })}
-        accessibilityLabel={running ? stop.label : start.label}
-        accessibilityHint={running ? 'Touch and hold to edit the timer' : 'Touch and hold to add one from earlier'}
-      >
-        <Text variant="subheadline" weight={500} color={running ? solid(c, c.berry).ink : c.ink}>
-          {running ? stop.title : start.title}
-        </Text>
-      </LineButton>
-    </QuickRow>
   );
 }
