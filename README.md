@@ -34,6 +34,9 @@ history has it. Its design, data model and iPhone widgets carry on here.
 - **More than one baby**: Baby › Babies adds another baby, with a log of its own. Today's title
   then switches between them (each phone picks which it shows); widgets, reminders, exports and
   reports follow the baby shown.
+- **Timers left running**: a feed, bottle, tummy time or sleep timer that's gone on much longer than usual (90, 45
+  and 30 minutes, 14 hours) gets a question on Today: Still going (asks again in half an hour) or It ended…, which
+  stops it at the time picked. Nothing changes until answered.
 - **Menu**: the button at Today's top left slides a menu in from the left with Log and Baby, and
   Settings at the foot. Tap outside it, swipe it left or press Back to close.
 - **Log**: everything logged, looked back on, with two controls: what (All, Feeds, Diapers, Sleep,
@@ -71,7 +74,11 @@ history has it. Its design, data model and iPhone widgets carry on here.
 - **Doctor report**: Settings › Export › Doctor report shares a PDF of the last 7 to 90 days:
   feeds, diapers, sleep, growth with percentiles, temperatures, medicine, notes and a line a day.
   Averages are over the days with that thing logged, and say how many.
-- **Export**: Settings › Export shares every entry of the baby shown as a CSV file.
+- **Export and import**: Settings › Export and import shares a doctor report (PDF), the baby shown as a CSV file
+  for a spreadsheet, or the **whole log as a Sprig file** (`sprig-backup-<date>.jsonl`, JSON Lines: every entry of
+  every baby, deleted ones included, and the baby's profile), which you keep in iCloud Drive, Drive or your
+  email so a lost phone isn't a lost log. **Import › From a Sprig file** adds what this phone is missing and never
+  changes or removes a row that's already here (format and rules: `packages/shared/src/backup.ts`).
 - **Settings**: a short list (Sharing; Reminders, Display; Export), each row saying what
   it is set to and opening a page of its own.
 - **Units**: Settings › Display › Units, automatic from the region or set to metric or US.
@@ -87,8 +94,10 @@ history has it. Its design, data model and iPhone widgets carry on here.
   half an hour when the app is closed), and so does the Live Activity at its next update. Lock Screen
   widgets are drawn by iOS in its own tint, so they stay as they are.
 - **Sharing** (optional): sign in with Apple or Google, start a household and invite a partner with
-  a short code. Both phones log offline and sync when they can.
-- **Widgets**. iPhone: "Since Last" (small, medium with buttons, and the Lock Screen sizes) and
+  a short code. Both phones log offline and sync when they can. When a shared log has been out of step for
+  over five minutes, Today says so under the clocks ("Not synced since 9:40"); Sharing shows the last sync.
+- **Widgets**. iPhone: "Since Last" (small, medium with buttons, and the Lock Screen sizes; the rectangular
+  Lock Screen one adds the time since the last pump when there was one in the last day) and
   "Quick Log" (start the side up next, or log a pee, poop or both), plus Control Center controls
   (Log Pee, Log Poop, Log Pee + Poop, Start Nursing). Android: "Since last feed" and "Quick Log".
   Between feeds they say which side to start on; while nursing, the buttons become a remote. Every

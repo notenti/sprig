@@ -127,6 +127,13 @@ struct AccessoryRectangularView: View {
                     Glyph("poop", size: 14)
                     Text(Fmt.since(snapshot.lastPoop, now: now))
                 }
+                // Only for a parent who pumps: the last session, while it's from the last day.
+                if let pump = snapshot.lastPump, now.timeIntervalSince(pump) < 24 * 3600 {
+                    HStack(spacing: 2) {
+                        Glyph("pump", size: 14)
+                        Text(Fmt.since(pump, now: now))
+                    }
+                }
             }
             .font(.allo(.caption))
         }

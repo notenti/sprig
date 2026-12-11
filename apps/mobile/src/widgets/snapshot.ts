@@ -23,6 +23,8 @@ export type WidgetState = {
   lastBottleML: number | null;
   lastPee: number | null;
   lastPoop: number | null;
+  /** The last pumping session, for the Lock Screen (shown only while it's recent). */
+  lastPump: number | null;
   todayFeeds: number;
   todayPee: number;
   todayPoop: number;
@@ -65,6 +67,7 @@ export function makeWidgetState(log: Entry[], now = Date.now()): WidgetState {
     lastBottleML: bottle?.amountML ?? null,
     lastPee: lastPee(log)?.at ?? null,
     lastPoop: lastPoop(log)?.at ?? null,
+    lastPump: lastEvent(log, 'pump')?.at ?? null,
     todayFeeds: counts.feeds,
     todayPee: counts.pee,
     todayPoop: counts.poop,

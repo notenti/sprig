@@ -33,6 +33,8 @@ const KEY = 'sprig.session';
 const SYNCED_KEY = 'sprig.syncedHousehold';
 /** A random id for this install, kept for as long as the app is: the server keys push tokens by it. */
 const INSTALL_KEY = 'sprig.install';
+/** When this phone last had a live connection to the household (ms), so Today can say how stale it is. */
+const SYNCED_AT_KEY = 'sprig.syncedAt';
 
 let install: Promise<string> | undefined;
 function installId(): Promise<string> {
@@ -72,6 +74,8 @@ export type SharingState = {
   label: string | null;
   household: string | null;
   status: SyncStatus;
+  /** When the phone was last in step with the household (ms), or null if it never has been. */
+  syncedAt: number | null;
   /** The log came from a household this phone is no longer in: joining or creating one empties it. */
   logFromAnotherHousehold: boolean;
 };
@@ -81,7 +85,8 @@ let household: string | null = null;
 let synced: string | null = null;
 let client: SyncClient | undefined;
 let status: SyncStatus = 'off';
-let snapshot: SharingState = { user: null, label: null, household: null, status: 'off', logFromAnotherHousehold: false };
+let syncedAt: number | null = null;
+let snapshot: SharingState = { user: null, label: null, household: null, status: 'off', syncedAt: null, logFromAnotherHousehold: false };
 const listeners = new Set<() => void>();
 
 function emit() {
@@ -90,6 +95,7 @@ function emit() {
     label: account?.label ?? null,
     household,
     status,
+    syncedAt,
     logFromAnotherHousehold: synced != null && synced !== household,
   };
   for (const l of listeners) l();
@@ -148,6 +154,11 @@ async function follow(next: string | null) {
   emit();
 }
 
+function markSynced() {
+  syncedAt = Date.now();
+  SecureStore.setItemAsync(SYNCED_AT_KEY, String(syncedAt)).catch(() => undefined);
+}
+
 let lastCheck = 0;
 /** Read once at start, so run() stays synchronous. */
 let installed: string | undefined;
@@ -157,6 +168,8 @@ function run(h: string) {
   client = c;
   c.subscribe((s) => {
     if (client !== c) return;
+    // Entering or leaving "synced" is when the phone was last known to be in step.
+    if (s === 'synced' || status === 'synced') markSynced();
     status = s;
     emit();
     // Removed from the household, or a socket that keeps failing (the server refuses one for a
@@ -193,6 +206,8 @@ async function start() {
   try {
     installed = await installId();
     synced = await SecureStore.getItemAsync(SYNCED_KEY);
+    const at = Number(await SecureStore.getItemAsync(SYNCED_AT_KEY));
+    syncedAt = Number.isFinite(at) && at > 0 ? at : null;
     const raw = await SecureStore.getItemAsync(KEY);
     const saved = raw ? (JSON.parse(raw) as Partial<Saved>) : null;
     if (saved?.server && saved.token && saved.user) {

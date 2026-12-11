@@ -5,6 +5,7 @@ import * as AppleAuthentication from 'expo-apple-authentication';
 import { useState } from 'react';
 import { Alert, Platform, Share, useColorScheme, View } from 'react-native';
 import { canSignInWithGoogle } from '../../../modules/google-sign-in';
+import { dateTime } from '../../data/format';
 import { SERVER_URL } from '../../sync/config';
 import {
   createHousehold,
@@ -56,7 +57,12 @@ async function attempt(step: () => Promise<unknown>) {
 export function Sharing() {
   const s = useSharing();
   const c = usePalette();
-  const status = s.user && !s.household ? 'Signed in. Start sharing, or join a partner’s log.' : STATUS[s.status];
+  const status =
+    s.user && !s.household
+      ? 'Signed in. Start sharing, or join a partner’s log.'
+      : s.status === 'offline' && s.syncedAt
+        ? `Offline. Last synced ${dateTime(s.syncedAt)}. Changes sync when the connection is back.`
+        : STATUS[s.status];
   return (
     <View style={{ gap: 8 }}>
       <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
