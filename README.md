@@ -74,6 +74,8 @@ history has it. Its design, data model and iPhone widgets carry on here.
   Averages are over the days with that thing logged, and say how many.
 - **Export**: Settings › Export shares every entry of the baby shown as a CSV file.
 - **Units**: Settings › Units, automatic from the region or set to metric or US.
+- **Appearance**: Settings › Appearance, System (follows the phone), Light or Dark, on each phone.
+  The widgets keep following the phone.
 - **Sharing** (optional): sign in with Apple or Google, start a household and invite a partner with
   a short code. Both phones log offline and sync when they can.
 - **Widgets**. iPhone: "Since Last" (small, medium with buttons, and the Lock Screen sizes) and

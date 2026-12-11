@@ -2,6 +2,8 @@ import { Stack } from 'expo-router';
 import * as SplashScreen from 'expo-splash-screen';
 import { StatusBar } from 'expo-status-bar';
 import { useEffect, useState } from 'react';
+import { Appearance, useColorScheme } from 'react-native';
+import { useSettings } from '../data/settings';
 import { whenReady } from '../data/store';
 import { DrawerProvider } from '../features/drawer/Drawer';
 import { startSharing } from '../sync/session';
@@ -14,6 +16,13 @@ SplashScreen.preventAutoHideAsync().catch(() => undefined);
 export default function RootLayout() {
   const c = usePalette();
   const [ready, setReady] = useState(false);
+  const { appearance } = useSettings();
+  const scheme = useColorScheme();
+
+  // Settings › Appearance: the whole app, its sheets and alerts follow it. The widgets follow the phone.
+  useEffect(() => {
+    Appearance.setColorScheme(appearance === 'system' ? 'auto' : appearance);
+  }, [appearance]);
 
   useEffect(() => {
     whenReady().then(() => {
@@ -27,6 +36,8 @@ export default function RootLayout() {
 
   if (!ready) return null;
 
+  // Named, not "auto": "auto" misses the Appearance override. On iOS each screen sets it.
+  const bar = scheme === 'dark' ? 'light' : 'dark';
   const sheet = {
     presentation: 'formSheet' as const,
     sheetAllowedDetents: [1],
@@ -37,8 +48,8 @@ export default function RootLayout() {
 
   return (
     <DrawerProvider>
-      <StatusBar style="auto" />
-      <Stack screenOptions={{ headerShown: false, contentStyle: { backgroundColor: c.paper } }}>
+      <StatusBar style={bar} />
+      <Stack screenOptions={{ headerShown: false, contentStyle: { backgroundColor: c.paper }, statusBarStyle: bar }}>
         <Stack.Screen name="index" />
         <Stack.Screen name="log" />
         <Stack.Screen name="baby" />

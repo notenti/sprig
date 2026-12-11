@@ -9,7 +9,7 @@ import { tint } from '../ui/palette';
 import { toCSV } from '../data/csv';
 import { KIND_TITLES } from '../data/describe';
 import { entries } from '../data/log';
-import { TODAY_OPTIONAL_KINDS, updateSettings, useSettings, type Reminders, type UnitSystem } from '../data/settings';
+import { TODAY_OPTIONAL_KINDS, updateSettings, useSettings, type Appearance, type Reminders, type UnitSystem } from '../data/settings';
 import { LinkRow } from '../features/insights/charts';
 import { currentBaby } from '../data/babies';
 import { Row } from '../features/editor/Form';
@@ -59,6 +59,19 @@ export default function Settings() {
               { value: 'automatic', title: 'Automatic' },
               { value: 'metric', title: 'Metric' },
               { value: 'us', title: 'US' },
+            ]}
+          />
+        </Group>
+
+        <Group title="Appearance" footer="System follows the phone's light or dark mode.">
+          <Segmented<Appearance>
+            label="Appearance"
+            value={settings.appearance}
+            onChange={(appearance) => updateSettings({ appearance })}
+            options={[
+              { value: 'system', title: 'System' },
+              { value: 'light', title: 'Light' },
+              { value: 'dark', title: 'Dark' },
             ]}
           />
         </Group>
