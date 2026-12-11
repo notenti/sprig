@@ -10,6 +10,7 @@ import {
   pumpedML,
   runs,
   sideName,
+  sideSeconds,
   totalSeconds,
 } from './model';
 import type {
@@ -163,6 +164,15 @@ export function feedTitle(f: FeedEntry, now = Date.now()) {
 export function feedDetail(f: FeedEntry, now = Date.now()) {
   const parts = runs(f, now).map((r) => `${sideName(r.side)} ${duration(r.seconds)}`);
   return withNote(parts.length ? [parts.join(', then ')] : [], f.note);
+}
+
+/** A feed's time on each side, left first ("Left 1m · Right 12m"), for when a bar shows the order. */
+export function feedSidesDetail(f: FeedEntry, now = Date.now()) {
+  const parts = (['left', 'right'] as const)
+    .map((side) => ({ side, seconds: sideSeconds(f, side, now) }))
+    .filter((s) => s.seconds > 0)
+    .map((s) => `${sideName(s.side)} ${duration(s.seconds)}`);
+  return withNote(parts, f.note);
 }
 
 export function diaperDetail(d: DiaperEntry) {
