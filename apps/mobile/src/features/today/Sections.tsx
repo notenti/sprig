@@ -1,12 +1,13 @@
 // Today's since strip and Diaper buttons.
 import { router } from 'expo-router';
 import { Label } from './Upcoming';
-import { View } from 'react-native';
+import { useEffect, useState } from 'react';
+import { Animated, View } from 'react-native';
 import { clock, since } from '../../data/format';
-import { DIAPER_KINDS, diaperShortTitle, diaperTitle, elapsed, totalSeconds, type DiaperKind } from '../../data/model';
+import { DIAPER_KINDS, diaperShortTitle, diaperTitle, elapsed, runningSide, sideName, totalSeconds, type DiaperKind } from '../../data/model';
 import type { EventEntry, FeedEntry } from '../../data/schema';
 import { DiaperGlyph, Hairline, LineButton, useNow } from '../../ui/components';
-import { Text, TILE, usePalette } from '../../ui/theme';
+import { sideColor, Text, TILE, usePalette, useReduceMotion } from '../../ui/theme';
 
 /** Time since the last feed, pee and poop, under one quiet label. While feeding, the first column is the feed's clock.
  * No glyphs: the Diaper buttons right below carry pee and poop's colors. */
@@ -29,12 +30,22 @@ export function SinceStrip(p: {
     : p.runningBottle
       ? clock(elapsed(p.runningBottle, now))
       : since(lastFedAt, now);
-  const label = p.activeFeed ? 'Feeding' : p.runningBottle ? 'Bottle' : bottleIsLatest ? 'Bottle' : 'Feed';
+  // While feeding, the caption names what's running, after a breathing dot in its own color (pine left,
+  // amber right, heather bottle). A paused feed has no dot.
+  const side = p.activeFeed ? runningSide(p.activeFeed) : null;
+  const live = side ? sideColor(c, side) : p.runningBottle ? c.heather : null;
+  const label = p.activeFeed
+    ? side
+      ? `${sideName(side)} side`
+      : 'Paused'
+    : p.runningBottle || bottleIsLatest
+      ? 'Bottle'
+      : 'Feed';
   return (
     <View>
       <Label title="Since last" />
       <View style={{ flexDirection: 'row' }}>
-        <Column value={value} label={label} color={feeding ? c.berry : c.ink} wide />
+        <Column value={value} label={label} live={live} wide />
         <Hairline vertical />
         <Column value={since(p.lastPee, now)} label="Pee" />
         <Hairline vertical />
@@ -44,21 +55,45 @@ export function SinceStrip(p: {
   );
 }
 
-function Column({ value, label, color, wide }: { value: string; label: string; color?: string; wide?: boolean }) {
+function Column({ value, label, live, wide }: { value: string; label: string; live?: string | null; wide?: boolean }) {
   return (
     <View
       style={{ flex: wide ? 1.35 : 1, gap: 2, paddingLeft: wide ? 0 : 14 }}
       accessible
       accessibilityLabel={value === '—' ? `No ${label.toLowerCase()} yet` : `${label}, ${value}`}
     >
-      <Text size={26} weight={600} figures color={color} numberOfLines={1} adjustsFontSizeToFit>
+      <Text size={26} weight={600} figures numberOfLines={1} adjustsFontSizeToFit>
         {value}
       </Text>
-      <Text variant="footnote" tone="secondary">
-        {label}
-      </Text>
+      <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
+        {live && <LiveDot color={live} />}
+        <Text variant="footnote" tone="secondary">
+          {label}
+        </Text>
+      </View>
     </View>
   );
+}
+
+/** A small dot that breathes while something runs; still under Reduce Motion. */
+function LiveDot({ color }: { color: string }) {
+  const reduce = useReduceMotion();
+  const [opacity] = useState(() => new Animated.Value(1));
+  useEffect(() => {
+    if (reduce) {
+      opacity.setValue(1);
+      return;
+    }
+    const loop = Animated.loop(
+      Animated.sequence([
+        Animated.timing(opacity, { toValue: 0.3, duration: 900, useNativeDriver: true }),
+        Animated.timing(opacity, { toValue: 1, duration: 900, useNativeDriver: true }),
+      ]),
+    );
+    loop.start();
+    return () => loop.stop();
+  }, [reduce, opacity]);
+  return <Animated.View style={{ width: 8, height: 8, borderRadius: 4, backgroundColor: color, opacity }} />;
 }
 
 /** Pee, poop or both. No heading: the since strip already says how long since each. */

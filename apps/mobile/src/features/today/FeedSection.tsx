@@ -182,7 +182,7 @@ function SideTile({ side, feed, now }: { side: Side; feed: FeedEntry; now: numbe
     >
       <View style={{ flex: 1, gap: 2 }}>
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
-          <SideHeart side={side} role="lead" text="subheadline" tintColor={running ? solid(c, color).ink : undefined} />
+          <SideHeart side={side} role="lead" text="subheadline" tintColor={running ? solid(c, color).ink : color} />
           <Text variant="subheadline" weight={600} color={ink}>
             {sideName(side)}
           </Text>
