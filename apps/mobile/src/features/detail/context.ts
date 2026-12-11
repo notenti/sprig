@@ -1,15 +1,16 @@
 // What the entry detail sheet says about one entry (its facts, context rows and week chart), kept
 // free of UI.
-import { contentsTitle, DIAPER_AMOUNTS, eventDetail } from '../../data/describe';
+import { contentsTitle, DIAPER_AMOUNTS, eventDetail, OUTCOME_TITLES, placeTitle, pottyWhat, REACTION_TITLES, SOLIDS_AMOUNT_TITLES } from '../../data/describe';
+import { sleepDays } from '../../data/sleep';
 import { capitalize, duration, time } from '../../data/format';
-import { eventIsRunning, firstSide, isDiaper, isFeed, other, sideName, sideSeconds, totalSeconds } from '../../data/model';
+import { elapsed, eventIsRunning, firstSide, isDiaper, isFeed, other, sideName, sideSeconds, totalSeconds } from '../../data/model';
 import type { DiaperEntry, Entry, EventEntry, FeedEntry, PoopColor, Side } from '../../data/schema';
 import { ounces, usesMetric, volume } from '../../data/units';
 
 export type Fact = { label: string; value: string; side?: Side; swatch?: PoopColor };
 export type ContextRow = { label: string; value: string; note?: string };
 export type WeekBar = { day: number; value: number; tracked: boolean };
-export type WeekChart = { title: string; bars: WeekBar[]; highlight: number; tint: 'left' | 'pee' | 'poop' | 'bottle'; format: (v: number) => string };
+export type WeekChart = { title: string; bars: WeekBar[]; highlight: number; tint: 'left' | 'pee' | 'poop' | 'bottle' | 'ink'; format: (v: number) => string };
 
 const isBottle = (e: Entry): e is EventEntry & { kind: 'bottle' } => e.kind === 'bottle';
 const startOfDay = (t: number) => {
@@ -72,6 +73,28 @@ export function facts(e: Entry, now: number): Fact[] {
     if (e.contents) out.push({ label: 'Contents', value: contentsTitle(e.contents) });
     if (e.amountML !== null) out.push({ label: 'Amount', value: volume(e.amountML) });
     if (!eventIsRunning(e) && e.durationSeconds) out.push({ label: 'Took', value: duration(e.durationSeconds) });
+    return out;
+  }
+  if (e.kind === 'sleep') {
+    const out: Fact[] = [{ label: 'Slept', value: duration(elapsed(e, now)) }];
+    if (eventIsRunning(e)) out[0] = { label: 'Asleep for', value: duration(elapsed(e, now)) };
+    else if (e.durationSeconds !== null) out.push({ label: 'Woke', value: time(e.at + e.durationSeconds * 1000) });
+    if (e.place) out.push({ label: 'Where', value: placeTitle(e.place) });
+    return out;
+  }
+  if (e.kind === 'solids') {
+    const out: Fact[] = [];
+    if (e.solidsAmount) out.push({ label: 'How much', value: SOLIDS_AMOUNT_TITLES[e.solidsAmount] });
+    if (e.reaction) out.push({ label: 'Reaction', value: REACTION_TITLES[e.reaction] });
+    if (e.possibleAllergy) out.push({ label: 'Possible allergic reaction', value: 'Yes' });
+    return out;
+  }
+  if (e.kind === 'potty') {
+    const out: Fact[] = [
+      { label: 'Where', value: e.outcome ? OUTCOME_TITLES[e.outcome] : '—' },
+      { label: 'What', value: pottyWhat(e) },
+    ];
+    if (e.prompted !== null) out.push({ label: 'Started by', value: e.prompted ? 'Prompted' : 'Asked to go' });
     return out;
   }
   const detail = eventDetail({ ...e, note: '' });
@@ -171,6 +194,17 @@ export function weekChart(e: Entry, log: Entry[], now: number): WeekChart | null
       highlight,
       tint: e.poop ? 'poop' : 'pee',
       format: (v) => String(Math.round(v)),
+    };
+  }
+  if (e.kind === 'sleep') {
+    const sleptOn = (day: number) => log.some((x) => x.kind === 'sleep' && inDay(day)(x));
+    const days = sleepDays(log, week[0], addDays(week[6], 1), now);
+    return {
+      title: 'Sleep, last 7 days',
+      bars: week.map((day, i) => ({ day, value: (days[i].nightSec + days[i].napSec) / 60, tracked: sleptOn(day) })),
+      highlight,
+      tint: 'ink',
+      format: (v) => duration(v * 60),
     };
   }
   if (isBottle(e)) {

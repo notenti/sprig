@@ -1,4 +1,4 @@
-// Taps on the iPhone's widget and Control Center buttons. The widget extension can't write the
+// Taps on the iPhone's widget and Control Center buttons, and Siri's sleep shortcuts. The widget extension can't write the
 // log, so it queues each tap in the App Group (targets/widget/PendingActions.swift); this writes
 // them through the Tracker, in order and at the time they were tapped: when the app starts, when
 // it comes to the front, and when a LiveActivityIntent runs in the app (modules/live-activity).
@@ -19,7 +19,7 @@ const KEY = 'pendingActions';
 type Action =
   | { id: string; type: 'diaper'; kind: DiaperKind; at: number }
   | { id: string; type: 'tap' | 'start' | 'otherSide'; side: Side; at: number }
-  | { id: string; type: 'finish'; at: number };
+  | { id: string; type: 'finish' | 'sleepStart' | 'sleepStop'; at: number };
 
 function read(): unknown[] {
   try {
@@ -44,6 +44,8 @@ function valid(a: unknown): a is Action {
     case 'otherSide':
       return isSide(side);
     case 'finish':
+    case 'sleepStart':
+    case 'sleepStop':
       return true;
     default:
       return false;
@@ -75,6 +77,10 @@ function apply(a: Action) {
       return Tracker.finish(a.at);
     case 'otherSide':
       return askOtherSide(a.side);
+    case 'sleepStart':
+      return Tracker.startSleep(a.at);
+    case 'sleepStop':
+      return Tracker.stopSleep(a.at);
   }
 }
 

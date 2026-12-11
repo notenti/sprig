@@ -191,6 +191,61 @@ export function Segmented<T extends string | number>({
   );
 }
 
+/**
+ * Choices that don't fit one row (where a baby slept, say): Segmented's look, wrapped onto more lines. With
+ * `optional`, tapping the chosen one again clears it.
+ */
+export function Choices<T extends string | number>({
+  options,
+  value,
+  onChange,
+  label,
+  optional,
+}: {
+  options: { value: T; title: string }[];
+  value: T | null;
+  onChange: (v: T | null) => void;
+  label: string;
+  optional?: boolean;
+}) {
+  const c = usePalette();
+  return (
+    <View
+      accessibilityRole="radiogroup"
+      accessibilityLabel={label}
+      style={{ flexDirection: 'row', flexWrap: 'wrap', backgroundColor: c.wash, borderRadius: CORNER, padding: 3, gap: 3 }}
+    >
+      {options.map((o) => {
+        const selected = o.value === value;
+        return (
+          <Pressable
+            key={String(o.value)}
+            accessibilityRole="radio"
+            accessibilityState={{ selected }}
+            accessibilityHint={selected && optional ? 'Tap again to clear' : undefined}
+            onPress={() => onChange(selected && optional ? null : o.value)}
+            style={{
+              flexGrow: 1,
+              minHeight: 36,
+              paddingHorizontal: 12,
+              borderRadius: CORNER - 3,
+              alignItems: 'center',
+              justifyContent: 'center',
+              backgroundColor: selected ? c.paper : 'transparent',
+              borderWidth: selected ? StyleSheet.hairlineWidth : 0,
+              borderColor: c.hairline,
+            }}
+          >
+            <Text variant="subheadline" weight={selected ? 600 : 400} color={selected ? c.ink : c.secondary}>
+              {o.title}
+            </Text>
+          </Pressable>
+        );
+      })}
+    </View>
+  );
+}
+
 /** The current time, ticking every `ms` (a second while a timer runs, else a minute). */
 export function useNow(ms: number) {
   const [now, setNow] = useState(() => Date.now());

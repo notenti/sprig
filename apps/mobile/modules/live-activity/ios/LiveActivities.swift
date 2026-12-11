@@ -137,6 +137,12 @@ public enum LiveActivities {
         wake()
     }
 
+    /// The baby fell asleep (true) or woke up (false), now: the app starts or stops the sleep timer.
+    public static func sleep(_ asleep: Bool) {
+        queue(asleep ? "sleepStart" : "sleepStop", [:], at: .now)
+        wake()
+    }
+
     /// The side up next, from the widget snapshot the app last wrote.
     private static func suggestedSide() -> NursingSide {
         guard let json = UserDefaults(suiteName: appGroup)?.string(forKey: snapshotKey),

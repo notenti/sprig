@@ -13,7 +13,8 @@ import type { Palette } from '../../ui/palette';
 import { CORNER, Icon, sideColor, Text, usePalette } from '../../ui/theme';
 import { EntryGlyph, showEntry } from '../EntryRow';
 import { ClockBackdrop, HourLabels, NowLine, useClockSizes } from './Clock';
-import { RHYTHM } from './rhythm';
+import type { RhythmBlock } from './rhythm';
+import { useRhythm } from './useRhythm';
 import { CLOCK, layout, railX, textX, type DayModel, type Row, type Scale } from './model';
 
 const HOUR = 3600_000;
@@ -28,13 +29,14 @@ export function DayCanvas({ model, guide }: { model: DayModel; guide?: boolean }
   const dayEnd = s.y(model.dayEnd);
   const nowY = model.isToday ? s.y(model.now) : null;
   const x = railX(sizes.gutter);
+  const rhythm = useRhythm();
 
   return (
     <View style={{ height: plan.height }} onLayout={(e) => setWidth(e.nativeEvent.layout.width)}>
       {width > 0 && (
         <Svg width={width} height={plan.height} style={{ position: 'absolute' }} accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
           <ClockBackdrop width={width} y={hourY} gutter={sizes.gutter} solidTo={nowY ?? dayEnd} dayEnd={dayEnd} />
-          {guide && <RhythmGuide s={s} dayStart={model.dayStart} x={x - 9} c={c} />}
+          {guide && <RhythmGuide blocks={rhythm.blocks} s={s} dayStart={model.dayStart} x={x - 9} c={c} />}
           {rows.map((row) =>
             row.nested ? null : (
               <Fragment key={row.item.entry.id}>
@@ -103,13 +105,13 @@ function Span({ row, s, x, shortRow, model, c }: { row: Row; s: Scale; x: number
 
 /** The rhythm as a thin strip between the hours and the rail, on the same clock (its blocks stretch
  * where rows push the time apart). Feeds dark, sleep in stone, the rest pale: a guide, not the log. */
-function RhythmGuide({ s, dayStart, x, c }: { s: Scale; dayStart: number; x: number; c: Palette }) {
+function RhythmGuide({ blocks, s, dayStart, x, c }: { blocks: RhythmBlock[]; s: Scale; dayStart: number; x: number; c: Palette }) {
   const y = (minutes: number) => s.y(new Date(dayStart).setHours(0, minutes, 0, 0));
   const w = 5;
   const bar = (key: string, from: number, to: number, fill: string, opacity: number) => (
     <Rect key={key} x={x - w / 2} y={y(from) + 1} width={w} height={Math.max(y(to) - y(from) - 2, 3)} rx={2.5} fill={fill} fillOpacity={opacity} />
   );
-  return RHYTHM.flatMap((b) => {
+  return blocks.flatMap((b) => {
     switch (b.kind) {
       case 'feed':
         return [bar(`f${b.start}`, b.start, b.end, c.ink, 0.7)];

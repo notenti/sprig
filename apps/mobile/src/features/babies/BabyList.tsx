@@ -1,0 +1,106 @@
+// The household's babies on the Baby page: which one this phone shows, adding one, and removing one. The first
+// baby can't be removed: its log is the one every phone, old builds included, reads.
+import { useState } from 'react';
+import { Alert, Pressable, View } from 'react-native';
+import { useBabies } from '../../data/babies';
+import { switchBaby } from './switchBaby';
+import { age } from '../../data/format';
+import * as Tracker from '../../data/tracker';
+import { TextField } from '../editor/Form';
+import { ButtonLabel, Hairline, LineButton } from '../../ui/components';
+import { Icon, Text, usePalette } from '../../ui/theme';
+import { babyTitle } from './BabySwitcher';
+
+export function BabyList() {
+  const c = usePalette();
+  const { babies, current } = useBabies();
+  const [adding, setAdding] = useState(false);
+  const [name, setName] = useState('');
+
+  const add = () => {
+    const id = Tracker.addBaby(name);
+    setName('');
+    setAdding(false);
+    switchBaby(id);
+  };
+
+  const remove = (id: string, title: string) =>
+    Alert.alert(`Remove ${title}?`, `${title}'s log stays saved but is hidden on every phone in the household.`, [
+      { text: 'Cancel', style: 'cancel' },
+      {
+        text: 'Remove',
+        style: 'destructive',
+        onPress: () => {
+          if (current.id === id && !switchBaby(null)) return;
+          Tracker.removeBaby(id);
+        },
+      },
+    ]);
+
+  return (
+    <View>
+      {babies.length > 1 && (
+        <Text variant="subheadline" tone="secondary" style={{ paddingBottom: 4 }}>
+          Each baby has its own log. This phone shows the one with the check; Today’s title switches between them.
+        </Text>
+      )}
+      {babies.map((b, i) => {
+        const shown = b.id === current.id;
+        const title = babyTitle(b, i);
+        return (
+          <View key={b.id ?? 'first'}>
+            {i > 0 && <Hairline />}
+            <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
+              <Pressable
+                onPress={() => switchBaby(b.id)}
+                accessibilityRole="radio"
+                accessibilityState={{ selected: shown }}
+                accessibilityHint="Shows this baby's log on this phone"
+                style={({ pressed }) => ({ flex: 1, flexDirection: 'row', alignItems: 'center', gap: 10, paddingVertical: 12, opacity: pressed ? 0.6 : 1 })}
+              >
+                <View style={{ width: 16 }}>{shown && <Icon name="check" size={14} color={c.moss} />}</View>
+                <View style={{ flex: 1, gap: 2 }}>
+                  <Text variant="body" weight={shown ? 600 : 400}>
+                    {title}
+                  </Text>
+                  {b.birth != null && (
+                    <Text variant="footnote" tone="secondary">
+                      {age(b.birth) ?? ''}
+                    </Text>
+                  )}
+                </View>
+              </Pressable>
+              {b.id !== null && babies.length > 1 && (
+                <Pressable onPress={() => remove(b.id!, title)} accessibilityRole="button" accessibilityLabel={`Remove ${title}`} hitSlop={8}>
+                  <Icon name="trash" size={15} color={c.secondary} />
+                </Pressable>
+              )}
+            </View>
+          </View>
+        );
+      })}
+      <View style={{ paddingTop: 12 }}>
+        {adding ? (
+          <View style={{ gap: 10 }}>
+            <TextField value={name} onChangeText={setName} placeholder="Name" autoCapitalize="words" autoFocus accessibilityLabel="New baby's name" onSubmitEditing={add} />
+            <View style={{ flexDirection: 'row', gap: 10 }}>
+              <LineButton style={{ flex: 1 }} onPress={() => setAdding(false)}>
+                <ButtonLabel title="Cancel" center />
+              </LineButton>
+              <LineButton style={{ flex: 1 }} look={{ kind: 'tinted', colors: [c.moss] }} onPress={add}>
+                <ButtonLabel title="Add baby" glyph="plus" center />
+              </LineButton>
+            </View>
+            <Text variant="footnote" tone="secondary">
+              Every phone sharing this log needs this version of Sprig to see a second baby. An older version only shows the first.
+            </Text>
+          </View>
+        ) : (
+          <LineButton onPress={() => setAdding(true)}>
+            <ButtonLabel title="Add a baby" glyph="plus" center />
+          </LineButton>
+        )}
+      </View>
+    </View>
+  );
+}

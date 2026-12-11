@@ -25,7 +25,8 @@ import { useDrawer } from '../features/drawer/Drawer';
 import { EntryRow, showEntry } from '../features/EntryRow';
 import { HeaderIcon } from '../features/timeline/Clock';
 import { FeedSection } from '../features/today/FeedSection';
-import { DiaperSection, QuickSection, SinceStrip, TummyTimeSection } from '../features/today/Sections';
+import { DiaperSection, QuickSection, SinceStrip, SleepSection, TummyTimeSection } from '../features/today/Sections';
+import { BabySwitcher } from '../features/babies/BabySwitcher';
 import { DaySummary, Hairline, SectionHeader, useNow } from '../ui/components';
 import { Icon, Text, usePalette } from '../ui/theme';
 
@@ -42,16 +43,18 @@ export default function Today() {
     const today = onDay(log, day);
     const todayEvents = today.filter(isEvent);
     const tummyRunning = runningEvent(log, 'tummyTime');
+    const sleepRunning = runningEvent(log, 'sleep');
     const logged = new Set(todayEvents.map((e) => e.kind));
     // The rows chosen in Settings, plus any type logged today or still running.
     const rows = TODAY_OPTIONAL_KINDS.filter(
-      (k) => todayKinds.includes(k) || logged.has(k) || (k === 'tummyTime' && tummyRunning),
+      (k) => todayKinds.includes(k) || logged.has(k) || (k === 'tummyTime' && tummyRunning) || (k === 'sleep' && sleepRunning),
     );
     return {
       today,
       todayEvents,
       rows,
       tummyRunning,
+      sleepRunning,
       active: activeFeed(log),
       lastFeed: lastFinishedFeed(log),
       lastBottle: lastEvent(log, 'bottle'),
@@ -73,9 +76,12 @@ export default function Today() {
       >
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12, marginBottom: 12 }}>
           <HeaderIcon glyph="menu" label="Menu" onPress={drawer.open} />
-          <Text variant="largeTitle" weight={700} style={{ flex: 1 }} accessibilityRole="header">
-            Today
-          </Text>
+          <View style={{ flex: 1 }}>
+            <Text variant="largeTitle" weight={700} accessibilityRole="header">
+              Today
+            </Text>
+            <BabySwitcher />
+          </View>
           <AddMenu />
         </View>
 
@@ -100,7 +106,9 @@ export default function Today() {
         <Hairline />
         {t.rows.map((kind) => (
           <View key={kind}>
-            {kind === 'tummyTime' ? (
+            {kind === 'sleep' ? (
+              <SleepSection running={t.sleepRunning} />
+            ) : kind === 'tummyTime' ? (
               <TummyTimeSection
                 running={t.tummyRunning}
                 today={t.todayEvents.filter((e): e is EventEntry => e.kind === 'tummyTime')}
@@ -162,6 +170,9 @@ const MENU_SYMBOLS = {
   growth: 'ruler',
   tummyTime: 'figure.child',
   bath: 'bathtub',
+  sleep: 'moon.zzz',
+  solids: 'fork.knife',
+  potty: 'toilet',
 } as const satisfies Record<'feed' | 'diaper' | EventKind, string>;
 
 /** Add anything from earlier: a past feed, a diaper, or any other kind. */

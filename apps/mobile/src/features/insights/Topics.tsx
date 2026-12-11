@@ -7,6 +7,7 @@ import { duration } from '../../data/format';
 import { GROUPS, type Group } from '../../data/groups';
 import { addDays } from '../../data/queries';
 import type { Entry } from '../../data/schema';
+import { sleepDays, sleepTotals, type SleepDay, type SleepTotals } from '../../data/sleep';
 import { ounces, usesMetric, volume, volumeUnit } from '../../data/units';
 import { Hairline, Segmented } from '../../ui/components';
 import { Icon, Text, usePalette, type Glyph } from '../../ui/theme';
@@ -15,7 +16,13 @@ import * as S from './stats';
 
 const DAY = 86_400_000;
 
-export type Trends = { interval: S.Interval; data: S.InsightData; compare: Comparison };
+export type Trends = {
+  interval: S.Interval;
+  data: S.InsightData;
+  compare: Comparison;
+  /** Sleep in the period and the one it's compared with, and by day. */
+  sleep: { current: SleepTotals; previous: SleepTotals; days: SleepDay[] };
+};
 
 /** The period around `anchor`, its data and the comparison with the period before. */
 export function useTrends(log: readonly Entry[], period: S.Period, anchor: number, now: number): Trends {
@@ -29,6 +36,11 @@ export function useTrends(log: readonly Entry[], period: S.Period, anchor: numbe
     return {
       interval,
       data,
+      sleep: {
+        current: sleepTotals(log, interval.start, Math.min(interval.end, Math.max(now, interval.start)), now),
+        previous: sleepTotals(log, comparison.start, comparison.end, now),
+        days: sleepDays(log, interval.start, interval.end, now),
+      },
       compare: new Comparison(partialDay ? 'this time yesterday' : S.previousName(period), period !== 'day', S.totals(interval, data), S.totals(comparison, data)),
     };
   }, [log, period, anchor, now]);
@@ -79,11 +91,64 @@ export class Comparison {
 
 type TopicProps = { period: S.Period; trends: Trends; openDay: (day: number) => void };
 
-/** Feeds, Diapers or Care for the period. */
+/** Feeds, Diapers, Sleep or Care for the period. */
 export function Topic({ group, ...props }: TopicProps & { group: Exclude<Group, 'health'> }) {
   if (group === 'feeds') return <Feeding {...props} />;
   if (group === 'diapers') return <Diapers {...props} />;
+  if (group === 'sleep') return <Sleep {...props} />;
   return <Care {...props} />;
+}
+
+function sleepStats(c: Comparison, t: Trends['sleep']): Stat[][] {
+  const s = t.current, ps = t.previous;
+  const had = ps.sleeps > 0;
+  const none = s.sleeps === 0 && s.totalSec === 0;
+  return [
+    [
+      { title: c.title('Sleep'), glyph: 'sleep', value: none ? '—' : duration(s.totalSec / c.div), delta: none ? null : c.durationDelta(s.totalSec / c.div, ps.totalSec / c.pdiv, had) },
+      { title: c.title('Naps'), glyph: 'nap', value: none ? '—' : number(s.naps / c.div), delta: none ? null : c.perDayDelta(s.naps, ps.naps, had) },
+    ],
+    [
+      { title: c.title('Night sleep'), glyph: 'sleep', value: none ? '—' : duration(s.nightSec / c.div), delta: none ? null : c.durationDelta(s.nightSec / c.div, ps.nightSec / c.pdiv, had) },
+      { title: 'Longest sleep', glyph: 'hourglass', value: none ? '—' : duration(s.longestSec), delta: none ? null : c.durationDelta(s.longestSec, ps.longestSec, had) },
+    ],
+  ];
+}
+
+function Sleep({ period, trends, openDay }: TopicProps) {
+  const p = usePalette();
+  const t = trends.sleep;
+  if (t.current.sleeps + t.previous.sleeps === 0 && t.current.totalSec === 0)
+    return period === 'day' ? null : <Nothing what="sleep" period={period} />;
+  const nap = lighter(p.ink, 0.55);
+  return (
+    <View>
+      <StatGrid rows={sleepStats(trends.compare, t)} />
+      {period !== 'day' && t.current.totalSec > 0 && (
+        <Card title="Sleep by day" subtitle="Hours asleep: night sleep from 7 pm to 6 am, naps by day">
+          <StackedBars
+            open={(i) => openDay(t.days[i].day)}
+            bars={t.days.map((d, i) => ({ label: dayLabel(period, d.day, i), stacks: [{ value: d.nightSec / 60, color: p.ink }, { value: d.napSec / 60, color: nap }] }))}
+            axis={minutesAxis(Math.max(60, ...t.days.map((d) => (d.nightSec + d.napSec) / 60)))}
+            legend={[{ color: p.ink, title: 'Night' }, { color: nap, title: 'Naps' }]}
+            callout={(i) => {
+              const d = t.days[i];
+              return {
+                title: dayTitle(d.day),
+                lines: [
+                  { color: p.ink, text: `${duration(d.nightSec + d.napSec)} asleep` },
+                  { color: p.ink, text: `Night ${duration(d.nightSec)}` },
+                  { color: nap, text: `${plural(d.naps, 'nap', 'naps')} · ${duration(d.napSec)}` },
+                ],
+              };
+            }}
+            height={200}
+            accessibilityLabel="Sleep by day, night and naps"
+          />
+        </Card>
+      )}
+    </View>
+  );
 }
 
 function feedingStats(c: Comparison, p: ReturnType<typeof usePalette>): Stat[][] {
@@ -105,6 +170,12 @@ function feedingStats(c: Comparison, p: ReturnType<typeof usePalette>): Stat[][]
       { title: 'Average gap', glyph: 'gap', value: s.avgIntervalSec !== null ? duration(s.avgIntervalSec) : '—', delta: c.durationDelta(s.avgIntervalSec, ps.avgIntervalSec) },
     ],
   ];
+  const so = c.current.solids, pso = c.previous.solids;
+  if (so.meals + pso.meals > 0)
+    rows.push([
+      { title: c.title('Solids'), glyph: 'solids', value: so.meals === 0 ? '—' : number(so.meals / c.div), delta: so.meals === 0 ? null : c.perDayDelta(so.meals, pso.meals, pso.meals > 0) },
+      { title: 'Foods given', glyph: 'list', value: so.foods === 0 ? '—' : String(so.foods), delta: null },
+    ]);
   if (v.bottles + v.pumps + pv.bottles + pv.pumps > 0)
     rows.push([
       { title: c.title('Bottle'), glyph: 'bottle', tint: p.heather, value: v.bottles === 0 ? '—' : volume(v.bottleML / c.div), delta: v.bottles === 0 ? null : c.volumeDelta(v.bottleML, pv.bottleML, pv.bottles > 0) },
@@ -116,6 +187,16 @@ function feedingStats(c: Comparison, p: ReturnType<typeof usePalette>): Stat[][]
 function diaperStats(c: Comparison, p: ReturnType<typeof usePalette>): Stat[][] {
   const s = c.current.summary, ps = c.previous.summary;
   const had = ps.diapers > 0;
+  const po = c.current.potty, ppo = c.previous.potty;
+  const potty: Stat[][] =
+    po.tries + ppo.tries > 0
+      ? [
+          [
+            { title: c.title('In the potty'), glyph: 'potty', value: number(po.inPotty / c.div), delta: c.perDayDelta(po.inPotty, ppo.inPotty, ppo.tries > 0) },
+            { title: c.title('Accidents'), glyph: 'potty', value: number(po.accidents / c.div), delta: c.perDayDelta(po.accidents, ppo.accidents, ppo.tries > 0) },
+          ],
+        ]
+      : [];
   return [
     [
       { title: c.title('Diapers'), glyph: 'number', value: number(s.diapers / c.div), delta: c.perDayDelta(s.diapers, ps.diapers, had) },
@@ -125,6 +206,7 @@ function diaperStats(c: Comparison, p: ReturnType<typeof usePalette>): Stat[][] 
       { title: c.title('Pee'), glyph: 'pee', tint: p.rain, value: number(s.pee / c.div), delta: c.perDayDelta(s.pee, ps.pee, had) },
       { title: c.title('Poop'), glyph: 'poop', tint: p.bark, value: number(s.poop / c.div), delta: c.perDayDelta(s.poop, ps.poop, had) },
     ],
+    ...potty,
   ];
 }
 
@@ -213,11 +295,13 @@ function Care({ period, trends: { interval, data, compare: c }, openDay }: Topic
 }
 
 /** All, for a week or month: each group's headline figures under its name; tap a name to open it. */
-export function Overview({ trends: { compare: c }, onOpen }: { trends: Trends; onOpen: (group: Group) => void }) {
+export function Overview({ trends, onOpen }: { trends: Trends; onOpen: (group: Group) => void }) {
   const p = usePalette();
+  const c = trends.compare;
   const rows: Record<Exclude<Group, 'health'>, Stat[]> = {
     feeds: feedingStats(c, p)[0],
     diapers: diaperStats(c, p)[1],
+    sleep: sleepStats(c, trends.sleep)[0],
     care: careStats(c)[0],
   };
   return (

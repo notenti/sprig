@@ -1,3 +1,4 @@
+import { router } from 'expo-router';
 import { File, Paths } from 'expo-file-system';
 import * as Share from 'expo-sharing';
 import { type ReactNode } from 'react';
@@ -8,7 +9,9 @@ import { tint } from '../ui/palette';
 import { toCSV } from '../data/csv';
 import { KIND_TITLES } from '../data/describe';
 import { entries } from '../data/log';
-import { TODAY_OPTIONAL_KINDS, updateSettings, useSettings, type UnitSystem } from '../data/settings';
+import { TODAY_OPTIONAL_KINDS, updateSettings, useSettings, type Reminders, type UnitSystem } from '../data/settings';
+import { LinkRow } from '../features/insights/charts';
+import { currentBaby } from '../data/babies';
 import { Row } from '../features/editor/Form';
 import { ScreenHeader } from '../features/timeline/Clock';
 import { Sharing } from '../features/sharing/Sharing';
@@ -60,14 +63,23 @@ export default function Settings() {
           />
         </Group>
 
+        <Group title="Reminders" footer="Feeds, medicine doses, wind-down before naps and bedtime, and one-off reminders. On this phone only.">
+          <LinkRow title="Reminders" subtitle={remindersSummary(settings.reminders)} onPress={() => router.push('/reminders')} />
+        </Group>
+
         <Group title="Sharing" footer="Share one log with a partner's phone. It's optional: the log always stays on this phone too.">
           <Sharing />
         </Group>
 
-        <Group title="Export" footer="Every entry as a spreadsheet file, for your pediatrician or a backup.">
-          <LineButton look={{ kind: 'tinted', colors: [c.moss] }} onPress={exportCSV}>
-            <ButtonLabel title="Export CSV" glyph="share" center />
-          </LineButton>
+        <Group title="Export" footer="A PDF report for your pediatrician, or every entry as a spreadsheet file for a backup.">
+          <View style={{ gap: 10 }}>
+            <LineButton look={{ kind: 'tinted', colors: [c.moss] }} onPress={() => router.push('/report')}>
+              <ButtonLabel title="Doctor report (PDF)" glyph="report" center />
+            </LineButton>
+            <LineButton look={{ kind: 'tinted', colors: [c.moss] }} onPress={exportCSV}>
+              <ButtonLabel title="Export CSV" glyph="share" center />
+            </LineButton>
+          </View>
         </Group>
 
         {Platform.OS === 'android' && (
@@ -118,10 +130,16 @@ function Group({ title, footer, children }: { title: string; footer?: string; ch
   );
 }
 
-/** Every entry as a CSV file, through the share sheet. */
+function remindersSummary(r: Reminders) {
+  const on = [r.feed.on && 'feeds', r.medicine.on && 'medicine', r.windDown.on && 'wind-down', r.custom.length > 0 && `${r.custom.length} one-off`].filter(Boolean);
+  return on.length ? `On: ${on.join(', ')}` : 'All off';
+}
+
+/** Every entry of the shown baby as a CSV file, through the share sheet. */
 async function exportCSV() {
   try {
-    const file = new File(Paths.cache, 'sprig-export.csv');
+    const name = currentBaby().name.replace(/[^\p{L}\p{N}]+/gu, '-').toLowerCase();
+    const file = new File(Paths.cache, name ? `sprig-${name}.csv` : 'sprig-export.csv');
     if (file.exists) file.delete();
     file.create();
     file.write(toCSV(entries()));

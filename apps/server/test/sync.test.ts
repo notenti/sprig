@@ -1,4 +1,4 @@
-import { CLOSE_NOT_A_MEMBER, ENTRIES, entryToRow, parseEntry, type Entry, type EntryId } from "@sprig/shared";
+import { BABIES, babyToRow, CLOSE_NOT_A_MEMBER, ENTRIES, entriesTableOf, entryToRow, parseBaby, parseEntry, type Entry, type EntryId } from "@sprig/shared";
 import { evictAllDurableObjects, runInDurableObject } from "cloudflare:test";
 import { exports } from "cloudflare:workers";
 import { createMergeableStore } from "tinybase";
@@ -125,6 +125,39 @@ describe("two members", () => {
 		await pb.online();
 		await converged(offlinePhone, pb);
 		for (const entry of entries) expect(parseEntry(entry.id, pb.row(entry.id))).toEqual({ ok: true, entry });
+	});
+});
+
+describe("more than one baby", () => {
+	it("syncs a further baby and its own log, apart from the first baby's", async () => {
+		const { pa, pb } = await onlinePair();
+		const baby = { id: newId(), name: "Fern", birthDate: "2026-11-02", sex: "girl" as const, createdAt: at, deleted: false };
+		const table = entriesTableOf(baby.id);
+		const nap: Entry = { id: newId(), kind: "sleep", at, deleted: false, note: "", durationSeconds: 2700, place: "crib" };
+		pa.store.setPartialRow(BABIES, baby.id, babyToRow(baby));
+		pa.store.setPartialRow(table, nap.id, entryToRow(nap));
+		pa.save(diaper());
+		await converged(pa, pb);
+		expect(parseBaby(baby.id, pb.store.getRow(BABIES, baby.id))).toEqual(baby);
+		expect(parseEntry(nap.id, pb.store.getRow(table, nap.id))).toEqual({ ok: true, entry: nap });
+		// The first baby's log, which older builds read, holds only its own entries.
+		expect(pb.store.getRowIds(ENTRIES)).not.toContain(nap.id);
+	});
+
+	it("keeps a further baby's entries to the same rules", async () => {
+		const { pa, pb } = await onlinePair();
+		const table = entriesTableOf(newId());
+		const existing = feed();
+		pa.store.setPartialRow(table, existing.id, entryToRow(existing));
+		await converged(pa, pb);
+		pa.store.setCell(table, existing.id, "kind", "diaper");
+		pa.store.setCell(table, existing.id, "mood", "happy");
+		pa.store.delCell(table, existing.id, "note");
+		pa.store.setCell("entries:not-a-baby", newId(), "note", "");
+		await settle();
+		await converged(pa, pb);
+		expect(parseEntry(existing.id, pb.store.getRow(table, existing.id))).toEqual({ ok: true, entry: existing });
+		expect(pb.store.hasTable("entries:not-a-baby")).toBe(false);
 	});
 });
 

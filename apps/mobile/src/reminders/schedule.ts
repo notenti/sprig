@@ -1,0 +1,134 @@
+// The reminders this phone has turned on, as local notifications: nothing goes through the server. After every
+// change to the log (a tap, a widget, a partner's change arriving by sync) the upcoming ones are worked out again
+// from the log, so a feed logged on either phone moves the feed reminder on both.
+import * as Notifications from 'expo-notifications';
+import { AndroidImportance } from 'expo-notifications';
+import { Platform } from 'react-native';
+import { currentBaby } from '../data/babies';
+import { duration, time } from '../data/format';
+import { feedIsActive, isFeed, isFinishedBottle } from '../data/model';
+import type { Entry } from '../data/schema';
+import { getSettings, sleepTargetsOf, updateSettings, type Reminders } from '../data/settings';
+import { nextNap, sleepPlan, typicalDay } from '../data/sleep';
+import { startOfDay } from '../data/queries';
+import { nextDoses } from './medicine';
+
+const PREFIX = 'sprig-reminder-';
+const CHANNEL = 'reminders';
+const MIN = 60_000;
+
+export type Planned = { id: string; at: number; title: string; body: string };
+
+/** The reminders due after `now`, from the log and this phone's settings. Pure, so it can be tested and shown. */
+export function plannedReminders(log: readonly Entry[], r: Reminders, babyName: string, now = Date.now()): Planned[] {
+  const out: Planned[] = [];
+  const who = babyName || 'the baby';
+  if (r.feed.on) {
+    // From the start of the last feed, nursing or bottle; nothing while a feed runs.
+    const last = log.find((e) => isFeed(e) || isFinishedBottle(e));
+    const running = log.some((e) => isFeed(e) && feedIsActive(e));
+    if (last && !running) {
+      out.push({
+        id: 'feed',
+        at: last.at + r.feed.minutes * MIN,
+        title: 'Feed',
+        body: `${duration(r.feed.minutes * 60)} since ${who}'s last feed started, at ${time(last.at)}.`,
+      });
+    }
+  }
+  if (r.medicine.on) {
+    for (const dose of nextDoses(log)) {
+      out.push({ id: `medicine-${dose.name.toLowerCase()}`, at: dose.at, title: dose.name, body: `The next dose is allowed now.` });
+    }
+  }
+  if (r.windDown.on) {
+    const nap = nextNap(log, now);
+    if (nap) {
+      out.push({
+        id: 'nap',
+        at: nap.from - r.windDown.minutes * MIN,
+        title: 'Nap soon',
+        body: `${who} usually naps after ${duration(nap.shortMin * 60)}–${duration(nap.longMin * 60)} awake: from about ${time(nap.from)}.`,
+      });
+    }
+    const plan = sleepPlan(sleepTargetsOf(getSettings()), typicalDay(log, now));
+    if (plan) {
+      let bed = startOfDay(now) + plan.bedtime * MIN;
+      if (bed - r.windDown.minutes * MIN <= now) bed += 24 * 60 * MIN;
+      out.push({ id: 'bedtime', at: bed - r.windDown.minutes * MIN, title: 'Bedtime soon', body: `Bedtime is ${time(bed)}.` });
+    }
+  }
+  for (const c of r.custom) out.push({ id: `custom-${c.id}`, at: c.at, title: c.title || 'Reminder', body: babyName ? babyName : 'Sprig' });
+  // Whole seconds, as the system keeps them; and not one due in the next moment, which it would refuse.
+  return out
+    .map((p) => ({ ...p, at: Math.round(p.at / 1000) * 1000 }))
+    .filter((p) => p.at > now + 2000)
+    .sort((a, b) => a.at - b.at);
+}
+
+let permission: boolean | null = null;
+
+/** Asks once, when a reminder is turned on. */
+export async function askForReminders(): Promise<boolean> {
+  const current = await Notifications.getPermissionsAsync();
+  if (current.granted) return (permission = true);
+  if (!current.canAskAgain) return (permission = false);
+  const asked = await Notifications.requestPermissionsAsync({ ios: { allowAlert: true, allowSound: true, allowBadge: false } });
+  return (permission = asked.granted);
+}
+
+let channelMade = false;
+async function channel() {
+  if (Platform.OS !== 'android' || channelMade) return;
+  await Notifications.setNotificationChannelAsync(CHANNEL, { name: 'Reminders', importance: AndroidImportance.HIGH });
+  channelMade = true;
+}
+
+Notifications.setNotificationHandler({
+  handleNotification: async () => ({ shouldShowBanner: true, shouldShowList: true, shouldPlaySound: true, shouldSetBadge: false }),
+});
+
+const anyOn = (r: Reminders) => r.feed.on || r.medicine.on || r.windDown.on || r.custom.length > 0;
+let running: Promise<void> = Promise.resolve();
+
+/** Replaces this phone's scheduled reminders with the ones due now. Safe to call after every change. */
+export function syncReminders(log: readonly Entry[]) {
+  running = running.then(() => sync(log)).catch(() => undefined);
+  return running;
+}
+
+async function sync(log: readonly Entry[]) {
+  const r = getSettings().reminders;
+  // One-off reminders that have gone off are dropped from the list.
+  const now = Date.now();
+  if (r.custom.some((c) => c.at <= now)) updateSettings({ reminders: { ...r, custom: r.custom.filter((c) => c.at > now) } });
+  const scheduled = await Notifications.getAllScheduledNotificationsAsync();
+  const ours = scheduled.filter((n) => n.identifier.startsWith(PREFIX));
+  if (!anyOn(r)) {
+    await Promise.all(ours.map((n) => Notifications.cancelScheduledNotificationAsync(n.identifier)));
+    return;
+  }
+  if (permission === null) permission = (await Notifications.getPermissionsAsync()).granted;
+  if (!permission) return;
+  await channel();
+  const planned = plannedReminders(log, getSettings().reminders, currentBaby().name, now);
+  const wanted = new Map(planned.map((p) => [PREFIX + p.id, p]));
+  // Leave ones that haven't changed, so a sync doesn't reshuffle them.
+  for (const n of ours) {
+    const p = wanted.get(n.identifier);
+    // The time is read back from the content: iOS reports a date trigger as an interval from when it was set.
+    const at = (n.content.data as { at?: unknown } | null)?.at;
+    if (p && at === p.at && n.content.body === p.body) wanted.delete(n.identifier);
+    else await Notifications.cancelScheduledNotificationAsync(n.identifier).catch(() => undefined);
+  }
+  for (const [identifier, p] of wanted) {
+    // One that fails doesn't keep the rest from being set.
+    await Notifications.scheduleNotificationAsync({
+      identifier,
+      content: { title: p.title, body: p.body, sound: true, data: { at: p.at } },
+      trigger: { type: Notifications.SchedulableTriggerInputTypes.DATE, date: p.at, channelId: CHANNEL },
+    }).catch((error) => {
+      if (__DEV__) console.warn('Reminder not scheduled', identifier, error);
+    });
+  }
+}

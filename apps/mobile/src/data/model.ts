@@ -60,14 +60,17 @@ export const diaperShortTitle = (k: DiaperKind) => (k === 'both' ? 'Both' : diap
 
 // MARK: Events
 
-/** Tummy time or a bottle with its timer still going. A running bottle has no amount yet. */
+/** Tummy time, sleep or a bottle with its timer still going. A running bottle has no amount yet. */
 export function eventIsRunning(e: EventEntry) {
-  if (e.kind === 'tummyTime') return e.durationSeconds === null;
+  if (e.kind === 'tummyTime' || e.kind === 'sleep') return e.durationSeconds === null;
   if (e.kind === 'bottle') return e.amountML === null;
   return false;
 }
 
-/** How long a tummy time or timed bottle lasted, or has lasted so far, in seconds. */
+/** Kinds timed with Start and Stop, whose entry has no length until it stops. */
+export const TIMER_KINDS = ['tummyTime', 'sleep', 'bottle'] as const;
+
+/** How long a tummy time, sleep or timed bottle lasted, or has lasted so far, in seconds. */
 export const elapsed = (e: EventEntry, now = Date.now()) => e.durationSeconds ?? Math.max(0, (now - e.at) / 1000);
 
 /** 38 °C (100.4 °F) or higher is a fever for a baby. */

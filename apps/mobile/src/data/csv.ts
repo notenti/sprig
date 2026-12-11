@@ -6,7 +6,7 @@ import type { Entry } from './schema';
 const HEADER =
   'type,start,end,left_minutes,right_minutes,first_side,pee,poop,note,' +
   'amount_ml,left_ml,right_ml,contents,medicine,dose,temperature_c,method,weight_kg,length_cm,head_cm,' +
-  'poop_color,poop_consistency';
+  'poop_color,poop_consistency,sleep_place,foods,solids_amount,reaction,possible_allergy,potty_outcome,prompted';
 
 const pad = (n: number, w = 2) => String(Math.abs(Math.trunc(n))).padStart(w, '0');
 
@@ -49,18 +49,21 @@ export function toCSV(log: Entry[]): string {
     rows.push(
       [
         'diaper', iso(d.at), '', '', '', '', d.pee ? '1' : '0', d.poop ? '1' : '0', esc(d.note),
-        '', '', '', '', '', '', '', '', '', '', '', d.poopColor ?? '', d.poopConsistency ?? '',
+        '', '', '', '', '', '', '', '', '', '', '', d.poopColor ?? '', d.poopConsistency ?? '', '', '', '', '', '', '', '',
       ].join(','),
     );
   }
   for (const e of asc) {
     if (e.kind === 'feed' || e.kind === 'diaper') continue;
     const end = e.durationSeconds !== null ? iso(e.at + e.durationSeconds * 1000) : '';
+    const potty = e.kind === 'potty';
+    const flag = (b: boolean | null) => (b === null ? '' : b ? '1' : '0');
     rows.push(
       [
-        e.kind, iso(e.at), end, '', '', '', '', '', esc(e.note),
+        e.kind, iso(e.at), end, '', '', '', potty ? flag(e.pee) : '', potty ? flag(e.poop) : '', esc(e.note),
         n(e.amountML), n(e.leftML), n(e.rightML), e.contents ?? '', esc(e.name), esc(e.dose),
         n(e.temperatureC), e.method ?? '', n(e.weightKG), n(e.lengthCM), n(e.headCM),
+        '', '', e.place ?? '', esc(e.foods), e.solidsAmount ?? '', e.reaction ?? '', flag(e.possibleAllergy), e.outcome ?? '', flag(e.prompted),
       ].join(','),
     );
   }

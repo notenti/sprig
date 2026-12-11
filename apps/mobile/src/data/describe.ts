@@ -12,7 +12,20 @@ import {
   sideName,
   totalSeconds,
 } from './model';
-import type { BottleContents, DiaperEntry, Entry, EventEntry, EventKind, FeedEntry, TemperatureMethod } from './schema';
+import type {
+  BottleContents,
+  DiaperEntry,
+  Entry,
+  EventEntry,
+  EventKind,
+  FeedEntry,
+  PottyOutcome,
+  SleepPlace,
+  SolidsAmount,
+  SolidsReaction,
+  TemperatureMethod,
+} from './schema';
+import { isNight } from './sleep';
 import { length, temperature, volume, weight } from './units';
 
 export const KIND_TITLES: Record<EventKind, string> = {
@@ -23,7 +36,22 @@ export const KIND_TITLES: Record<EventKind, string> = {
   growth: 'Growth',
   tummyTime: 'Tummy time',
   bath: 'Bath',
+  sleep: 'Sleep',
+  solids: 'Solids',
+  potty: 'Potty',
 };
+
+export const placeTitle = (p: SleepPlace) => capitalize(p);
+export const SOLIDS_AMOUNT_TITLES: Record<SolidsAmount, string> = { taste: 'A taste', some: 'Some', lots: 'Lots' };
+export const REACTION_TITLES: Record<SolidsReaction, string> = { liked: 'Liked it', okay: 'Okay', disliked: 'Didn’t like it' };
+export const OUTCOME_TITLES: Record<PottyOutcome, string> = { potty: 'In the potty', accident: 'Accident' };
+
+/** "Nap" by day, "Night sleep" from 7 pm to 6 am. */
+export const sleepName = (e: EventEntry) => (isNight(e.at) ? 'Night sleep' : 'Nap');
+
+/** What a potty try produced: "Pee", "Poop", "Pee + poop" or "Nothing". */
+export const pottyWhat = (e: { pee: boolean; poop: boolean }) =>
+  e.pee && e.poop ? 'Pee + poop' : e.pee ? 'Pee' : e.poop ? 'Poop' : 'Nothing';
 
 export const contentsTitle = (c: BottleContents) => (c === 'breastMilk' ? 'Breast milk' : 'Formula');
 export const methodTitle = (m: TemperatureMethod) => capitalize(m);
@@ -45,6 +73,12 @@ export function eventTitle(e: EventEntry, now = Date.now()) {
       return eventIsRunning(e) ? 'Tummy time, running' : `Tummy time, ${duration(elapsed(e, now))}`;
     case 'bath':
       return 'Bath';
+    case 'sleep':
+      return eventIsRunning(e) ? 'Asleep' : `${sleepName(e)}, ${duration(elapsed(e, now))}`;
+    case 'solids':
+      return e.foods || 'Solids';
+    case 'potty':
+      return e.outcome === 'accident' ? `Accident, ${pottyWhat(e).toLowerCase()}` : `Potty, ${pottyWhat(e).toLowerCase()}`;
   }
 }
 
@@ -77,6 +111,17 @@ export function eventDetail(e: EventEntry): string | null {
       if (e.lengthCM !== null) parts.push(`Length ${length(e.lengthCM)}`);
       if (e.headCM !== null) parts.push(`Head ${length(e.headCM)}`);
       break;
+    case 'sleep':
+      if (e.place) parts.push(placeTitle(e.place));
+      break;
+    case 'solids':
+      if (e.solidsAmount) parts.push(SOLIDS_AMOUNT_TITLES[e.solidsAmount]);
+      if (e.reaction) parts.push(REACTION_TITLES[e.reaction]);
+      if (e.possibleAllergy) parts.push('Possible reaction');
+      break;
+    case 'potty':
+      if (e.prompted !== null) parts.push(e.prompted ? 'Prompted' : 'Asked to go');
+      break;
   }
   return withNote(parts, e.note);
 }
@@ -101,6 +146,12 @@ export function eventSummary(e: EventEntry, now = Date.now()) {
       return `${duration(elapsed(e, now))} · ${when}`;
     case 'bath':
       return capitalize(when);
+    case 'sleep':
+      return eventIsRunning(e) ? `Asleep · ${duration(elapsed(e, now))}` : `${sleepName(e)} ${duration(elapsed(e, now))} · ${when}`;
+    case 'solids':
+      return `${e.foods || 'Solids'} · ${when}`;
+    case 'potty':
+      return `${e.outcome === 'accident' ? 'Accident' : 'Potty'} · ${when}`;
   }
 }
 

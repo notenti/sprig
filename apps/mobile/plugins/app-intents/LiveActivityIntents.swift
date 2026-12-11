@@ -59,6 +59,24 @@ struct LogDiaperIntent: AppIntent {
     }
 }
 
+struct FellAsleepIntent: AppIntent {
+    static let title: LocalizedStringResource = "Baby Fell Asleep"
+    static let description = IntentDescription("Starts the sleep timer now.")
+    func perform() async throws -> some IntentResult & ProvidesDialog {
+        LiveActivities.sleep(true)
+        return .result(dialog: "Sleep started.")
+    }
+}
+
+struct WokeUpIntent: AppIntent {
+    static let title: LocalizedStringResource = "Baby Woke Up"
+    static let description = IntentDescription("Stops the sleep timer and saves the sleep.")
+    func perform() async throws -> some IntentResult & ProvidesDialog {
+        LiveActivities.sleep(false)
+        return .result(dialog: "Sleep saved.")
+    }
+}
+
 struct StartNursingIntent: LiveActivityIntent {
     static let title: LocalizedStringResource = "Start Nursing"
     static let description = IntentDescription("Starts the nursing timer on a side, or switches to it.")
@@ -149,6 +167,24 @@ struct SprigShortcuts: AppShortcutsProvider {
             ],
             shortTitle: "Finish Nursing",
             systemImageName: "checkmark.circle"
+        )
+        AppShortcut(
+            intent: FellAsleepIntent(),
+            phrases: [
+                "Baby fell asleep in \(.applicationName)",
+                "Start sleep in \(.applicationName)",
+            ],
+            shortTitle: "Fell Asleep",
+            systemImageName: "moon.zzz"
+        )
+        AppShortcut(
+            intent: WokeUpIntent(),
+            phrases: [
+                "Baby woke up in \(.applicationName)",
+                "Stop sleep in \(.applicationName)",
+            ],
+            shortTitle: "Woke Up",
+            systemImageName: "sun.max"
         )
     }
 }

@@ -90,6 +90,29 @@ export const GLYPH_PATHS = {
     { d: 'M7 18.25l-1 2.5M17 18.25l1 2.5' },
     { d: 'M6.5 11.25V5.75a2.5 2.5 0 0 1 5 0' },
   ],
+  // Solid food: a bowl with a spoon standing in it.
+  solids: [
+    { d: 'M3 11.5h18a9 7.5 0 0 1-18 0Z', fill: 'state' },
+    { d: 'M12.5 9.5l5.5-5.5' },
+  ],
+  // A potty chair: the bowl, its backrest, and its feet.
+  potty: [
+    { d: 'M4 11.5h16v.5a6 6 0 0 1-6 6h-4a6 6 0 0 1-6-6Z', fill: 'state' },
+    { d: 'M6.5 9.5V5a1 1 0 0 1 1-1h2a1 1 0 0 1 1 1v4.5' },
+    { d: 'M8.5 18l-1 2.5M15.5 18l1 2.5' },
+  ],
+  // A reminder: a bell and its clapper.
+  bell: [
+    { d: 'M6 16v-5a6 6 0 0 1 12 0v5l1.5 1.5h-15Z', fill: 'state' },
+    { d: 'M10.25 19.75a1.75 1.75 0 0 0 3.5 0' },
+    { d: 'M12 2.75V5' },
+  ],
+  // A report to hand over: a page with a folded corner and lines of text.
+  report: [
+    { d: 'M7 3h7l5 5v11a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2Z', fill: 'state' },
+    { d: 'M14 3v5h5' },
+    { d: 'M8.5 12.5h7M8.5 16h5', detail: true },
+  ],
   nap: [
     { d: 'M3 13.13h5.63l-5.63 6.75h5.63M13.13 4.13h7.88l-7.88 9.56h7.88' },
   ],

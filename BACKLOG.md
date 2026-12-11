@@ -25,7 +25,7 @@ shown in the units picked in Settings (defaulting to the phone's region).
 - [x] Insights: bottle volume per day; pumped volume per day
 - [x] Widgets: show a bottle as the last feed when it is newer than nursing
 - [ ] Siri and Shortcuts: log a bottle and a medicine dose
-- [ ] Medicine reminder: "next dose allowed at" from a minimum interval
+- [x] Medicine reminder: "next dose allowed at" from a minimum interval
 - [x] Insights: tummy time per day, and baths
 - [ ] Tummy time timer in a Live Activity and a widget, like nursing
 - [ ] Running bottle timer in the Live Activity and widgets
@@ -69,4 +69,32 @@ shown in the units picked in Settings (defaulting to the phone's region).
 
 - [x] Day and night rhythm on the day timeline's clock, with fixed times
 - [x] Rhythm guide beside the hours on the Log's day timeline
-- [ ] Shift the rhythm to the baby's own wake-up and bedtime
+- [x] Shift the rhythm to the baby's own bedtime (the sleep plan's)
+
+## From other baby apps (December 2026)
+
+Picked from a look at Huckleberry, Sprout, Glow, Nara and Baby Daybook. New kinds and the babies table are
+optional additions to `@sprig/shared`. The Worker refuses what it doesn't know, so it must be deployed before a
+phone build that writes them; an older build skips the new kinds' rows.
+
+- [x] **Sleep**: a `sleep` kind timed like tummy time (Asleep, Woke up), with where; nap or night sleep from
+      the time of day (7 pm to 6 am is night). Today row, the Log's Sleep group (figures, sleep by day), the
+      timeline, detail sheet, CSV, and Siri ("Baby fell asleep in Sprig", "Baby woke up in Sprig")
+- [ ] Sleep in the widgets and a Live Activity, like nursing
+- [x] **Reminders**: local notifications on each phone, all off at first: feed, medicine's next dose (hours
+      between doses set per medicine), wind-down before naps and bedtime, one-off. Rescheduled after every
+      change to the log, so a partner's logging moves them
+- [ ] Medicine gaps and sleep targets shared by the household (they're per phone now)
+- [x] **Nap times from the baby's own sleep**: the next nap from the last 7 days' daytime wake windows
+      (25th–75th percentile, at least 4), on Today and in the sleep plan
+- [x] **Sleep plan**: the parent's wake-up, bedtime and nap targets, open ones from the baby's own week,
+      laid out with even wake windows. No age norms or methods. The rhythm moves to its bedtime
+- [x] **Solid foods**: a `solids` kind (foods, how much, reaction, possible allergic reaction), recent foods
+      one tap away, Feeds figures, and Baby › Foods with first tries and the FDA's nine allergens by name
+- [x] **Potty training**: a `potty` kind (pee, poop, potty or accident, prompted), in Diapers; off Today
+      until turned on in Show on Today
+- [x] **Doctor report**: a PDF (`expo-print`) of 7 to 90 days from Settings › Export
+- [x] **More than one baby**: further babies are rows of `babies`, each with its own `entries:<id>` table, so
+      older builds (which read only `entries`) never mix two babies; they just don't see the second one.
+      Each phone picks the baby it shows (Today's title); widgets, reminders and exports follow it
+- [ ] Twins: tandem feeds, and widgets that show both babies

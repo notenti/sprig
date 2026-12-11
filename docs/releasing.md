@@ -31,6 +31,11 @@ git tag mobile-v2.0.1 && git push origin mobile-v2.0.1
 Either can also be run from the Actions tab, or the scripts run on this Mac. A tag ships to the
 family's phones: ask before pushing one.
 
+**Deploy the Worker first** when `packages/shared/src/entries.ts` gains a kind, cell or table (as
+sleep, solids, potty and the `babies` / `entries:<id>` tables did). The deployed Worker refuses
+what it doesn't know cell by cell, so a phone ahead of it would sync rows without a `kind` that
+partners' phones can't read, and a further baby's log would stay on one phone.
+
 The version people see is `version` in `apps/mobile/app.json`; raise it for a release worth
 noticing. Build numbers come from the clock, so every upload sorts after the last: `YYYYMMDD.HHMM`
 on iPhone (as the Swift app's were) and minutes since 1970 on Android.
