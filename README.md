@@ -88,7 +88,8 @@ history has it. Its design, data model and iPhone widgets carry on here.
   widgets are drawn by iOS in its own tint, so they stay as they are.
 - **Sharing** (optional): sign in with Apple or Google, start a household and invite a partner with
   a short code. Both phones log offline and sync when they can.
-- **Widgets**. iPhone: "Since Last" (small, medium with buttons, and the Lock Screen sizes) and
+- **Widgets**. iPhone: "Since Last" (small, medium with buttons, and the Lock Screen sizes; the rectangular
+  Lock Screen one adds the time since the last pump when there was one in the last day) and
   "Quick Log" (start the side up next, or log a pee, poop or both), plus Control Center controls
   (Log Pee, Log Poop, Log Pee + Poop, Start Nursing). Android: "Since last feed" and "Quick Log".
   Between feeds they say which side to start on; while nursing, the buttons become a remote. Every
