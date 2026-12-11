@@ -15,6 +15,7 @@ OUT = ROOT / "apps/mobile/assets"
 
 CENTER = (244, 239, 224)  # the gradient at the middle
 CORNER = (238, 231, 212)  # and at the corners
+ANDROID_SCALE = 1.3  # the sprig on Android's adaptive icon, relative to its size on iPhone
 
 
 def gradient(size: int) -> Image.Image:
@@ -73,11 +74,12 @@ def main():
     sprig = lift(src)
     src.save(OUT / "icon.png")
     src.resize((48, 48), Image.LANCZOS).save(OUT / "favicon.png")
-    # Adaptive icons: 108 dp layers, of which the middle 72 dp show. The whole iOS icon maps onto
-    # those 72 dp, so the sprig sits as it does on iPhone.
+    # Adaptive icons: 108 dp layers, of which the middle 72 dp show, usually cut to a circle. Mapping
+    # the whole iOS icon onto those 72 dp left the sprig small inside the circle, so it is scaled up
+    # until its farthest leaf reaches about 32 of the 33 dp safe-zone radius.
     gradient(512).save(OUT / "android-icon-background.png")
-    centered(sprig, 512, 512 * 72 // 108).save(OUT / "android-icon-foreground.png")
-    mono = centered(sprig, 432, 432 * 72 // 108)
+    centered(sprig, 512, round(512 * 72 / 108 * ANDROID_SCALE)).save(OUT / "android-icon-foreground.png")
+    mono = centered(sprig, 432, round(432 * 72 / 108 * ANDROID_SCALE))
     white = Image.new("RGBA", mono.size, (255, 255, 255, 255))
     white.putalpha(mono.getchannel("A"))
     white.save(OUT / "android-icon-monochrome.png")
