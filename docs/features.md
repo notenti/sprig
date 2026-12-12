@@ -46,23 +46,31 @@ The full tour of what Sprig does, screen by screen. The [README](../README.md) h
   stops it at the time picked. Nothing changes until answered.
 - **Menu**: the button at Today's top left slides a menu in from the left with Log and Baby, and
   Settings at the foot. Tap outside it, swipe it left or press Back to close.
-- **Log**: everything logged, looked back on, by Day, Week or Month (with arrows, and Today to come
-  back). The top is Today's sections as count tiles: **Feed** (feeds, left and right nursing time, and
-  bottles and nursing in all when there were bottles), **Diaper** (pee, poop, diapers), **Sleep**
-  (asleep, naps, the longest sleep), and **Care** (tummy time, baths) and **Health** (what medicine,
-  temperatures and measurements were recorded) when there were any. A day shows its totals, each
-  heading saying how it compares with this time yesterday; a week or month shows a day's average over
-  the days so far against the period before. Tap a heading for that topic in full
-  (`src/app/trends.tsx`): every figure against the period before and, for a week or month, charts by
-  day (Sleep: night sleep, 7 pm to 6 am, and naps), a time-of-day heatmap, a typical day and left
-  against right; Health lists its entries. Tap a day's bar for its numbers, then Open day to see it.
-  Under the figures is the time itself. **The day** is a timeline, midnight to midnight, on a
-  scrolling hour scale: feeds, bottles, pumping and tummy time draw a bar as tall as they lasted
-  (nursing in each side's color, care in muted ink), each entry level with its start. Its rhythm
-  button lays the newborn rhythm beside the hours as a thin strip (feeds dark, sleep in stone), to
-  compare the day with; this phone remembers it. **The week** or **the month** is a calendar, a
-  column a day from midnight to midnight: sleep in muted ink as long as it lasted, each nursing turn
-  in its side's color, bottles in heather, a line at now; tap a day to open it.
+- **Log**: everything logged, looked back on, by Day or by Range (with arrows, and Today or Now to
+  come back). A **day** is a plain list of what was logged, with nothing to measure against: a line of counts
+  (feeds, diapers, asleep), then every entry in order under Night, Morning, Afternoon and Evening, each
+  with its time, its icon and what it was; a sleep says when it ended, and a feed how long after the
+  last one it came (not past 6 hours, which more likely means one wasn't logged). A sleep from the
+  night before opens the night. Tap an entry to open it. A **range** is the last 7, 14 or 30 days, everything since birth (from
+  the first feed, diaper or sleep when logging began later), or two dates picked on a calendar (Pick
+  dates: tap the first day, then the last). This phone remembers the choice; the arrows step back a
+  whole range at a time. Nothing is compared with the days before: days not logged would read as a
+  baby who fed or slept less. A range has
+  everything on one page, with no separate charts screen. It opens on Today's sections as count tiles, each a day's average
+  over the days so far: **Feed** (feeds, left and right nursing time, the
+  gap between feeds and the longest stretch, and bottles, volume in bottles, pumped, solids and foods
+  when there were any), **Diaper** (pee, poop, diapers, the longest without poop, and potty when
+  there's potty training), **Sleep** (asleep, naps, the longest sleep), and **Care** (tummy time,
+  baths) and **Health** when there were any. Each section has small charts by day (by week past 60 days, as a day's average) (nursing time by
+  side, bottle volume, pumped, pee and poop, night sleep and naps, tummy time), each naming its
+  busiest day; tap a day's bar to open that day. Health's **See all** lists its entries.
+  **A range** is added up rather than
+  drawn day by day. **A typical day** lays all its days over one: how often the baby was asleep at
+  each time of day (taller where asleep on more of the days, counting only days with sleep logged and
+  only times that have come), with the usual wake-up and bedtime marked, and feeds by the hour they
+  start, a day on average, by side. **The nights** chart each evening (7 pm to 6 am): bedtime,
+  longest sleep and night feeds, each with its scale, broken where a night has nothing logged and
+  empty until a night is over; tap a night to open its day.
 - **Entry details**: tap an entry to see it in full (sides and times, poop color and consistency,
   bottle contents and amount), how it sits among the others (the feeds or diapers around it), and
   the last seven days of the same thing against the days before. Add a note in place, step to the

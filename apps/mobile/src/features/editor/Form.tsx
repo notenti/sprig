@@ -12,11 +12,14 @@ export function Sheet({
   title,
   onSave,
   canSave = true,
+  saveTitle = 'Save',
   children,
 }: {
   title: string;
   onSave: () => void;
   canSave?: boolean;
+  /** What Save does, for VoiceOver: Save, or Show. */
+  saveTitle?: string;
   children: ReactNode;
 }) {
   const c = usePalette();
@@ -41,7 +44,7 @@ export function Sheet({
         <Text variant="body" weight={600} style={{ flex: 1, textAlign: 'center' }} accessibilityRole="header" numberOfLines={1}>
           {title}
         </Text>
-        <HeaderButton title="Save" glyph="check" prominent disabled={!canSave} onPress={onSave} />
+        <HeaderButton title={saveTitle} glyph="check" prominent disabled={!canSave} onPress={onSave} />
       </View>
       <ScrollView
         keyboardShouldPersistTaps="handled"

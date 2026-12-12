@@ -1,70 +1,69 @@
-// Pure aggregation behind the Log's trends: periods, summaries, buckets by day and by hour. No UI.
+// Pure aggregation behind the Log: days and ranges, summaries, buckets by day. No UI.
 // Times are ms.
-import { getCalendars } from 'expo-localization';
 import { elapsed, isDiaper, isEvent, isFeed, pumpedML } from '../../data/model';
 import { addDays, splitFoods, startOfDay } from '../../data/queries';
 import type { BottleContents, Entry, Side } from '../../data/schema';
 
 export type Interval = { start: number; end: number };
-export type Period = 'day' | 'week' | 'month';
-export const PERIODS: { value: Period; title: string }[] = [
+/** The Log shows a day, or a range of days. */
+export type Mode = 'day' | 'range';
+export const MODES: { value: Mode; title: string }[] = [
   { value: 'day', title: 'Day' },
-  { value: 'week', title: 'Week' },
-  { value: 'month', title: 'Month' },
+  { value: 'range', title: 'Range' },
 ];
+
+/**
+ * The range the Log shows, as this phone remembers it: the last 7, 14 or 30 days (ending today), everything since
+ * birth (or since the first entry, when that's later or there's no birth date), or two dates picked (the first day and the day after the
+ * last, both midnights).
+ */
+export type RangeChoice = { last: 7 | 14 | 30 } | { since: 'birth' } | { start: number; end: number };
+export const LAST_DAYS = [7, 14, 30] as const;
 
 const HOUR = 3600_000;
 const DAY = 86_400_000;
 
 export const contains = (i: Interval, t: number) => t >= i.start && t < i.end;
 
-/** The phone's first day of the week, 0 = Sunday. */
-function firstWeekday() {
-  const first = getCalendars()[0]?.firstWeekday; // 1 = Sunday
-  return first ? (first - 1) % 7 : 0;
+export const dayInterval = (t: number): Interval => {
+  const start = startOfDay(t);
+  return { start, end: addDays(start, 1) };
+};
+
+/** Whole days in a range of midnights. */
+export const rangeDays = (i: Interval) => Math.round((i.end - i.start) / DAY);
+
+/** The range a choice stands for today. `first` is the day of the first entry, for Since birth with no birth date. */
+export function rangeOf(choice: RangeChoice, now: number, birth: number | null, first: number | null): Interval {
+  const end = addDays(startOfDay(now), 1);
+  if ('last' in choice) return { start: addDays(end, -choice.last), end };
+  // From birth, or from the first entry when logging began later: days before it would count as days with nothing
+  // logged and pull every average down.
+  if ('since' in choice) return { start: Math.min(startOfDay(Math.max(birth ?? 0, first ?? 0) || now), addDays(end, -1)), end };
+  return choice;
 }
 
-export function periodInterval(period: Period, t: number): Interval {
-  const d = new Date(t);
-  if (period === 'day') {
-    const start = startOfDay(t);
-    return { start, end: addDays(start, 1) };
-  }
-  if (period === 'week') {
-    const back = (d.getDay() - firstWeekday() + 7) % 7;
-    const start = addDays(startOfDay(t), -back);
-    return { start, end: addDays(start, 7) };
-  }
-  const start = new Date(d.getFullYear(), d.getMonth(), 1).getTime();
-  return { start, end: new Date(d.getFullYear(), d.getMonth() + 1, 1).getTime() };
+/** The same number of days, `n` ranges later (or earlier, negative). */
+export const shiftRange = (i: Interval, n: number): Interval => {
+  const days = rangeDays(i);
+  return { start: addDays(i.start, days * n), end: addDays(i.end, days * n) };
+};
+
+/** "Dec 6 – Dec 12", with the years when it isn't all this year. */
+export function rangeTitle(i: Interval, now = Date.now()) {
+  const first = new Date(i.start);
+  const last = new Date(i.end - 1);
+  const year = first.getFullYear() !== new Date(now).getFullYear() || last.getFullYear() !== first.getFullYear();
+  const f = (x: Date) => x.toLocaleDateString([], { month: 'short', day: 'numeric', ...(year ? { year: 'numeric' } : {}) });
+  return i.end - i.start <= DAY ? f(first) : `${f(first)} – ${f(last)}`;
 }
 
-export function shiftPeriod(period: Period, t: number, n: number) {
-  if (period === 'day') return addDays(t, n);
-  if (period === 'week') return addDays(t, 7 * n);
-  const d = new Date(t);
-  // Clamp the day so Jan 31 + 1 month is the end of February, not March 3.
-  const target = new Date(d.getFullYear(), d.getMonth() + n, 1);
-  const lastDay = new Date(target.getFullYear(), target.getMonth() + 1, 0).getDate();
-  return new Date(target.getFullYear(), target.getMonth(), Math.min(d.getDate(), lastDay), d.getHours(), d.getMinutes()).getTime();
+/** "Today", "Yesterday" or "Wednesday, Dec 9". */
+export function dayTitle(i: Interval, now = Date.now()) {
+  if (i.start === startOfDay(now)) return 'Today';
+  if (i.start === addDays(startOfDay(now), -1)) return 'Yesterday';
+  return new Date(i.start).toLocaleDateString([], { weekday: 'long', month: 'short', day: 'numeric' });
 }
-
-export function periodTitle(period: Period, i: Interval, now = Date.now()) {
-  const start = new Date(i.start);
-  if (period === 'day') {
-    if (i.start === startOfDay(now)) return 'Today';
-    if (i.start === addDays(startOfDay(now), -1)) return 'Yesterday';
-    return start.toLocaleDateString([], { weekday: 'long', month: 'short', day: 'numeric' });
-  }
-  if (period === 'week') {
-    const last = new Date(i.end - 1);
-    const f = (x: Date) => x.toLocaleDateString([], { month: 'short', day: 'numeric' });
-    return `${f(start)} – ${f(last)}`;
-  }
-  return start.toLocaleDateString([], { month: 'long', year: 'numeric' });
-}
-
-export const previousName = (p: Period) => (p === 'day' ? 'yesterday' : p === 'week' ? 'last week' : 'last month');
 
 /** Days covered so far: a period still in progress only counts the time elapsed. */
 export const elapsedDays = (i: Interval, now: number) => Math.max(1, (Math.min(i.end, now) - i.start) / DAY);
@@ -244,50 +243,6 @@ export function days(i: Interval, d: InsightData): DayBucket[] {
       if (x.poop) b.poop++;
     }
   return [...map.values()];
-}
-
-export type HourBucket = { hour: number; leftMin: number; rightMin: number; feeds: number; pee: number; poop: number };
-
-/** Average per hour of the day across a period ("a typical day"). */
-export function hourProfile(i: Interval, d: InsightData): HourBucket[] {
-  const ref = startOfDay(i.start);
-  const b: HourBucket[] = Array.from({ length: 24 }, (_, h) => ({ hour: ref + h * HOUR, leftMin: 0, rightMin: 0, feeds: 0, pee: 0, poop: 0 }));
-  const idx = (t: number) => new Date(t).getHours();
-  for (const f of d.feeds) {
-    if (contains(i, f.start)) b[idx(f.start)].feeds++;
-    for (const seg of f.segments)
-      for (const { hour, minutes } of hourChunks(seg)) {
-        if (!contains(i, hour)) continue;
-        if (seg.side === 'left') b[idx(hour)].leftMin += minutes;
-        else b[idx(hour)].rightMin += minutes;
-      }
-  }
-  for (const x of d.diapers)
-    if (contains(i, x.at)) {
-      if (x.pee) b[idx(x.at)].pee++;
-      if (x.poop) b[idx(x.at)].poop++;
-    }
-  const n = Math.max(1, Math.ceil(elapsedDays(i, d.now) - 0.0001));
-  return b.map((x) => ({ ...x, leftMin: x.leftMin / n, rightMin: x.rightMin / n, feeds: x.feeds / n, pee: x.pee / n, poop: x.poop / n }));
-}
-
-export type HeatMetric = 'nursing' | 'diapers';
-
-/** Day × hour-of-day grid, keyed by "day-hour". */
-export function heatmap(i: Interval, d: InsightData, metric: HeatMetric) {
-  const cells = new Map<string, { day: number; hour: number; value: number }>();
-  const add = (t: number, value: number) => {
-    const day = startOfDay(t);
-    const hour = new Date(t).getHours();
-    const key = `${day}-${hour}`;
-    const c = cells.get(key) ?? { day, hour, value: 0 };
-    c.value += value;
-    cells.set(key, c);
-  };
-  if (metric === 'nursing') {
-    for (const f of d.feeds) for (const seg of f.segments) for (const { hour, minutes } of hourChunks(seg)) if (contains(i, hour)) add(hour, minutes);
-  } else for (const x of d.diapers) if (contains(i, x.at)) add(x.at, 1);
-  return [...cells.values()];
 }
 
 // MARK: Volumes and care

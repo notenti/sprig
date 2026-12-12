@@ -1,55 +1,50 @@
-// One topic of the Log in full (Feeds, Diapers, Sleep, Care or Health) for the period the Log was
-// showing: every figure against the period before and, for a week or month, the charts. A day's bar
-// goes back to the Log at that day.
+// Health's entries for the day or range the Log was showing (the Log's Health › See all).
 import { router, useLocalSearchParams } from 'expo-router';
+import { useMemo } from 'react';
 import { View, ScrollView } from 'react-native';
-import { GROUPS, inGroup, type Group } from '../data/groups';
+import { GROUPS, inGroup } from '../data/groups';
 import { useEntries } from '../data/log';
 import type { Entry } from '../data/schema';
 import { EntryRow, showEntry } from '../features/EntryRow';
 import { LinkRow } from '../features/insights/charts';
 import * as S from '../features/insights/stats';
-import { Topic, useTrends, type Trends } from '../features/insights/Topics';
+import { useTrends, type Trends } from '../features/insights/Topics';
 import { ScreenHeader } from '../features/timeline/Clock';
 import { Hairline, useNow } from '../ui/components';
 import { Text, usePalette } from '../ui/theme';
 
 export default function TopicScreen() {
   const c = usePalette();
-  const params = useLocalSearchParams<{ group?: string; period?: string; anchor?: string }>();
-  const group = (GROUPS.find((g) => g.id === params.group)?.id ?? 'feeds') as Group;
-  const period = (S.PERIODS.find((p) => p.value === params.period)?.value ?? 'week') as S.Period;
+  const params = useLocalSearchParams<{ start?: string; end?: string }>();
   const log = useEntries();
   const now = useNow(60_000);
-  const anchor = Number(params.anchor) || now;
-  const trends = useTrends(log, period, anchor, now);
-  const openDay = (day: number) => router.dismissTo({ pathname: '/log', params: { day: String(day) } });
+  const start = Number(params.start);
+  const end = Number(params.end);
+  const interval = useMemo(() => (start && end > start ? { start, end } : S.dayInterval(now)), [start, end, now]);
+  const trends = useTrends(log, interval, now);
+  const day = S.rangeDays(interval) === 1;
 
   return (
     <View style={{ flex: 1, backgroundColor: c.paper }}>
-      <ScreenHeader title={GROUPS.find((g) => g.id === group)!.title} />
+      <ScreenHeader title={GROUPS.find((g) => g.id === 'health')!.title} />
       <Text variant="subheadline" tone="secondary" style={{ paddingHorizontal: 20, paddingBottom: 12 }}>
-        {S.periodTitle(period, trends.interval, now)}
+        {day ? S.dayTitle(interval, now) : S.rangeTitle(interval, now)}
       </Text>
       <ScrollView contentContainerStyle={{ paddingHorizontal: 20, paddingBottom: 32 }}>
-        {group === 'health' ? (
-          <Health log={log} trends={trends} period={period} now={now} />
-        ) : (
-          <Topic group={group} period={period} trends={trends} openDay={openDay} />
-        )}
+        <Health log={log} trends={trends} day={day} now={now} />
       </ScrollView>
     </View>
   );
 }
 
 /** Medicine, temperatures and measurements in the period, newest first: too few to chart honestly. */
-function Health({ log, trends, period, now }: { log: readonly Entry[]; trends: Trends; period: S.Period; now: number }) {
+function Health({ log, trends, day, now }: { log: readonly Entry[]; trends: Trends; day: boolean; now: number }) {
   const entries = log.filter((e) => inGroup(e, 'health') && S.contains(trends.interval, e.at));
   return (
     <View>
       {entries.length === 0 ? (
         <Text variant="subheadline" tone="secondary" style={{ paddingVertical: 24 }}>
-          No medicine, temperatures or measurements this {period}.
+          No medicine, temperatures or measurements {day ? 'this day' : 'in these days'}.
         </Text>
       ) : (
         entries.map((e, i) => (
