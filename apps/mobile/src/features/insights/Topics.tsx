@@ -3,6 +3,7 @@
 import { useMemo } from 'react';
 import type { Entry } from '../../data/schema';
 import { sleepDays, sleepTotals, type SleepDay, type SleepTotals } from '../../data/sleep';
+import { remember } from './cache';
 import * as S from './stats';
 
 const DAY = 86_400_000;
@@ -13,11 +14,15 @@ export type Trends = {
   totals: Period;
   /** Sleep in the period, and by day. */
   sleep: { current: SleepTotals; days: SleepDay[] };
+  /** The small charts' days. */
+  days: S.DayBucket[];
+  careDays: S.CareDay[];
+  volumeDays: S.VolumeDay[];
 };
 
-/** A day or a range of days: its data and totals. */
+/** A day or a range of days: its data and totals, worked out once per log and range (`cache.ts`). */
 export function useTrends(log: readonly Entry[], interval: S.Interval, now: number): Trends {
-  return useMemo(() => {
+  return useMemo(() => remember(log, 'trends', interval, now, () => {
     // From the day before, for the first feed's gap and sleeps that began the evening before.
     const data = S.insightData(log, { start: interval.start - DAY, end: interval.end }, now);
     return {
@@ -28,8 +33,11 @@ export function useTrends(log: readonly Entry[], interval: S.Interval, now: numb
         days: sleepDays(log, interval.start, interval.end, now),
       },
       totals: new Period(S.rangeDays(interval) > 1, S.totals(interval, data)),
+      days: S.days(interval, data),
+      careDays: S.careDays(interval, data),
+      volumeDays: S.volumeDays(interval, data),
     };
-  }, [log, interval, now]);
+  }), [log, interval, now]);
 }
 
 /** A period's totals; a range's figures are a day's average. */
