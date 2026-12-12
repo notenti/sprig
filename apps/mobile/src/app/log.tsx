@@ -1,8 +1,9 @@
 // The log, looked back on: a day, a week or a month. A day is mostly the day itself: one line of
 // figures against a usual day (Today already has the counts), then the timeline. A week or month
 // opens on Today's sections (Feed, Diaper, Sleep, and Care and Health when there are any) as count
-// tiles with small charts by day, each opening its topic in full. Under them the time itself: a day is the timeline drawn to scale, a week or month a calendar with a
-// column a day, and tapping a day opens it here. Opens on today. On a day, the rhythm button lays
+// tiles with small charts by day, each opening its topic in full. Under them the time itself: a day is the timeline drawn to scale; a week or month
+// is added up, a typical day (all its days laid over one) and its nights one by one, and tapping a night opens
+// its day here. Opens on today. On a day, the rhythm button lays
 // the newborn rhythm beside the hours to compare with (remembered on this phone).
 import * as Haptics from 'expo-haptics';
 import { router, useLocalSearchParams } from 'expo-router';
@@ -18,7 +19,7 @@ import { useTrends } from '../features/insights/Topics';
 import { HeaderIcon, HeaderPill, ScreenHeader } from '../features/timeline/Clock';
 import { DayCanvas } from '../features/timeline/DayCanvas';
 import { dayModel } from '../features/timeline/model';
-import { PeriodCalendar } from '../features/timeline/PeriodCalendar';
+import { PeriodRhythm } from '../features/timeline/PeriodRhythm';
 import { Hairline, SectionHead, Segmented, useNow } from '../ui/components';
 import { Text, usePalette } from '../ui/theme';
 
@@ -79,10 +80,7 @@ export default function Log() {
         {scale === 'day' ? (
           <Day log={log} day={interval.start} now={now} guide={rhythmOnDay} />
         ) : (
-          <>
-            <SectionHead title={scale === 'week' ? 'The week' : 'The month'} sub="A column a day, midnight to midnight" />
-            <PeriodCalendar log={log} interval={interval} now={now} openDay={openDay} />
-          </>
+          <PeriodRhythm log={log} interval={interval} now={now} openDay={openDay} />
         )}
       </ScrollView>
     </View>
