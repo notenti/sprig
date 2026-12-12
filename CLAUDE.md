@@ -94,7 +94,7 @@ npm workspaces (`docs/android-and-sharing-plan.md` is the plan they were built f
   with a newer phone's rows in the same household. If a real migration is unavoidable, say so and
   plan it before writing code.
 - A new field or kind needs to reach every place data shows up: the shared cell spec, editor, log
-  row (`src/data/describe.ts`), its group in `src/data/groups.ts` (the Log's chips), CSV export
+  row (`src/data/describe.ts`), its group in `src/data/groups.ts` (the Log's topics), CSV export
   (`src/data/csv.ts`) and, if relevant, the Log's trends, the widgets (Android
   `src/widgets/android/`, iPhone snapshot `src/widgets/ios.ts`).
 - Bottles count as feeds everywhere (Today, the Log, widgets) but never change the suggested

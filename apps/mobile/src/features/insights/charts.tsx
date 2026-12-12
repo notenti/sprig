@@ -63,9 +63,9 @@ export function Card({ title, subtitle, accessory, children }: { title: string; 
   return (
     <View>
       <View style={{ paddingVertical: 24, gap: 4 }}>
-        <SectionHead title={title} sub={subtitle}>
-          {accessory}
-        </SectionHead>
+        <SectionHead title={title} sub={subtitle} />
+        {/* Under the heading, not beside it, so a long title is never cut off. */}
+        {accessory && <View style={{ paddingBottom: 8 }}>{accessory}</View>}
         {children}
       </View>
       <Hairline />

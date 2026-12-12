@@ -46,18 +46,23 @@ The full tour of what Sprig does, screen by screen. The [README](../README.md) h
   stops it at the time picked. Nothing changes until answered.
 - **Menu**: the button at Today's top left slides a menu in from the left with Log and Baby, and
   Settings at the foot. Tap outside it, swipe it left or press Back to close.
-- **Log**: everything logged, looked back on, with two controls: what (All, Feeds, Diapers, Sleep,
-  Care, Health; `src/data/groups.ts` puts every kind in one group) and when (Day, Week or Month, with
-  arrows). A **day** is a timeline, midnight to midnight, on a scrolling hour scale: feeds,
-  bottles, pumping and tummy time draw a bar as tall as they lasted (nursing in each side's color,
-  care in muted ink), each entry level with its start. With a group picked, its figures against
-  this time yesterday sit above. The rhythm button lays the newborn rhythm beside the hours as a
-  thin strip (feeds dark, sleep in stone), to compare the day with; this phone remembers it. A
-  **week or month** shows each figure against the period before:
-  All gives each group's headline figures, Feeds, Diapers, Sleep and Care add charts by day (Sleep:
-  night sleep, 7 pm to 6 am, and naps), a
-  time-of-day heatmap and a typical day, and Health lists the medicine, temperatures and
-  measurements (too few to chart). Tap a day's bar for its numbers, then Open day to see it.
+- **Log**: everything logged, looked back on, by Day, Week or Month (with arrows, and Today to come
+  back). The top is Today's sections as count tiles: **Feed** (feeds, left and right nursing time, and
+  bottles and nursing in all when there were bottles), **Diaper** (pee, poop, diapers), **Sleep**
+  (asleep, naps, the longest sleep), and **Care** (tummy time, baths) and **Health** (what medicine,
+  temperatures and measurements were recorded) when there were any. A day shows its totals, each
+  heading saying how it compares with this time yesterday; a week or month shows a day's average over
+  the days so far against the period before. Tap a heading for that topic in full
+  (`src/app/trends.tsx`): every figure against the period before and, for a week or month, charts by
+  day (Sleep: night sleep, 7 pm to 6 am, and naps), a time-of-day heatmap, a typical day and left
+  against right; Health lists its entries. Tap a day's bar for its numbers, then Open day to see it.
+  Under the figures is the time itself. **The day** is a timeline, midnight to midnight, on a
+  scrolling hour scale: feeds, bottles, pumping and tummy time draw a bar as tall as they lasted
+  (nursing in each side's color, care in muted ink), each entry level with its start. Its rhythm
+  button lays the newborn rhythm beside the hours as a thin strip (feeds dark, sleep in stone), to
+  compare the day with; this phone remembers it. **The week** or **the month** is a calendar, a
+  column a day from midnight to midnight: sleep in muted ink as long as it lasted, each nursing turn
+  in its side's color, bottles in heather, a line at now; tap a day to open it.
 - **Entry details**: tap an entry to see it in full (sides and times, poop color and consistency,
   bottle contents and amount), how it sits among the others (the feeds or diapers around it), and
   the last seven days of the same thing against the days before. Add a note in place, step to the

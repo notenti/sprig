@@ -124,34 +124,6 @@ export function DiaperGlyph({ kind, ...fit }: GlyphFit & { kind: DiaperKind }) {
   return <Icon name="peeAndPoop" {...fit} color={c.rain} second={c.bark} />;
 }
 
-/** "4 feeds · 6 pee · 1 poop", with glyphs standing in for the words pee and poop. */
-export function DaySummary({ feeds, pee, poop }: { feeds: number; pee: number; poop: number }) {
-  const c = usePalette();
-  return (
-    <View
-      style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}
-      accessible
-      accessibilityLabel={`${feeds} ${feeds === 1 ? 'feed' : 'feeds'}, ${pee} pee, ${poop} poop`}
-    >
-      <Text variant="footnote" tone="secondary" figures>
-        {feeds} {feeds === 1 ? 'feed' : 'feeds'}
-      </Text>
-      <View style={{ flexDirection: 'row', alignItems: 'center', gap: 3 }}>
-        <Icon name="pee" text="footnote" color={c.rain} />
-        <Text variant="footnote" tone="secondary" figures>
-          {pee}
-        </Text>
-      </View>
-      <View style={{ flexDirection: 'row', alignItems: 'center', gap: 3 }}>
-        <Icon name="poop" text="footnote" color={c.bark} />
-        <Text variant="footnote" tone="secondary" figures>
-          {poop}
-        </Text>
-      </View>
-    </View>
-  );
-}
-
 /** One row of choices, as a segmented control. */
 export function Segmented<T extends string | number>({
   options,
