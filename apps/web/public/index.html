@@ -1,0 +1,131 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Sprig: a simple baby tracker</title>
+<meta name="description" content="A simple baby tracker for iPhone and Android. Log feeds, diapers and sleep, and keep it on your phone or share it with a partner.">
+<meta name="theme-color" content="#ffffff" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#111316" media="(prefers-color-scheme: dark)">
+<link rel="icon" href="favicon.png">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<link rel="preload" href="fonts/AlloVariable.ttf" as="font" type="font/ttf" crossorigin>
+<link rel="stylesheet" href="site.css">
+</head>
+<body>
+
+<div class="hero">
+  <div class="field" aria-hidden="true"></div>
+
+  <header class="top wrap">
+    <a class="brand" href="./"><img src="img/icon.png" alt="" width="40" height="40">Sprig</a>
+    <nav aria-label="Site">
+      <a class="hide-sm" href="#features">Features</a>
+      <a class="hide-sm" href="#privacy">Privacy</a>
+      <a href="support.html">Support</a>
+    </nav>
+  </header>
+
+  <main class="hero-body wrap">
+    <div>
+      <h1>A simple<br>baby tracker</h1>
+      <p class="lede">Log feeds, diapers and sleep in a tap and see the day at a glance. Made for tired parents.</p>
+      <div class="stores">
+        <!-- Replace with the App Store and Google Play badges and links at launch. -->
+        <span class="button solid" aria-disabled="true"><span><small>Coming soon to the</small>App Store</span></span>
+        <span class="button wash" aria-disabled="true"><span><small>Coming soon to</small>Google Play</span></span>
+      </div>
+      <p class="note">Keep it on your phone, or share it with a partner.</p>
+    </div>
+    <div class="phone"><picture><source srcset="img/today-dark.jpg" media="(prefers-color-scheme: dark)"><img src="img/today-light.jpg" alt="Sprig’s Today screen: time since the last feed, pee and poop, a big Start button for the side up next, and Pee and Poop buttons." width="721" height="1568"></picture></div>
+  </main>
+</div>
+
+<section class="band" id="features">
+  <div class="wrap">
+    <h2>One tap for the things you do all day</h2>
+    <p class="sub">Today shows how long since the last feed, pee and poop, and puts the next tap right under your thumb.</p>
+    <div class="three">
+      <div>
+        <div class="badge" style="background: color-mix(in srgb, var(--amber) 13%, transparent); color: var(--amber)">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7.4 2.5C7.55 5.4 9.25 7.3 11.95 8.9C14.55 10.4 17.35 11.9 18 14.4C17.6 17.6 15.05 19.1 12.05 19.1C10.25 19.1 8.35 18.8 6.75 17.7M11.05 19.1C10.2 19.85 9.85 20.75 9.85 21.85"/></svg>
+        </div>
+        <h3>The side up next</h3>
+        <p>Start a feed on the side you left off, switch with a tap, and see each side’s time. Bottles count as feeds too.</p>
+      </div>
+      <div>
+        <div class="badge" style="background: color-mix(in srgb, var(--rain) 13%, transparent); color: var(--rain)">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3c-.85 1.04-6.63 7.01-6.63 11.37a6.63 6.63 0 0 0 13.26 0c0-4.36-5.78-10.33-6.63-11.37Z"/></svg>
+        </div>
+        <h3>Diapers in a tap</h3>
+        <p>Pee, poop or both, from the app, a widget or Control Center. Add color and consistency when it matters.</p>
+      </div>
+      <div>
+        <div class="badge" style="background: var(--wash)">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 14.14A8.79 8.79 0 0 1 9.86 3a9.15 9.15 0 1 0 11.14 11.14Z"/></svg>
+        </div>
+        <h3>Everything else</h3>
+        <p>Sleep, pumping, solids, medicine, temperature, growth with WHO percentiles, and a report to share with your pediatrician.</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section class="band">
+  <div class="wrap split">
+    <div>
+      <h2>Look back, honestly</h2>
+      <p class="sub">The Log lays out any day or range: feeds by side, sleep, diapers and a typical day. Every figure says its unit and period, and nothing is charted that wasn’t logged.</p>
+    </div>
+    <div class="shots">
+      <picture><source srcset="img/log-range-dark.jpg" media="(prefers-color-scheme: dark)"><img src="img/log-range-light.jpg" alt="The Log over seven days: feeds a day, time on each side, and charts by day." width="721" height="1568" loading="lazy"></picture>
+      <img src="img/midnight.jpg" alt="Midnight: a black screen with dim, warm text for a dark room." width="721" height="1568" loading="lazy">
+    </div>
+  </div>
+</section>
+
+<section class="band">
+  <div class="wrap split">
+    <div class="shots">
+      <img src="img/widget.png" alt="Sprig’s home screen widgets: time since the last feed, and quick buttons for the next side, pee and poop." width="700" height="609" loading="lazy" style="width: min(460px, 100%)">
+    </div>
+    <div>
+      <h2>Without opening the app</h2>
+      <p class="sub">Widgets, a Live Activity during a feed, Control Center buttons and Siri on iPhone; widgets and a feed notification on Android. Midnight dims everything for a dark room.</p>
+    </div>
+  </div>
+</section>
+
+<section class="band" id="privacy">
+  <div class="wrap">
+    <h2>Your baby’s log stays yours</h2>
+    <p class="sub">Sprig is built so it doesn’t need to know who you are.</p>
+    <ul class="promise">
+      <li>The log lives on your phone and works with no account.</li>
+      <li>Sharing with a partner is optional. It syncs only to your household’s own private store.</li>
+      <li>Sign-in keeps an ID from Apple or Google, not your name or email.</li>
+      <li>No ads, no analytics, nothing sold.</li>
+      <li>Export everything any time, as a spreadsheet or a backup file.</li>
+    </ul>
+    <p class="note"><a href="privacy.html">Read the privacy policy</a></p>
+  </div>
+</section>
+
+<footer>
+  <div class="wrap">
+    <div class="small">
+      <span>© 2026 Sprig. Sprig isn’t medical advice: ask your pediatrician.</span>
+      <span>Set in <a href="https://github.com/joshpuckett/allo" rel="noopener">Allo</a> by Josh Puckett, built on <a href="https://rsms.me/inter/" rel="noopener">Inter</a>.</span>
+    </div>
+    <nav aria-label="Footer">
+      <a href="privacy.html">Privacy</a>
+      <a href="support.html">Support</a>
+      <!-- Set the Buy Me a Coffee link here. -->
+      <a class="coffee" href="https://buymeacoffee.com/" rel="noopener">Buy me a coffee</a>
+    </nav>
+  </div>
+</footer>
+
+<script src="site.js" defer></script>
+</body>
+</html>
