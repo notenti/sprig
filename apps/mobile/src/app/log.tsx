@@ -1,6 +1,7 @@
-// The log, looked back on: a day, a week or a month. On top, Today's sections (Feed, Diaper, Sleep,
-// and Care and Health when there are any) as count tiles, each opening its topic in full; under
-// them the time itself: a day is the timeline drawn to scale, a week or month a calendar with a
+// The log, looked back on: a day, a week or a month. A day is mostly the day itself: one line of
+// figures against a usual day (Today already has the counts), then the timeline. A week or month
+// opens on Today's sections (Feed, Diaper, Sleep, and Care and Health when there are any) as count
+// tiles with small charts by day, each opening its topic in full. Under them the time itself: a day is the timeline drawn to scale, a week or month a calendar with a
 // column a day, and tapping a day opens it here. Opens on today. On a day, the rhythm button lays
 // the newborn rhythm beside the hours to compare with (remembered on this phone).
 import * as Haptics from 'expo-haptics';
@@ -12,7 +13,7 @@ import { useEntries } from '../data/log';
 import { updateSettings, useSettings } from '../data/settings';
 import type { Entry } from '../data/schema';
 import * as S from '../features/insights/stats';
-import { Summary } from '../features/insights/Summary';
+import { DayStrip, Summary } from '../features/insights/Summary';
 import { useTrends } from '../features/insights/Topics';
 import { HeaderIcon, HeaderPill, ScreenHeader } from '../features/timeline/Clock';
 import { DayCanvas } from '../features/timeline/DayCanvas';
@@ -72,7 +73,7 @@ export default function Log() {
         <Segmented label="Show" options={S.PERIODS} value={scale} onChange={setScale} />
       </View>
       <ScrollView key={`${scale}-${interval.start}`} contentContainerStyle={{ paddingHorizontal: 20, paddingBottom: 32 }}>
-        <Summary log={log} trends={trends} period={scale} onOpen={openTopic} />
+        {scale === 'day' ? <DayStrip log={log} trends={trends} now={now} onOpen={openTopic} /> : <Summary log={log} trends={trends} period={scale} onOpen={openTopic} />}
         <Hairline />
         <View style={{ height: 18 }} />
         {scale === 'day' ? (
