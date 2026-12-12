@@ -18,7 +18,7 @@
 <p align="center">
   <img src="docs/img/readme/today.png" width="24%" alt="Today: time since the last feed, pee and poop, and big buttons to start a feed or log a diaper">
   <img src="docs/img/readme/feeding.png" width="24%" alt="A feed in progress, each side with its own clock">
-  <img src="docs/img/readme/log-week.png" width="24%" alt="The Log's week of feeds, charted against the week before">
+  <img src="docs/img/readme/log-range.png" width="24%" alt="The Log over 14 days: a day's feeds on average, and nursing time by day">
   <img src="docs/img/readme/midnight.png" width="24%" alt="Today in Midnight, the dim theme for a dark nursery">
 </p>
 
@@ -73,13 +73,13 @@ Most baby trackers ask a lot of a parent who's had three hours of sleep. Sprig a
     <td><img src="docs/img/readme/log-day.png" width="260" alt="A day in the Log"></td>
     <td>
       <h3>The Log</h3>
-      Every day is a timeline, midnight to midnight, where a feed or a nap is as tall as it lasted.
-      Pick feeds, diapers, sleep, care or health, and step through days, weeks or months. Tap any
-      entry for its details and how it compares with the last week.
+      Every day is a plain list of what was logged, by night, morning, afternoon and evening: each
+      entry with its time, when a sleep ended and how long after the last feed it came. Step back
+      through the days, and tap any entry for its details.
     </td>
   </tr>
   <tr>
-    <td><img src="docs/img/readme/log-week.png" width="260" alt="A week of feeds"></td>
+    <td><img src="docs/img/readme/log-range.png" width="260" alt="The Log over 14 days"></td>
     <td>
       <h3>Trends</h3>
       A range of days (7, 14, 30, since birth or picked dates) shows a day on average: feeds and
