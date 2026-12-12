@@ -2,7 +2,7 @@
 // now; the rest are rows that open their editor at now. "From earlier" adds anything, feeds and diapers too, at a past
 // time. Holding any of them adds it to Shortcuts on Today. While it's held the item rises and says "Adding to
 // Shortcuts", the rest of the sheet steps back, the sheet leans down toward Today and taps build up under the finger;
-// then the sheet collapses into a slot in Shortcuts on Today. Keep holding and the item stays under the finger, as the
+// then the sheet collapses toward a slot in Shortcuts on Today, fading as it goes. Keep holding and the item stays under the finger, as the
 // tile it becomes: carry it over Shortcuts to pick its place, and let go to drop it there (or at the end).
 //
 // It's drawn by Today, not as a native form sheet, so its frame can fold into the slot. It stays mounted, hidden,
@@ -43,6 +43,8 @@ export type Rect = { x: number; y: number; width: number; height: number };
 
 /** The fold: quick to leave, slow to arrive, and no overshoot, so it lands without a wobble. */
 const FOLD = { duration: 540, easing: Easing.bezier(0.2, 0.8, 0.2, 1) };
+/** The carried item shrinking to its tile's size. */
+const GRAB = { duration: 260, easing: Easing.out(Easing.cubic) };
 const SLIDE_IN = { damping: 26, stiffness: 260, mass: 0.9 };
 /** The press, then the rise: the item dips a touch as it's pressed and grows over the rest of the hold. */
 const HOLD_EASE = Easing.bezier(0.3, 0, 0.5, 1);
@@ -85,6 +87,8 @@ export function LogNowSheet(props: {
   const fold = useSharedValue(0); // 0 docked, 1 folding
   const frame = { x: useSharedValue(0), y: useSharedValue(0), w: useSharedValue(0), h: useSharedValue(0), r: useSharedValue(26) };
   const contentOp = useSharedValue(1);
+  // The sheet itself, which fades as it collapses: only the item is seen to travel, never a blank panel.
+  const sheetOp = useSharedValue(1);
   const faceOp = useSharedValue(0);
   const itemOp = useSharedValue(1);
   const wash = useSharedValue(0);
@@ -124,6 +128,7 @@ export function LogNowSheet(props: {
     dock();
     drag.set(0);
     contentOp.set(1);
+    sheetOp.set(1);
     faceOp.set(0);
     itemOp.set(1);
     wash.set(0);
@@ -195,7 +200,12 @@ export function LogNowSheet(props: {
         itemOp.set(1);
         faceOp.set(0);
         setFlight({ kind, from });
-        requestAnimationFrame(() => hold.gone.set(1));
+        // The copy is up: the sheet and the dimming go at once, leaving the item over Today while the slot opens.
+        requestAnimationFrame(() => {
+          hold.gone.set(1);
+          sheetOp.set(withTiming(0, { duration: 220, easing: Easing.out(Easing.quad) }));
+          wash.set(withTiming(1, { duration: 300 }));
+        });
       });
     });
   };
@@ -211,18 +221,19 @@ export function LogNowSheet(props: {
       frame.y.set(frame.y.get() + interpolate(open.get(), [0, 1], [contentH + 40, 0]) + drag.get() + SINK * hold.p.get() * hold.ok.get());
       drag.set(0);
       contentOp.set(withTiming(0, { duration: 90 }));
-      wash.set(withTiming(1, { duration: 400 }));
       // One after the other, so the two never show at once: what it was in the sheet, then the tile it becomes.
-      itemOp.set(withTiming(0, { duration: 160 }));
-      faceOp.set(withDelay(220, withTiming(1, { duration: 220 })));
+      itemOp.set(withTiming(0, { duration: 120 }));
+      faceOp.set(withDelay(110, withTiming(1, { duration: 170 })));
     }
     frame.x.set(withTiming(target.x, FOLD));
     frame.y.set(withTiming(target.y, FOLD));
     frame.w.set(withTiming(target.width, FOLD));
     frame.h.set(withTiming(target.height, FOLD));
     frame.r.set(withTiming(TILE, FOLD));
-    fly.w.set(withTiming(target.width, FOLD));
-    fly.h.set(withTiming(target.height, FOLD));
+    // Under the finger it becomes tile-sized quickly, so it never covers the tiles it's carried over.
+    const size = down ? GRAB : FOLD;
+    fly.w.set(withTiming(target.width, size));
+    fly.h.set(withTiming(target.height, size));
     if (down) return;
     // Dropped: from where it is, into the slot, on the frame's curve, settling as it goes.
     if (follow.get()) {
@@ -283,6 +294,7 @@ export function LogNowSheet(props: {
     borderBottomLeftRadius: fold.value ? frame.r.value : 0,
     borderBottomRightRadius: fold.value ? frame.r.value : 0,
     backgroundColor: interpolateColor(wash.value, [0, 1], [c.paper, c.wash]),
+    opacity: (ready ? 1 : 0) * sheetOp.value,
     transform: [{ translateY: fold.value ? 0 : interpolate(open.value, [0, 1], [contentH + 40, 0]) + drag.value + SINK * hold.p.value * hold.ok.value }],
   }));
   const content = useAnimatedStyle(() => ({ opacity: contentOp.value }));
@@ -317,7 +329,7 @@ export function LogNowSheet(props: {
       <Reanimated.View style={[StyleSheet.absoluteFill, { backgroundColor: c.scrim }, scrim]}>
         <Pressable style={{ flex: 1 }} onPress={close} accessibilityRole="button" accessibilityLabel="Close" />
       </Reanimated.View>
-      <Reanimated.View accessibilityViewIsModal style={[{ position: 'absolute', overflow: 'hidden', opacity: ready ? 1 : 0 }, sheet]}>
+      <Reanimated.View accessibilityViewIsModal style={[{ position: 'absolute', overflow: 'hidden' }, sheet]}>
         <Reanimated.View
           style={[{ position: 'absolute', left: 0, top: 0, width: root.width || undefined }, content]}
           onLayout={(e) => setContentH(Math.round(e.nativeEvent.layout.height))}
