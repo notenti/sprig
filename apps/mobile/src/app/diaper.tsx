@@ -15,7 +15,7 @@ import {
   type PoopConsistency,
 } from '../data/schema';
 import * as Tracker from '../data/tracker';
-import { DateTimeField, DeleteButton, NoteField, Row, Section, Sheet } from '../features/editor/Form';
+import { DateTimeField, DeleteButton, MissingEntry, NoteField, Row, Section, Sheet } from '../features/editor/Form';
 import { Choices, DiaperGlyph, Segmented, success } from '../ui/components';
 import { tint } from '../ui/palette';
 import { Icon, POOP_SWATCH as SWATCH, POOP_SWATCH_INK as SWATCH_INK, solid, Text, TILE, usePalette } from '../ui/theme';
@@ -23,10 +23,22 @@ import { Icon, POOP_SWATCH as SWATCH, POOP_SWATCH_INK as SWATCH_INK, solid, Text
 /** Worth a call to the pediatrician (black is normal only in the first few days). */
 const isWarning = (color: PoopColor | null) => color === 'red' || color === 'white' || color === 'black';
 
+type Params = { id?: string; type?: DiaperKind };
+
 export default function DiaperEditor() {
+  const params = useLocalSearchParams<Params>();
+  // Which diaper this sheet edits is settled when it opens, so a change elsewhere can't turn it into a new one.
+  const [opened] = useState(() => {
+    if (!params.id) return { existing: null };
+    const e = entry(params.id);
+    return e?.kind === 'diaper' ? { existing: e as DiaperEntry } : null;
+  });
+  if (!opened) return <MissingEntry />;
+  return <DiaperForm params={params} existing={opened.existing} />;
+}
+
+function DiaperForm({ params, existing }: { params: Params; existing: DiaperEntry | null }) {
   const c = usePalette();
-  const params = useLocalSearchParams<{ id?: string; type?: DiaperKind }>();
-  const existing = params.id ? (entry(params.id) as DiaperEntry | null) : null;
 
   const [type, setType] = useState<DiaperKind>(existing ? diaperKind(existing) : (params.type ?? 'pee'));
   const [at, setAt] = useState(() => existing?.at ?? Date.now());

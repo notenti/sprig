@@ -5,7 +5,7 @@ import { useEffect } from 'react';
 import { View } from 'react-native';
 import Reanimated, { cancelAnimation, Easing, useAnimatedStyle, useSharedValue, withDelay, withRepeat, withSequence, withTiming } from 'react-native-reanimated';
 import { clock, since, time } from '../../data/format';
-import { diaperShortTitle, diaperTitle, elapsed, feedingLabel, runningSide, totalSeconds, type DiaperKind } from '../../data/model';
+import { diaperShortTitle, diaperTitle, elapsed, runningSide, sideName, totalSeconds, type DiaperKind } from '../../data/model';
 import type { EventEntry, FeedEntry } from '../../data/schema';
 import type { NapGuess } from '../../data/sleep';
 import { DiaperGlyph, Hairline, LineButton, SectionHead, useNow } from '../../ui/components';
@@ -38,12 +38,13 @@ export function SinceStrip(p: {
     : p.runningBottle
       ? clock(elapsed(p.runningBottle, now))
       : since(lastFedAt, now);
-  // While feeding, the caption names what's running, after the Suckle mark in its own color (pine left,
-  // amber right, heather bottle). A paused feed has no mark.
+  // While feeding, the caption says so after the Suckle mark in its own color (pine left, amber right,
+  // heather bottle), and the side goes on a line of its own: "Feeding · Right" didn't fit beside a Sleep
+  // column. A paused feed has no mark.
   const side = p.activeFeed ? runningSide(p.activeFeed) : null;
   const live = side ? sideColor(c, side) : p.runningBottle ? c.heather : null;
   const label = p.activeFeed
-    ? feedingLabel(p.activeFeed)
+    ? 'Feeding'
     : p.runningBottle || bottleIsLatest
       ? 'Bottle'
       : 'Feed';
@@ -56,7 +57,7 @@ export function SinceStrip(p: {
           label={label}
           live={live}
           wide
-          note={!feeding && p.dueAt ? `${p.dueAt > now ? 'Due by' : 'Was due'} ${time(p.dueAt)}` : null}
+          note={p.activeFeed ? (side ? sideName(side) : 'Paused') : !feeding && p.dueAt ? `${p.dueAt > now ? 'Due by' : 'Was due'} ${time(p.dueAt)}` : null}
         />
         <Hairline vertical />
         <Column value={since(p.lastPee, now)} label="Pee" />
@@ -88,7 +89,7 @@ function Column({ value, label, live, wide, note }: { value: string; label: stri
       </Text>
       <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
         {live && <Suckle color={live} />}
-        <Text variant="footnote" tone="secondary">
+        <Text variant="footnote" tone="secondary" numberOfLines={1} style={{ flexShrink: 1 }}>
           {label}
         </Text>
       </View>
