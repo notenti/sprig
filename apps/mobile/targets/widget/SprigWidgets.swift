@@ -61,8 +61,10 @@ struct SideDot: View {
     let side: Side
     var size: CGFloat = 20
     var body: some View {
-        SidesHeart(side: side, size: size * 0.9)
+        Glyph("nursing", size: size * 0.9)
+            .foregroundStyle(Theme.color(side))
             .widgetAccentable()
+            .accessibilityLabel(side.name)
     }
 }
 

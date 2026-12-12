@@ -1,13 +1,10 @@
-// Sprig's building blocks (the `ui` skill): flat buttons, section headings, hairlines, the sides drawing.
+// Sprig's building blocks (the `ui` skill): flat buttons, section headings, hairlines, the diaper glyph.
 import * as Haptics from 'expo-haptics';
 import { useEffect, useState, type ReactNode } from 'react';
 import { Pressable, StyleSheet, View, type PressableProps, type StyleProp, type ViewStyle } from 'react-native';
-import { SvgXml } from 'react-native-svg';
 import type { DiaperKind } from '../data/model';
-import type { Side } from '../data/schema';
-import { heartSvg, sideHeartSvg } from './hearts';
 import { tint } from './palette';
-import { CORNER, Icon, sideColors, solid, Text, useGlyphSize, usePalette, type Glyph, type GlyphFit } from './theme';
+import { CORNER, Icon, solid, Text, usePalette, type Glyph, type GlyphFit } from './theme';
 
 export function Hairline({ inset = 0, vertical }: { inset?: number; vertical?: boolean }) {
   const c = usePalette();
@@ -114,23 +111,6 @@ export function Section({ title, sub, head, children }: { title: string; sub?: s
         {head}
       </SectionHead>
       {children}
-    </View>
-  );
-}
-
-/** The two sides as the two cups, each filled by its time. Sized like an `Icon`. */
-export function SidesHeart({ left, right, tintColor, ...fit }: GlyphFit & { left: number; right: number; tintColor?: string }) {
-  const c = usePalette();
-  const size = useGlyphSize(fit);
-  return <SvgXml xml={heartSvg(left, right, sideColors(c), tintColor, size)} width={size} height={size} />;
-}
-
-export function SideHeart({ side, tintColor, ...fit }: GlyphFit & { side: Side; tintColor?: string }) {
-  const c = usePalette();
-  const size = useGlyphSize(fit);
-  return (
-    <View accessible accessibilityLabel={side === 'left' ? 'Left' : 'Right'}>
-      <SvgXml xml={sideHeartSvg(side, sideColors(c), tintColor, size)} width={size} height={size} />
     </View>
   );
 }

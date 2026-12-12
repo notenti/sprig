@@ -11,7 +11,7 @@ import { clock, duration, time } from '../../data/format';
 import { elapsed, lastSide, other, runningSide, sideName, sideSeconds } from '../../data/model';
 import type { EventEntry, FeedEntry, Side } from '../../data/schema';
 import * as Tracker from '../../data/tracker';
-import { ButtonLabel, LineButton, SectionHead, SideHeart, tap, useNow } from '../../ui/components';
+import { ButtonLabel, LineButton, SectionHead, tap, useNow } from '../../ui/components';
 import { tint } from '../../ui/palette';
 import { Icon, sideColor, solid, Text, TILE, usePalette, useReduceMotion } from '../../ui/theme';
 
@@ -676,7 +676,7 @@ function TileFace({ side, seconds, ink, glyph }: { side: Side; seconds: number; 
             gap: 6,
           }}
         >
-          <SideHeart side={side} role="lead" text="subheadline" tintColor={ink} />
+          <Icon name="nursing" role="lead" text="subheadline" color={ink} />
           <Text variant="subheadline" weight={600} color={ink}>
             {sideName(side)}
           </Text>

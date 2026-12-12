@@ -122,10 +122,9 @@ color blindness, and only five things get a color, wherever they show up: green 
 orange for the right, blue for pee, brown for poop and pink for bottles. Everything else, actions,
 pumping, a running timer, care and health, is ink, so a color always means the same thing. The main
 tap for a thing is solid (Start, Pee, Poop), its other choices tinted, neutral actions on a pale
-wash; the `ui` skill (`.claude/skills/ui/SKILL.md`) has the full rules. The
-sides are drawn as the nursing glyph's two cups instead of L and R: one filled cup beside a pale
-outline for a single side, and for a feed each cup fills from the bottom by its time there, so a
-lopsided feed shows at a glance. Feeds in general (nursing and bottles together) get a bib. A
+wash; the `ui` skill (`.claude/skills/ui/SKILL.md`) has the full rules. Nursing
+is one line, a breast in side profile, in one color; which side, and how long on each, is in the
+words, the side colors and the sides bar. Feeds in general (nursing and bottles together) get a bib. A
 diaper with both is one glyph in both colors: the pee drop behind the poop. The glyphs are Sprig's
 own, drawn once (`apps/mobile/src/ui/glyphs.ts`) and the same on both phones, in the app, widgets
 and Live Activity, to one spec: a 24-point grid with a 20-point live area filled like its

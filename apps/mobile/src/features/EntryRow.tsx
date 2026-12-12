@@ -2,9 +2,9 @@ import { router } from 'expo-router';
 import { Pressable, View } from 'react-native';
 import { entryDetail, entryTitle } from '../data/describe';
 import { time } from '../data/format';
-import { diaperKind, eventIsRunning, isFever, lastSide, sideSeconds } from '../data/model';
+import { diaperKind, eventIsRunning, isFever } from '../data/model';
 import type { Entry } from '../data/schema';
-import { DiaperGlyph, SidesHeart } from '../ui/components';
+import { DiaperGlyph } from '../ui/components';
 import { tint } from '../ui/palette';
 import { Icon, kindColor, Text, usePalette, type GlyphFit } from '../ui/theme';
 
@@ -23,13 +23,10 @@ export function showEntry(e: Entry) {
   router.push({ pathname: '/entry', params: { id: e.id } });
 }
 
-/** An entry's glyph: the sides for a feed, pee and poop for a diaper. Sized like an `Icon`. */
+/** An entry's glyph: nursing for a feed, pee and poop for a diaper. Sized like an `Icon`. */
 export function EntryGlyph({ e, ...fit }: GlyphFit & { e: Entry }) {
   const c = usePalette();
-  if (e.kind === 'feed') {
-    if (e.endAt === null) return <SidesHeart left={lastSide(e) === 'left' ? 1 : 0} right={lastSide(e) === 'right' ? 1 : 0} {...fit} />;
-    return <SidesHeart left={sideSeconds(e, 'left')} right={sideSeconds(e, 'right')} {...fit} />;
-  }
+  if (e.kind === 'feed') return <Icon name="nursing" {...fit} color={c.ink} />;
   if (e.kind === 'diaper') return <DiaperGlyph kind={diaperKind(e)} {...fit} />;
   const alert = (e.kind === 'temperature' && isFever(e)) || eventIsRunning(e);
   return <Icon name={e.kind} {...fit} color={alert ? c.ink : kindColor(c, e.kind)} />;

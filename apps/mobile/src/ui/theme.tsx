@@ -68,7 +68,6 @@ export function usePalette(): Palette {
 export { solid } from './palette';
 
 export const sideColor = (c: Palette, side: Side) => (side === 'left' ? c.pine : c.amber);
-export const sideColors = (c: Palette) => ({ left: c.pine, right: c.amber });
 
 /** Each log type's color: only bottles have one. Pumping, care and health are ink (the `ui` skill). */
 export function kindColor(c: Palette, kind: EventKind) {
