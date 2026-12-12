@@ -1,7 +1,7 @@
 // The log, looked back on: a day, a week or a month. A day is mostly the day itself: one line of
 // figures against a usual day (Today already has the counts), then the timeline. A week or month
 // opens on Today's sections (Feed, Diaper, Sleep, and Care and Health when there are any) as count
-// tiles with small charts by day, each opening its topic in full. Under them the time itself: a day is the timeline drawn to scale; a week or month
+// tiles with small charts by day, all on this page (each day's bar opens it). Under them the time itself: a day is the timeline drawn to scale; a week or month
 // is added up, a typical day (all its days laid over one) and its nights one by one, and tapping a night opens
 // its day here. Opens on today. On a day, the rhythm button lays
 // the newborn rhythm beside the hours to compare with (remembered on this phone).
@@ -74,7 +74,7 @@ export default function Log() {
         <Segmented label="Show" options={S.PERIODS} value={scale} onChange={setScale} />
       </View>
       <ScrollView key={`${scale}-${interval.start}`} contentContainerStyle={{ paddingHorizontal: 20, paddingBottom: 32 }}>
-        {scale === 'day' ? <DayStrip log={log} trends={trends} now={now} onOpen={openTopic} /> : <Summary log={log} trends={trends} period={scale} onOpen={openTopic} />}
+        {scale === 'day' ? <DayStrip log={log} trends={trends} now={now} onOpen={openTopic} /> : <Summary log={log} trends={trends} period={scale} onOpen={openTopic} openDay={openDay} />}
         <Hairline />
         <View style={{ height: 18 }} />
         {scale === 'day' ? (

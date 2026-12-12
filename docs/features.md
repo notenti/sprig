@@ -51,16 +51,15 @@ The full tour of what Sprig does, screen by screen. The [README](../README.md) h
   against a usual day (the average of the 7 days before that had anything logged, up to the same time
   of day while the day is still going; none until 3 such days, and sleep only from days with sleep
   logged), then the timeline. Today already has the day's counts; this adds how it compares. Tap a
-  figure for that topic's details. A **week or month** opens on Today's sections as count tiles:
-  **Feed** (feeds, left and right nursing time, and bottles and nursing in all when there were
-  bottles), **Diaper** (pee, poop, diapers), **Sleep** (asleep, naps, the longest sleep), and **Care**
-  (tummy time, baths) and **Health** (what medicine, temperatures and measurements were recorded) when
-  there were any, each a day's average over the days so far against the period before, with a small
-  chart by day under each section's tiles (nursing time by side, pee and poop, night sleep and naps,
-  tummy time). Each heading's **Charts** button (**See all** for Health), or a small chart, opens that
-  topic in full (`src/app/trends.tsx`): every figure against the period before and charts by day
-  (Sleep: night sleep, 7 pm to 6 am, and naps), a time-of-day heatmap, a typical day and left against
-  right; Health lists its entries. Tap a day's bar for its numbers, then Open day to see it.
+  figure for that topic's details. A **week or month** has everything on one page,
+  with no separate charts screen. It opens on Today's sections as count tiles, each a day's average
+  over the days so far against the period before: **Feed** (feeds, left and right nursing time, the
+  gap between feeds and the longest stretch, and bottles, volume in bottles, pumped, solids and foods
+  when there were any), **Diaper** (pee, poop, diapers, the longest without poop, and potty when
+  there's potty training), **Sleep** (asleep, naps, the longest sleep), and **Care** (tummy time,
+  baths) and **Health** when there were any. Each section has small charts by day (nursing time by
+  side, bottle volume, pumped, pee and poop, night sleep and naps, tummy time), each naming its
+  busiest day; tap a day's bar to open that day. Health's **See all** lists its entries.
   **The day** is a timeline, midnight to midnight, on a
   scrolling hour scale: feeds, bottles, pumping and tummy time draw a bar as tall as they lasted
   (nursing in each side's color, care in muted ink), each entry level with its start. Its rhythm
