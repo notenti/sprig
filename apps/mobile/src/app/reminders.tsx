@@ -1,21 +1,19 @@
 // Reminders on this phone: a feed some time after the last one started, a medicine's next dose, a wind-down before
 // naps and bedtime, and one-off reminders. All off until turned on; each parent picks their own. They're local
 // notifications worked out from the log (src/reminders/schedule.ts), so nothing goes to the server.
-import { randomUUID } from 'expo-crypto';
-import { useMemo, useState, type ReactNode } from 'react';
-import { Alert, Linking, Pressable, ScrollView, StyleSheet, Switch, View } from 'react-native';
+import { router } from 'expo-router';
+import { useMemo, type ReactNode } from 'react';
+import { Pressable, ScrollView, Switch, View } from 'react-native';
 import { useBabies } from '../data/babies';
 import { dateTime, duration } from '../data/format';
 import { useEntries } from '../data/log';
 import { updateSettings, useSettings, type Reminders } from '../data/settings';
-import { DateTimeField, TextField } from '../features/editor/Form';
 import { ScreenHeader } from '../features/timeline/Clock';
 import { nextDoses } from '../reminders/medicine';
-import { askForReminders, plannedReminders } from '../reminders/schedule';
+import { allowReminders } from '../reminders/permission';
+import { plannedReminders } from '../reminders/schedule';
 import { ButtonLabel, Choices, Hairline, LineButton, SectionHead, useNow } from '../ui/components';
 import { Icon, solid, Text, usePalette } from '../ui/theme';
-
-const HOUR = 3600_000;
 
 export default function RemindersScreen() {
   const c = usePalette();
@@ -30,11 +28,7 @@ export default function RemindersScreen() {
 
   /** Asks for permission the first time one is turned on; a no leaves it off and says where to change that. */
   async function turnOn(change: Partial<Reminders>) {
-    if (await askForReminders()) return set(change);
-    Alert.alert('Notifications are off', 'Allow notifications for Sprig in Settings to get reminders.', [
-      { text: 'Not now', style: 'cancel' },
-      { text: 'Open Settings', onPress: () => Linking.openSettings() },
-    ]);
+    if (await allowReminders()) set(change);
   }
 
   return (
@@ -97,7 +91,7 @@ export default function RemindersScreen() {
           />
         </Group>
 
-        <OneOff reminders={r} set={set} turnOn={turnOn} now={now} />
+        <OneOff reminders={r} set={set} />
 
         <View style={{ paddingTop: 24 }}>
           <Hairline />
@@ -156,58 +150,45 @@ function Group({ title, on, onToggle, footer, children }: { title: string; on: b
   );
 }
 
-/** One-off reminders: a time and what it's for. Gone once they've gone off. */
-function OneOff({ reminders: r, set, turnOn, now }: { reminders: Reminders; set: (c: Partial<Reminders>) => void; turnOn: (c: Partial<Reminders>) => Promise<void>; now: number }) {
+/** One-off reminders: a time and what it's for. Gone once they've gone off. New ones are made in their own sheet. */
+function OneOff({ reminders: r, set }: { reminders: Reminders; set: (c: Partial<Reminders>) => void }) {
   const c = usePalette();
-  const [adding, setAdding] = useState(false);
-  const [title, setTitle] = useState('');
-  const [at, setAt] = useState(() => Math.ceil((Date.now() + HOUR) / (15 * 60_000)) * 15 * 60_000);
   return (
-    <View style={{ paddingTop: 24, gap: 10 }}>
+    <View style={{ paddingTop: 24 }}>
       <Hairline />
+      <View style={{ height: 18 }} />
       <SectionHead title="One-off" sub={r.custom.length ? undefined : 'None set'} />
-      {r.custom.map((x) => (
-        <View key={x.id} style={{ flexDirection: 'row', alignItems: 'center', gap: 10, borderBottomWidth: StyleSheet.hairlineWidth, borderColor: c.hairline }}>
-          <View style={{ flex: 1, paddingVertical: 8 }}>
-            <Text variant="body" weight={600}>{x.title || 'Reminder'}</Text>
-            <Text variant="footnote" tone="secondary" figures>
-              {dateTime(x.at)}
-            </Text>
+      {[...r.custom]
+        .sort((a, b) => a.at - b.at)
+        .map((x, i) => (
+          <View key={x.id}>
+            {i > 0 && <Hairline inset={58} />}
+            <View style={{ flexDirection: 'row', alignItems: 'center', gap: 14, paddingVertical: 10 }}>
+              <View style={{ width: 44, height: 44, borderRadius: 22, backgroundColor: c.wash, alignItems: 'center', justifyContent: 'center' }}>
+                <Icon name="bell" role="lead" text="body" color={c.ink} />
+              </View>
+              <View style={{ flex: 1, gap: 2 }}>
+                <Text variant="subheadline" weight={600} numberOfLines={1}>
+                  {x.title || 'Reminder'}
+                </Text>
+                <Text variant="footnote" tone="secondary" figures>
+                  {dateTime(x.at)}
+                </Text>
+              </View>
+              <Pressable
+                onPress={() => set({ custom: r.custom.filter((y) => y.id !== x.id) })}
+                accessibilityRole="button"
+                accessibilityLabel={`Delete ${x.title || 'reminder'}`}
+                style={({ pressed }) => ({ width: 44, height: 44, alignItems: 'center', justifyContent: 'center', opacity: pressed ? 0.6 : 1 })}
+              >
+                <Icon name="trash" role="solo" text="subheadline" color={c.secondary} />
+              </Pressable>
+            </View>
           </View>
-          <Pressable onPress={() => set({ custom: r.custom.filter((y) => y.id !== x.id) })} accessibilityRole="button" accessibilityLabel={`Delete ${x.title || 'reminder'}`} style={{ width: 44, height: 44, alignItems: 'center', justifyContent: 'center' }}>
-            <Icon name="trash" role="solo" text="subheadline" color={c.secondary} />
-          </Pressable>
-        </View>
-      ))}
-      {adding ? (
-        <View style={{ gap: 10 }}>
-          <TextField value={title} onChangeText={setTitle} placeholder="What for (e.g. vitamin D)" autoFocus accessibilityLabel="What the reminder is for" />
-          <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
-            <Text variant="body">At</Text>
-            <DateTimeField value={at} min={now} max={now + 30 * 24 * HOUR} onChange={setAt} />
-          </View>
-          <View style={{ flexDirection: 'row', gap: 10 }}>
-            <LineButton style={{ flex: 1 }} onPress={() => setAdding(false)}>
-              <ButtonLabel title="Cancel" center />
-            </LineButton>
-            <LineButton
-              style={{ flex: 1 }}
-              look={{ kind: 'solid', color: c.ink }}
-              onPress={async () => {
-                await turnOn({ custom: [...r.custom, { id: randomUUID(), at, title: title.trim() }] });
-                setAdding(false);
-                setTitle('');
-              }}
-            >
-              <ButtonLabel title="Add" glyph="plus" color={solid(c, c.ink).ink} center />
-            </LineButton>
-          </View>
-        </View>
-      ) : (
-        <LineButton onPress={() => setAdding(true)}>
-          <ButtonLabel title="Add a reminder" glyph="plus" center />
-        </LineButton>
-      )}
+        ))}
+      <LineButton style={{ marginTop: 12 }} onPress={() => router.push('/reminder')}>
+        <ButtonLabel title="Add a reminder" glyph="plus" center />
+      </LineButton>
     </View>
   );
 }
