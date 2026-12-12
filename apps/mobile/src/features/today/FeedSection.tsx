@@ -3,8 +3,9 @@
 // keeps its own clock in a tile: tap a side to switch to it, the running one to pause.
 // The two layouts are one block whose views move between them (FeedBlock).
 import { router } from 'expo-router';
-import { useEffect, useRef, useState } from 'react';
-import { Alert, Animated, Easing, Pressable, type PressableProps, StyleSheet, View } from 'react-native';
+import { type ReactNode, useEffect, useRef, useState } from 'react';
+import { Alert, Animated, Easing as RNEasing, Pressable, type PressableProps, type StyleProp, StyleSheet, View, type ViewStyle } from 'react-native';
+import Reanimated, { Easing, Extrapolation, interpolate, type SharedValue, useAnimatedStyle, useSharedValue, withDelay, withSpring, withTiming } from 'react-native-reanimated';
 import { contentsTitle } from '../../data/describe';
 import { clock, duration, time } from '../../data/format';
 import { elapsed, lastSide, other, runningSide, sideName, sideSeconds } from '../../data/model';
@@ -44,17 +45,24 @@ const IDLE_H = 76;
 const TILE_H = 96;
 const ROW_H = 52;
 const SIDES: Side[] = ['left', 'right'];
-const clamp = 'clamp' as const;
+/** The radius of the new color's circle at full size: big enough to cover the block from anywhere in it. */
+const ripple = (width: number) => Math.hypot(width, TILE_H);
 
 type Box = { x: number; w: number };
 
-function boxes(width: number) {
+// Each side keeps its place on screen: Left's button is always left of Right's, idle or running, so
+// Start Right sits to the right of the small Left button. Bottle stays at the end.
+function boxes(width: number, next: Side) {
   const unit = (width - 2 * GAP) / 4.2;
+  const first = next === 'left' ? 2.2 * unit : unit;
   const tile = (width - GAP) / 2;
-  const tiles: Record<Side, Box> = { left: { x: 0, w: tile }, right: { x: tile + GAP, w: tile } };
+  const tiles: Record<Side, Box> = {
+    left: { x: 0, w: tile },
+    right: { x: tile + GAP, w: tile },
+  };
   return {
-    big: { x: 0, w: 2.2 * unit },
-    small: { x: 2.2 * unit + GAP, w: unit },
+    big: { x: next === 'left' ? 0 : first + GAP, w: 2.2 * unit },
+    small: { x: next === 'left' ? first + GAP : 0, w: unit },
     bottle: { x: 3.2 * unit + 2 * GAP, w: unit },
     tile: tiles,
   };
@@ -74,66 +82,177 @@ function FeedBlock({ feed, lastFeed }: { feed: FeedEntry | undefined; lastFeed: 
   const tileFeed = feed ?? lastFeed;
 
   const [width, setWidth] = useState(0);
-  const [a] = useState(() => ({
-    p: new Animated.Value(feed ? 1 : 0),
-    l: new Animated.Value(0),
-    r: new Animated.Value(0),
-    hue: new Animated.Value(0),
-    shown: new Animated.Value(!feed || running ? 1 : 0),
-    on: { left: new Animated.Value(running === 'left' ? 1 : 0), right: new Animated.Value(running === 'right' ? 1 : 0) },
-  }));
-  const was = useRef<{ mode: string; running: Side | null; at: Side; next: Side; width: number }>({ mode, running, at: running ?? next, next, width: 0 });
+  // Every value here animates on the UI thread (Reanimated), so the motion keeps its frames while
+  // JavaScript is busy saving the tap and redrawing the widgets.
+  const a = {
+    p: useSharedValue(feed ? 1 : 0),
+    // The labels of each layout, which wait for the fill to move off them.
+    faces: useSharedValue(feed ? 1 : 0),
+    idle: useSharedValue(feed ? 0 : 1),
+    // Done and Discard: 0 off the block's edges, 1 in place under the tiles.
+    row: useSharedValue(feed ? 1 : 0),
+    l: useSharedValue(0),
+    r: useSharedValue(0),
+    hue: useSharedValue(0),
+    // The new side's color spreading through the fill as a circle from the middle of the tile it's
+    // going to: its scale, its side, and that middle.
+    flow: useSharedValue(0),
+    ink: useSharedValue(0),
+    cx: useSharedValue(0),
+    shown: useSharedValue(!feed || running ? 1 : 0),
+    // A side's solid color on its idle button, which drains to the tint when the other side is started.
+    solidLeft: useSharedValue(0),
+    solidRight: useSharedValue(0),
+    onLeft: useSharedValue(running === 'left' ? 1 : 0),
+    onRight: useSharedValue(running === 'right' ? 1 : 0),
+  };
+  const on: Record<Side, SharedValue<number>> = { left: a.onLeft, right: a.onRight };
+  const drain: Record<Side, SharedValue<number>> = { left: a.solidLeft, right: a.solidRight };
+  const was = useRef<{
+    mode: string;
+    running: Side | null;
+    at: Side;
+    next: Side;
+    width: number;
+  }>({ mode, running, at: running ?? next, next, width: 0 });
 
   useEffect(() => {
     if (!width) return;
-    const b = boxes(width);
     const prev = was.current;
+    const b = boxes(width, next);
+    // The idle layout the block is leaving, which a new suggestion may have mirrored.
+    const from = boxes(width, prev.next);
     const at = running ?? (mode === 'active' && prev.mode === 'active' ? prev.at : next);
     was.current = { mode, running, at, next, width };
     const place = (box: Box, side: Side) => {
-      a.l.setValue(box.x);
-      a.r.setValue(box.x + box.w);
-      a.hue.setValue(side === 'right' ? 1 : 0);
+      a.l.set(box.x);
+      a.r.set(box.x + box.w);
+      a.hue.set(side === 'right' ? 1 : 0);
+      a.flow.set(0);
     };
-    const fade = (v: Animated.Value, toValue: number, duration: number, delay = 0) =>
-      Animated.timing(v, { toValue, duration, delay, easing: Easing.out(Easing.quad), useNativeDriver: false });
-    const crawl = (from: Box, to: Box, toSide: Side) => {
+    const fade = (v: SharedValue<number>, to: number, duration: number, delay = 0) =>
+      v.set(
+        withDelay(
+          delay,
+          withTiming(to, {
+            duration,
+            easing: Easing.out(Easing.quad),
+          }),
+        ),
+      );
+    const crawl = (from: Box, to: Box, fromSide: Side, toSide: Side) => {
       const toRight = to.x + to.w / 2 >= from.x + from.w / 2;
-      return [
-        Animated.timing(toRight ? a.r : a.l, { toValue: toRight ? to.x + to.w : to.x, duration: 260, easing: Easing.out(Easing.cubic), useNativeDriver: false }),
-        Animated.timing(toRight ? a.l : a.r, { toValue: toRight ? to.x : to.x + to.w, duration: 300, delay: 90, easing: Easing.inOut(Easing.cubic), useNativeDriver: false }),
-        Animated.timing(a.hue, { toValue: toSide === 'right' ? 1 : 0, duration: 300, easing: Easing.linear, useNativeDriver: false }),
-      ];
+      const toHue = toSide === 'right' ? 1 : 0;
+      a.hue.set(fromSide === 'right' ? 1 : 0);
+      a.flow.set(0);
+      a.ink.set(toHue);
+      // The new color ripples out from the middle of where the fill is going, like a drop landing,
+      // until it covers everything the fill passes over; then it's simply the fill's color. At
+      // Midnight the fill is a tint, and two tints would mix, so it turns over at once.
+      const cx = to.x + to.w / 2;
+      const reach = Math.hypot(Math.max(...[from.x, from.x + from.w, to.x, to.x + to.w].map((x) => Math.abs(x - cx))), TILE_H / 2) + 2;
+      a.cx.set(cx);
+      if (fromSide === toSide) a.hue.set(toHue);
+      else if (c.night) a.hue.set(withTiming(toHue, { duration: 300, easing: Easing.linear }));
+      else {
+        const { hue, flow } = a;
+        flow.set(
+          withDelay(
+            20,
+            withTiming(reach / ripple(width), { duration: 440, easing: Easing.out(Easing.quad) }, (done) => {
+              if (!done) return;
+              hue.set(toHue);
+              flow.set(0);
+            }),
+          ),
+        );
+      }
+      const [head, tail] = toRight ? [a.r, a.l] : [a.l, a.r];
+      head.set(
+        withTiming(toRight ? to.x + to.w : to.x, {
+          duration: 260,
+          easing: Easing.out(Easing.cubic),
+        }),
+      );
+      tail.set(
+        withDelay(
+          90,
+          withTiming(toRight ? to.x : to.x + to.w, {
+            duration: 300,
+            easing: Easing.inOut(Easing.cubic),
+          }),
+        ),
+      );
     };
-    const unfold = (toValue: number) => Animated.spring(a.p, { toValue, speed: 14, bounciness: 3, useNativeDriver: false });
+    // Critically damped (damping = 2 * sqrt(stiffness * mass)), so the block settles without overshooting and
+    // nothing bobs into place. The mass is given because Reanimated 4 otherwise assumes 4.
+    const unfold = (to: number) => a.p.set(withSpring(to, { stiffness: 220, damping: 30, mass: 1 }));
 
     // First layout, a new width, or Reduce Motion: everything goes straight to where it belongs.
     if (prev.width !== width || reduce) {
-      a.p.setValue(mode === 'active' ? 1 : 0);
+      a.p.set(mode === 'active' ? 1 : 0);
+      a.faces.set(mode === 'active' ? 1 : 0);
+      a.idle.set(mode === 'active' ? 0 : 1);
+      a.row.set(mode === 'active' ? 1 : 0);
       place(mode === 'active' ? b.tile[at] : b.big, mode === 'active' ? at : next);
-      a.shown.setValue(mode === 'idle' || running ? 1 : 0);
-      for (const s of SIDES) a.on[s].setValue(running === s ? 1 : 0);
+      a.shown.set(mode === 'idle' || running ? 1 : 0);
+      for (const s of SIDES) on[s].set(running === s ? 1 : 0);
       return;
     }
 
     if (prev.mode === 'idle' && mode === 'active') {
-      // Started: Start's fill crawls to its tile while the rest unfolds around it.
+      // Started: the fill crawls from the tapped button to its tile while the rest unfolds around it.
       const s = running ?? at;
-      place(b.big, prev.next);
-      a.shown.setValue(1);
-      Animated.parallel([unfold(1), ...crawl(b.big, b.tile[s], s), fade(a.on[s], 1, 180, 200)]).start();
+      unfold(1);
+      if (s === prev.next) {
+        place(from.big, s);
+        a.shown.set(1);
+        crawl(from.big, b.tile[s], s, s);
+      } else {
+        // The other side: its own button fills in its own color and grows into its tile, while the
+        // Start button drains to its tint. Neither color ever turns into the other.
+        drain[prev.next].set(1);
+        fade(drain[prev.next], 0, 220);
+        place(from.small, s);
+        a.shown.set(0);
+        fade(a.shown, 1, 120);
+        crawl(from.small, b.tile[s], s, s);
+      }
+      fade(a.idle, 0, 100);
+      fade(a.faces, 1, 200, 320);
+      // Done from the left and Discard from the right, meeting under the tiles as the block grows.
+      a.row.set(
+        withDelay(
+          60,
+          withTiming(1, {
+            duration: 360,
+            easing: Easing.out(Easing.cubic),
+          }),
+        ),
+      );
+      on[s].set(1);
       return;
     }
 
     if (prev.mode === 'active' && mode === 'idle') {
       // Done or Discard: the running fill crawls home to become the next Start button.
-      const out = [unfold(0), fade(a.on.left, 0, 120), fade(a.on.right, 0, 120)];
-      if (prev.running) {
-        Animated.parallel([...out, ...crawl(b.tile[prev.running], b.big, next)]).start();
-      } else {
+      unfold(0);
+      // They leave the way they came, a little quicker than they arrived.
+      a.row.set(
+        withTiming(0, {
+          duration: 220,
+          easing: Easing.in(Easing.quad),
+        }),
+      );
+      fade(a.faces, 0, 120);
+      fade(a.idle, 1, 200, 300);
+      fade(a.onLeft, 0, 260, 60);
+      fade(a.onRight, 0, 260, 60);
+      if (prev.running) crawl(b.tile[prev.running], b.big, prev.running, next);
+      else {
         place(b.big, next);
-        a.shown.setValue(0);
-        Animated.parallel([...out, fade(a.shown, 1, 220, 120)]).start();
+        a.shown.set(0);
+        fade(a.shown, 1, 220, 120);
       }
       return;
     }
@@ -147,93 +266,161 @@ function FeedBlock({ feed, lastFeed }: { feed: FeedEntry | undefined; lastFeed: 
     if (prev.running === running) return;
     if (!running) {
       // Paused: the fill lets go where it is.
-      Animated.parallel([fade(a.shown, 0, 160), fade(a.on[prev.at], 0, 160)]).start();
+      fade(a.shown, 0, 160);
+      fade(on[prev.at], 0, 160);
       return;
     }
     if (!prev.running) {
       // Resumed: the fill comes up on the tapped side.
       place(b.tile[running], running);
-      Animated.parallel([fade(a.shown, 1, 180), fade(a.on[running], 1, 180)]).start();
+      fade(a.shown, 1, 180);
+      fade(on[running], 1, 180);
       return;
     }
     // Switched sides.
-    a.shown.setValue(1);
-    Animated.parallel([...crawl(b.tile[prev.running], b.tile[running], running), fade(a.on[prev.running], 0, 150, 60), fade(a.on[running], 1, 180, 150)]).start();
-  }, [mode, running, next, width, reduce, a]);
+    a.shown.set(1);
+    crawl(b.tile[prev.running], b.tile[running], prev.running, running);
+    fade(on[prev.running], 0, 150, 60);
+    fade(on[running], 1, 180, 150);
+    // The shared values keep their identity across renders, so they are not listed.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [mode, running, next, width, reduce, c.night]);
 
-  const p = a.p;
-  const tileH = p.interpolate({ inputRange: [0, 1], outputRange: [IDLE_H, TILE_H], extrapolate: clamp });
-  const height = p.interpolate({ inputRange: [0, 1], outputRange: [IDLE_H, TILE_H + GAP + ROW_H], extrapolate: clamp });
-  const idleOut = p.interpolate({ inputRange: [0, 0.3], outputRange: [1, 0], extrapolate: clamp });
-  const activeIn = p.interpolate({ inputRange: [0.45, 1], outputRange: [0, 1], extrapolate: clamp });
-  // Pine and amber blend to a muddy olive, so the fill keeps one side's color and turns over at once mid-way.
-  const turn = { inputRange: [0, 0.5, 0.501, 1], extrapolate: clamp };
-  const fill = a.hue.interpolate({ ...turn, outputRange: [solid(c, c.pine).fill, solid(c, c.pine).fill, solid(c, c.amber).fill, solid(c, c.amber).fill] });
-  const outline = a.hue.interpolate({ ...turn, outputRange: [c.pine, c.pine, c.amber, c.amber] });
+  // Pine and amber blend to a muddy olive, so colors never mix: each is a whole side's color.
+  const pine = solid(c, c.pine).fill;
+  const amber = solid(c, c.amber).fill;
+  const night = c.night;
+  const linePine = c.pine;
+  const lineAmber = c.amber;
+  const ripD = ripple(width) * 2;
+  const blockStyle = useAnimatedStyle(() => ({
+    height: interpolate(a.p.get(), [0, 1], [IDLE_H, TILE_H + GAP + ROW_H], Extrapolation.CLAMP),
+  }));
+  const fillStyle = useAnimatedStyle(() => ({
+    left: a.l.get(),
+    width: a.r.get() - a.l.get(),
+    height: interpolate(a.p.get(), [0, 1], [IDLE_H, TILE_H], Extrapolation.CLAMP),
+    backgroundColor: a.hue.get() < 0.5 ? pine : amber,
+    // At Midnight both sides are tints, so the running one also gets an outline.
+    borderWidth: night ? 1.5 : 0,
+    borderColor: a.hue.get() < 0.5 ? linePine : lineAmber,
+    opacity: a.shown.get(),
+  }));
+  const circleStyle = useAnimatedStyle(() => ({
+    left: a.cx.get() - a.l.get() - ripD / 2,
+    backgroundColor: a.ink.get() < 0.5 ? pine : amber,
+    transform: [{ scale: a.flow.get() }],
+  }));
+  const bottleStyle = useAnimatedStyle(() => ({
+    opacity: a.idle.get(),
+    transform: [
+      {
+        translateX: interpolate(a.p.get(), [0, 1], [0, 12], Extrapolation.CLAMP),
+      },
+      {
+        scale: interpolate(a.p.get(), [0, 1], [1, 0.85], Extrapolation.CLAMP),
+      },
+    ],
+  }));
+  // Done takes 1.4 parts of the row and Discard 1, with an 8 pt gap; each starts just past its own edge.
+  const doneW = ((width - GAP) * 1.4) / 2.4;
+  const doneStyle = useAnimatedStyle(() => ({
+    transform: [{ translateX: (a.row.get() - 1) * (doneW + 12) }],
+  }));
+  const discardStyle = useAnimatedStyle(() => ({
+    transform: [{ translateX: (1 - a.row.get()) * (width - doneW + 12) }],
+  }));
 
   const leftOff = !!lastFeed && lastSide(lastFeed) === next;
   const startOther = () => {
     if (!lastFeed) return start(other(next));
     // Starting off the suggested side is allowed, but asked about, since the sides take turns leading.
     Alert.alert(`Start on ${sideName(other(next))}?`, `The last feed finished on ${sideName(next)}, so ${sideName(next)} is up next.`, [
-      { text: `Start ${sideName(other(next))}`, onPress: () => start(other(next)) },
+      {
+        text: `Start ${sideName(other(next))}`,
+        onPress: () => start(other(next)),
+      },
       { text: `Start ${sideName(next)}`, onPress: () => start(next) },
       { text: 'Cancel', style: 'cancel' },
     ]);
   };
   const discard = () =>
     Alert.alert('Discard this feed?', undefined, [
-      { text: 'Discard feed', style: 'destructive', onPress: () => Tracker.discardActiveFeed() },
+      {
+        text: 'Discard feed',
+        style: 'destructive',
+        onPress: () => Tracker.discardActiveFeed(),
+      },
       { text: 'Cancel', style: 'cancel' },
     ]);
 
-  const b = width ? boxes(width) : null;
-  const hidden = { accessibilityElementsHidden: true, importantForAccessibility: 'no-hide-descendants' as const, pointerEvents: 'none' as const };
-  const at = (box: Box, h = IDLE_H) => ({ position: 'absolute' as const, top: 0, left: box.x, width: box.w, height: h });
+  const b = width ? boxes(width, next) : null;
+  const at = (box: Box, h = IDLE_H) => ({
+    position: 'absolute' as const,
+    top: 0,
+    left: box.x,
+    width: box.w,
+    height: h,
+  });
   const startInk = solid(c, sideColor(c, next)).ink;
 
   return (
-    <Animated.View style={{ height }} onLayout={(e) => setWidth(e.nativeEvent.layout.width)}>
+    // Clipped to its height, so Done and Discard are uncovered as the block grows, not drawn over Diaper.
+    <Reanimated.View style={[{ overflow: 'hidden' }, blockStyle]} onLayout={(e) => setWidth(e.nativeEvent.layout.width)}>
       {b && (
         <>
-          {SIDES.map((s) => {
-            const from = s === next ? b.big : b.small;
-            return (
-              <Animated.View
-                key={s}
-                {...hidden}
-                style={{
-                  position: 'absolute',
-                  top: 0,
-                  height: tileH,
-                  left: p.interpolate({ inputRange: [0, 1], outputRange: [from.x, b.tile[s].x] }),
-                  width: p.interpolate({ inputRange: [0, 1], outputRange: [from.w, b.tile[s].w] }),
-                  borderRadius: TILE,
-                  backgroundColor: tint(sideColor(c, s)),
-                  opacity: Animated.subtract(1, a.on[s]),
-                }}
-              />
-            );
-          })}
-          <Animated.View
+          {SIDES.map((s) => (
+            <SideBase
+              key={s}
+              p={a.p}
+              on={on[s]}
+              solid={drain[s]}
+              from={s === next ? b.big : b.small}
+              to={b.tile[s]}
+              color={tint(sideColor(c, s))}
+              solidColor={solid(c, sideColor(c, s)).fill}
+            />
+          ))}
+          <Reanimated.View
             {...hidden}
-            style={{
-              position: 'absolute',
-              top: 0,
-              height: tileH,
-              left: a.l,
-              width: Animated.subtract(a.r, a.l),
-              borderRadius: TILE,
-              backgroundColor: fill,
-              // At Midnight both sides are tints, so the running one also gets an outline.
-              borderWidth: c.night ? 1.5 : 0,
-              borderColor: outline,
-              opacity: a.shown,
-            }}
-          />
+            style={[
+              {
+                position: 'absolute',
+                top: 0,
+                borderRadius: TILE,
+                overflow: 'hidden',
+              },
+              fillStyle,
+            ]}
+          >
+            {/* The new color's circle, centered on the middle of the tile the fill is going to; the fill clips it. */}
+            <Reanimated.View
+              style={[
+                {
+                  position: 'absolute',
+                  top: TILE_H / 2 - ripD / 2,
+                  width: ripD,
+                  height: ripD,
+                  borderRadius: ripD / 2,
+                },
+                circleStyle,
+              ]}
+            />
+          </Reanimated.View>
 
           {/* Idle faces */}
-          <Animated.View {...hidden} style={[at(b.big), { opacity: idleOut, flexDirection: 'row', alignItems: 'center', gap: 10, paddingHorizontal: 16 }]}>
+          <Faded
+            value={a.idle}
+            style={[
+              at(b.big),
+              {
+                flexDirection: 'row',
+                alignItems: 'center',
+                gap: 10,
+                paddingHorizontal: 16,
+              },
+            ]}
+          >
             <Icon name="play" role="lead" color={startInk} />
             <View style={{ flexShrink: 1 }}>
               <Text size={19} weight={600} color={startInk} numberOfLines={1}>
@@ -243,32 +430,38 @@ function FeedBlock({ feed, lastFeed }: { feed: FeedEntry | undefined; lastFeed: 
                 {!lastFeed ? 'First feed' : leftOff ? 'Where you left off' : `Only ${sideName(other(next)).toLowerCase()} last time`}
               </Text>
             </View>
-          </Animated.View>
-          <Animated.View {...hidden} style={[at(b.small), { opacity: idleOut, alignItems: 'center', justifyContent: 'center', gap: 4 }]}>
+          </Faded>
+          <Faded
+            value={a.idle}
+            style={[
+              at(b.small),
+              {
+                alignItems: 'center',
+                justifyContent: 'center',
+                gap: 4,
+              },
+            ]}
+          >
             <Icon name="play" role="solo" text="subheadline" color={sideColor(c, other(next))} />
             <Text variant="subheadline">{sideName(other(next))}</Text>
-          </Animated.View>
-          <Animated.View
+          </Faded>
+          <Reanimated.View
             {...hidden}
             style={[
               at(b.bottle),
               {
-                opacity: idleOut,
                 borderRadius: TILE,
                 backgroundColor: tint(c.heather),
                 alignItems: 'center',
                 justifyContent: 'center',
                 gap: 4,
-                transform: [
-                  { translateX: p.interpolate({ inputRange: [0, 1], outputRange: [0, 12], extrapolate: clamp }) },
-                  { scale: p.interpolate({ inputRange: [0, 1], outputRange: [1, 0.85], extrapolate: clamp }) },
-                ],
               },
+              bottleStyle,
             ]}
           >
             <Icon name="bottle" role="solo" text="subheadline" color={c.heather} />
             <Text variant="subheadline">Bottle</Text>
-          </Animated.View>
+          </Reanimated.View>
 
           {/* Running faces: each side's idle face, and the running one over it. */}
           {SIDES.map((s) => {
@@ -276,17 +469,17 @@ function FeedBlock({ feed, lastFeed }: { feed: FeedEntry | undefined; lastFeed: 
             const color = sideColor(c, s);
             return (
               <View key={s} {...hidden} style={at(b.tile[s], TILE_H)}>
-                <Animated.View style={[StyleSheet.absoluteFill, { opacity: Animated.multiply(activeIn, Animated.subtract(1, a.on[s])) }]}>
+                <Faded value={a.faces} times={on[s]} invert style={StyleSheet.absoluteFill}>
                   <TileFace side={s} seconds={seconds} ink={color} glyph="play" />
-                </Animated.View>
-                <Animated.View style={[StyleSheet.absoluteFill, { opacity: Animated.multiply(activeIn, a.on[s]) }]}>
+                </Faded>
+                <Faded value={a.faces} times={on[s]} style={StyleSheet.absoluteFill}>
                   <TileFace side={s} seconds={seconds} ink={solid(c, color).ink} glyph="pause" />
-                </Animated.View>
+                </Faded>
               </View>
             );
           })}
 
-          <Animated.View
+          <View
             pointerEvents={feed ? 'box-none' : 'none'}
             accessibilityElementsHidden={!feed}
             importantForAccessibility={feed ? 'auto' : 'no-hide-descendants'}
@@ -297,26 +490,28 @@ function FeedBlock({ feed, lastFeed }: { feed: FeedEntry | undefined; lastFeed: 
               right: 0,
               height: ROW_H,
               flexDirection: 'row',
-              gap: 8,
-              opacity: activeIn,
-              transform: [{ translateY: p.interpolate({ inputRange: [0, 1], outputRange: [14, 0] }) }],
+              gap: GAP,
             }}
           >
-            <LineButton
-              look={{ kind: 'solid', color: c.moss }}
-              style={{ flex: 1.4, minHeight: ROW_H, borderRadius: 14 }}
-              onPress={() => {
-                Tracker.finish();
-                tap();
-              }}
-              accessibilityHint={tileFeed ? `Saves the feed, started ${time(tileFeed.at)}` : undefined}
-            >
-              <ButtonLabel title="Done" glyph="check" color={solid(c, c.moss).ink} center />
-            </LineButton>
-            <LineButton style={{ flex: 1, minHeight: ROW_H, borderRadius: 14 }} onPress={discard} accessibilityLabel="Discard feed">
-              <ButtonLabel title="Discard" center />
-            </LineButton>
-          </Animated.View>
+            <Reanimated.View style={[{ flex: 1.4 }, doneStyle]}>
+              <LineButton
+                look={{ kind: 'solid', color: c.moss }}
+                style={{ minHeight: ROW_H, borderRadius: 14 }}
+                onPress={() => {
+                  Tracker.finish();
+                  tap();
+                }}
+                accessibilityHint={tileFeed ? `Saves the feed, started ${time(tileFeed.at)}` : undefined}
+              >
+                <ButtonLabel title="Done" glyph="check" color={solid(c, c.moss).ink} center />
+              </LineButton>
+            </Reanimated.View>
+            <Reanimated.View style={[{ flex: 1 }, discardStyle]}>
+              <LineButton style={{ minHeight: ROW_H, borderRadius: 14 }} onPress={discard} accessibilityLabel="Discard feed">
+                <ButtonLabel title="Discard" center />
+              </LineButton>
+            </Reanimated.View>
+          </View>
 
           {/* What a tap does, in the layout the block is in now. */}
           {feed ? (
@@ -331,7 +526,9 @@ function FeedBlock({ feed, lastFeed }: { feed: FeedEntry | undefined; lastFeed: 
                   pressedColor={on ? tint(c.paper, true) : tint(sideColor(c, s))}
                   onPress={() => start(s)}
                   accessibilityLabel={`${sideName(s)} side`}
-                  accessibilityValue={{ text: on ? `Running, ${duration(seconds)}` : duration(seconds) }}
+                  accessibilityValue={{
+                    text: on ? `Running, ${duration(seconds)}` : duration(seconds),
+                  }}
                   accessibilityHint={on ? 'Pauses the timer' : 'Switches to this side'}
                 />
               );
@@ -344,9 +541,7 @@ function FeedBlock({ feed, lastFeed }: { feed: FeedEntry | undefined; lastFeed: 
                 pressedColor={tint(c.paper, true)}
                 onPress={() => start(next)}
                 accessibilityLabel={`Start ${sideName(next).toLowerCase()} side`}
-                accessibilityHint={
-                  !lastFeed ? 'First feed' : leftOff ? 'Suggested: the last feed finished on this side' : 'Suggested: the last feed used only the other side'
-                }
+                accessibilityHint={!lastFeed ? 'First feed' : leftOff ? 'Suggested: the last feed finished on this side' : 'Suggested: the last feed used only the other side'}
               />
               <Hit
                 box={b.small}
@@ -360,7 +555,12 @@ function FeedBlock({ feed, lastFeed }: { feed: FeedEntry | undefined; lastFeed: 
                 box={b.bottle}
                 height={IDLE_H}
                 pressedColor={tint(c.heather)}
-                onPress={() => router.push({ pathname: '/event', params: { kind: 'bottle' } })}
+                onPress={() =>
+                  router.push({
+                    pathname: '/event',
+                    params: { kind: 'bottle' },
+                  })
+                }
                 accessibilityLabel="Log a bottle"
                 accessibilityHint="Opens a sheet to pick the contents and amount"
               />
@@ -368,7 +568,82 @@ function FeedBlock({ feed, lastFeed }: { feed: FeedEntry | undefined; lastFeed: 
           )}
         </>
       )}
-    </Animated.View>
+    </Reanimated.View>
+  );
+}
+
+const hidden = {
+  accessibilityElementsHidden: true,
+  importantForAccessibility: 'no-hide-descendants' as const,
+  pointerEvents: 'none' as const,
+};
+
+/** A side's tint, sliding between its idle slot and its tile, hidden under the fill while that side runs. */
+function SideBase({
+  p,
+  on,
+  solid: solidness,
+  from,
+  to,
+  color,
+  solidColor,
+}: {
+  p: SharedValue<number>;
+  on: SharedValue<number>;
+  solid: SharedValue<number>;
+  from: Box;
+  to: Box;
+  color: string;
+  solidColor: string;
+}) {
+  const style = useAnimatedStyle(() => ({
+    left: interpolate(p.get(), [0, 1], [from.x, to.x]),
+    width: interpolate(p.get(), [0, 1], [from.w, to.w]),
+    height: interpolate(p.get(), [0, 1], [IDLE_H, TILE_H], Extrapolation.CLAMP),
+    opacity: 1 - on.get(),
+  }));
+  const solidStyle = useAnimatedStyle(() => ({ opacity: solidness.get() }));
+  return (
+    <Reanimated.View
+      {...hidden}
+      style={[
+        {
+          position: 'absolute',
+          top: 0,
+          borderRadius: TILE,
+          backgroundColor: color,
+          overflow: 'hidden',
+        },
+        style,
+      ]}
+    >
+      <Reanimated.View style={[StyleSheet.absoluteFill, { backgroundColor: solidColor }, solidStyle]} />
+    </Reanimated.View>
+  );
+}
+
+/** Views faded by a value (times another, or one minus it when inverted). */
+function Faded({
+  value,
+  times,
+  invert,
+  style,
+  children,
+}: {
+  value: SharedValue<number>;
+  times?: SharedValue<number>;
+  invert?: boolean;
+  style: StyleProp<ViewStyle>;
+  children: ReactNode;
+}) {
+  const fade = useAnimatedStyle(() => {
+    const t = times ? times.get() : 1;
+    return { opacity: value.get() * (invert ? 1 - t : t) };
+  });
+  return (
+    <Reanimated.View {...hidden} style={[style, fade]}>
+      {children}
+    </Reanimated.View>
   );
 }
 
@@ -393,9 +668,23 @@ function Hit({ box, height, pressedColor, ...rest }: PressableProps & { box: Box
 
 function TileFace({ side, seconds, ink, glyph }: { side: Side; seconds: number; ink: string; glyph: 'play' | 'pause' }) {
   return (
-    <View style={{ flex: 1, flexDirection: 'row', alignItems: 'center', paddingHorizontal: 14, paddingVertical: 12 }}>
+    <View
+      style={{
+        flex: 1,
+        flexDirection: 'row',
+        alignItems: 'center',
+        paddingHorizontal: 14,
+        paddingVertical: 12,
+      }}
+    >
       <View style={{ flex: 1, gap: 2 }}>
-        <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
+        <View
+          style={{
+            flexDirection: 'row',
+            alignItems: 'center',
+            gap: 6,
+          }}
+        >
           <SideHeart side={side} role="lead" text="subheadline" tintColor={ink} />
           <Text variant="subheadline" weight={600} color={ink}>
             {sideName(side)}
@@ -419,17 +708,35 @@ function BottleRunning({ bottle }: { bottle: EventEntry }) {
   const now = useNow(1000);
   const discard = () =>
     Alert.alert('Discard this bottle?', undefined, [
-      { text: 'Discard bottle', style: 'destructive', onPress: () => Tracker.discardBottle() },
+      {
+        text: 'Discard bottle',
+        style: 'destructive',
+        onPress: () => Tracker.discardBottle(),
+      },
       { text: 'Cancel', style: 'cancel' },
     ]);
   return (
     <View style={{ gap: 14 }}>
       <View style={{ flexDirection: 'row', alignItems: 'flex-end' }}>
         <View style={{ flex: 1, gap: 2 }} accessible>
-          <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
-            <View style={{ width: 7, height: 7, borderRadius: 4, backgroundColor: c.berry }} />
+          <View
+            style={{
+              flexDirection: 'row',
+              alignItems: 'center',
+              gap: 6,
+            }}
+          >
+            <View
+              style={{
+                width: 7,
+                height: 7,
+                borderRadius: 4,
+                backgroundColor: c.berry,
+              }}
+            />
             <Text variant="subheadline" weight={600} color={c.heather}>
-              Bottle{bottle.contents ? ` of ${contentsTitle(bottle.contents).toLowerCase()}` : ''}
+              Bottle
+              {bottle.contents ? ` of ${contentsTitle(bottle.contents).toLowerCase()}` : ''}
             </Text>
           </View>
           <Text size={44} weight={500} figures>
@@ -445,7 +752,12 @@ function BottleRunning({ bottle }: { bottle: EventEntry }) {
         <LineButton
           style={{ flex: 1 }}
           look={{ kind: 'solid', color: c.heather }}
-          onPress={() => router.push({ pathname: '/event', params: { id: bottle.id } })}
+          onPress={() =>
+            router.push({
+              pathname: '/event',
+              params: { id: bottle.id },
+            })
+          }
           accessibilityHint="Stops the timer and asks how much was fed"
         >
           <ButtonLabel title="Done" glyph="check" color={solid(c, c.heather).ink} center />
@@ -470,16 +782,37 @@ function TippingBottle() {
     }
     const loop = Animated.loop(
       Animated.sequence([
-        Animated.timing(angle, { toValue: 1, duration: 1100, easing: Easing.inOut(Easing.ease), useNativeDriver: true }),
-        Animated.timing(angle, { toValue: 0, duration: 1100, easing: Easing.inOut(Easing.ease), useNativeDriver: true }),
+        Animated.timing(angle, {
+          toValue: 1,
+          duration: 1100,
+          easing: RNEasing.inOut(RNEasing.ease),
+          useNativeDriver: true,
+        }),
+        Animated.timing(angle, {
+          toValue: 0,
+          duration: 1100,
+          easing: RNEasing.inOut(RNEasing.ease),
+          useNativeDriver: true,
+        }),
       ]),
     );
     loop.start();
     return () => loop.stop();
   }, [reduce, angle]);
-  const rotate = angle.interpolate({ inputRange: [0, 1], outputRange: reduce ? ['0deg', '0deg'] : ['-24deg', '-8deg'] });
+  const rotate = angle.interpolate({
+    inputRange: [0, 1],
+    outputRange: reduce ? ['0deg', '0deg'] : ['-24deg', '-8deg'],
+  });
   return (
-    <Animated.View style={{ marginBottom: 8, transform: [{ rotate }], transformOrigin: 'bottom' }} accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
+    <Animated.View
+      style={{
+        marginBottom: 8,
+        transform: [{ rotate }],
+        transformOrigin: 'bottom',
+      }}
+      accessibilityElementsHidden
+      importantForAccessibility="no-hide-descendants"
+    >
       <Icon name="bottle" size={34} color={c.heather} />
     </Animated.View>
   );
