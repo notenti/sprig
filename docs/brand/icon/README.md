@@ -42,7 +42,7 @@ Each comes as an SVG and as PNGs at 1024 and 256 px.
 ### The status-bar sprig (`notification`)
 
 At 24 px the full sprig blurs into a speck, so a status bar gets its own drawing on the app's glyph
-grid: a heavier stem, two leaves and three berries apart from each other. White on transparency;
+grid: just the icon's berries, three in a cluster, and one big leaf. White on transparency;
 the phone colors it. Android uses it for every notification except the feed notification, which
 shows the nursing glyph. `svg/notification.svg`, and PNGs at 96, 48 and 24 px. Use it wherever the
 sprig must work under about 48 px in one color.
