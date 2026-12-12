@@ -1,13 +1,13 @@
-// Today's lower half: a sleep or tummy-time timer that's running, what's coming up (the next nap, the next
-// dose a medicine allows, the household's one-off reminders), and today so far. Everything else is logged from the + sheet.
+// Today's lower half: a sleep or tummy-time timer that's running, what's coming up (the next dose a medicine
+// allows, the household's one-off reminders), and today so far. Everything else is logged from the + sheet.
 import { router } from 'expo-router';
 import { Pressable, View } from 'react-native';
-import { ago, clock, duration, since, time } from '../../data/format';
+import { ago, clock, duration, time } from '../../data/format';
 import { elapsed } from '../../data/model';
 import { useReminders } from '../../data/reminders';
 import { addDays, startOfDay, type DayCounts } from '../../data/queries';
 import type { Entry, EventEntry } from '../../data/schema';
-import { lastWake, nextNap, sleepTotals } from '../../data/sleep';
+import { sleepTotals } from '../../data/sleep';
 import * as Tracker from '../../data/tracker';
 import { medicineGap, nextDoses } from '../../reminders/medicine';
 import { Hairline, LineButton, SectionHead, tap, useNow } from '../../ui/components';
@@ -17,7 +17,6 @@ import { showEntry } from '../EntryRow';
 import { TodayRow } from './TodayRow';
 
 const HOUR = 3600_000;
-const WEEK = 7 * 24 * HOUR;
 
 /** A sleep or tummy-time timer that's running: an ink card at the top of Today, with its clock and one tap to stop it. */
 export function RunningTimer({ running }: { running: EventEntry }) {
@@ -101,43 +100,14 @@ type Item = {
 };
 
 /**
- * Coming up: the next nap (from the baby's own wake windows), or just how long the baby has been awake while sleep
- * is being logged, the next dose of each medicine given lately that has a gap set, and the household's one-off
- * reminders from an hour ago to 12 hours ahead. Hidden when there's nothing.
+ * Coming up: only what's due at a time, each with its one action: the next dose of each medicine given lately that
+ * has a gap set, and the household's one-off reminders from an hour ago to 12 hours ahead. Hidden when there's nothing.
+ * (Sleep isn't here: it starts from the + sheet or a shortcut, and how long the baby's been awake is in Since last.)
  */
-export function ComingUp({ log, now, sleeping }: { log: Entry[]; now: number; sleeping: boolean }) {
+export function ComingUp({ log, now }: { log: Entry[]; now: number }) {
   const c = usePalette();
   const reminders = useReminders();
   const items: Item[] = [];
-
-  if (!sleeping) {
-    const nap = nextNap(log, now);
-    const sleptLately = log.some((e) => e.kind === 'sleep' && e.at >= now - WEEK);
-    if (nap || sleptLately) {
-      const woke = lastWake(log);
-      const day = startOfDay(now);
-      const slept = sleepTotals(log, day, addDays(day, 1), now).totalSec;
-      items.push({
-        key: 'sleep',
-        glyph: 'sleep',
-        title: nap ? (nap.to < now ? 'Past the usual nap time' : `Nap around ${time(nap.from)}`) : 'Sleep',
-        caption:
-          woke !== null && now - woke < 12 * HOUR
-            ? `Awake ${since(woke, now)}${nap ? ' · from recent wake windows' : ''}`
-            : slept > 0
-              ? `Slept ${duration(slept)} today`
-              : 'Not logged today',
-        button: 'Asleep',
-        label: 'Baby fell asleep',
-        hint: 'Starts a sleep timer. Touch and hold to add one from earlier',
-        onPress: () => {
-          Tracker.startTimer('sleep');
-          tap();
-        },
-        onLongPress: () => router.push({ pathname: '/event', params: { kind: 'sleep' } }),
-      });
-    }
-  }
 
   // A dose stays here until 6 hours after its next one was allowed, then drops off.
   const doses = nextDoses(log)

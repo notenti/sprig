@@ -2,7 +2,9 @@
 
 The full tour of what Sprig does, screen by screen. The [README](../README.md) has the short version with pictures.
 
-- **Today** answers three things: how long since the last feed, pee and poop; what to tap now (Feed and
+- **Today** answers three things: how long since the last feed, pee and poop (and, while sleep is
+  being logged and the baby is up, since they woke, with the likely nap under it once a few days of
+  naps give the baby's own wake windows); what to tap now (Feed and
   Diaper, one block of big buttons with no headings); and what's coming up. **Feed** holds both kinds of feeding: nursing, where each feed starts
   on the side the last one finished on, or on the other side when the last feed used only one
   (a big Start button for that side, "Where you left off" or "Only left last time",
@@ -13,10 +15,10 @@ The full tour of what Sprig does, screen by screen. The [README](../README.md) h
   feed but don't change which breast is next. A bottle can be logged afterwards or timed with the
   bottle timer. **Diaper** buttons log a pee, poop or both, and the sheet sets the time, amount and
   a poop's color and consistency (red, white or black show a note to call the pediatrician).
-  **Coming up** shows sleep while it's being logged (Asleep starts a timer that keeps running with the
-  app closed; it says how long the baby has been up and, once a few days of naps are logged, when the
-  next nap is likely from the baby's own wake windows) and the next dose of each medicine given lately
-  with the hours between doses set (Gave it opens the medicine at its last dose). A running sleep or
+  **Coming up** holds only what's due at a time, each with its one action: the next dose of each
+  medicine given lately with the hours between doses set (Gave it opens the medicine at its last
+  dose) and the household's one-off reminders (Done); it's hidden when nothing is due. Sleep starts
+  from the + sheet or a shortcut (its timer keeps running with the app closed). A running sleep or
   tummy-time timer moves to the top of Today as an ink card with its clock and Woke up or Stop. **Today so far**
   counts feeds, pee, poop and sleep since midnight and lists the latest three entries, with the whole
   day one tap away in the Log. A potty pee or poop counts for "since pee" and "since poop".

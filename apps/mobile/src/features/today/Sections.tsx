@@ -7,11 +7,13 @@ import Reanimated, { cancelAnimation, Easing, useAnimatedStyle, useSharedValue, 
 import { clock, since, time } from '../../data/format';
 import { diaperShortTitle, diaperTitle, elapsed, feedingLabel, runningSide, totalSeconds, type DiaperKind } from '../../data/model';
 import type { EventEntry, FeedEntry } from '../../data/schema';
+import type { NapGuess } from '../../data/sleep';
 import { DiaperGlyph, Hairline, LineButton, SectionHead, useNow } from '../../ui/components';
 import { Icon, sideColor, solid, Text, TILE, usePalette, useReduceMotion } from '../../ui/theme';
 
 /** Time since the last feed, pee and poop, under one quiet label. While feeding, the first column is the feed's clock.
- * No glyphs: the Diaper buttons right below carry pee and poop's colors. */
+ * When sleep is being logged and the baby is up, a Sleep column says how long since they woke, with the likely nap
+ * (from their own wake windows) under it. No glyphs: the Diaper buttons right below carry pee and poop's colors. */
 export function SinceStrip(p: {
   lastFeed: FeedEntry | undefined;
   lastBottle: EventEntry | undefined;
@@ -21,6 +23,9 @@ export function SinceStrip(p: {
   lastPoop: number | undefined;
   /** When the next feed is due, while this phone's feed reminder is on. */
   dueAt: number | null;
+  /** When the baby last woke, while they're up and sleep is being logged; else no Sleep column. */
+  woke: number | null;
+  nap: NapGuess | null;
 }) {
   const c = usePalette();
   const feeding = !!(p.activeFeed || p.runningBottle);
@@ -57,10 +62,19 @@ export function SinceStrip(p: {
         <Column value={since(p.lastPee, now)} label="Pee" />
         <Hairline vertical />
         <Column value={since(p.lastPoop, now)} label="Poop" />
+        {p.woke !== null && (
+          <>
+            <Hairline vertical />
+            <Column value={since(p.woke, now)} label="Sleep" note={p.nap ? napNote(p.nap, now) : null} />
+          </>
+        )}
       </View>
     </View>
   );
 }
+
+/** The likely nap, short enough for a column: before the window, in it, or past it. */
+const napNote = (nap: NapGuess, now: number) => (now < nap.from ? `Nap ${time(nap.from)}` : now <= nap.to ? 'Nap time' : 'Past nap time');
 
 function Column({ value, label, live, wide, note }: { value: string; label: string; live?: string | null; wide?: boolean; note?: string | null }) {
   return (
@@ -79,7 +93,7 @@ function Column({ value, label, live, wide, note }: { value: string; label: stri
         </Text>
       </View>
       {note && (
-        <Text variant="footnote" tone="secondary" figures numberOfLines={1}>
+        <Text variant="footnote" tone="secondary" figures numberOfLines={1} adjustsFontSizeToFit>
           {note}
         </Text>
       )}

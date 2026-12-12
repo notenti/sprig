@@ -46,7 +46,7 @@ Most baby trackers ask a lot of a parent who's had three hours of sleep. Sprig a
       <h3>Today</h3>
       Time since the last feed, pee and poop across the top. Below it, the big Start button for the
       side that's up next ("Where you left off"), a Bottle button, and Pee, Poop and Both. Then
-      what's coming up (the next nap, the next dose) and a short summary of the day so far.
+      what's coming up (a medicine's next dose, a reminder) and a short summary of the day so far.
     </td>
   </tr>
   <tr>
