@@ -275,6 +275,42 @@ describe("the log on the server", () => {
 		await until(() => expect(newPhone.store.getContent()).toEqual(pa.store.getContent()));
 	});
 
+	it("isn't rewritten when the household wakes, only the rows a change touches", async () => {
+		const { id, pa, pb } = await onlinePair();
+		const entries = [feed(), diaper(), diaper()];
+		for (const entry of entries) pa.save(entry);
+		pa.store.setValue("babyName", "Wren");
+		await converged(pa, pb);
+		await settle();
+
+		// A rewritten row is deleted and inserted again, so it comes back under a new rowid.
+		const household = exports.Household.getByName(id);
+		const stored = () =>
+			runInDurableObject(household, (_instance, state) =>
+				state.storage.sql
+					.exec<{ rowid: number; row_id: string | null; cell_id: string | null }>(
+						"SELECT rowid, row_id, cell_id FROM tinybase_tables ORDER BY rowid",
+					)
+					.toArray(),
+			);
+		const before = await stored();
+		expect(before.length).toBeGreaterThan(entries.length);
+
+		await evictAllDurableObjects({ webSockets: "close" });
+		await Promise.all([pa.online(), pb.online()]);
+		await converged(pa, pb);
+		expect(await stored()).toEqual(before);
+
+		const changed = entries[1];
+		pa.save({ ...changed, note: "after the wake" });
+		await until(() => expect(pb.row(changed.id).note).toBe("after the wake"));
+		await settle();
+		const after = await stored();
+		const moved = after.filter((row) => !before.some((old) => old.rowid === row.rowid)).map((row) => row.row_id);
+		// Only the changed entry's row, its table's stamp and the root stamp are written again.
+		expect(new Set(moved)).toEqual(new Set([changed.id, null]));
+	});
+
 	it("is gone when the household is deleted, and no phone can bring it back", async () => {
 		const { a, b, id, pa, pb } = await onlinePair();
 		const entry = feed();
