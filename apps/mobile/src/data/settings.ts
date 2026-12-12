@@ -5,7 +5,7 @@ import Storage from 'expo-sqlite/kv-store';
 import { useSyncExternalStore } from 'react';
 import type { SleepTargets } from './sleep';
 
-/** A one-off reminder the person set: a time and what it's for. */
+/** A one-off reminder as this phone kept it before they were shared. Moved to the store at launch (data/reminders.ts). */
 export type CustomReminder = { id: string; at: number; title: string };
 
 /**

@@ -1,8 +1,7 @@
-// A one-off reminder: what it's for and when. It goes off once, then it's gone (Reminders › One-off).
-import { randomUUID } from 'expo-crypto';
+// A one-off reminder: what it's for and when. It's the household's: it goes off once on every phone in it.
 import { router } from 'expo-router';
 import { useState } from 'react';
-import { getSettings, updateSettings } from '../data/settings';
+import { addReminder } from '../data/tracker';
 import { DateTimeField, Row, Section, Sheet, TextField } from '../features/editor/Form';
 import { allowReminders } from '../reminders/permission';
 import { useNow } from '../ui/components';
@@ -20,8 +19,7 @@ export default function NewReminder() {
       canSave={at > now}
       onSave={async () => {
         if (!(await allowReminders())) return;
-        const r = getSettings().reminders;
-        updateSettings({ reminders: { ...r, custom: [...r.custom, { id: randomUUID(), at, title: title.trim() }] } });
+        addReminder(at, title);
         router.back();
       }}
     >

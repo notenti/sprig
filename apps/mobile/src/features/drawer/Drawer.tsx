@@ -18,6 +18,7 @@ export const useDrawer = () => useContext(DrawerContext);
 const PLACES: { title: string; glyph: Glyph; href: Href }[] = [
   { title: 'Log', glyph: 'history', href: '/log' },
   { title: 'Baby', glyph: 'growth', href: '/baby' },
+  { title: 'Reminders', glyph: 'bell', href: '/reminders' },
 ];
 
 export function DrawerProvider({ children }: { children: ReactNode }) {

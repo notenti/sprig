@@ -1,6 +1,7 @@
-// The reminders this phone has turned on, as local notifications: nothing goes through the server. After every
-// change to the log (a tap, a widget, a partner's change arriving by sync) the upcoming ones are worked out again
-// from the log, so a feed logged on either phone moves the feed reminder on both.
+// The reminders this phone has turned on, and the household's one-off reminders, as local notifications on this
+// phone. After every change to the log (a tap, a widget, a partner's change arriving by sync) the upcoming ones are
+// worked out again from the log, so a feed logged on either phone moves the feed reminder on both, and a one-off
+// reminder set on either phone goes off on both.
 import * as Notifications from 'expo-notifications';
 import { AndroidImportance } from 'expo-notifications';
 import { Platform } from 'react-native';
@@ -8,7 +9,8 @@ import { currentBaby } from '../data/babies';
 import { duration, time } from '../data/format';
 import { eventIsRunning, feedIsActive, isFeed, isFinishedBottle } from '../data/model';
 import type { Entry, EventEntry } from '../data/schema';
-import { getSettings, sleepTargetsOf, updateSettings, type Reminders } from '../data/settings';
+import { reminders as oneOffs, type Reminder } from '../data/reminders';
+import { getSettings, sleepTargetsOf, type Reminders } from '../data/settings';
 import { nextNap, sleepPlan, typicalDay } from '../data/sleep';
 import { startOfDay } from '../data/queries';
 import { nextDoses } from './medicine';
@@ -27,8 +29,9 @@ export function feedDue(log: readonly Entry[], feed: Reminders['feed']): { at: n
   return last ? { at: last.at + feed.minutes * MIN, from: last.at } : null;
 }
 
-/** The reminders due after `now`, from the log and this phone's settings. Pure, so it can be tested and shown. */
-export function plannedReminders(log: readonly Entry[], r: Reminders, babyName: string, now = Date.now()): Planned[] {
+/** The reminders due after `now`, from the log, this phone's settings and the household's one-off reminders. Pure,
+ * so it can be tested and shown. */
+export function plannedReminders(log: readonly Entry[], r: Reminders, custom: readonly Reminder[], babyName: string, now = Date.now()): Planned[] {
   const out: Planned[] = [];
   const who = babyName || 'the baby';
   if (r.feed.on) {
@@ -72,7 +75,7 @@ export function plannedReminders(log: readonly Entry[], r: Reminders, babyName: 
       out.push({ id: 'bedtime', at: bed - r.windDown.minutes * MIN, title: 'Bedtime soon', body: `Bedtime is ${time(bed)}.` });
     }
   }
-  for (const c of r.custom) out.push({ id: `custom-${c.id}`, at: c.at, title: c.title || 'Reminder', body: babyName ? babyName : 'Sprig' });
+  for (const c of custom) out.push({ id: `custom-${c.id}`, at: c.at, title: c.title || 'Reminder', body: babyName ? babyName : 'Sprig' });
   // Whole seconds, as the system keeps them; and not one due in the next moment, which it would refuse.
   return out
     .map((p) => ({ ...p, at: Math.round(p.at / 1000) * 1000 }))
@@ -102,7 +105,8 @@ Notifications.setNotificationHandler({
   handleNotification: async () => ({ shouldShowBanner: true, shouldShowList: true, shouldPlaySound: true, shouldSetBadge: false }),
 });
 
-const anyOn = (r: Reminders) => r.feed.on || r.medicine.on || r.windDown.on || r.custom.length > 0;
+const anyOn = (r: Reminders, custom: readonly Reminder[], now: number) =>
+  r.feed.on || r.medicine.on || r.windDown.on || custom.some((c) => c.at > now);
 let running: Promise<void> = Promise.resolve();
 
 /** Replaces this phone's scheduled reminders with the ones due now. Safe to call after every change. */
@@ -113,19 +117,18 @@ export function syncReminders(log: readonly Entry[]) {
 
 async function sync(log: readonly Entry[]) {
   const r = getSettings().reminders;
-  // One-off reminders that have gone off are dropped from the list.
+  const custom = oneOffs();
   const now = Date.now();
-  if (r.custom.some((c) => c.at <= now)) updateSettings({ reminders: { ...r, custom: r.custom.filter((c) => c.at > now) } });
   const scheduled = await Notifications.getAllScheduledNotificationsAsync();
   const ours = scheduled.filter((n) => n.identifier.startsWith(PREFIX));
-  if (!anyOn(r)) {
+  if (!anyOn(r, custom, now)) {
     await Promise.all(ours.map((n) => Notifications.cancelScheduledNotificationAsync(n.identifier)));
     return;
   }
   if (permission === null) permission = (await Notifications.getPermissionsAsync()).granted;
   if (!permission) return;
   await channel();
-  const planned = plannedReminders(log, getSettings().reminders, currentBaby().name, now);
+  const planned = plannedReminders(log, getSettings().reminders, oneOffs(), currentBaby().name, now);
   const wanted = new Map(planned.map((p) => [PREFIX + p.id, p]));
   // Leave ones that haven't changed, so a sync doesn't reshuffle them.
   for (const n of ours) {

@@ -1,7 +1,8 @@
 // A household's log is one TinyBase MergeableStore: every entry of the first baby is a row in the `entries`
 // table, and that baby's profile is three store values. A household with more than one baby keeps each further
 // baby as a row of `babies` and that baby's entries in a table of their own, `entries:<baby id>`, so a phone on an
-// older build (which reads only `entries`) never mixes two babies' logs. Two phones merge it cell by cell, so this file is the one place that says
+// older build (which reads only `entries`) never mixes two babies' logs. The household's one-off reminders are rows
+// of `reminders`, which an older build doesn't read. Two phones merge it cell by cell, so this file is the one place that says
 // which cells exist, what each may hold, and which belong to which kind.
 //
 // Raw values came from the original Swift app's enums and never change: they are stored, synced to phones on
@@ -10,6 +11,8 @@
 export const ENTRIES = "entries";
 
 export const BABIES = "babies";
+/** The household's one-off reminders: every phone in the household reminds at each one's time. */
+export const REMINDERS = "reminders";
 /** The table of a further baby's entries. The first baby's are in `entries`. */
 export const entriesTableOf = (babyId: string | null): string => (babyId === null ? ENTRIES : `${ENTRIES}:${babyId}`);
 /** The baby a table of entries belongs to: null for `entries`, undefined for a table that isn't one. */
@@ -112,6 +115,14 @@ const BABY_CELLS = {
 	deleted: required("boolean"),
 } as const satisfies Record<string, CellSpec>;
 
+/** A one-off reminder: what it's for and when. Every phone in the household reminds at `at`. Deletes are soft. */
+const REMINDER_CELLS = {
+	at: required("number"),
+	title: required("string"),
+	createdAt: required("number"),
+	deleted: required("boolean"),
+} as const satisfies Record<string, CellSpec>;
+
 const VALUES = {
 	babyBirthDate: optional("date"),
 	babySex: optional(BABY_SEXES),
@@ -137,6 +148,8 @@ type Fields<S extends Record<string, CellSpec>> = {
 type Simplify<T> = { [K in keyof T]: T[K] } & {};
 
 export type Baby = Simplify<{ id: EntryId } & Fields<typeof BABY_CELLS>>;
+
+export type Reminder = Simplify<{ id: EntryId } & Fields<typeof REMINDER_CELLS>>;
 
 export type EntryOf<K extends Kind> = Simplify<
 	{ id: EntryId; kind: K } & Fields<typeof COMMON_CELLS> & Fields<(typeof KIND_CELLS)[K]>
@@ -212,13 +225,14 @@ const isValid = (spec: CellSpec | undefined, value: unknown) =>
 	spec !== undefined && value !== undefined && (value === null ? spec.optional : isOfType(spec.type, value));
 
 /**
- * Whether a phone may write this cell: a known cell of a baby's entries table or of `babies`, on a lowercase UUID
+ * Whether a phone may write this cell: a known cell of a baby's entries table, of `babies` or of `reminders`, on a lowercase UUID
  * row, holding its type. `undefined` means removing the cell, which is refused, so deletes stay soft and rows stay
  * whole.
  */
 export function isValidCell(tableId: string, rowId: string, cellId: string, cell: unknown): boolean {
 	if (!isEntryId(rowId)) return false;
 	if (tableId === BABIES) return isValid(Object.hasOwn(BABY_CELLS, cellId) ? BABY_CELLS[cellId as keyof typeof BABY_CELLS] : undefined, cell);
+	if (tableId === REMINDERS) return isValid(Object.hasOwn(REMINDER_CELLS, cellId) ? REMINDER_CELLS[cellId as keyof typeof REMINDER_CELLS] : undefined, cell);
 	return babyOfTable(tableId) !== undefined && isValid(CELLS.get(cellId), cell);
 }
 
@@ -242,6 +256,23 @@ export function parseBaby(id: string, row: Readonly<Record<string, unknown>>): B
 export function babyToRow(baby: Baby): EntryRow {
 	const fields: Readonly<Record<string, unknown>> = baby;
 	return Object.fromEntries(Object.keys(BABY_CELLS).map((cellId) => [cellId, (fields[cellId] ?? null) as EntryRow[string]]));
+}
+
+/** Reads a stored row of `reminders`, or null for a deleted or broken one. */
+export function parseReminder(id: string, row: Readonly<Record<string, unknown>>): Reminder | null {
+	if (!isEntryId(id)) return null;
+	const reminder: Record<string, unknown> = { id };
+	for (const [cellId, spec] of Object.entries<CellSpec>(REMINDER_CELLS)) {
+		const cell = row[cellId];
+		if (cell === undefined || cell === null || !isOfType(spec.type, cell)) return null;
+		reminder[cellId] = cell;
+	}
+	return reminder.deleted ? null : (reminder as Reminder);
+}
+
+/** A reminder's row: every cell. */
+export function reminderToRow(reminder: Reminder): EntryRow {
+	return { at: reminder.at, title: reminder.title, createdAt: reminder.createdAt, deleted: reminder.deleted };
 }
 
 /** Whether a phone may write this store value. Clearing one writes null; removing it is refused. */
@@ -308,9 +339,13 @@ export const entriesSchema: Record<string, SchemaCell> = Object.fromEntries(
 	[...CELLS].map(([cellId, spec]) => [cellId, toSchema(spec, cellId === "kind" || Object.hasOwn(COMMON_CELLS, cellId))]),
 );
 
-export const tablesSchema: Record<typeof ENTRIES | typeof BABIES, Record<string, SchemaCell>> = {
+const rowSchema = (cells: Record<string, CellSpec>) =>
+	Object.fromEntries(Object.entries(cells).map(([cellId, spec]) => [cellId, toSchema(spec, !spec.optional)]));
+
+export const tablesSchema: Record<typeof ENTRIES | typeof BABIES | typeof REMINDERS, Record<string, SchemaCell>> = {
 	[ENTRIES]: entriesSchema,
-	[BABIES]: Object.fromEntries(Object.entries<CellSpec>(BABY_CELLS).map(([cellId, spec]) => [cellId, toSchema(spec, !spec.optional)])),
+	[BABIES]: rowSchema(BABY_CELLS),
+	[REMINDERS]: rowSchema(REMINDER_CELLS),
 };
 
 export const valuesSchema: Record<keyof typeof VALUES, SchemaCell> = {
