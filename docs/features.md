@@ -52,8 +52,8 @@ The full tour of what Sprig does, screen by screen. The [README](../README.md) h
   with its time, its icon and what it was; a sleep says when it ended, and a feed how long after the
   last one it came (not past 6 hours, which more likely means one wasn't logged). A sleep from the
   night before opens the night. Tap an entry to open it. A **range** is the last 7, 14 or 30 days, everything since birth (from
-  the first feed, diaper or sleep when logging began later), or two dates picked on a calendar (Pick
-  dates: tap the first day, then the last). This phone remembers the choice; the arrows step back a
+  the first feed, diaper or sleep when logging began later), or two dates picked on a calendar (the
+  calendar button pinned at the end of the presets, solid while picked dates show: tap the first day, then the last). This phone remembers the choice; the arrows step back a
   whole range at a time. Nothing is compared with the days before: days not logged would read as a
   baby who fed or slept less. A range has
   everything on one page, with no separate charts screen. It opens on Today's sections as count tiles, each a day's average
