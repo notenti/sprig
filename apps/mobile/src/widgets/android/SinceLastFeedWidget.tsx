@@ -2,8 +2,8 @@ import React from 'react';
 import { FlexWidget, SvgWidget, TextWidget, type HexColor, type WidgetRepresentation } from 'react-native-android-widget';
 import { duration, time } from '../../data/format';
 import { sideName } from '../../data/model';
-import { glyphSvg } from '../../ui/glyphs';
-import { solid, type Palette } from '../../ui/palette';
+import { glyphSvg, type Glyph } from '../../ui/glyphs';
+import { light, solid, type Palette } from '../../ui/palette';
 import { widgetPalettes } from './palettes';
 import { LOG_PEE, LOG_POOP } from '../actions';
 import { lastFedAt, type WidgetState } from '../snapshot';
@@ -37,11 +37,11 @@ function SinceLastFeed({ s, now, c }: { s: WidgetState; now: number; c: Palette 
       <FlexWidget style={{ flexDirection: 'column', width: 'match_parent' }}>
         <TextWidget text={nursing ? 'Feed started' : 'Since last feed'} style={{ fontSize: 13, fontFamily: FONT, color: hex(c.secondary) }} />
         <TextWidget
-          text={fed === null && !nursing ? 'No feeds yet' : duration(((now - (nursing ? (nursing.runningSince ?? now) : fed!)) / 1000))}
+          text={fed === null && !nursing ? 'No feeds yet' : duration((now - (nursing ? (s.nursingStart ?? nursing.runningSince ?? now) : fed!)) / 1000)}
           style={{ fontSize: 28, fontFamily: FONT, fontWeight: '600', color: hex(c.ink) }}
         />
         <FlexWidget style={{ flexDirection: 'row', alignItems: 'center' }}>
-          <SvgWidget svg={glyphSvg('nursing', sides[side], { size: 16 })} style={{ width: 16, height: 16, marginRight: 6 }} />
+          <SvgWidget svg={glyphSvg('nursing', sides[side], { size: 16, dark: c !== light })} style={{ width: 16, height: 16, marginRight: 6 }} />
           <TextWidget
             text={title}
             style={{ fontSize: 14, fontFamily: FONT, fontWeight: '600', color: hex(side === 'left' ? c.pine : c.amber) }}
@@ -53,16 +53,16 @@ function SinceLastFeed({ s, now, c }: { s: WidgetState; now: number; c: Palette 
         />
       </FlexWidget>
       <FlexWidget style={{ flexDirection: 'row', width: 'match_parent' }}>
-        <DiaperButton action={LOG_PEE} label="Log pee" color={c.rain} c={c} />
+        <DiaperButton action={LOG_PEE} label="Log pee" color={c.rain} glyph="pee" c={c} />
         <FlexWidget style={{ width: 8 }} />
-        <DiaperButton action={LOG_POOP} label="Log poop" color={c.bark} c={c} />
+        <DiaperButton action={LOG_POOP} label="Log poop" color={c.bark} glyph="poop" c={c} />
       </FlexWidget>
     </FlexWidget>
   );
 }
 
-/** Pee and poop solid in their colors, as on Today. */
-function DiaperButton({ action, label, color, c }: { action: string; label: string; color: string; c: Palette }) {
+/** Pee and poop solid in their colors with their glyphs, as on Today. */
+function DiaperButton({ action, label, color, glyph, c }: { action: string; label: string; color: string; glyph: Glyph; c: Palette }) {
   const look = solid(c, color);
   return (
     <FlexWidget
@@ -73,9 +73,12 @@ function DiaperButton({ action, label, color, c }: { action: string; label: stri
         backgroundColor: hex(look.fill),
         borderRadius: 12,
         paddingVertical: 14,
+        flexDirection: 'row',
         alignItems: 'center',
+        justifyContent: 'center',
       }}
     >
+      <SvgWidget svg={glyphSvg(glyph, look.ink, { size: 15, dark: c !== light })} style={{ width: 15, height: 15, marginRight: 6 }} />
       <TextWidget text={label} style={{ fontSize: 14, fontFamily: FONT, fontWeight: '600', color: hex(look.ink) }} />
     </FlexWidget>
   );

@@ -1,11 +1,11 @@
-import type { WidgetTaskHandlerProps } from 'react-native-android-widget';
+import { requestWidgetUpdate, type WidgetTaskHandlerProps } from 'react-native-android-widget';
 import { entries } from '../../data/log';
 import { flush, whenReady } from '../../data/store';
 import { syncFeedNotification } from '../../notifications/feed';
 import { runAction } from '../actions';
 import { makeWidgetState } from '../snapshot';
 import { QUICK_LOG_NAME, renderQuickLog } from './QuickLogWidget';
-import { renderSinceLastFeed } from './SinceLastFeedWidget';
+import { renderSinceLastFeed, WIDGET_NAME } from './SinceLastFeedWidget';
 
 // A headless JS task: on add, on the 30-minute update, on resize and on taps. It may run with the
 // app closed, so it loads the store itself and writes through the Tracker like the app does.
@@ -18,7 +18,14 @@ export async function widgetTaskHandler({ widgetInfo, widgetAction, clickAction,
     await flush();
   }
   const state = makeWidgetState(entries());
-  renderWidget(widgetInfo.widgetName === QUICK_LOG_NAME ? renderQuickLog(state) : renderSinceLastFeed(state));
-  // A feed started, paused or finished here shows in the notification too.
-  if (acted) syncFeedNotification(state);
+  const quick = widgetInfo.widgetName === QUICK_LOG_NAME;
+  renderWidget(quick ? renderQuickLog(state) : renderSinceLastFeed(state));
+  if (acted) {
+    // A feed started, paused or finished here shows in the other widget and the notification too:
+    // the task may run with the app closed, when nothing else would redraw them.
+    await requestWidgetUpdate(
+      quick ? { widgetName: WIDGET_NAME, renderWidget: () => renderSinceLastFeed(state) } : { widgetName: QUICK_LOG_NAME, renderWidget: () => renderQuickLog(state) },
+    ).catch(() => undefined);
+    syncFeedNotification(state);
+  }
 }

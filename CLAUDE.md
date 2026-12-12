@@ -111,7 +111,7 @@ npm workspaces (`docs/android-and-sharing-plan.md` is the plan they were built f
   `solid()`), tinted, wash, outline (live state only).
 - Hairlines between sections, not cards. Sprig's own glyphs (`Icon`, drawn from
   `src/ui/glyphs.ts`), not emoji or system icons, in the UI. Allo for all text. After changing a
-  glyph run `node apps/mobile/scripts/glyphs.mts`: it writes the iPhone widget's asset catalog,
+  glyph run `node apps/mobile/scripts/glyphs.mts`: it writes the iPhone widget's asset catalog (and Android's feed notification icon),
   and `npm test` fails until they match. Only system UI keeps SF Symbols (the
   "Add something from earlier" menu, Control Center controls, App Intents).
 - Drawing or changing a glyph: follow the `icons` skill (`.claude/skills/icons/SKILL.md`).

@@ -159,7 +159,7 @@ struct NursingSideButton: View {
 struct NursingDoneButton: View {
     var body: some View {
         Button(intent: FinishNursingIntent()) {
-            TileButtonLabel(title: "Done") { Glyph("check", size: 20) }
+            TileButtonLabel(title: "Done", filled: true, tint: Theme.ink) { Glyph("check", size: 20) }
         }
         .buttonStyle(.plain)
     }
@@ -323,8 +323,8 @@ struct StatusWidgetView: View {
 }
 
 /// The medium Since Last widget's buttons, in the Quick Log style: a start button for the side up
-/// next and a smaller one for the other side, over round diaper buttons. During a feed the top row
-/// pauses or resumes and the round buttons switch sides or finish. The status column beside it
+/// next and a smaller one for the other side, over the diaper tiles. During a feed the top row
+/// pauses or resumes and the tiles switch sides or finish. The status column beside it
 /// already shows the times, so these buttons don't repeat them.
 struct QuickButtons: View {
     let snapshot: WidgetSnapshot
@@ -336,13 +336,11 @@ struct QuickButtons: View {
         VStack(spacing: 8) {
             if let n = snapshot.nursing {
                 pauseButton(n)
-                HStack(alignment: .top, spacing: 0) {
-                    Spacer(minLength: 0)
-                    OtherSideRoundButton(snapshot: snapshot, state: n)
-                    Spacer(minLength: 0)
-                    DoneRoundButton()
-                    Spacer(minLength: 0)
+                HStack(spacing: 6) {
+                    OtherSideTileButton(snapshot: snapshot, state: n)
+                    DoneTileButton()
                 }
+                .frame(height: 52)
             } else {
                 HStack(spacing: 6) {
                     Button(intent: NursingTapIntent(side: snapshot.nextSide)) {
@@ -362,11 +360,12 @@ struct QuickButtons: View {
                     .frame(width: 58)
                     .accessibilityLabel("Start \(snapshot.nextSide.other.name.lowercased()) side instead")
                 }
-                HStack(alignment: .top, spacing: 0) {
-                    DiaperRoundButton(kind: .pee, title: "Pee", tint: Theme.pee, snapshot: snapshot, now: now)
-                    DiaperRoundButton(kind: .poop, title: "Poop", tint: Theme.poop, snapshot: snapshot, now: now)
-                    DiaperRoundButton(kind: .both, title: "Both", tint: nil, snapshot: snapshot, now: now)
+                HStack(spacing: 6) {
+                    DiaperTileButton(kind: .pee, title: "Pee", tint: Theme.pee, snapshot: snapshot, now: now)
+                    DiaperTileButton(kind: .poop, title: "Poop", tint: Theme.poop, snapshot: snapshot, now: now)
+                    DiaperTileButton(kind: .both, title: "Both", tint: nil, snapshot: snapshot, now: now)
                 }
+                .frame(height: 52)
             }
         }
         .buttonStyle(.plain)
@@ -474,7 +473,7 @@ struct StartNursingControl: ControlWidget {
 }
 
 /// The small Quick Log widget: one big feed button that also says how long since the last feed,
-/// over a row of round diaper buttons. During a feed the big button pauses or resumes the side in
+/// over a row of diaper tiles, as on Today. During a feed the big button pauses or resumes the side in
 /// use and the row switches sides or finishes.
 struct QuickLogSmallView: View {
     let snapshot: WidgetSnapshot
@@ -485,20 +484,19 @@ struct QuickLogSmallView: View {
         VStack(spacing: 8) {
             if let n = snapshot.nursing {
                 nursingButton(n)
-                HStack(alignment: .top, spacing: 0) {
-                    Spacer(minLength: 0)
-                    OtherSideRoundButton(snapshot: snapshot, state: n)
-                    Spacer(minLength: 0)
-                    DoneRoundButton()
-                    Spacer(minLength: 0)
+                HStack(spacing: 6) {
+                    OtherSideTileButton(snapshot: snapshot, state: n)
+                    DoneTileButton()
                 }
+                .frame(height: 52)
             } else {
                 startButton
-                HStack(alignment: .top, spacing: 0) {
-                    DiaperRoundButton(kind: .pee, title: "Pee", tint: Theme.pee, snapshot: snapshot, now: now)
-                    DiaperRoundButton(kind: .poop, title: "Poop", tint: Theme.poop, snapshot: snapshot, now: now)
-                    DiaperRoundButton(kind: .both, title: "Both", tint: nil, snapshot: snapshot, now: now)
+                HStack(spacing: 6) {
+                    DiaperTileButton(kind: .pee, title: "Pee", tint: Theme.pee, snapshot: snapshot, now: now)
+                    DiaperTileButton(kind: .poop, title: "Poop", tint: Theme.poop, snapshot: snapshot, now: now)
+                    DiaperTileButton(kind: .both, title: "Both", tint: nil, snapshot: snapshot, now: now)
                 }
+                .frame(height: 52)
             }
         }
         .padding(10)
@@ -562,22 +560,28 @@ struct QuickLogSmallView: View {
     }
 }
 
-/// A round diaper button. Dims while the tap saves, then shows a check for a few seconds.
-struct DiaperRoundButton: View {
+/// A diaper button, as on Today: pee and poop solid in their colors, both on wash with its glyph in
+/// both colors. Its glyph sits above the word, as on Today's small tiles. Shows a check for a few
+/// seconds after a tap.
+struct DiaperTileButton: View {
     let kind: DiaperKind
     let title: String
     let tint: Color?
     let snapshot: WidgetSnapshot
     let now: Date
+    @Environment(\.midnight) private var midnight
 
     var body: some View {
         let logged = snapshot.quickLog.map { $0.kind == kind && $0.isShowing(at: now) } ?? false
+        let look = tint.map { Theme.tile($0, filled: true, midnight: midnight) } ?? (Theme.wash, Theme.ink, .clear)
         Button(intent: QuickLogDiaperIntent(kind: kind)) {
-            RoundAction(title: logged ? "Logged" : title, fill: tint.map { Theme.tint($0) } ?? Theme.wash) {
+            ActionTile(title: logged ? "Logged" : title, look: look) {
                 if logged {
-                    Glyph("check", size: 18).foregroundStyle(Theme.ink)
+                    Glyph("check", size: 18)
+                } else if tint != nil {
+                    Glyph(kind == .pee ? "pee" : "poop", size: 18)
                 } else {
-                    DiaperGlyph(kind: kind)
+                    DiaperGlyph(kind: kind, size: 18)
                 }
             }
             .invalidatableContent()
@@ -587,17 +591,18 @@ struct DiaperRoundButton: View {
     }
 }
 
-/// During a feed: switches to the other side, or resumes on it when paused.
-struct OtherSideRoundButton: View {
+/// During a feed: switches to the other side, or resumes on it when paused. Tinted in its side's
+/// color, as Today's other-side tile.
+struct OtherSideTileButton: View {
     let snapshot: WidgetSnapshot
     let state: NursingActivityAttributes.ContentState
+    @Environment(\.midnight) private var midnight
 
     var body: some View {
         let side = (state.runningSide ?? state.lastSide ?? snapshot.nextSide).other
         Button(intent: NursingTapIntent(side: side)) {
-            RoundAction(title: side.name, fill: Theme.tint(Theme.color(side))) {
+            ActionTile(title: side.name, look: Theme.tile(Theme.color(side), filled: false, midnight: midnight)) {
                 Glyph(state.isPaused ? "play" : "switchSides", size: 18)
-                    .foregroundStyle(Theme.color(side))
             }
         }
         .buttonStyle(.plain)
@@ -605,12 +610,14 @@ struct OtherSideRoundButton: View {
     }
 }
 
-/// Finishes the feed.
-struct DoneRoundButton: View {
+/// Finishes the feed: solid ink with a check, as Today's Done.
+struct DoneTileButton: View {
+    @Environment(\.midnight) private var midnight
+
     var body: some View {
         Button(intent: FinishNursingIntent()) {
-            RoundAction(title: "Done", fill: Theme.tint(Theme.moss)) {
-                Glyph("check", size: 18).foregroundStyle(Theme.moss)
+            ActionTile(title: "Done", look: Theme.tile(Theme.ink, filled: true, midnight: midnight)) {
+                Glyph("check", size: 18)
             }
         }
         .buttonStyle(.plain)
@@ -618,25 +625,23 @@ struct DoneRoundButton: View {
     }
 }
 
-/// A round button with its name underneath, as in Control Center.
-struct RoundAction<Icon: View>: View {
+/// A small tile: its glyph over its name, in the look's ink, as Today's small tiles.
+struct ActionTile<Icon: View>: View {
     let title: String
-    let fill: Color
+    let look: (fill: Color, ink: Color, outline: Color)
     @ViewBuilder let icon: Icon
 
     var body: some View {
         VStack(spacing: 3) {
             icon
-                .font(.allo(size: 15))
-                .frame(width: 38, height: 38)
-                .background(Circle().fill(fill))
             Text(title)
-                .font(.allo(.caption2))
-                .foregroundStyle(.secondary)
+                .font(.allo(.caption, .semibold))
                 .lineLimit(1)
                 .minimumScaleFactor(0.7)
         }
-        .frame(maxWidth: .infinity)
+        .foregroundStyle(look.ink)
+        .frame(maxWidth: .infinity, maxHeight: .infinity)
+        .tileBackground(RoundedRectangle(cornerRadius: Theme.corner, style: .continuous), look)
         .contentShape(Rectangle())
     }
 }
