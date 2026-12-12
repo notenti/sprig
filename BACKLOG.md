@@ -48,6 +48,7 @@ shown in the units picked in Settings (defaulting to the phone's region).
 - [x] Settings › Show on Today (pumping and tummy time by default); others stay in the + menu
 - [x] Today picks its rows from the last week of logging; Settings › Today is gone
 - [x] Today redesigned: Feed and Diaper, Coming up (nap, next dose), Today so far, running timers on top, everything else in the + sheet
+- [x] Shortcuts: hold anything in the + sheet to fold it onto Today; Edit moves and removes them
 - [x] Bottles count as feeds in Insights, matching Today and the widgets
 - [x] Insights split into Feeding, Diapers and Care tabs, each with its own summary and charts
 - [x] Woodland colors only for core things; care and health glyphs in ink

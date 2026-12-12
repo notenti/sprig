@@ -1,4 +1,4 @@
-// This phone's preferences (not the household's): which rows Today shows, units, light or dark, whether the day
+// This phone's preferences (not the household's): its shortcuts on Today, units, light or dark, whether the day
 // timeline shows the rhythm guide, and which baby this phone shows.
 // Kept in expo-sqlite's key-value store, which the widget task can read too.
 import Storage from 'expo-sqlite/kv-store';
@@ -44,6 +44,8 @@ export type Settings = {
   sleepTargets: SleepTargets;
   /** The same for each further baby, by id. */
   babySleepTargets: Record<string, SleepTargets>;
+  /** Kinds from the + sheet this phone keeps on Today, in order (data/shortcuts.ts). */
+  shortcuts: string[];
 };
 
 const DEFAULTS: Settings = {
@@ -58,6 +60,7 @@ const DEFAULTS: Settings = {
   medicineGaps: {},
   sleepTargets: { wakeUp: null, bedtime: null, naps: null },
   babySleepTargets: {},
+  shortcuts: [],
 };
 
 const NO_TARGETS: SleepTargets = { wakeUp: null, bedtime: null, naps: null };

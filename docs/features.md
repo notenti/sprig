@@ -25,6 +25,13 @@ The full tour of what Sprig does, screen by screen. The [README](../README.md) h
   poop, in the potty or an accident), medicine, temperature (with a fever flag at 100.4 °F / 38 °C)
   and growth open their sheet at now, each tile showing when it was last logged. **Add something
   from earlier** adds any kind, a past feed or diaper too, at an earlier time.
+- **Shortcuts**: holding anything in the + sheet adds it to a Shortcuts section on Today, under
+  Diaper, two tiles to a row. While it's held the item rises and the rest of the sheet steps back,
+  with two soft ticks and a firm one as it lets go; then the whole sheet folds down into the
+  item's new slot. A tile is one tap: a timer starts (and a running one stops), anything else opens
+  its sheet at now. **Edit** (or holding a tile) lets the tiles be dragged into another order and
+  removed with their ×; a removed kind stays in the + sheet. Each phone keeps its own shortcuts,
+  in its settings, not the log. With none, the section isn't there.
 - **More than one baby**: Baby › Babies adds another baby, with a log of its own. Today's title
   then switches between them (each phone picks which it shows); widgets, reminders, exports and
   reports follow the baby shown.

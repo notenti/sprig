@@ -1,6 +1,5 @@
 // Today's header: menu, title and +, pinned above the scrolling page so they never leave the screen.
 // Once the page scrolls under it, the title eases small and a hairline fades in.
-import { router } from 'expo-router';
 import { Pressable, View } from 'react-native';
 import Reanimated, { interpolate, Extrapolation, type SharedValue, useAnimatedStyle, useDerivedValue, withSpring } from 'react-native-reanimated';
 import { BabySwitcher } from '../babies/BabySwitcher';
@@ -9,7 +8,7 @@ import { Icon, Text, usePalette } from '../../ui/theme';
 
 const SMALL = 0.68; // 34 pt large title → about 23 pt
 
-export function TodayHeader({ y, onOpenMenu }: { y: SharedValue<number>; onOpenMenu: () => void }) {
+export function TodayHeader({ y, onOpenMenu, onAdd }: { y: SharedValue<number>; onOpenMenu: () => void; onAdd: () => void }) {
   const c = usePalette();
 
   // 0 = page at the top, 1 = page scrolled under the header. A spring, so it settles rather than snaps
@@ -35,7 +34,7 @@ export function TodayHeader({ y, onOpenMenu }: { y: SharedValue<number>; onOpenM
           </Reanimated.View>
         </View>
         <Pressable
-          onPress={() => router.push('/add')}
+          onPress={onAdd}
           accessibilityRole="button"
           accessibilityLabel="Log something else"
           accessibilityHint="Tummy time, sleep, pumping, bath, medicine and more"
