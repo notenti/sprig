@@ -54,9 +54,10 @@ The full tour of what Sprig does, screen by screen. The [README](../README.md) h
   night before opens the night. Tap an entry to open it. A **range** is the last 7, 14 or 30 days, everything since birth (from
   the first feed, diaper or sleep when logging began later), or two dates picked on a calendar (Pick
   dates: tap the first day, then the last). This phone remembers the choice; the arrows step back a
-  whole range at a time, and every figure is against the same number of days before. A range has
+  whole range at a time. Nothing is compared with the days before: days not logged would read as a
+  baby who fed or slept less. A range has
   everything on one page, with no separate charts screen. It opens on Today's sections as count tiles, each a day's average
-  over the days so far against the period before: **Feed** (feeds, left and right nursing time, the
+  over the days so far: **Feed** (feeds, left and right nursing time, the
   gap between feeds and the longest stretch, and bottles, volume in bottles, pumped, solids and foods
   when there were any), **Diaper** (pee, poop, diapers, the longest without poop, and potty when
   there's potty training), **Sleep** (asleep, naps, the longest sleep), and **Care** (tummy time,

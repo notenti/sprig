@@ -82,8 +82,8 @@ Most baby trackers ask a lot of a parent who's had three hours of sleep. Sprig a
     <td><img src="docs/img/readme/log-week.png" width="260" alt="A week of feeds"></td>
     <td>
       <h3>Trends</h3>
-      A week or a month shows each figure against the period before: feeds and minutes per day,
-      diapers, night sleep and naps, a time-of-day heatmap and a typical day.
+      A range of days (7, 14, 30, since birth or picked dates) shows a day on average: feeds and
+      nursing by side, diapers, sleep and naps, small charts by day, a typical day and the nights.
     </td>
   </tr>
   <tr>

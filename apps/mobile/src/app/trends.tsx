@@ -1,23 +1,21 @@
-// One topic of the Log in full for the day or range the Log was showing: a day's Feeds, Diapers, Sleep or
-// Care, every figure against the day before; or Health's entries, for a day or a range.
+// Health's entries for the day or range the Log was showing (the Log's Health › See all).
 import { router, useLocalSearchParams } from 'expo-router';
 import { useMemo } from 'react';
 import { View, ScrollView } from 'react-native';
-import { GROUPS, inGroup, type Group } from '../data/groups';
+import { GROUPS, inGroup } from '../data/groups';
 import { useEntries } from '../data/log';
 import type { Entry } from '../data/schema';
 import { EntryRow, showEntry } from '../features/EntryRow';
 import { LinkRow } from '../features/insights/charts';
 import * as S from '../features/insights/stats';
-import { Topic, useTrends, type Trends } from '../features/insights/Topics';
+import { useTrends, type Trends } from '../features/insights/Topics';
 import { ScreenHeader } from '../features/timeline/Clock';
 import { Hairline, useNow } from '../ui/components';
 import { Text, usePalette } from '../ui/theme';
 
 export default function TopicScreen() {
   const c = usePalette();
-  const params = useLocalSearchParams<{ group?: string; start?: string; end?: string }>();
-  const group = (GROUPS.find((g) => g.id === params.group)?.id ?? 'feeds') as Group;
+  const params = useLocalSearchParams<{ start?: string; end?: string }>();
   const log = useEntries();
   const now = useNow(60_000);
   const start = Number(params.start);
@@ -28,16 +26,12 @@ export default function TopicScreen() {
 
   return (
     <View style={{ flex: 1, backgroundColor: c.paper }}>
-      <ScreenHeader title={GROUPS.find((g) => g.id === group)!.title} />
+      <ScreenHeader title={GROUPS.find((g) => g.id === 'health')!.title} />
       <Text variant="subheadline" tone="secondary" style={{ paddingHorizontal: 20, paddingBottom: 12 }}>
         {day ? S.dayTitle(interval, now) : S.rangeTitle(interval, now)}
       </Text>
       <ScrollView contentContainerStyle={{ paddingHorizontal: 20, paddingBottom: 32 }}>
-        {group === 'health' ? (
-          <Health log={log} trends={trends} day={day} now={now} />
-        ) : (
-          <Topic group={group} trends={trends} />
-        )}
+        <Health log={log} trends={trends} day={day} now={now} />
       </ScrollView>
     </View>
   );

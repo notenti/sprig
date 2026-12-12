@@ -22,15 +22,15 @@ import type { Trends } from './Topics';
 
 export function Summary({ log, trends, onOpen, openDay, openRange }: { log: readonly Entry[]; trends: Trends; onOpen: (group: Group) => void; openDay: (day: number) => void; openRange: (start: number, end: number) => void }) {
   const p = usePalette();
-  const c = trends.compare;
-  const s = c.current.summary, ps = c.previous.summary;
+  const c = trends.totals;
+  const s = c.current.summary;
   const per = (v: number) => v / c.div;
   // A range says once, in each heading, that its figures are a day's average.
-  const status = (delta: string | null) => ['A day, on average', delta].filter(Boolean).join(' · ');
+  const status = 'A day, on average';
 
-  const sleep = trends.sleep.current, psleep = trends.sleep.previous;
+  const sleep = trends.sleep.current;
   const slept = sleep.totalSec > 0;
-  const care = c.current.care, pcare = c.previous.care;
+  const care = c.current.care;
   const health = log.filter((e) => inGroup(e, 'health') && S.contains(trends.interval, e.at));
   const days = S.days(trends.interval, trends.data);
   const careDays = S.careDays(trends.interval, trends.data);
@@ -55,7 +55,7 @@ export function Summary({ log, trends, onOpen, openDay, openRange }: { log: read
 
   return (
     <View>
-      <Head title="Feed" sub={status(c.perDayDelta(s.feeds, ps.feeds, ps.feeds > 0))} />
+      <Head title="Feed" sub={status} />
       <Tiles>
         <Count value={number(per(s.feeds))} label="Feeds" />
         <Count value={s.leftSec > 0 ? duration(per(s.leftSec)) : '–'} label="Left" color={p.pine} wide />
@@ -84,7 +84,7 @@ export function Summary({ log, trends, onOpen, openDay, openRange }: { log: read
         </Tiles>
       )}
 
-      <Head title="Diaper" sub={status(c.perDayDelta(s.diapers, ps.diapers, ps.diapers > 0))} />
+      <Head title="Diaper" sub={status} />
       <Tiles>
         <Count value={number(per(s.pee))} label="Pee" color={p.rain} />
         <Count value={number(per(s.poop))} label="Poop" color={p.bark} />
@@ -103,7 +103,7 @@ export function Summary({ log, trends, onOpen, openDay, openRange }: { log: read
       )}
       {mini('Pee and poop', (n) => String(Math.round(n)), days.map((d) => ({ day: d.day, stacks: [{ value: d.pee, color: p.rain }, { value: d.poop, color: p.bark }] })))}
 
-      <Head title="Sleep" sub={status(slept ? c.durationDelta(per(sleep.totalSec), psleep.totalSec / c.pdiv, psleep.sleeps > 0) : 'Not logged')} />
+      <Head title="Sleep" sub={slept ? status : 'Not logged'} />
       <Tiles>
         <Count value={slept ? duration(per(sleep.totalSec)) : '–'} label="Asleep" wide />
         <Count value={slept ? number(per(sleep.naps)) : '–'} label="Naps" />
@@ -111,9 +111,9 @@ export function Summary({ log, trends, onOpen, openDay, openRange }: { log: read
       </Tiles>
       {slept && mini('Night sleep and naps', duration, trends.sleep.days.map((d) => ({ day: d.day, stacks: [{ value: d.nightSec, color: p.ink }, { value: d.napSec, color: nap }] })))}
 
-      {care.tummySessions + care.baths + pcare.tummySessions + pcare.baths > 0 && (
+      {care.tummySessions + care.baths > 0 && (
         <>
-          <Head title="Care" sub={status(null)} />
+          <Head title="Care" sub={status} />
           <Tiles>
             <Count value={care.tummySec > 0 ? duration(per(care.tummySec)) : '–'} label="Tummy time" wide />
             {/* A count for the whole range: "0.3 baths a day" reads oddly. */}
@@ -306,11 +306,4 @@ function Count(props: Parameters<typeof Stat>[0]) {
 function Tiles({ children }: { children: React.ReactNode }) {
   return <View style={{ flexDirection: 'row', gap: 8, paddingBottom: 16 }}>{children}</View>;
 }
-
-/**
- * A day in the Log: one line of figures (feeds, pee, poop, asleep) like Today's since strip, each against a
- * usual day (the seven days before, up to the same time while the day is still going), so the timeline
- * under it has the room. Today's own counts are on Today; this adds how the day compares. Each figure
- * opens its topic's details.
- */
 

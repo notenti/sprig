@@ -65,6 +65,7 @@ shown in the units picked in Settings (defaulting to the phone's region).
 - [x] The Log's day is timeline-first: one line of figures against a usual day (the 7 days before) in place of Today's tiles
 - [x] The Log by Day or Range in place of Day, Week and Month: 7, 14 or 30 days, since birth, or dates picked on a calendar; remembered; compared with the same number of days before
 - [x] The Log's day as a plain list by part of day (counts, then each entry with its time and icon), in place of the timeline to scale and the figures against a usual day
+- [x] No comparisons with the period before on the Log or its topics: days not logged would read as less
 - [x] Baby page: age, growth charts, Rhythm and the baby's details (moved from Settings)
 - [x] CSV export moved to Settings
 
