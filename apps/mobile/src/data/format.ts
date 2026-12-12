@@ -21,19 +21,25 @@ export function clock(seconds: number) {
   return h > 0 ? `${h}:${pad(m)}:${pad(s)}` : `${m}:${pad(s)}`;
 }
 
-/** "just now", "25m ago", "1h 20m ago", "—" */
+/**
+ * "just now", "25m ago", "1h 20m ago", "1d 6h ago", "2d+ ago", "—". Past a day minutes stop mattering, so it's days
+ * and hours; from two days on, whole days and a plus ("3d+": at least three days).
+ */
 export function ago(at: number | null | undefined, now = Date.now()) {
   if (at == null) return '—';
   const s = (now - at) / 1000;
   if (s < 60) return 'just now';
   const total = Math.floor(s / 60);
+  const d = Math.floor(total / 1440);
   const h = Math.floor(total / 60);
   const m = total % 60;
+  if (d >= 2) return `${d}d+ ago`;
+  if (d === 1) return h % 24 === 0 ? '1d ago' : `1d ${h % 24}h ago`;
   if (h === 0) return `${m}m ago`;
   return m === 0 ? `${h}h ago` : `${h}h ${m}m ago`;
 }
 
-/** Elapsed time without "ago", for labelled columns: "just now", "25m", "1h 20m". */
+/** Elapsed time without "ago", for labelled columns: "just now", "25m", "1h 20m", "1d 6h", "2d+". */
 export function since(at: number | null | undefined, now = Date.now()) {
   const text = ago(at, now);
   return text.endsWith(' ago') ? text.slice(0, -4) : text;
