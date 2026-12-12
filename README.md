@@ -17,7 +17,8 @@ history has it. Its design, data model and iPhone widgets carry on here.
   Diaper, one block of big buttons with no headings); and what's coming up. **Feed** holds both kinds of feeding: nursing, where each feed starts
   on the side the last one finished on, or on the other side when the last feed used only one
   (a big Start button for that side, "Where you left off" or "Only left last time",
-  and a smaller ▶ for the other, which asks before starting off-turn), and a Bottle button whose
+  and a smaller ▶ for the other, which asks before starting off-turn; each side keeps its place, Left
+  always left of Right), and a Bottle button whose
   sheet picks breast milk or formula and the amount. While nursing, each side keeps its own clock
   (tap a side to switch, the running side to pause) and **Done** saves the feed. Bottles count as a
   feed but don't change which breast is next. A bottle can be logged afterwards or timed with the
