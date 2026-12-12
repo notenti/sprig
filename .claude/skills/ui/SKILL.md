@@ -100,8 +100,26 @@ A nursing feed adds its sides bar (pine and amber segments as long as each turn)
 - Check every change in light, dark and Midnight. Midnight is black with warm text and dimmed
   colors; `solid()` turns solids into tints and text is drawn one weight heavier. Don't fight it
   with hand-picked colors.
+- At Midnight only the side tiles (Start, the running side) get an outline, so the side still
+  reads in the dark. Pee, Poop and Done stay plain strong tints.
 - Motion is small (fades, a settle, a tile growing), runs on the UI thread with Reanimated and
   stops under Reduce Motion (`useReduceMotion`). Nothing pulses at Midnight.
+
+## 8. Widgets, Live Activity and the feed notification
+
+Everything the app draws outside itself is a small Today, with the same colors, fills, glyphs,
+words and Midnight:
+
+- Since Last (medium) and Android's Since last feed: Today's since strip (feed, pee, poop, with
+  hairlines) over a row of tiles. Quick Log: the Feed tile over Pee, Poop and Both.
+- A tile is a glyph over a short word. Between feeds the side tile says which side to start;
+  during a feed the tiles become a remote (Pause or Resume, the other side, Done).
+- A running feed is named one way everywhere: "Feeding · Left", or "Feeding · paused"
+  (`feedingTitle` / `feedingLabel` in `src/data/model.ts`, `feedingLabel` in Swift).
+- Android widgets are pictures and can't tick, so a feed shows when it started; iPhone widgets
+  and the Live Activity show a live timer.
+- Android widgets are drawn with the pieces in `src/widgets/android/parts.tsx`; iPhone's in
+  `targets/widget/`.
 
 ## Checklist for a new or changed piece of UI
 
@@ -112,3 +130,5 @@ A nursing feed adds its sides bar (pine and amber segments as long as each turn)
 5. Rows: badge, title, detail, time on the right, hairlines between?
 6. Only palette keys, `Text` variants and `Icon` glyphs; no hex, emoji or system icons?
 7. Looked at in light, dark and Midnight, on iPhone and Android?
+8. If Today changed, did the widgets, Live Activity and feed notification follow? (Re-cut
+   Android's picker previews with `scripts/widget-preview.swift` if a widget's look changed.)
