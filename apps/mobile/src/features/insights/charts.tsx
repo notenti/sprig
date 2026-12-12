@@ -341,13 +341,21 @@ export function SideBalance({ leftSec, rightSec, startedLeft, startedRight }: { 
 export function LinkRow({ title, subtitle, onPress }: { title: string; subtitle: string; onPress: () => void }) {
   const c = usePalette();
   return (
-    <Pressable onPress={onPress} accessibilityRole="button" style={({ pressed }) => ({ opacity: pressed ? 0.6 : 1, paddingVertical: 4, gap: 2 })}>
-      <Text variant="body" weight={600} color={c.ink}>
-        {title} ›
-      </Text>
-      <Text variant="footnote" tone="secondary">
-        {subtitle}
-      </Text>
+    <Pressable
+      onPress={onPress}
+      accessibilityRole="button"
+      accessibilityLabel={`${title}, ${subtitle}`}
+      style={({ pressed }) => ({ opacity: pressed ? 0.6 : 1, minHeight: 56, paddingVertical: 8, flexDirection: 'row', alignItems: 'center', gap: 12 })}
+    >
+      <View style={{ flex: 1, gap: 2 }}>
+        <Text variant="body" weight={600}>
+          {title}
+        </Text>
+        <Text variant="footnote" tone="secondary">
+          {subtitle}
+        </Text>
+      </View>
+      <Icon name="chevron" color={c.tertiary} />
     </Pressable>
   );
 }
