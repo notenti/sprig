@@ -8,7 +8,7 @@ import { age } from '../../data/format';
 import * as Tracker from '../../data/tracker';
 import { TextField } from '../editor/Form';
 import { ButtonLabel, Hairline, LineButton } from '../../ui/components';
-import { Icon, Text, useGlyphSize, usePalette } from '../../ui/theme';
+import { Icon, solid, Text, useGlyphSize, usePalette } from '../../ui/theme';
 import { babyTitle } from './BabySwitcher';
 
 export function BabyList() {
@@ -59,7 +59,7 @@ export function BabyList() {
                 accessibilityHint="Shows this baby's log on this phone"
                 style={({ pressed }) => ({ flex: 1, flexDirection: 'row', alignItems: 'center', gap: 10, paddingVertical: 12, opacity: pressed ? 0.6 : 1 })}
               >
-                <View style={{ width: checkSize }}>{shown && <Icon name="check" role="lead" color={c.moss} />}</View>
+                <View style={{ width: checkSize }}>{shown && <Icon name="check" role="lead" color={c.ink} />}</View>
                 <View style={{ flex: 1, gap: 2 }}>
                   <Text variant="body" weight={shown ? 600 : 400}>
                     {title}
@@ -88,8 +88,8 @@ export function BabyList() {
               <LineButton style={{ flex: 1 }} onPress={() => setAdding(false)}>
                 <ButtonLabel title="Cancel" center />
               </LineButton>
-              <LineButton style={{ flex: 1 }} look={{ kind: 'tinted', colors: [c.moss] }} onPress={add}>
-                <ButtonLabel title="Add baby" glyph="plus" center />
+              <LineButton style={{ flex: 1 }} look={{ kind: 'solid', color: c.ink }} onPress={add}>
+                <ButtonLabel title="Add baby" glyph="plus" color={solid(c, c.ink).ink} center />
               </LineButton>
             </View>
             <Text variant="footnote" tone="secondary">

@@ -9,7 +9,7 @@ import { entries } from '../data/log';
 import { ScreenHeader } from '../features/timeline/Clock';
 import { reportHTML } from '../report/report';
 import { ButtonLabel, Hairline, LineButton, Segmented } from '../ui/components';
-import { Text, usePalette } from '../ui/theme';
+import { solid, Text, usePalette } from '../ui/theme';
 
 const PERIODS = [7, 14, 30, 90] as const;
 
@@ -51,8 +51,8 @@ export default function ReportScreen() {
           onChange={(d) => setDays(d as (typeof PERIODS)[number])}
           options={PERIODS.map((d) => ({ value: d, title: `${d} days` }))}
         />
-        <LineButton look={{ kind: 'tinted', colors: [c.moss] }} onPress={share} disabled={busy}>
-          <ButtonLabel title={busy ? 'Making the report…' : 'Share PDF'} glyph="report" center />
+        <LineButton look={{ kind: 'solid', color: c.ink }} onPress={share} disabled={busy}>
+          <ButtonLabel title={busy ? 'Making the report…' : 'Share PDF'} glyph="report" color={solid(c, c.ink).ink} center />
         </LineButton>
         <Hairline />
         <Text variant="footnote" tone="secondary">

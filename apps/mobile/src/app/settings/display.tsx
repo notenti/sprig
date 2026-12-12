@@ -6,8 +6,7 @@ import { DateTimeField, Row } from '../../features/editor/Form';
 import { Section, SettingsPage } from '../../features/settings/Page';
 import { startOfDay } from '../../data/queries';
 import { Hairline, Segmented, useNow } from '../../ui/components';
-import { tint } from '../../ui/palette';
-import { Text, usePalette } from '../../ui/theme';
+import { solid, Text, usePalette } from '../../ui/theme';
 
 export default function DisplaySettings() {
   const settings = useSettings();
@@ -35,8 +34,8 @@ export default function DisplaySettings() {
               accessibilityLabel="Midnight mode"
               value={settings.midnightAtNight}
               onValueChange={(midnightAtNight) => updateSettings({ midnightAtNight })}
-              trackColor={{ true: tint(c.moss, true), false: c.hairline }}
-              thumbColor={settings.midnightAtNight ? c.moss : c.stone}
+              trackColor={{ true: solid(c, c.ink).fill, false: c.hairline }}
+              thumbColor={settings.midnightAtNight ? solid(c, c.ink).ink : c.stone}
             />
           </View>
         )}

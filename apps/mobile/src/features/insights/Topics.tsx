@@ -120,7 +120,7 @@ function Sleep({ period, trends, openDay }: TopicProps) {
   const t = trends.sleep;
   if (t.current.sleeps + t.previous.sleeps === 0 && t.current.totalSec === 0)
     return period === 'day' ? null : <Nothing what="sleep" period={period} />;
-  const nap = lighter(p.ink, 0.55);
+  const nap = lighter(p.ink, 0.55, p.paper);
   return (
     <View>
       <StatGrid rows={sleepStats(trends.compare, t)} />
@@ -179,7 +179,7 @@ function feedingStats(c: Comparison, p: ReturnType<typeof usePalette>): Stat[][]
   if (v.bottles + v.pumps + pv.bottles + pv.pumps > 0)
     rows.push([
       { title: c.title('Bottle'), glyph: 'bottle', tint: p.heather, value: v.bottles === 0 ? '—' : volume(v.bottleML / c.div), delta: v.bottles === 0 ? null : c.volumeDelta(v.bottleML, pv.bottleML, pv.bottles > 0) },
-      { title: c.title('Pumped'), glyph: 'pump', tint: p.clay, value: v.pumps === 0 ? '—' : volume(v.pumpedML / c.div), delta: v.pumps === 0 ? null : c.volumeDelta(v.pumpedML, pv.pumpedML, pv.pumps > 0) },
+      { title: c.title('Pumped'), glyph: 'pump', tint: p.ink, value: v.pumps === 0 ? '—' : volume(v.pumpedML / c.div), delta: v.pumps === 0 ? null : c.volumeDelta(v.pumpedML, pv.pumpedML, pv.pumps > 0) },
     ]);
   return rows;
 }
@@ -415,7 +415,7 @@ function DailyFeedingCard({ period, interval, data, openDay }: { period: S.Perio
   const hasBottles = vols.some((v) => v.bottles > 0);
   const [metric, setMetric] = useState<'feeds' | 'time' | 'volume'>('feeds');
   const shown = metric === 'volume' && !hasBottles ? 'feeds' : metric;
-  const formula = lighter(c.heather, 0.45);
+  const formula = lighter(c.heather, 0.45, c.paper);
   const label = (i: number) => dayLabel(period, days[i].day, i);
 
   let bars: Bar[];
@@ -504,9 +504,9 @@ function DailyPumpingCard({ period, days, openDay }: { period: S.Period; days: S
     <Card title="Pumping by day" subtitle={`Total ${volumeUnit()} pumped a day`}>
       <StackedBars
         open={(i) => openDay(days[i].day)}
-        bars={days.map((b, i) => ({ label: dayLabel(period, b.day, i), stacks: [{ value: displayVolume(b.pumpedML), color: c.clay }] }))}
+        bars={days.map((b, i) => ({ label: dayLabel(period, b.day, i), stacks: [{ value: displayVolume(b.pumpedML), color: c.ink }] }))}
         axis={countAxis(Math.max(...days.map((b) => displayVolume(b.pumpedML))))}
-        callout={(i) => ({ title: dayTitle(days[i].day), lines: [{ color: c.clay, text: `${volume(days[i].pumpedML)} · ${plural(days[i].pumps, 'session', 'sessions')}` }] })}
+        callout={(i) => ({ title: dayTitle(days[i].day), lines: [{ color: c.ink, text: `${volume(days[i].pumpedML)} · ${plural(days[i].pumps, 'session', 'sessions')}` }] })}
         height={180}
         accessibilityLabel="Pumping by day"
       />
@@ -580,7 +580,7 @@ function HeatmapCard({ interval, data, metric, period }: { interval: S.Interval;
   for (let d = interval.start; d < interval.end; d = addDays(d, 1)) days.push(d);
   return (
     <Card title="Time of day" subtitle={metric === 'nursing' ? 'Minutes nursing in each hour' : 'Diapers in each hour'}>
-      <Heatmap days={days} cells={S.heatmap(interval, data, metric)} base={metric === 'nursing' ? c.ink : c.bark} dayLabel={(d, i) => dayLabel(period, d, i)} />
+      <Heatmap days={days} cells={S.heatmap(interval, data, metric)} base={c.ink} dayLabel={(d, i) => dayLabel(period, d, i)} />
     </Card>
   );
 }

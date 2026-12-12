@@ -12,10 +12,10 @@ export const CLOCK = {
     [0, 6],
     [19, 24],
   ] as const,
-  /** Row heights, at the default text size. */
-  shortRow: 34,
-  tallRow: 48,
-  subRow: 30,
+  /** Row heights, at the default text size: a 44 pt badge (36 nested) and a little air. */
+  shortRow: 52,
+  tallRow: 60,
+  subRow: 44,
   /** The hour labels' column, then the rail, then the rows. */
   gutter: 44,
   barWidth: 8,

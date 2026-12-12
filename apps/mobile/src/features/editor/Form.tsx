@@ -71,11 +71,11 @@ function HeaderButton(p: { title: string; glyph: 'close' | 'check'; prominent?: 
         borderRadius: 22,
         alignItems: 'center',
         justifyContent: 'center',
-        backgroundColor: p.prominent ? solid(c, c.moss).fill : c.wash,
+        backgroundColor: p.prominent ? solid(c, c.ink).fill : c.wash,
         opacity: p.disabled ? 0.35 : pressed ? 0.7 : 1,
       })}
     >
-      <Icon name={p.glyph} role="solo" color={p.prominent ? solid(c, c.moss).ink : c.ink} />
+      <Icon name={p.glyph} role="solo" color={p.prominent ? solid(c, c.ink).ink : c.ink} />
     </Pressable>
   );
 }
@@ -141,7 +141,7 @@ export function DateTimeField({
         value={new Date(value)}
         mode={timeOnly ? 'time' : 'datetime'}
         display="compact"
-        accentColor={c.moss}
+        accentColor={c.ink}
         minimumDate={min !== undefined ? new Date(min) : undefined}
         maximumDate={new Date(max)}
         onValueChange={(_e, d) => onChange(clamp(d.getTime()))}
@@ -170,7 +170,7 @@ export function DateTimeField({
           value={d}
           mode={open}
           presentation="dialog"
-          accentColor={c.moss}
+          accentColor={c.ink}
           minimumDate={min !== undefined ? new Date(min) : undefined}
           maximumDate={new Date(max)}
           onValueChange={(_e, picked) => {
@@ -249,7 +249,7 @@ export function DeleteButton({ what, onDelete }: { what: string; onDelete: () =>
           ])
         }
       >
-        <Text variant="subheadline" weight={500} color={c.berry} style={{ textAlign: 'center' }}>
+        <Text variant="subheadline" weight={500} color={c.ink} style={{ textAlign: 'center' }}>
           Delete {what}
         </Text>
       </LineButton>

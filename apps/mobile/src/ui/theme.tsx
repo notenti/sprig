@@ -68,12 +68,10 @@ export function usePalette(): Palette {
 export { solid } from './palette';
 
 export const sideColor = (c: Palette, side: Side) => (side === 'left' ? c.pine : c.amber);
-export const sideColors = (c: Palette) => ({ left: c.pine, right: c.amber });
 
-/** Each log type's color. Care and health stay in plain ink, so moss keeps meaning "do this". */
+/** Each log type's color: only bottles have one. Pumping, care and health are ink (the `ui` skill). */
 export function kindColor(c: Palette, kind: EventKind) {
   if (kind === 'bottle') return c.heather;
-  if (kind === 'pump') return c.clay;
   return c.ink;
 }
 
@@ -85,6 +83,16 @@ export const POOP_SWATCH: Record<PoopColor, string> = {
   black: '#211C1A',
   red: '#B34030',
   white: '#EDE6D6',
+};
+
+/** A check mark that reads on each swatch. */
+export const POOP_SWATCH_INK: Record<PoopColor, string> = {
+  yellow: '#000000',
+  green: '#FFFFFF',
+  brown: '#FFFFFF',
+  black: '#FFFFFF',
+  red: '#FFFFFF',
+  white: '#000000',
 };
 
 /** Soft corner for controls. Content sections stay flat. */
@@ -147,7 +155,6 @@ export function Text({ variant = 'body', size, weight = 400, color, figures, ton
 }
 
 /** A display heading: Allo semibold. */
-export const Title = (p: Props) => <Text variant="title3" weight={600} accessibilityRole="header" {...p} />;
 
 // MARK: Glyphs (Sprig's own, drawn the same on both platforms, never emoji: src/ui/glyphs.ts)
 

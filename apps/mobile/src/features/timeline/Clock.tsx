@@ -41,13 +41,13 @@ export function HeaderIcon({ glyph, label, onPress, disabled, selected }: { glyp
         width: 44,
         height: 44,
         borderRadius: 22,
-        backgroundColor: selected ? solid(c, c.moss).fill : pressed ? c.hairline : c.wash,
+        backgroundColor: selected ? solid(c, c.ink).fill : pressed ? c.hairline : c.wash,
         alignItems: 'center',
         justifyContent: 'center',
         opacity: disabled ? 0.4 : pressed && selected ? 0.8 : 1,
       })}
     >
-      <Icon name={glyph} role="solo" color={selected ? solid(c, c.moss).ink : c.moss} />
+      <Icon name={glyph} role="solo" color={selected ? solid(c, c.ink).ink : c.ink} />
     </Pressable>
   );
 }
@@ -69,8 +69,8 @@ export function HeaderPill({ title, glyph, onPress }: { title: string; glyph: Gl
         backgroundColor: pressed ? c.hairline : c.wash,
       })}
     >
-      <Icon name={glyph} text="subheadline" color={c.moss} />
-      <Text variant="subheadline" weight={600} color={c.moss}>
+      <Icon name={glyph} text="subheadline" color={c.ink} />
+      <Text variant="subheadline" weight={600} color={c.ink}>
         {title}
       </Text>
     </Pressable>
@@ -115,7 +115,7 @@ export function ClockBackdrop({ width, y, gutter, solidTo, dayEnd }: { width: nu
 /** The berry line at now, across the gutter to the rail. */
 export function NowLine({ y, gutter }: { y: number; gutter: number }) {
   const c = usePalette();
-  return <Rect x={gutter + 2} y={y - 1} width={railX(gutter) - gutter + 6} height={2} rx={1} fill={c.berry} />;
+  return <Rect x={gutter + 2} y={y - 1} width={railX(gutter) - gutter + 6} height={2} rx={1} fill={c.ink} />;
 }
 
 /** "12 am" to "12 am" down the gutter; the one under the now label hides. */
@@ -147,7 +147,7 @@ export function HourLabels({ y, gutter, nowY, now, dimAfterNow }: { y: (hour: nu
           variant="caption"
           weight={700}
           figures
-          color={c.berry}
+          color={c.ink}
           numberOfLines={1}
           adjustsFontSizeToFit
           accessibilityLabel={`Now, ${time(now)}`}

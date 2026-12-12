@@ -46,6 +46,7 @@
           "widgets": [
             {
               "name": "SinceLastFeed",
+              "previewImage": "./assets/widgets/sincelastfeed-preview.png",
               "label": "Since last feed",
               "description": "Time since the last feed, the next side, and pee and poop buttons",
               "minWidth": "180dp",
@@ -57,6 +58,7 @@
             },
             {
               "name": "QuickLog",
+              "previewImage": "./assets/widgets/quicklog-preview.png",
               "label": "Quick Log",
               "description": "Start the side up next, or log a pee, poop or both",
               "minWidth": "110dp",

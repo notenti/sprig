@@ -1,4 +1,4 @@
-// Add or edit a diaper: type, time, amounts, and a poop's color and consistency. Port of DiaperEditor.
+// Add or edit a diaper: type (Today's tiles), time, amounts, and a poop's color and consistency.
 import { router, useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
 import { Pressable, View } from 'react-native';
@@ -16,8 +16,9 @@ import {
 } from '../data/schema';
 import * as Tracker from '../data/tracker';
 import { DateTimeField, DeleteButton, NoteField, Row, Section, Sheet } from '../features/editor/Form';
-import { Segmented, success } from '../ui/components';
-import { Icon, POOP_SWATCH as SWATCH, solid, Text, usePalette } from '../ui/theme';
+import { Choices, DiaperGlyph, Segmented, success } from '../ui/components';
+import { tint } from '../ui/palette';
+import { Icon, POOP_SWATCH as SWATCH, POOP_SWATCH_INK as SWATCH_INK, solid, Text, TILE, usePalette } from '../ui/theme';
 
 /** Worth a call to the pediatrician (black is normal only in the first few days). */
 const isWarning = (color: PoopColor | null) => color === 'red' || color === 'white' || color === 'black';
@@ -54,13 +55,10 @@ export default function DiaperEditor() {
   return (
     <Sheet title={existing ? 'Edit diaper' : 'Add diaper'} onSave={save}>
       <Section>
-        <View style={{ paddingVertical: 10 }}>
-          <Segmented
-            label="Type"
-            value={type}
-            onChange={setType}
-            options={DIAPER_KINDS.map((k) => ({ value: k, title: diaperShortTitle(k) }))}
-          />
+        <View style={{ flexDirection: 'row', gap: 8, paddingVertical: 10 }} accessibilityRole="radiogroup" accessibilityLabel="Type">
+          {DIAPER_KINDS.map((k) => (
+            <TypeTile key={k} kind={k} selected={type === k} onPress={() => setType(k)} />
+          ))}
         </View>
         <Row label="Time" last>
           <DateTimeField value={at} onChange={setAt} />
@@ -79,8 +77,8 @@ export default function DiaperEditor() {
           footer={
             isWarning(color) ? (
               <View style={{ flexDirection: 'row', gap: 6 }}>
-                <Icon name="warning" text="footnote" color={c.berry} />
-                <Text variant="footnote" color={c.berry} style={{ flex: 1 }}>
+                <Icon name="warning" text="footnote" color={c.ink} />
+                <Text variant="footnote" color={c.ink} style={{ flex: 1 }}>
                   Red, white or pale poop is worth a call to your pediatrician. So is black poop after the first few days.
                 </Text>
               </View>
@@ -89,10 +87,10 @@ export default function DiaperEditor() {
         >
           <Segmented label="Poop amount" value={poopAmount} onChange={setPoopAmount} options={amounts} />
           <View style={{ flexDirection: 'row', justifyContent: 'space-between', paddingTop: 16, paddingBottom: 4 }}>
-            <Text variant="subheadline" weight={500}>
+            <Text variant="footnote" weight={600} tone="secondary">
               Color
             </Text>
-            <Text variant="subheadline" tone="secondary">
+            <Text variant="footnote" tone="secondary">
               {color ? capitalize(color) : 'Not set'}
             </Text>
           </View>
@@ -114,47 +112,53 @@ export default function DiaperEditor() {
                     borderRadius: 16,
                     backgroundColor: SWATCH[p],
                     borderWidth: color === p ? 3 : 1,
-                    borderColor: color === p ? c.ink : c.ink + '26',
+                    borderColor: color === p ? c.ink : c.hairline,
                     alignItems: 'center',
                     justifyContent: 'center',
                   }}
                 >
-                  {color === p && <Icon name="check" size={12} color={p === 'yellow' || p === 'white' ? '#000000' : '#FFFFFF'} />}
+                  {color === p && <Icon name="check" size={12} color={SWATCH_INK[p]} />}
                 </View>
               </Pressable>
             ))}
           </View>
-          <Text variant="subheadline" weight={500} style={{ paddingTop: 12, paddingBottom: 6 }}>
+          <Text variant="footnote" weight={600} tone="secondary" style={{ paddingTop: 12, paddingBottom: 6 }}>
             Consistency
           </Text>
-          <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
-            {POOP_CONSISTENCIES.map((k) => {
-              const selected = consistency === k;
-              return (
-                <Pressable
-                  key={k}
-                  accessibilityRole="radio"
-                  accessibilityState={{ selected }}
-                  onPress={() => setConsistency(selected ? null : k)}
-                  style={{
-                    paddingHorizontal: 14,
-                    paddingVertical: 8,
-                    borderRadius: 18,
-                    backgroundColor: selected ? solid(c, c.bark).fill : c.wash,
-                  }}
-                >
-                  <Text variant="subheadline" color={selected ? solid(c, c.bark).ink : c.ink}>
-                    {capitalize(k)}
-                  </Text>
-                </Pressable>
-              );
-            })}
-          </View>
+          <Choices
+            label="Consistency"
+            optional
+            value={consistency}
+            onChange={setConsistency}
+            options={POOP_CONSISTENCIES.map((k) => ({ value: k, title: capitalize(k) }))}
+          />
         </Section>
       )}
 
       <NoteField value={note} onChange={setNote} placeholder="Optional (rash, …)" />
       {existing && <DeleteButton what="diaper" onDelete={() => Tracker.remove(existing.id)} />}
     </Sheet>
+  );
+}
+
+/** A diaper type as on Today: pee and poop tinted in their colors, both on wash; the chosen one solid. */
+function TypeTile({ kind, selected, onPress }: { kind: DiaperKind; selected: boolean; onPress: () => void }) {
+  const c = usePalette();
+  const color = kind === 'pee' ? c.rain : kind === 'poop' ? c.bark : null;
+  const fill = selected ? solid(c, color ?? c.ink).fill : color ? tint(color) : c.wash;
+  const ink = selected ? solid(c, color ?? c.ink).ink : (color ?? c.ink);
+  return (
+    <Pressable
+      accessibilityRole="radio"
+      accessibilityState={{ selected }}
+      accessibilityLabel={diaperShortTitle(kind)}
+      onPress={onPress}
+      style={({ pressed }) => ({ flex: 1, minHeight: 64, borderRadius: TILE, backgroundColor: fill, opacity: pressed ? 0.8 : 1, alignItems: 'center', justifyContent: 'center', gap: 4 })}
+    >
+      {kind === 'both' && !selected ? <DiaperGlyph kind="both" role="lead" text="body" /> : <Icon name={kind === 'both' ? 'peeAndPoop' : kind} role="lead" text="body" color={ink} />}
+      <Text variant="subheadline" weight={600} color={ink}>
+        {diaperShortTitle(kind)}
+      </Text>
+    </Pressable>
   );
 }

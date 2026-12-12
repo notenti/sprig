@@ -59,14 +59,9 @@ export const GLYPH_PATHS = {
   feed: [
     { d: 'M7.5 4A4.5 4.5 0 0 0 16.5 4L18.5 4.7C20.2 5.3 21 6.9 21 8.7V12A9 8 0 0 1 3 12V8.7C3 6.9 3.8 5.3 5.5 4.7Z', fill: 'state' },
   ],
-  // Breastfeeding, drawn as a bra: two round cups meeting in the middle, left and right, each filled by its side's share of a feed (hearts.ts).
-  // The cups come first, left then right, then each side's strap.
-  nursing: [
-    { d: 'M12 12.8C12 16.6 9.9 19.4 7.3 19.4C4.7 19.4 2.8 16.9 2.8 13.9C2.8 12.1 3.4 10.6 4.4 9.6C6.8 9.8 9.9 11 12 12.8Z', fill: 'state' },
-    { d: 'M12 12.8C12 16.6 14.1 19.4 16.7 19.4C19.3 19.4 21.2 16.9 21.2 13.9C21.2 12.1 20.6 10.6 19.6 9.6C17.2 9.8 14.1 11 12 12.8Z', fill: 'state' },
-    { d: 'M4.4 9.6V4.6' },
-    { d: 'M19.6 9.6V4.6' },
-  ],
+  // Breastfeeding: a breast in side profile, facing right, as one open line: the chest, the slope and
+  // the round curve beneath. One color; which side is in the words and the side colors around it.
+  nursing: [{ d: 'M7.5 3.25C7.5 6.6 8.1 8.6 9.7 10.1C12.2 12.4 16.5 13 16.5 16.6C16.5 19.3 14.2 20.75 11.4 20.75' }],
   bottle: [
     { d: 'M10 6.12V5a2 2 0 0 1 4 0v1.12', fill: 'state' },
     { d: 'M6.5 7.12a1 1 0 0 1 1-1h9a1 1 0 0 1 1 1v1.36a1 1 0 0 1-1 1h-9a1 1 0 0 1-1-1Z', fill: 'state' },

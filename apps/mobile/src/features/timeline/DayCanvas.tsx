@@ -10,8 +10,8 @@ import { isEvent, isFeed } from '../../data/model';
 import type { Entry } from '../../data/schema';
 import * as Tracker from '../../data/tracker';
 import type { Palette } from '../../ui/palette';
-import { CORNER, Icon, sideColor, Text, usePalette } from '../../ui/theme';
-import { EntryGlyph, showEntry } from '../EntryRow';
+import { CORNER, sideColor, Text, usePalette } from '../../ui/theme';
+import { EntryBadge, showEntry } from '../EntryRow';
 import { ClockBackdrop, HourLabels, NowLine, useClockSizes } from './Clock';
 import type { RhythmBlock } from './rhythm';
 import { useRhythm } from './useRhythm';
@@ -63,7 +63,7 @@ export function DayCanvas({ model, guide }: { model: DayModel; guide?: boolean }
       <HourLabels y={hourY} gutter={sizes.gutter} nowY={nowY} now={model.now} dimAfterNow />
 
       {rows.map((row) => (
-        <RowButton key={row.item.entry.id} row={row} now={model.now} left={textX(sizes.gutter) - 4} iconSlot={sizes.iconSlot} onMeasure={measured} />
+        <RowButton key={row.item.entry.id} row={row} now={model.now} left={textX(sizes.gutter) - 4} onMeasure={measured} />
       ))}
 
       {model.items.length === 0 && (
@@ -94,14 +94,14 @@ function Span({ row, s, x, shortRow, model, c }: { row: Row; s: Scale; x: number
       return <Rect key={i} x={left} y={top + s.length(item.start, a)} width={w} height={Math.max(s.length(a, b), 3)} rx={3} fill={sideColor(c, seg.side)} />;
     });
   } else if (isEvent(e)) {
-    // Bottles and pumping in their colors; care and health stay ink, muted.
-    const fill = e.kind === 'bottle' ? c.heather : e.kind === 'pump' ? c.clay : c.ink;
+    // Bottles in their color; pumping, care and health stay ink, muted.
+    const fill = e.kind === 'bottle' ? c.heather : c.ink;
     bars = <Rect x={left} y={top} width={w} height={length} rx={3} fill={fill} fillOpacity={fill === c.ink ? 0.4 : 1} />;
   }
   return (
     <>
       {bars}
-      {item.running && <Rect x={left - 2.5} y={top - 2.5} width={w + 5} height={length + 5} rx={5} fill="none" stroke={c.berry} strokeWidth={1.5} />}
+      {item.running && <Rect x={left - 2.5} y={top - 2.5} width={w + 5} height={length + 5} rx={5} fill="none" stroke={c.ink} strokeWidth={1.5} />}
     </>
   );
 }
@@ -136,7 +136,9 @@ function RhythmGuide({ blocks, s, dayStart, x, c }: { blocks: RhythmBlock[]; s: 
 
 const ROW_PADDING = 8;
 
-function RowButton({ row, now, left, iconSlot, onMeasure }: { row: Row; now: number; left: number; iconSlot: number; onMeasure: (id: string, height: number) => void }) {
+/** An entry's row, as in Today so far (badge, title, detail, time on the right), level with when it happened.
+ * Long press deletes, as a shortcut; the entry's sheet has Delete too. */
+function RowButton({ row, now, left, onMeasure }: { row: Row; now: number; left: number; onMeasure: (id: string, height: number) => void }) {
   const c = usePalette();
   const e = row.item.entry;
   const detail = row.nested ? null : entryDetail(e, now);
@@ -158,18 +160,16 @@ function RowButton({ row, now, left, iconSlot, onMeasure }: { row: Row; now: num
         height: row.height,
         flexDirection: 'row',
         alignItems: 'center',
-        gap: 8,
-        paddingLeft: row.nested ? iconSlot + 4 : 4,
-        paddingRight: 8,
+        gap: 12,
+        paddingLeft: row.nested ? 20 : 4,
+        paddingRight: 4,
         borderRadius: CORNER,
         backgroundColor: pressed ? c.wash : 'transparent',
       })}
     >
-      <View style={{ width: iconSlot, alignItems: 'center', transform: [{ scale: row.nested ? 0.85 : 1 }] }}>
-        <EntryGlyph e={e} role="lead" />
-      </View>
+      <EntryBadge e={e} size={row.nested ? 36 : 44} />
       <View style={{ flex: 1, gap: 1 }} onLayout={(ev) => onMeasure(e.id, ev.nativeEvent.layout.height + ROW_PADDING)}>
-        <Text variant={row.nested ? 'subheadline' : 'body'} weight={row.nested ? 500 : 600} figures numberOfLines={2} color={row.item.running ? c.berry : c.ink}>
+        <Text variant="subheadline" weight={row.nested ? 500 : 600} figures numberOfLines={2}>
           {entryTitle(e, now)}
         </Text>
         {second && (
@@ -179,11 +179,10 @@ function RowButton({ row, now, left, iconSlot, onMeasure }: { row: Row; now: num
         )}
       </View>
       {!compact && (
-        <Text variant="footnote" tone="secondary" figures>
+        <Text variant={row.nested ? 'subheadline' : 'body'} weight={600} figures>
           {time(e.at)}
         </Text>
       )}
-      <Icon name="chevron" text="footnote" color={c.tertiary} />
     </Pressable>
   );
 }

@@ -105,6 +105,8 @@ history has it. Its design, data model and iPhone widgets carry on here.
   Lock Screen one adds the time since the last pump when there was one in the last day) and
   "Quick Log" (start the side up next, or log a pee, poop or both), plus Control Center controls
   (Log Pee, Log Poop, Log Pee + Poop, Start Nursing). Android: "Since last feed" and "Quick Log".
+  Both are drawn like Today: the medium Since Last and Android's Since last feed are Today's since
+  strip (feed, pee, poop) over its tiles, and Quick Log is the Feed tile over Pee, Poop and Both.
   Between feeds they say which side to start on; while nursing, the buttons become a remote. Every
   button shows what it does: ▶ starts a side, ⏸ pauses, ⇄ switches, ✓ Done saves the feed.
 - **During a feed**: on iPhone, a Live Activity on the Lock Screen and in the Dynamic Island (the
@@ -115,15 +117,16 @@ history has it. Its design, data model and iPhone widgets carry on here.
 
 ## Design
 
-The look is quiet and warm: charcoal on white, [Allo](https://github.com/joshpuckett/allo), a
+The look is clear and plain: charcoal on white, [Allo](https://github.com/joshpuckett/allo), a
 rounded sans by Josh Puckett, for all text, hairlines between sections instead of cards, and
-symbols instead of emoji. Each woodland color stands for one thing and shows up wherever that thing
-does: pine for the left side, amber for the right, rain blue for pee, bark for poop, heather for
-bottles, clay for pumping, berry for a running timer and moss for actions. Care and health (tummy
-time, baths, medicine, temperature, growth) stay in plain ink so the color keeps its meaning. The
-sides are drawn as the nursing glyph's two cups instead of L and R: one filled cup beside a pale
-outline for a single side, and for a feed each cup fills from the bottom by its time there, so a
-lopsided feed shows at a glance. Feeds in general (nursing and bottles together) get a bib. A
+symbols instead of emoji. The palette ("Clear sight") takes its hues from Okabe and Ito's set for
+color blindness, and only five things get a color, wherever they show up: green for the left side,
+orange for the right, blue for pee, brown for poop and pink for bottles. Everything else, actions,
+pumping, a running timer, care and health, is ink, so a color always means the same thing. The main
+tap for a thing is solid (Start, Pee, Poop), its other choices tinted, neutral actions on a pale
+wash; the `ui` skill (`.claude/skills/ui/SKILL.md`) has the full rules. Nursing
+is one line, a breast in side profile, in one color; which side, and how long on each, is in the
+words, the side colors and the sides bar. Feeds in general (nursing and bottles together) get a bib. A
 diaper with both is one glyph in both colors: the pee drop behind the poop. The glyphs are Sprig's
 own, drawn once (`apps/mobile/src/ui/glyphs.ts`) and the same on both phones, in the app, widgets
 and Live Activity, to one spec: a 24-point grid with a 20-point live area filled like its

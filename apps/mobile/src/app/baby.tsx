@@ -1,6 +1,5 @@
 // The baby: age, weight, length and head over time against the WHO curves, every measurement, sleep (the plan and
-// the newborn rhythm guide), the foods tried, the name, birth date and sex the household shares, and the
-// household's other babies.
+// the newborn rhythm guide) and the foods tried. Name, birth date, sex and the other babies are on Details (babies.tsx).
 // Debug builds: /baby?preview=1 shows made-up measurements and never touches the log.
 import { router, useLocalSearchParams } from 'expo-router';
 import { useMemo, useState } from 'react';
@@ -8,17 +7,14 @@ import { Pressable, ScrollView, View } from 'react-native';
 import { useBabies } from '../data/babies';
 import { age } from '../data/format';
 import { allergensTried, foodsTried } from '../data/foods';
-import { BabyList } from '../features/babies/BabyList';
 import { useEntries } from '../data/log';
 import { isEvent } from '../data/model';
-import { type BabySex, type EventEntry } from '../data/schema';
-import * as Tracker from '../data/tracker';
-import { DateTimeField, Row, TextField } from '../features/editor/Form';
+import { type EventEntry } from '../data/schema';
 import { GrowthChart, METRICS, format, type Point, type Profile } from '../features/growth/GrowthChart';
 import { LinkRow } from '../features/insights/charts';
 import { HeaderPill, ScreenHeader } from '../features/timeline/Clock';
-import { Hairline, LineButton, ButtonLabel, Segmented } from '../ui/components';
-import { Icon, Text, usePalette } from '../ui/theme';
+import { ButtonLabel, Hairline, LineButton, SectionHead } from '../ui/components';
+import { Icon, solid, Text, usePalette } from '../ui/theme';
 
 type Measurement = { id: string; at: number; weightKG: number | null; lengthCM: number | null; headCM: number | null; note: string };
 
@@ -64,19 +60,22 @@ export default function Baby() {
     <View style={{ flex: 1, backgroundColor: c.paper }}>
       <ScreenHeader title={name || 'Baby'}>{!isPreview && measurements.length > 0 && <HeaderPill title="Measure" glyph="plus" onPress={add} />}</ScreenHeader>
       <ScrollView contentContainerStyle={{ paddingHorizontal: 20, paddingBottom: 40 }}>
-        {years && (
-          <Text variant="body" tone="secondary" style={{ paddingTop: 2 }}>
-            {years}
+        <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8, paddingTop: 2 }}>
+          <Text variant="body" tone="secondary" style={{ flex: 1 }}>
+            {years ?? 'Birth date not set'}
           </Text>
-        )}
-        <Heading title="Growth" />
+          <LineButton compact onPress={() => router.push('/babies')} accessibilityHint="Name, birth date, sex and the other babies">
+            <ButtonLabel title="Details" glyph="edit" />
+          </LineButton>
+        </View>
+        <Heading title="Growth" sub={measurements.length ? `Last measured ${shortDay(measurements.at(-1)!.at)}` : 'Not measured yet'} />
         {measurements.length === 0 ? (
           <View style={{ gap: 12, paddingBottom: 8 }}>
             <Text variant="subheadline" tone="secondary">
               Add weight, length or head size after a checkup or a weigh-in.
             </Text>
-            <LineButton onPress={add}>
-              <ButtonLabel title="Add measurement" glyph="plus" center />
+            <LineButton look={{ kind: 'solid', color: c.ink }} onPress={add}>
+              <ButtonLabel title="Add measurement" glyph="plus" color={solid(c, c.ink).ink} center />
             </LineButton>
           </View>
         ) : (
@@ -88,7 +87,7 @@ export default function Baby() {
             <Text variant="footnote" tone="secondary" style={{ paddingTop: 16 }}>
               {profile
                 ? 'Shaded: WHO Child Growth Standards, 15th–85th and 3rd–97th percentiles; the dashed line is the median. Curves run from birth to 24 months by age since birth. For a baby born early, ask your pediatrician about using corrected age.'
-                : 'Add the birth date and sex below to compare with the WHO growth curves.'}
+                : 'Add the birth date and sex in Details to compare with the WHO growth curves.'}
             </Text>
             <Measurements measurements={measurements} disabled={isPreview} />
           </>
@@ -100,65 +99,21 @@ export default function Baby() {
         </View>
         {foods.length > 0 && (
           <>
-            <Heading title="Foods" />
+            <Heading title="Foods" sub={foods.length === 1 ? '1 food so far' : `${foods.length} foods so far`} />
             <Foods foods={foods} />
           </>
         )}
-        <Heading title="Details" />
-        <Details key={current.id ?? 'first'} />
-        <Heading title="Babies" />
-        <BabyList />
       </ScrollView>
     </View>
   );
 }
 
-function Heading({ title }: { title: string }) {
+function Heading({ title, sub }: { title: string; sub?: string }) {
   return (
-    <View style={{ paddingTop: 28, gap: 12, paddingBottom: 8 }}>
+    <View style={{ paddingTop: 16 }}>
       <Hairline />
-      <Text variant="title3" weight={600} accessibilityRole="header">
-        {title}
-      </Text>
-    </View>
-  );
-}
-
-/** The shown baby's name, birth date and sex: shared by the household, used by the growth charts. */
-function Details() {
-  const { current } = useBabies();
-  const { name, birth, sex, id } = current;
-  const [draft, setDraft] = useState(name);
-  return (
-    <View>
-      <TextField
-        value={draft}
-        onChangeText={setDraft}
-        onEndEditing={() => Tracker.setBaby({ name: draft.trim() }, id)}
-        placeholder="Name"
-        accessibilityLabel="Baby's name"
-        autoCapitalize="words"
-      />
-      <Row label="Born">
-        {birth != null ? (
-          <DateTimeField value={birth} onChange={(t) => Tracker.setBaby({ birthDate: t }, id)} />
-        ) : (
-          <LineButton compact onPress={() => Tracker.setBaby({ birthDate: new Date(new Date().setHours(0, 0, 0, 0)).getTime() }, id)}>
-            <ButtonLabel title="Set birth date" />
-          </LineButton>
-        )}
-      </Row>
-      <View style={{ paddingTop: 10 }}>
-        <Segmented<BabySex>
-          label="Sex, for the growth charts"
-          value={sex ?? null}
-          onChange={(s) => Tracker.setBaby({ sex: s }, id)}
-          options={[
-            { value: 'girl', title: 'Girl' },
-            { value: 'boy', title: 'Boy' },
-          ]}
-        />
-      </View>
+      <View style={{ height: 18 }} />
+      <SectionHead title={title} sub={sub} />
     </View>
   );
 }
@@ -166,18 +121,9 @@ function Details() {
 /** Newest first: weight on top, length and head below, then the date. Tap one to edit it. */
 function Measurements({ measurements, disabled }: { measurements: Measurement[]; disabled: boolean }) {
   const c = usePalette();
-  const thisYear = new Date().getFullYear();
   return (
     <View style={{ paddingTop: 24 }}>
-      <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8, paddingBottom: 8 }}>
-        <Icon name="growth" role="lead" color={c.moss} />
-        <Text variant="body" weight={600} style={{ flex: 1 }} accessibilityRole="header">
-          Measurements
-        </Text>
-        <Text variant="subheadline" tone="secondary" figures>
-          {measurements.length}
-        </Text>
-      </View>
+      <SubHead title="Measurements" trailing={String(measurements.length)} />
       {[...measurements].reverse().map((m, i) => {
         const lines = [
           m.weightKG != null ? format('weight', m.weightKG) : null,
@@ -185,27 +131,31 @@ function Measurements({ measurements, disabled }: { measurements: Measurement[];
           m.headCM != null ? `Head ${format('head', m.headCM)}` : null,
           m.note || null,
         ].filter((x): x is string => x !== null);
-        const d = new Date(m.at);
-        const date = d.toLocaleDateString([], { month: 'short', day: 'numeric', ...(d.getFullYear() === thisYear ? {} : { year: 'numeric' }) });
+        const date = shortDay(m.at);
         return (
           <View key={m.id}>
-            {i > 0 && <Hairline />}
+            {i > 0 && <Hairline inset={58} />}
             <Pressable
               disabled={disabled}
               onPress={() => router.push({ pathname: '/event', params: { id: m.id } })}
               accessibilityRole="button"
               accessibilityLabel={`${lines.join(', ')}, ${date}`}
-              style={({ pressed }) => ({ flexDirection: 'row', alignItems: 'baseline', paddingVertical: 12, opacity: pressed ? 0.6 : 1 })}
+              style={({ pressed }) => ({ flexDirection: 'row', alignItems: 'center', gap: 14, paddingVertical: 11, opacity: pressed ? 0.6 : 1 })}
             >
+              <View style={{ width: 44, height: 44, borderRadius: 22, backgroundColor: c.wash, alignItems: 'center', justifyContent: 'center' }}>
+                <Icon name="growth" role="lead" text="body" color={c.ink} />
+              </View>
               <View style={{ flex: 1, gap: 2 }}>
-                <Text variant="body">{lines[0] ?? 'Measurement'}</Text>
+                <Text variant="subheadline" weight={600} figures>
+                  {lines[0] ?? 'Measurement'}
+                </Text>
                 {lines.length > 1 && (
-                  <Text variant="subheadline" tone="secondary">
+                  <Text variant="footnote" tone="secondary" figures>
                     {lines.slice(1).join(' · ')}
                   </Text>
                 )}
               </View>
-              <Text variant="subheadline" tone="secondary">
+              <Text variant="body" weight={600} figures>
                 {date}
               </Text>
             </Pressable>
@@ -222,23 +172,16 @@ function Foods({ foods }: { foods: ReturnType<typeof foodsTried> }) {
   const [all, setAll] = useState(false);
   const shown = all ? foods : foods.slice(0, 8);
   const allergens = allergensTried(foods);
-  const thisYear = new Date().getFullYear();
-  const day = (t: number) => {
-    const d = new Date(t);
-    return d.toLocaleDateString([], { month: 'short', day: 'numeric', ...(d.getFullYear() === thisYear ? {} : { year: 'numeric' }) });
-  };
+  const day = shortDay;
   return (
     <View>
-      <Text variant="subheadline" tone="secondary" style={{ paddingBottom: 4 }}>
-        {foods.length === 1 ? '1 food so far' : `${foods.length} foods so far`}
-      </Text>
       {shown.map((f, i) => (
         <View key={f.food}>
           {i > 0 && <Hairline />}
           <View style={{ flexDirection: 'row', alignItems: 'baseline', paddingVertical: 10, gap: 8 }} accessible>
             <View style={{ flex: 1, gap: 2 }}>
               <Text variant="body">{f.food}</Text>
-              <Text variant="footnote" color={f.possibleAllergy ? c.berry : c.secondary}>
+              <Text variant="footnote" color={f.possibleAllergy ? c.ink : c.secondary}>
                 {[f.times === 1 ? 'Once' : `${f.times} times`, f.liked > 0 && `liked ${f.liked}`, f.disliked > 0 && `didn’t like ${f.disliked}`, f.possibleAllergy && 'possible reaction']
                   .filter(Boolean)
                   .join(' · ')}
@@ -255,14 +198,14 @@ function Foods({ foods }: { foods: ReturnType<typeof foodsTried> }) {
           <ButtonLabel title={all ? 'Show fewer' : `Show all ${foods.length}`} />
         </LineButton>
       )}
-      <Text variant="body" weight={600} style={{ paddingTop: 24, paddingBottom: 4 }} accessibilityRole="header">
-        Common allergens
-      </Text>
+      <View style={{ paddingTop: 24 }}>
+        <SubHead title="Common allergens" trailing={`${allergens.filter((a) => a.food).length} of ${allergens.length}`} />
+      </View>
       {allergens.map((a, i) => (
         <View key={a.name}>
           {i > 0 && <Hairline />}
           <View style={{ flexDirection: 'row', alignItems: 'center', paddingVertical: 10, gap: 10 }} accessible>
-            <Icon name={a.food ? 'check' : 'gap'} role="lead" color={a.food ? c.moss : c.tertiary} />
+            <Icon name={a.food ? 'check' : 'gap'} role="lead" color={a.food ? c.ink : c.tertiary} />
             <Text variant="body" style={{ flex: 1 }}>
               {a.name}
             </Text>
@@ -276,6 +219,28 @@ function Foods({ foods }: { foods: ReturnType<typeof foodsTried> }) {
         The nine major food allergens the US FDA lists, matched by the names of the foods you’ve logged. Ask your pediatrician
         how and when to introduce them.
       </Text>
+    </View>
+  );
+}
+
+/** "Dec 2", with the year when it isn't this one. */
+function shortDay(t: number) {
+  const d = new Date(t);
+  return d.toLocaleDateString([], { month: 'short', day: 'numeric', ...(d.getFullYear() === new Date().getFullYear() ? {} : { year: 'numeric' }) });
+}
+
+/** A heading inside a section, as in a sheet: small, with a count on the right. */
+function SubHead({ title, trailing }: { title: string; trailing?: string }) {
+  return (
+    <View style={{ flexDirection: 'row', alignItems: 'center', paddingBottom: 4 }}>
+      <Text variant="footnote" weight={600} tone="secondary" accessibilityRole="header" style={{ flex: 1 }}>
+        {title}
+      </Text>
+      {trailing && (
+        <Text variant="footnote" tone="secondary" figures>
+          {trailing}
+        </Text>
+      )}
     </View>
   );
 }

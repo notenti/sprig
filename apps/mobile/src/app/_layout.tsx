@@ -55,6 +55,7 @@ export default function RootLayout() {
         <Stack.Screen name="index" />
         <Stack.Screen name="log" />
         <Stack.Screen name="baby" />
+        <Stack.Screen name="babies" />
         <Stack.Screen name="settings/index" />
         <Stack.Screen name="settings/sharing" />
         <Stack.Screen name="settings/display" />
@@ -68,6 +69,7 @@ export default function RootLayout() {
         <Stack.Screen name="rhythm" />
         <Stack.Screen name="sleep" />
         <Stack.Screen name="reminders" />
+        <Stack.Screen name="reminder" options={sheet} />
         <Stack.Screen name="report" />
       </Stack>
     </DrawerProvider>

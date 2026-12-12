@@ -1,13 +1,10 @@
-// Sprig's building blocks: flat buttons, section headers, hairlines, the sides drawing.
+// Sprig's building blocks (the `ui` skill): flat buttons, section headings, hairlines, the diaper glyph.
 import * as Haptics from 'expo-haptics';
 import { useEffect, useState, type ReactNode } from 'react';
 import { Pressable, StyleSheet, View, type PressableProps, type StyleProp, type ViewStyle } from 'react-native';
-import { SvgXml } from 'react-native-svg';
 import type { DiaperKind } from '../data/model';
-import type { Side } from '../data/schema';
-import { heartSvg, sideHeartSvg } from './hearts';
 import { tint } from './palette';
-import { CORNER, Icon, sideColors, solid, Text, Title, useGlyphSize, usePalette, type Glyph, type GlyphFit } from './theme';
+import { CORNER, Icon, solid, Text, usePalette, type Glyph, type GlyphFit } from './theme';
 
 export function Hairline({ inset = 0, vertical }: { inset?: number; vertical?: boolean }) {
   const c = usePalette();
@@ -54,6 +51,7 @@ export function LineButton({
             experimental_backgroundImage,
             borderRadius: CORNER,
             paddingVertical: compact ? 8 : 12,
+            minHeight: 44,
             paddingHorizontal: compact ? 12 : 14,
             opacity: disabled ? 0.4 : pressed && look.kind === 'solid' ? 0.8 : 1,
             justifyContent: 'center',
@@ -81,31 +79,38 @@ export function ButtonLabel({ title, glyph, color, center }: { title: string; gl
   );
 }
 
-/** A section's title with an optional glyph and trailing detail. Sentence case. */
-export function SectionHeader({ title, glyph, tint: glyphTint, trailing }: { title: string; glyph?: Glyph; tint?: string; trailing?: ReactNode }) {
-  const c = usePalette();
+/**
+ * A section's heading (the `ui` skill): the title, a one-line status under it, and the section's own
+ * controls on the right of the same row.
+ */
+export function SectionHead({ title, sub, children }: { title: string; sub?: string; children?: ReactNode }) {
   return (
-    <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
-      {glyph && <Icon name={glyph} role="lead" text="title3" color={glyphTint ?? c.moss} />}
-      <Title style={{ flex: 1 }}>{title}</Title>
-      {trailing}
+    <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10, minHeight: 44, marginBottom: 12 }}>
+      <View style={{ flex: 1, gap: 1 }}>
+        <Text variant="title2" weight={700} accessibilityRole="header" numberOfLines={1}>
+          {title}
+        </Text>
+        {sub && (
+          <Text variant="subheadline" tone="secondary" figures numberOfLines={2}>
+            {sub}
+          </Text>
+        )}
+      </View>
+      {children}
     </View>
   );
 }
 
-/** The two sides as the two cups, each filled by its time. Sized like an `Icon`. */
-export function SidesHeart({ left, right, tintColor, ...fit }: GlyphFit & { left: number; right: number; tintColor?: string }) {
-  const c = usePalette();
-  const size = useGlyphSize(fit);
-  return <SvgXml xml={heartSvg(left, right, sideColors(c), tintColor, size)} width={size} height={size} />;
-}
-
-export function SideHeart({ side, tintColor, ...fit }: GlyphFit & { side: Side; tintColor?: string }) {
-  const c = usePalette();
-  const size = useGlyphSize(fit);
+/** A section: hairline, space, heading, then what's in it. */
+export function Section({ title, sub, head, children }: { title: string; sub?: string; head?: ReactNode; children?: ReactNode }) {
   return (
-    <View accessible accessibilityLabel={side === 'left' ? 'Left' : 'Right'}>
-      <SvgXml xml={sideHeartSvg(side, sideColors(c), tintColor, size)} width={size} height={size} />
+    <View>
+      <Hairline />
+      <View style={{ height: 18 }} />
+      <SectionHead title={title} sub={sub}>
+        {head}
+      </SectionHead>
+      {children}
     </View>
   );
 }
@@ -171,7 +176,7 @@ export function Segmented<T extends string | number>({
             onPress={() => onChange(o.value)}
             style={{
               flex: 1,
-              minHeight: 36,
+              minHeight: 38,
               borderRadius: CORNER - 3,
               alignItems: 'center',
               justifyContent: 'center',
@@ -180,7 +185,7 @@ export function Segmented<T extends string | number>({
               borderColor: c.hairline,
             }}
           >
-            <Text variant="subheadline" weight={selected ? 600 : 400} color={selected ? (o.color ?? c.ink) : c.secondary}>
+            <Text variant="subheadline" weight={selected ? 600 : 400} figures color={selected ? (o.color ?? c.ink) : c.secondary}>
               {o.title}
             </Text>
           </Pressable>
@@ -225,7 +230,7 @@ export function Choices<T extends string | number>({
             onPress={() => onChange(selected && optional ? null : o.value)}
             style={{
               flexGrow: 1,
-              minHeight: 36,
+              minHeight: 38,
               paddingHorizontal: 12,
               borderRadius: CORNER - 3,
               alignItems: 'center',
@@ -235,7 +240,7 @@ export function Choices<T extends string | number>({
               borderColor: c.hairline,
             }}
           >
-            <Text variant="subheadline" weight={selected ? 600 : 400} color={selected ? c.ink : c.secondary}>
+            <Text variant="subheadline" weight={selected ? 600 : 400} figures color={selected ? c.ink : c.secondary}>
               {o.title}
             </Text>
           </Pressable>

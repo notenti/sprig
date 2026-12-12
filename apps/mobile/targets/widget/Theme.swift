@@ -6,26 +6,26 @@ import UIKit
 /// Sprig's design system: warm charcoal on white, hairlines instead of cards, glyphs instead of
 /// emoji, and woodland colors that each stand for one thing and show up wherever that thing does.
 enum Theme {
-    // Woodland accents. Each has one job.
-    static let moss = dynamic(light: 0x4E6B43, dark: 0x93B285, midnight: 0x8EA276)   // app accent, primary actions
-    static let pine = dynamic(light: 0x2F6B5D, dark: 0x7DBDAB, midnight: 0x6E9F8F)   // left side
-    static let amber = dynamic(light: 0xC07A2B, dark: 0xE2A45C, midnight: 0xD39A52)  // right side
-    static let berry = dynamic(light: 0xA6402E, dark: 0xD9705B, midnight: 0xCF6A50)  // something running right now
-    static let rain = dynamic(light: 0x3F7BAA, dark: 0x82B2D8, midnight: 0x7391B0)   // pee
-    static let bark = dynamic(light: 0x7A5A3E, dark: 0xA88363, midnight: 0xA88264)   // poop
-    static let heather = dynamic(light: 0x7A6596, dark: 0xB3A2D1, midnight: 0x9D8CB4) // bottle
-    static let clay = dynamic(light: 0xA35D6A, dark: 0xD8939F, midnight: 0xC2848B)   // pumping
+    // Clear sight (src/ui/palette.ts). Only left, right, pee, poop and bottle get a color; the rest are ink.
+    static let moss = dynamic(light: 0x15181C, dark: 0xF1F3F5, midnight: 0xCDB896)   // app accent, primary actions
+    static let pine = dynamic(light: 0x007A5E, dark: 0x2FC79B, midnight: 0x4FA585)   // left side
+    static let amber = dynamic(light: 0xB05A00, dark: 0xF2A33A, midnight: 0xD3954A)  // right side
+    static let berry = dynamic(light: 0x15181C, dark: 0xF1F3F5, midnight: 0xCDB896)  // something running right now
+    static let rain = dynamic(light: 0x0066B3, dark: 0x5BB4F0, midnight: 0x6F9FCB)   // pee
+    static let bark = dynamic(light: 0x6E5540, dark: 0xC4A182, midnight: 0xB09378)   // poop
+    static let heather = dynamic(light: 0xA8457F, dark: 0xEE8FC6, midnight: 0xC98AB0) // bottle
+    static let clay = dynamic(light: 0x15181C, dark: 0xF1F3F5, midnight: 0xCDB896)   // pumping
 
-    // Neutrals: warm charcoal on white, the Claude docs page background.
-    static let ink = dynamic(light: 0x2F2D29, dark: 0xECE9E1, midnight: 0xCDB896)
-    static let stone = dynamic(light: 0xB2ADA3, dark: 0x6F6B63, midnight: 0x6B5F4D)  // second series in charts
-    static let paper = dynamic(light: 0xFFFFFF, dark: 0x151515, midnight: 0x000000)   // the Claude docs page background
-    static let sidebar = dynamic(light: 0xF3F3F2, dark: 0x1C1C1C, midnight: 0x0E0C09)  // grey off-white behind the sidebar
-    static let wash = dynamic(light: 0xF1EFE8, dark: 0x292826, midnight: 0x16130F)   // quiet fill behind controls
+    // Neutrals: near-black on white, near-white on charcoal.
+    static let ink = dynamic(light: 0x15181C, dark: 0xF1F3F5, midnight: 0xCDB896)
+    static let stone = dynamic(light: 0xA3AAB2, dark: 0x5E656D, midnight: 0x6B5F4D)  // second series in charts
+    static let paper = dynamic(light: 0xFFFFFF, dark: 0x111316, midnight: 0x000000)
+    static let sidebar = dynamic(light: 0xF2F3F4, dark: 0x1F2328, midnight: 0x0E0C09)  // grey off-white behind the sidebar
+    static let wash = dynamic(light: 0xF2F3F4, dark: 0x1F2328, midnight: 0x16130F)   // quiet fill behind controls
     /// Midnight's paper on its own, for system surfaces drawn outside the widget's traits (the
     /// widgets' container and the Live Activity's background).
     static let midnightPaper = Color(UIColor(hex: 0x000000))
-    static let hairline = dynamic(light: 0xE3E0D7, dark: 0x3A3834, midnight: 0x2A241C)
+    static let hairline = dynamic(light: 0xDFE2E5, dark: 0x2F343A, midnight: 0x2A241C)
 
     /// Soft corner for controls. Content sections stay flat.
     static let corner: CGFloat = 10
@@ -39,7 +39,7 @@ enum Theme {
     static let bottle = heather
     static let pump = clay
 
-    /// Each log type's color. Health and care entries share the app accent.
+    /// Each log type's color. Health and care entries stay in ink.
     static func color(_ kind: EventKind) -> Color {
         switch kind {
         case .bottle: bottle
@@ -55,11 +55,13 @@ enum Theme {
     static func tint(_ color: Color, pressed: Bool = false) -> Color { color.opacity(pressed ? 0.24 : 0.13) }
 
     /// A tile in a color: solid with paper-colored ink, or (`filled` false) a soft tint with the color
-    /// as ink. At Midnight a solid tile becomes a strong tint outlined in its color, so no block of
-    /// color lights a dark room (src/ui/palette.ts `solid`).
-    static func tile(_ color: Color, filled: Bool, midnight: Bool) -> (fill: Color, ink: Color, outline: Color) {
+    /// as ink. At Midnight a solid tile becomes a strong tint, so no block of color lights a dark
+    /// room (src/ui/palette.ts `solid`).
+    /// `outlined`: a side tile (Start, the running side), which Today outlines at Midnight so the
+    /// tint still reads as the main tap. Pee, Poop and Done are plain strong tints there.
+    static func tile(_ color: Color, filled: Bool, midnight: Bool, outlined: Bool = false) -> (fill: Color, ink: Color, outline: Color) {
         if !filled { return (tint(color), color, .clear) }
-        return midnight ? (tint(color, pressed: true), color, color) : (color, paper, .clear)
+        return midnight ? (tint(color, pressed: true), color, outlined ? color : .clear) : (color, paper, .clear)
     }
 
     /// Headings: Allo, a touch heavier than body text.
@@ -250,86 +252,6 @@ struct DiaperGlyph: View {
     }
 }
 
-/// The two sides as the nursing glyph's two cups: left cup on the left, right cup on the right, each
-/// filled from the bottom by its share of the feed (the longer side is full). A side with no time is
-/// a pale outline. The same drawing as `nursing` in src/ui/glyphs.ts (keep them identical), drawn with
-/// Canvas so it can take the side colors and the fill in the widgets and the Live Activity.
-struct SidesHeart: View {
-    var left: Double
-    var right: Double
-    /// Width and height in points.
-    var size: CGFloat = 16
-    /// One color for both halves, for use on a solid button.
-    var tint: Color? = nil
-    private var label: String
-
-    init(left: Double, right: Double, size: CGFloat = 16, tint: Color? = nil) {
-        self.left = left
-        self.right = right
-        self.size = size
-        self.tint = tint
-        label = [(Side.left, left), (Side.right, right)].filter { $0.1 > 0 }
-            .map { "\($0.0.name) \(Fmt.duration($0.1))" }.joined(separator: ", ")
-    }
-
-    /// One side, as in "start on this side".
-    init(side: Side, size: CGFloat = 16, tint: Color? = nil) {
-        self.init(left: side == .left ? 1 : 0, right: side == .right ? 1 : 0, size: size, tint: tint)
-        label = side.name
-    }
-
-    var body: some View {
-        let left = left, right = right, tint = tint
-        Canvas { g, sz in
-            // Drawn on the glyphs' 24-point grid.
-            let u = sz.height / 24
-            let most = max(left, right, 0.0001)
-            // The glyphs' line weight: heavier at 14 pt and under (strokeFor in glyphs.ts).
-            let line = max(1, (sz.height <= 14 ? 2.25 : 2) * u)
-
-            for (side, value) in [(Side.left, left), (Side.right, right)] {
-                // x as drawn for the left cup; the right cup mirrors it about the middle.
-                let mirror = side == .right
-                func q(_ x: CGFloat, _ y: CGFloat) -> CGPoint { CGPoint(x: (mirror ? 24 - x : x) * u, y: y * u) }
-
-                var cup = Path()
-                cup.move(to: q(12, 12.8))
-                cup.addCurve(to: q(7.3, 19.4), control1: q(12, 16.6), control2: q(9.9, 19.4))
-                cup.addCurve(to: q(2.8, 13.9), control1: q(4.7, 19.4), control2: q(2.8, 16.9))
-                cup.addCurve(to: q(4.4, 9.6), control1: q(2.8, 12.1), control2: q(3.4, 10.6))
-                cup.addCurve(to: q(12, 12.8), control1: q(6.8, 9.8), control2: q(9.9, 11))
-                cup.closeSubpath()
-                var strap = Path()
-                strap.move(to: q(4.4, 9.6))
-                strap.addLine(to: q(4.4, 4.6))
-
-                let empty = value <= 0
-                let color = tint ?? Theme.color(side)
-                // On a solid button one color draws both, so ease it back to sit with the label.
-                let strong = tint == nil ? 1.0 : 0.85
-                let edge = empty ? color.opacity(0.45) : color.opacity(strong)
-
-                if !empty {
-                    g.fill(cup, with: .color(color.opacity(0.22)))
-                    // Fill from the bottom of the cup (y 19.4) up toward its top (y 9.6).
-                    let share = CGFloat(value / most)
-                    let fillTop = (19.4 - 9.8 * share) * u
-                    var inner = g
-                    inner.clip(to: cup)
-                    inner.fill(Path(CGRect(x: 0, y: fillTop, width: sz.width, height: sz.height - fillTop)),
-                               with: .color(color.opacity(strong)))
-                }
-                let style = StrokeStyle(lineWidth: line, lineCap: .round, lineJoin: .round)
-                g.stroke(cup, with: .color(edge), style: style)
-                g.stroke(strap, with: .color(edge), style: style)
-            }
-        }
-        .frame(width: size, height: size)
-        .accessibilityElement()
-        .accessibilityLabel(label)
-    }
-}
-
 /// A small berry sprig — a curved stem, alternating leaves and a cluster of berries.
 /// Drawn with Canvas so it works in the app and in widgets.
 struct SprigMark: View {
@@ -374,30 +296,6 @@ struct SprigMark: View {
             }
         }
         .accessibilityHidden(true)
-    }
-}
-
-/// "4 feeds · 6 pee · 1 poop", with glyphs standing in for the words pee and poop.
-struct DaySummaryText: View {
-    let feeds: Int
-    let pee: Int
-    let poop: Int
-
-    var body: some View {
-        HStack(spacing: 10) {
-            Text(feeds == 1 ? "1 feed" : "\(feeds) feeds")
-            HStack(spacing: 3) {
-                Glyph("pee", size: 14).foregroundStyle(Theme.pee)
-                Text("\(pee)")
-            }
-            HStack(spacing: 3) {
-                Glyph("poop", size: 14).foregroundStyle(Theme.poop)
-                Text("\(poop)")
-            }
-        }
-        .monospacedDigit()
-        .accessibilityElement(children: .ignore)
-        .accessibilityLabel("\(feeds == 1 ? "1 feed" : "\(feeds) feeds"), \(pee) pee, \(poop) poop")
     }
 }
 

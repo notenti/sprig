@@ -31,7 +31,7 @@ struct NursingLiveActivity: Widget {
                 }
                 DynamicIslandExpandedRegion(.center) {
                     VStack(spacing: 0) {
-                        Text(state.isPaused ? "Paused" : "Nursing").font(.allo(.caption)).foregroundStyle(.secondary)
+                        Text(state.feedingLabel).font(.allo(.caption)).foregroundStyle(.secondary)
                         TotalTimerText(state: state).font(.allo(.title3, .semibold)).multilineTextAlignment(.center)
                     }
                 }
@@ -47,7 +47,7 @@ struct NursingLiveActivity: Widget {
                 .foregroundStyle(Theme.color(current))
                 .opacity(state.isPaused ? 0.5 : 1)
                 .accessibilityElement(children: .ignore)
-                .accessibilityLabel(state.isPaused ? "Paused on \(current.name.lowercased())" : "Nursing \(current.name.lowercased())")
+                .accessibilityLabel(state.feedingLabel)
             } compactTrailing: {
                 // A timer Text claims all the width it's offered: a fixed frame keeps the island
                 // snug and still fits an hour or more ("1:02:03").
@@ -76,7 +76,7 @@ struct NursingLockScreenView: View {
         VStack(spacing: 12) {
             HStack(alignment: .center) {
                 VStack(alignment: .leading, spacing: 2) {
-                    Text(state.isPaused ? "Nursing, paused" : "Nursing")
+                    Text(state.feedingLabel)
                         .font(.allo(.subheadline))
                         .foregroundStyle(.secondary)
                     TotalTimerText(state: state)

@@ -20,16 +20,18 @@ import {
   signOut,
   useSharing,
 } from '../../sync/session';
-import { ButtonLabel, LineButton } from '../../ui/components';
-import { CORNER, Icon, Text, usePalette } from '../../ui/theme';
+import { ButtonLabel, Hairline, LineButton, SectionHead } from '../../ui/components';
+import { SettingsRow } from '../settings/Page';
+import { CORNER, solid, Text, usePalette } from '../../ui/theme';
 import { TextField } from '../editor/Form';
 
+/** The state in a word or two (the heading), and what it means (the line under it). */
 const STATUS = {
-  off: 'Not shared. Everything stays on this phone.',
-  connecting: 'Connecting…',
-  synced: 'Shared and up to date',
-  offline: 'Offline. Changes sync when the connection is back.',
-  removed: 'No longer in this household. The log stays on this phone.',
+  off: ['Not shared', 'Everything stays on this phone.'],
+  connecting: ['Connecting', 'Reaching the household…'],
+  synced: ['Shared', 'Up to date with everyone on this log.'],
+  offline: ['Offline', 'Changes sync when the connection is back.'],
+  removed: ['Not shared', 'No longer in this household. The log stays on this phone.'],
 } as const;
 
 const MESSAGES: Record<string, string> = {
@@ -56,38 +58,33 @@ async function attempt(step: () => Promise<unknown>) {
 
 export function Sharing() {
   const s = useSharing();
-  const c = usePalette();
-  const status =
+  const [title, sub] =
     s.user && !s.household
-      ? 'Signed in. Start sharing, or join a partner’s log.'
+      ? ['Signed in', 'Start sharing, or join a partner’s log.']
       : s.status === 'offline' && s.syncedAt
-        ? `Offline. Last synced ${dateTime(s.syncedAt)}. Changes sync when the connection is back.`
+        ? ['Offline', `Last synced ${dateTime(s.syncedAt)}. Changes sync when the connection is back.`]
         : STATUS[s.status];
   return (
-    <View style={{ gap: 8 }}>
-      <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
-        <Icon name="sync" role="lead" text="subheadline" color={s.status === 'synced' ? c.moss : c.secondary} />
-        <Text variant="subheadline" style={{ flex: 1 }}>
-          {status}
-        </Text>
-      </View>
+    <View style={{ paddingTop: 10 }}>
+      <SectionHead title={title} sub={sub} />
       {!s.user ? <SignIn /> : s.household ? <Household /> : <NoHousehold replacesLog={s.logFromAnotherHousehold} />}
       {s.user && (
-        <>
-          <Text variant="footnote" tone="secondary" style={{ marginTop: 4 }}>
-            Signed in as {s.label}
-          </Text>
-          <LineButton onPress={() => attempt(signOut)}>
-            <ButtonLabel title="Sign out" center />
-          </LineButton>
-        </>
+        <View style={{ paddingTop: 12 }}>
+          <Hairline />
+          {s.household && (
+            <>
+              <SettingsRow glyph="back" title="Leave household" onPress={confirmLeave} action />
+              <SettingsRow glyph="trash" title="Delete shared log" value="For everyone" onPress={() => confirmDelete()} action />
+            </>
+          )}
+          <SettingsRow glyph="close" title="Sign out" value={s.label ?? undefined} onPress={() => attempt(signOut)} action last />
+        </View>
       )}
     </View>
   );
 }
 
 function SignIn() {
-  const c = usePalette();
   const dark = useColorScheme() === 'dark';
   const [url, setUrl] = useState(SERVER_URL);
   const [token, setToken] = useState('');
@@ -104,13 +101,17 @@ function SignIn() {
         />
       )}
       {canSignInWithGoogle && (
-        <LineButton look={{ kind: 'tinted', colors: [c.moss] }} onPress={() => attempt(() => signInGoogle())}>
+        <LineButton onPress={() => attempt(() => signInGoogle())}>
           <ButtonLabel title="Sign in with Google" center />
         </LineButton>
       )}
       {__DEV__ && (
         // Debug builds: a session signed by a local Worker (README › The Expo app).
-        <View style={{ gap: 4 }}>
+        <View style={{ gap: 4, paddingTop: 16 }}>
+          <Hairline />
+          <Text variant="footnote" weight={600} tone="secondary" style={{ paddingTop: 12 }}>
+            Debug
+          </Text>
           <TextField value={url} onChangeText={setUrl} placeholder="Server" autoCapitalize="none" autoCorrect={false} accessibilityLabel="Server" />
           <TextField value={token} onChangeText={setToken} placeholder="Session token" autoCapitalize="none" autoCorrect={false} accessibilityLabel="Session token" />
           <LineButton disabled={!url || !token} onPress={() => attempt(() => signInWithSession(url.trim(), token.trim()))}>
@@ -141,8 +142,8 @@ function NoHousehold({ replacesLog }: { replacesLog: boolean }) {
   const parsed = parseInviteCode(code);
   return (
     <View style={{ gap: 8 }}>
-      <LineButton look={{ kind: 'tinted', colors: [c.moss] }} onPress={() => confirmReplace(replacesLog, () => attempt(createHousehold))}>
-        <ButtonLabel title="Start sharing this log" center />
+      <LineButton look={{ kind: 'solid', color: c.ink }} onPress={() => confirmReplace(replacesLog, () => attempt(createHousehold))}>
+        <ButtonLabel title="Start sharing this log" color={solid(c, c.ink).ink} center />
       </LineButton>
       <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
         <View style={{ flex: 1 }}>
@@ -177,25 +178,17 @@ function Household() {
             Your partner enters this in Sprig › Settings › Sharing. It works once, for 48 hours.
           </Text>
           <LineButton
-            look={{ kind: 'tinted', colors: [c.moss] }}
+            look={{ kind: 'solid', color: c.ink }}
             onPress={() => Share.share({ message: `Join our baby log in Sprig: Settings › Sharing, code ${formatInviteCode(invite.code)}` })}
           >
-            <ButtonLabel title="Send code" glyph="share" center />
+            <ButtonLabel title="Send code" glyph="share" color={solid(c, c.ink).ink} center />
           </LineButton>
         </View>
       ) : (
-        <LineButton look={{ kind: 'tinted', colors: [c.moss] }} onPress={() => attempt(async () => setInvite(await createInvite()))}>
-          <ButtonLabel title="Invite a partner" glyph="plus" center />
+        <LineButton look={{ kind: 'solid', color: c.ink }} onPress={() => attempt(async () => setInvite(await createInvite()))}>
+          <ButtonLabel title="Invite a partner" glyph="plus" color={solid(c, c.ink).ink} center />
         </LineButton>
       )}
-      <LineButton onPress={() => confirmLeave()}>
-        <ButtonLabel title="Leave household" center />
-      </LineButton>
-      <LineButton onPress={() => confirmDelete()}>
-        <Text variant="subheadline" weight={500} color={c.berry} style={{ textAlign: 'center' }}>
-          Delete shared log
-        </Text>
-      </LineButton>
     </View>
   );
 }

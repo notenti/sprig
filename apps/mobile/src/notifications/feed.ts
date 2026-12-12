@@ -4,7 +4,7 @@
 import { AppState, PermissionsAndroid, Platform } from 'react-native';
 import { canPostNotifications, hideFeedNotification, showFeedNotification, type FeedNotificationState } from '../../modules/feed-notification';
 import { duration, time } from '../data/format';
-import { other, sideName } from '../data/model';
+import { FEEDING_PAUSED, feedingTitle, other, sideName } from '../data/model';
 import { light } from '../ui/palette';
 import { FINISH, PAUSE, startAction } from '../widgets/actions';
 import type { WidgetState } from '../widgets/snapshot';
@@ -24,7 +24,7 @@ export function feedNotification(s: WidgetState, now = Date.now()): FeedNotifica
     // The other side's time doesn't change while this one runs, so it can be written down.
     const otherTime = side === 'left' ? right : left;
     return {
-      title: `Feeding · ${sideName(side)}`,
+      title: feedingTitle(side),
       text: [started, otherTime >= 1 && `${sideName(other(side))} ${duration(otherTime)}`].filter(Boolean).join(' · '),
       // Counts the whole feed, not just this turn.
       timerBase: n.runningSince - (n.leftBefore + n.rightBefore) * 1000,
@@ -38,7 +38,7 @@ export function feedNotification(s: WidgetState, now = Date.now()): FeedNotifica
   }
   const side = n.lastSide ?? s.nextSide;
   return {
-    title: 'Feeding · paused',
+    title: FEEDING_PAUSED,
     text: sides || started,
     timerBase: null,
     color: sideColor(side),

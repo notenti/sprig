@@ -1,13 +1,14 @@
 // Today's since strip and Diaper buttons.
 import { router } from 'expo-router';
 import { Label } from './Upcoming';
-import { useEffect, useState } from 'react';
-import { Animated, Easing, View } from 'react-native';
-import { clock, since } from '../../data/format';
-import { DIAPER_KINDS, diaperShortTitle, diaperTitle, elapsed, runningSide, sideName, totalSeconds, type DiaperKind } from '../../data/model';
+import { useEffect } from 'react';
+import { View } from 'react-native';
+import Reanimated, { cancelAnimation, Easing, useAnimatedStyle, useSharedValue, withDelay, withRepeat, withSequence, withTiming } from 'react-native-reanimated';
+import { clock, since, time } from '../../data/format';
+import { diaperShortTitle, diaperTitle, elapsed, feedingLabel, runningSide, totalSeconds, type DiaperKind } from '../../data/model';
 import type { EventEntry, FeedEntry } from '../../data/schema';
-import { DiaperGlyph, Hairline, LineButton, useNow } from '../../ui/components';
-import { sideColor, Text, TILE, usePalette, useReduceMotion } from '../../ui/theme';
+import { DiaperGlyph, Hairline, LineButton, SectionHead, useNow } from '../../ui/components';
+import { Icon, sideColor, solid, Text, TILE, usePalette, useReduceMotion } from '../../ui/theme';
 
 /** Time since the last feed, pee and poop, under one quiet label. While feeding, the first column is the feed's clock.
  * No glyphs: the Diaper buttons right below carry pee and poop's colors. */
@@ -35,9 +36,7 @@ export function SinceStrip(p: {
   const side = p.activeFeed ? runningSide(p.activeFeed) : null;
   const live = side ? sideColor(c, side) : p.runningBottle ? c.heather : null;
   const label = p.activeFeed
-    ? side
-      ? `${sideName(side)} side`
-      : 'Paused'
+    ? feedingLabel(p.activeFeed)
     : p.runningBottle || bottleIsLatest
       ? 'Bottle'
       : 'Feed';
@@ -90,68 +89,82 @@ const BARS = [
 ];
 
 function Suckle({ color }: { color: string }) {
-  const reduce = useReduceMotion();
-  const [scales] = useState(() => BARS.map(() => new Animated.Value(1)));
-  useEffect(() => {
-    if (reduce) {
-      scales.forEach((v) => v.setValue(1));
-      return;
-    }
-    const loops = scales.map((v, i) => {
-      const lag = BARS[i].lag;
-      const sucks = SUCKS.flatMap((amp) => [
-        Animated.timing(v, { toValue: 1 - 0.55 * amp, duration: SUCK_MS * 0.55, easing: PULL, useNativeDriver: true }),
-        Animated.timing(v, { toValue: 1, duration: SUCK_MS * 0.45, easing: SPRING, useNativeDriver: true }),
-      ]);
-      return Animated.loop(
-        Animated.sequence([Animated.delay(lag), ...sucks, Animated.delay(CYCLE_MS - lag - SUCKS.length * SUCK_MS)]),
-      );
-    });
-    loops.forEach((l) => l.start());
-    return () => loops.forEach((l) => l.stop());
-  }, [reduce, scales]);
   return (
     <View style={{ flexDirection: 'row', alignItems: 'flex-end', gap: 2.5, height: 13 }}>
       {BARS.map((bar, i) => (
-        <Animated.View
-          key={i}
-          style={{
-            width: 3,
-            height: bar.height,
-            borderRadius: 1.5,
-            backgroundColor: color,
-            transformOrigin: 'bottom',
-            transform: [{ scaleY: scales[i] }],
-          }}
-        />
+        <SuckleBar key={i} height={bar.height} lag={bar.lag} color={color} />
       ))}
     </View>
   );
 }
 
-/** Pee, poop or both. No heading: the since strip already says how long since each. */
-export function DiaperSection() {
+/** One bar, on Reanimated (React Native's own Animated loops warn "onAnimatedValueUpdate with no listeners" on iOS). */
+function SuckleBar({ height, lag, color }: { height: number; lag: number; color: string }) {
+  const reduce = useReduceMotion();
+  const scale = useSharedValue(1);
+  useEffect(() => {
+    if (reduce) {
+      cancelAnimation(scale);
+      scale.value = 1;
+      return;
+    }
+    const sucks = SUCKS.flatMap((amp) => [
+      withTiming(1 - 0.55 * amp, { duration: SUCK_MS * 0.55, easing: PULL }),
+      withTiming(1, { duration: SUCK_MS * 0.45, easing: SPRING }),
+    ]);
+    const rest = withDelay(CYCLE_MS - lag - SUCKS.length * SUCK_MS, withTiming(1, { duration: 0 }));
+    scale.value = withRepeat(withSequence(withDelay(lag, sucks[0]), ...sucks.slice(1), rest), -1);
+    return () => cancelAnimation(scale);
+  }, [reduce, scale, lag]);
+  const style = useAnimatedStyle(() => ({ transform: [{ scaleY: scale.value }] }));
+  return <Reanimated.View style={[{ width: 3, height, borderRadius: 1.5, backgroundColor: color, transformOrigin: 'bottom' }, style]} />;
+}
+
+/** The Diaper heading, then pee and poop as the two big buttons (the common taps), with both as a bar under them. */
+export function DiaperSection({ lastPee, lastPoop }: { lastPee: number | undefined; lastPoop: number | undefined }) {
   const c = usePalette();
-  const looks: Record<DiaperKind, string[]> = { pee: [c.rain], poop: [c.bark], both: [c.rain, c.bark] };
+  const pee = lastPee ?? 0;
+  const poop = lastPoop ?? 0;
+  const sub = !pee && !poop ? 'Not logged yet' : pee === poop ? `Pee and poop at ${time(pee)}` : pee > poop ? `Pee at ${time(pee)}` : `Poop at ${time(poop)}`;
+  const open = (k: DiaperKind) => router.push({ pathname: '/diaper', params: { type: k } });
+  const big = (k: 'pee' | 'poop', color: string) => (
+    <LineButton
+      look={{ kind: 'solid', color }}
+      style={{ flex: 1, minHeight: 96, borderRadius: TILE, paddingHorizontal: 18 }}
+      onPress={() => open(k)}
+      accessibilityLabel={`Log ${diaperTitle(k).toLowerCase()}`}
+      accessibilityHint="Opens a sheet to set the time and amount"
+    >
+      <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
+        <Icon name={k} role="solo" text="title3" color={solid(c, color).ink} />
+        <Text variant="title3" weight={600} color={solid(c, color).ink}>
+          {diaperShortTitle(k)}
+        </Text>
+      </View>
+    </LineButton>
+  );
   return (
-    <View style={{ flexDirection: 'row', gap: 8 }}>
-      {DIAPER_KINDS.map((k) => (
+    <View>
+      <SectionHead title="Diaper" sub={sub} />
+      <View style={{ gap: 8 }}>
+        <View style={{ flexDirection: 'row', gap: 8 }}>
+          {big('pee', c.rain)}
+          {big('poop', c.bark)}
+        </View>
         <LineButton
-          key={k}
-          look={{ kind: 'tinted', colors: looks[k] }}
-          style={{ flex: 1, minHeight: 76, borderRadius: TILE, alignItems: 'center' }}
-          onPress={() => router.push({ pathname: '/diaper', params: { type: k } })}
-          accessibilityLabel={`Log ${diaperTitle(k).toLowerCase()}`}
+          style={{ minHeight: 52, borderRadius: 14, alignItems: 'center' }}
+          onPress={() => open('both')}
+          accessibilityLabel={`Log ${diaperTitle('both').toLowerCase()}`}
           accessibilityHint="Opens a sheet to set the time and amount"
         >
-          <View style={{ alignItems: 'center', gap: 6 }}>
-            <DiaperGlyph kind={k} role="solo" text="subheadline" />
-            <Text variant="subheadline" weight={500}>
-              {diaperShortTitle(k)}
+          <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
+            <DiaperGlyph kind="both" role="lead" text="body" />
+            <Text variant="body" weight={600}>
+              {diaperShortTitle('both')}
             </Text>
           </View>
         </LineButton>
-      ))}
+      </View>
     </View>
   );
 }
