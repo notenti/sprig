@@ -14,8 +14,10 @@ pull against each other:
    household's own Durable Object, and there are no analytics. The Log's figures must be honest:
    label units and periods, compare like with like, don't chart what wasn't recorded.
 
-`README.md` describes every feature and the design language, `docs/releasing.md` how builds reach
-phones, and `BACKLOG.md` is the to-do list (tick items there when they're done). Read them before
+`README.md` is the overview with screenshots (`docs/img/readme/`; `sprig://demo` in a debug build
+fills an empty log with made-up data for them), `docs/features.md` describes every feature,
+`docs/design.md` the design language, `docs/architecture.md` how it fits together,
+`docs/releasing.md` how builds reach phones, and `BACKLOG.md` is the to-do list (tick items there when they're done). Read them before
 larger changes. Sprig began as a SwiftUI app; the Expo app replaced it in place (same iPhone bundle
 id) in December 2026, and its code is gone from the tree (git history has it).
 

@@ -1,0 +1,27 @@
+# Design
+
+How Sprig looks and why. The rules Claude follows when building UI are in the `ui` skill (`.claude/skills/ui/SKILL.md`) and glyphs in the `icons` skill.
+
+The look is clear and plain: charcoal on white, [Allo](https://github.com/joshpuckett/allo), a
+rounded sans by Josh Puckett, for all text, hairlines between sections instead of cards, and
+symbols instead of emoji. The palette ("Clear sight") takes its hues from Okabe and Ito's set for
+color blindness, and only five things get a color, wherever they show up: green for the left side,
+orange for the right, blue for pee, brown for poop and pink for bottles. Everything else, actions,
+pumping, a running timer, care and health, is ink, so a color always means the same thing. The main
+tap for a thing is solid (Start, Pee, Poop), its other choices tinted, neutral actions on a pale
+wash; the `ui` skill (`.claude/skills/ui/SKILL.md`) has the full rules. Nursing
+is one line, a breast in side profile, in one color; which side, and how long on each, is in the
+words, the side colors and the sides bar. Feeds in general (nursing and bottles together) get a bib. A
+diaper with both is one glyph in both colors: the pee drop behind the poop. The glyphs are Sprig's
+own, drawn once (`apps/mobile/src/ui/glyphs.ts`) and the same on both phones, in the app, widgets
+and Live Activity, to one spec: a 24-point grid with a 20-point live area filled like its
+neighbours (narrow things drawn wider), one line weight per size (heavier and without inner detail
+at 14 pt and under), and round caps, joins and corners everywhere. A glyph's size comes from how it
+sits beside its text: as tall as the text inside a line of it, 1.35 × the text leading a row or
+beside a title, 1.5 × alone in a button, and it grows with the phone's text size. They're outlines,
+solid only for state, like a running timer or the selected place in the menu. Motion is small and respects
+Reduce Motion.
+
+The palette and type live in `apps/mobile/src/ui/palette.ts` and `theme.tsx`. The iPhone widgets
+are SwiftUI and keep their own copy in `apps/mobile/targets/widget/Theme.swift`. Allo is bundled as
+one variable font under the SIL Open Font License.
