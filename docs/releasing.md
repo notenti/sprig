@@ -121,6 +121,21 @@ Set up once (done 2026-12-11, apart from step 4):
 To sideload instead, without Play: `./gradlew assembleRelease` in `apps/mobile/android`, then
 `adb install -r app/build/outputs/apk/release/app-release.apk` (debug-signed, for your own phone).
 
+## App size
+
+On an arm64 Android phone Sprig installs at about 42 MB (December 2026); most of it is React Native
+itself (`libreactnative`, Hermes). Three things keep it there, so check them before adding a library:
+
+- No Jetpack Compose. `@expo/ui` pulls it in (about 4 MB of Android code for one date picker and one
+  menu), so the editors use `@react-native-community/datetimepicker` (Material 3 on Android, themed
+  from the palette by `plugins/withMaterialTheme.js`) and the menus `@react-native-menu/menu`.
+- Allo is bundled with its roundness axis pinned (`docs/design.md`): 1 MB, not 2.4 MB, in the app
+  and again in the iPhone widget.
+- Android builds only for phone chips (`buildArchs` in `app.json`); Play sends each phone its own.
+
+To measure: `./gradlew :app:assembleRelease` in `apps/mobile/android`, then `unzip -l` the APK and
+add up `lib/arm64-v8a/`, the `.dex` files, `res/` and `assets/`.
+
 ## How the iPhone moved off the Swift app
 
 For the record (2026-12-10). The Swift app exported its full log as JSON (History › More › Export

@@ -1,6 +1,6 @@
 // Which baby Today shows, under its title, once a household has more than one. A system menu, so picking one is a
 // tap and a tap; the choice is this phone's own (each parent can be looking at a different baby).
-import { MenuView } from '@expo/ui/community/menu';
+import { MenuView } from '@react-native-menu/menu';
 import { router } from 'expo-router';
 import { View } from 'react-native';
 import { useBabies, type Baby } from '../../data/babies';
