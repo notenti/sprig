@@ -59,9 +59,14 @@ export const GLYPH_PATHS = {
   feed: [
     { d: 'M7.5 4A4.5 4.5 0 0 0 16.5 4L18.5 4.7C20.2 5.3 21 6.9 21 8.7V12A9 8 0 0 1 3 12V8.7C3 6.9 3.8 5.3 5.5 4.7Z', fill: 'state' },
   ],
-  // Breastfeeding: a breast in side profile, facing right, as one open line: the chest, the slope and
-  // the round curve beneath. One color; which side is in the words and the side colors around it.
-  nursing: [{ d: 'M7.5 3.25C7.5 6.6 8.1 8.6 9.7 10.1C12.2 12.4 16.5 13 16.5 16.6C16.5 19.3 14.2 20.75 11.4 20.75' }],
+  // Breastfeeding: a breast in side profile, facing right. The chest, a full slope to the nipple (the
+  // soft point), the round curve beneath, which tucks back past the fold, and a short line of torso
+  // below it, so it reads as part of a body. One color; which side is in the words and the side
+  // colors around it.
+  nursing: [
+    { d: 'M7.4 2.5C7.55 5.4 9.25 7.3 11.95 8.9C14.55 10.4 17.35 11.9 18 14.4C17.6 17.6 15.05 19.1 12.05 19.1C10.25 19.1 8.35 18.8 6.75 17.7' },
+    { d: 'M11.05 19.1C10.2 19.85 9.85 20.75 9.85 21.85' },
+  ],
   bottle: [
     { d: 'M10 6.12V5a2 2 0 0 1 4 0v1.12', fill: 'state' },
     { d: 'M6.5 7.12a1 1 0 0 1 1-1h9a1 1 0 0 1 1 1v1.36a1 1 0 0 1-1 1h-9a1 1 0 0 1-1-1Z', fill: 'state' },
