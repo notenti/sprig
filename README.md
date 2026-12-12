@@ -22,6 +22,8 @@
   <img src="docs/img/readme/midnight.png" width="24%" alt="Today in Midnight, the dim theme for a dark nursery">
 </p>
 
+<p align="center"><sub>Android, with a made-up log. The iPhone app looks the same.</sub></p>
+
 ## Why Sprig
 
 Most baby trackers ask a lot of a parent who's had three hours of sleep. Sprig asks for one tap.
@@ -55,6 +57,16 @@ Most baby trackers ask a lot of a parent who's had three hours of sleep. Sprig a
       <b>Done</b> saves the feed. Bottles of breast milk or formula count as feeds but never change
       which breast is next. On iPhone the feed follows you to the Lock Screen and Dynamic Island as
       a Live Activity; on Android it's an ongoing notification. Both have side and Done buttons.
+    </td>
+  </tr>
+  <tr>
+    <td><img src="docs/img/readme/widget.png" alt="The home screen widget during a feed: Pause, Done, Pee and Poop"><br><br><img src="docs/img/readme/notification.png" alt="The ongoing feed notification with Pause, Switch to Left and Done"></td>
+    <td>
+      <h3>Without opening the app</h3>
+      The home screen widgets are a small Today: time since the last feed, pee and poop, and a button
+      to start the side that's up next. During a feed they become a remote: pause, switch, Done. iPhone
+      adds Lock Screen widgets, Control Center controls and Siri ("Start nursing in Sprig", "Log pee in
+      Sprig"). Every button says what it does.
     </td>
   </tr>
   <tr>
@@ -104,8 +116,6 @@ Most baby trackers ask a lot of a parent who's had three hours of sleep. Sprig a
 
 ### And also
 
-- **Widgets** on the Home Screen and Lock Screen, Control Center controls, and Siri: "Start nursing
-  in Sprig", "Log pee in Sprig". Every button says what it does.
 - **Sharing** with a partner: sign in with Apple or Google, invite with a short code, and both
   phones log offline and sync when they can.
 - **Reminders** for the next feed, a medicine's next dose, a wind-down before a nap, and bedtime.
@@ -157,7 +167,7 @@ npx expo run:android            # debug build on an emulator or a phone over USB
 - Change native config in `app.json`, `app.config.js` or a config plugin (`plugins/`), never in
   `android/` or `ios/`. After a native change, prebuild again, then `pod install` in `ios/`.
 - Debug builds are `dev.local.sprig.expo` on iPhone, so they sit beside an installed release.
-- In a debug build, `sprig://demo` fills an empty log with a made-up month and a half of a baby's
+- In a debug build, `sprig://demo` fills an empty log with five made-up weeks of a baby's
   life (`apps/mobile/src/dev/demo.ts`). The screenshots above come from it.
 - Sharing needs the Worker: [apps/server/README.md](apps/server/README.md) sets it up, and
   [docs/architecture.md](docs/architecture.md) explains how the log, sync and native parts fit together.
