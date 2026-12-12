@@ -3,17 +3,19 @@
 // bedtime and wake-up marked, and when feeds start, a day on average, by side. "The nights": each evening's
 // bedtime, longest sleep and feeds, so it shows which way the nights are going; tap a night to open its day.
 import { useMemo, useState } from 'react';
-import { Pressable, View } from 'react-native';
+import { View } from 'react-native';
 import Reanimated, { useAnimatedProps } from 'react-native-reanimated';
 import Svg, { Circle, Path, Rect } from 'react-native-svg';
 import { duration } from '../../data/format';
 import type { Entry } from '../../data/schema';
 import { clockTime } from '../../data/sleep';
 import { Hairline, SectionHead } from '../../ui/components';
-import { mixed, type SharedTween, useSharedTween, useTween, useTweenText } from '../../ui/motion';
+import { mixed, type SharedTween, useSharedTween } from '../../ui/motion';
 import { Text, usePalette } from '../../ui/theme';
 import { shortHour } from '../insights/charts';
 import { type Night, rhythm } from '../insights/rhythm';
+import { remember } from '../insights/cache';
+import { DayTaps } from '../insights/DayTaps';
 import * as S from '../insights/stats';
 import type { Interval } from '../insights/stats';
 
@@ -31,12 +33,12 @@ const AnimatedCircle = Reanimated.createAnimatedComponent(Circle);
 export function PeriodRhythm({ log, interval, now, openDay }: { log: readonly Entry[]; interval: Interval; now: number; openDay: (day: number) => void }) {
   const c = usePalette();
   const [width, setWidth] = useState(0);
-  const r = useMemo(() => rhythm(log, interval, now), [log, interval, now]);
+  const r = useMemo(() => remember(log, 'rhythm', interval, now, () => rhythm(log, interval, now)), [log, interval, now]);
   const span = S.rangeDays(interval);
   const x = (hours: number) => (hours / 24) * width;
   const hasBottles = r.feeds.some((f) => f.bottle > 0);
   // Everything drawn eases from the last range's shape to this one's, on the UI thread.
-  const sub = useTweenText(r.days === span ? `All ${r.days} days laid over one` : `The ${r.days} days with anything logged, laid over one`);
+  const sub = (r.days === span ? `All ${r.days} days laid over one` : `The ${r.days} days with anything logged, laid over one`);
   const asleep = useSharedTween(r.asleep.map((v) => v ?? NaN));
   const feeds = useSharedTween([...r.feeds.flatMap((f) => [f.left, f.right, f.bottle]), Math.max(0.0001, ...r.feeds.map((f) => f.left + f.right + f.bottle))]);
 
@@ -130,7 +132,7 @@ function AsleepArea({ tw, width, color }: { tw: SharedTween; width: number; colo
     }
     if (open) d += ` L${width} ${ASLEEP_H} Z`;
     return { d: d || 'M0 0' };
-  }, [width]);
+  });
   return <AnimatedPath animatedProps={props} fill={color} fillOpacity={SLEEP_OPACITY} />;
 }
 
@@ -151,14 +153,14 @@ function FeedLayer({ tw, width, j, color }: { tw: SharedTween; width: number; j:
       d += `M${(h / 24) * width + 1} ${y} h${w} v${Math.max(hh - 0.5, 0.5)} h${-w} Z `;
     }
     return { d: d || 'M0 0' };
-  }, [width, j]);
+  });
   return <AnimatedPath animatedProps={props} fill={color} />;
 }
 
-/** The usual wake-up and bedtime, sliding to their new times. */
+/** The usual wake-up and bedtime. */
 function Marks({ wake, bed, width }: { wake: number | null; bed: number | null; width: number }) {
   const c = usePalette();
-  const [wakeAt, bedAt] = useTween([wake ?? NaN, bed ?? NaN]);
+  const wakeAt = wake ?? 0, bedAt = bed ?? 0;
   const marks = [wake !== null && { key: 'up', at: wakeAt, label: `Up ${clockTime(wakeAt)}` }, bed !== null && { key: 'bed', at: bedAt, label: `Bed ${clockTime(bedAt)}` }].filter(
     (m): m is { key: string; at: number; label: string } => !!m,
   );
@@ -183,13 +185,8 @@ function Dot({ line, scale, i, cx }: { line: SharedTween; scale: SharedTween; i:
     const v = mixed(line)[i];
     const [l, h] = mixed(scale);
     return { cy: Number.isNaN(v) || v === undefined ? -10 : 6 + (1 - (v - l) / (h - l)) * (NIGHT_H - 12) };
-  }, [i]);
+  });
   return <AnimatedCircle animatedProps={props} cx={cx} r={3} fill={c.ink} stroke={c.paper} strokeWidth={1.5} />;
-}
-
-/** Text whose numbers count to their new values. */
-function Counting({ value, ...props }: { value: string } & React.ComponentProps<typeof Text>) {
-  return <Text {...props}>{useTweenText(value)}</Text>;
 }
 
 /** The nights one by one: three small line charts sharing one row of days, each night a button opening its day. */
@@ -239,27 +236,23 @@ function Nights({ nights, bed, now, openDay }: { nights: Night[]; bed: number | 
         </View>
 
         {/* Each night is a button opening its day; nights still to come aren't. */}
-        <View style={{ position: 'absolute', left: 0, right: SCALE_W, top: 0, bottom: 0, flexDirection: 'row' }}>
-          {nights.map((n) => {
+        <DayTaps
+          count={nights.length}
+          style={{ right: SCALE_W }}
+          can={(i) => nights[i].day <= now}
+          onOpen={(i) => openDay(nights[i].day)}
+          hint="Swipe up or down to choose a night, double tap to open its day"
+          label={(i) => {
+            const n = nights[i];
             const title = new Date(n.day).toLocaleDateString([], { weekday: 'long', month: 'long', day: 'numeric' });
             const parts = [
               n.bedtime !== null && `bedtime ${clockTime(n.bedtime)}`,
               n.longestSec !== null && `longest sleep ${duration(n.longestSec)}`,
               n.feeds !== null && `${n.feeds} night ${n.feeds === 1 ? 'feed' : 'feeds'}`,
             ].filter(Boolean);
-            return (
-              <Pressable
-                key={n.day}
-                disabled={n.day > now}
-                onPress={() => openDay(n.day)}
-                accessibilityRole="button"
-                accessibilityLabel={[`${title} evening`, ...parts].join(', ')}
-                accessibilityHint="Opens the day"
-                style={({ pressed }) => ({ flex: 1, borderRadius: 6, backgroundColor: pressed ? c.hairline : 'transparent', opacity: pressed ? 0.5 : 1 })}
-              />
-            );
-          })}
-        </View>
+            return [`${title} evening`, ...parts].join(', ');
+          }}
+        />
       </View>
     </>
   );
@@ -284,8 +277,8 @@ function Line({ title, value, values, width, fmt, later, zero }: { title: string
   }
   const scale = useSharedTween([lo, hi]);
   const y = (v: number) => 6 + (1 - (v - lo) / (hi - lo)) * (NIGHT_H - 12);
-  const top = useTweenText(fmt(hi));
-  const bottom = useTweenText(fmt(lo));
+  const top = fmt(hi);
+  const bottom = fmt(lo);
   const path = useAnimatedProps(() => {
     const v = mixed(line);
     const [l, h] = mixed(scale);
@@ -297,7 +290,7 @@ function Line({ title, value, values, width, fmt, later, zero }: { title: string
       d += i === 0 || Number.isNaN(v[i - 1]) ? `M${i * w + w / 2} ${py}` : ` L${i * w + w / 2} ${py}`;
     }
     return { d: d || 'M0 0' };
-  }, [width]);
+  });
   const dots = values.length <= 10;
   return (
     <View style={{ paddingBottom: 12 }} importantForAccessibility="no-hide-descendants" accessibilityElementsHidden>
@@ -305,7 +298,9 @@ function Line({ title, value, values, width, fmt, later, zero }: { title: string
         <Text variant="subheadline" weight={600}>
           {title}
         </Text>
-        <Counting variant="footnote" tone="secondary" figures value={value ?? 'Not logged'} />
+        <Text variant="footnote" tone="secondary" figures>
+          {value ?? 'Not logged'}
+        </Text>
       </View>
       <View style={{ height: NIGHT_H }}>
         {width > 0 && known.length > 0 && (

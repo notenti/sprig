@@ -11,12 +11,13 @@ import { duration } from '../../data/format';
 import { inGroup, type Group } from '../../data/groups';
 import type { Entry } from '../../data/schema';
 import { addDays } from '../../data/queries';
-import { mixed, useSharedTween, useTweenText } from '../../ui/motion';
+import { mixed, useSharedTween } from '../../ui/motion';
 import { volume } from '../../data/units';
 import { Hairline, SectionHead } from '../../ui/components';
 import { Icon, Text, usePalette } from '../../ui/theme';
 import { Stat } from '../today/Upcoming';
 import { lighter, number } from './charts';
+import { DayTaps } from './DayTaps';
 import * as S from './stats';
 import type { Trends } from './Topics';
 
@@ -32,9 +33,7 @@ export function Summary({ log, trends, onOpen, openDay, openRange }: { log: read
   const slept = sleep.totalSec > 0;
   const care = c.current.care;
   const health = log.filter((e) => inGroup(e, 'health') && S.contains(trends.interval, e.at));
-  const days = S.days(trends.interval, trends.data);
-  const careDays = S.careDays(trends.interval, trends.data);
-  const vols = S.volumeDays(trends.interval, trends.data);
+  const { days, careDays, volumeDays: vols } = trends;
   const now = trends.data.now;
   // Past 60 days a bar a day is too thin to read: a bar a week, a day's average over its days so far.
   const weekly = days.length > WEEKLY_AFTER;
@@ -57,57 +56,57 @@ export function Summary({ log, trends, onOpen, openDay, openRange }: { log: read
     <View>
       <Head title="Feed" sub={status} />
       <Tiles>
-        <Count value={number(per(s.feeds))} label="Feeds" />
-        <Count value={s.leftSec > 0 ? duration(per(s.leftSec)) : '–'} label="Left" color={p.pine} wide />
-        <Count value={s.rightSec > 0 ? duration(per(s.rightSec)) : '–'} label="Right" color={p.amber} wide />
+        <Stat value={number(per(s.feeds))} label="Feeds" />
+        <Stat value={s.leftSec > 0 ? duration(per(s.leftSec)) : '–'} label="Left" color={p.pine} wide />
+        <Stat value={s.rightSec > 0 ? duration(per(s.rightSec)) : '–'} label="Right" color={p.amber} wide />
       </Tiles>
       {(s.avgIntervalSec !== null || s.longestStretchSec !== null) && (
         <Tiles>
-          <Count value={s.avgIntervalSec !== null ? duration(s.avgIntervalSec) : '–'} label="Between feeds" wide />
-          <Count value={s.longestStretchSec !== null ? duration(s.longestStretchSec) : '–'} label="Longest stretch" wide />
+          <Stat value={s.avgIntervalSec !== null ? duration(s.avgIntervalSec) : '–'} label="Between feeds" wide />
+          <Stat value={s.longestStretchSec !== null ? duration(s.longestStretchSec) : '–'} label="Longest stretch" wide />
         </Tiles>
       )}
       {mini('Nursing time', mins, days.map((d) => ({ day: d.day, stacks: [{ value: d.leftMin, color: p.pine }, { value: d.rightMin, color: p.amber }] })))}
       {s.bottles + v.pumps > 0 && (
         <Tiles>
-          {s.bottles > 0 && <Count value={number(per(s.bottles))} label="Bottles" color={p.heather} />}
-          {v.bottleML > 0 && <Count value={volume(per(v.bottleML))} label="In bottles" color={p.heather} />}
-          {v.pumps > 0 && <Count value={volume(per(v.pumpedML))} label="Pumped" />}
+          {s.bottles > 0 && <Stat value={number(per(s.bottles))} label="Bottles" color={p.heather} />}
+          {v.bottleML > 0 && <Stat value={volume(per(v.bottleML))} label="In bottles" color={p.heather} />}
+          {v.pumps > 0 && <Stat value={volume(per(v.pumpedML))} label="Pumped" />}
         </Tiles>
       )}
       {v.bottleML > 0 && mini('Bottle volume', volume, vols.map((d) => ({ day: d.day, stacks: [{ value: d.breastMilkML + d.formulaML, color: p.heather }] })))}
       {v.pumpedML > 0 && mini('Pumped', volume, vols.map((d) => ({ day: d.day, stacks: [{ value: d.pumpedML, color: nap }] })))}
       {so.meals > 0 && (
         <Tiles>
-          <Count value={number(per(so.meals))} label="Solids" wide />
-          <Count value={String(so.foods)} label="Foods in all" wide />
+          <Stat value={number(per(so.meals))} label="Solids" wide />
+          <Stat value={String(so.foods)} label="Foods in all" wide />
         </Tiles>
       )}
 
       <Head title="Diaper" sub={status} />
       <Tiles>
-        <Count value={number(per(s.pee))} label="Pee" color={p.rain} />
-        <Count value={number(per(s.poop))} label="Poop" color={p.bark} />
-        <Count value={number(per(s.diapers))} label="Diapers" />
+        <Stat value={number(per(s.pee))} label="Pee" color={p.rain} />
+        <Stat value={number(per(s.poop))} label="Poop" color={p.bark} />
+        <Stat value={number(per(s.diapers))} label="Diapers" />
       </Tiles>
       {s.longestPoopGapSec !== null && (
         <Tiles>
-          <Count value={duration(s.longestPoopGapSec)} label="Longest without poop" wide />
+          <Stat value={duration(s.longestPoopGapSec)} label="Longest without poop" wide />
         </Tiles>
       )}
       {po.tries > 0 && (
         <Tiles>
-          <Count value={number(per(po.inPotty))} label="In the potty" wide />
-          <Count value={number(per(po.accidents))} label="Accidents" wide />
+          <Stat value={number(per(po.inPotty))} label="In the potty" wide />
+          <Stat value={number(per(po.accidents))} label="Accidents" wide />
         </Tiles>
       )}
       {mini('Pee and poop', (n) => String(Math.round(n)), days.map((d) => ({ day: d.day, stacks: [{ value: d.pee, color: p.rain }, { value: d.poop, color: p.bark }] })))}
 
       <Head title="Sleep" sub={slept ? status : 'Not logged'} />
       <Tiles>
-        <Count value={slept ? duration(per(sleep.totalSec)) : '–'} label="Asleep" wide />
-        <Count value={slept ? number(per(sleep.naps)) : '–'} label="Naps" />
-        <Count value={slept ? duration(sleep.longestSec) : '–'} label="Longest" wide />
+        <Stat value={slept ? duration(per(sleep.totalSec)) : '–'} label="Asleep" wide />
+        <Stat value={slept ? number(per(sleep.naps)) : '–'} label="Naps" />
+        <Stat value={slept ? duration(sleep.longestSec) : '–'} label="Longest" wide />
       </Tiles>
       {slept && mini('Night sleep and naps', duration, trends.sleep.days.map((d) => ({ day: d.day, stacks: [{ value: d.nightSec, color: p.ink }, { value: d.napSec, color: nap }] })))}
 
@@ -115,9 +114,9 @@ export function Summary({ log, trends, onOpen, openDay, openRange }: { log: read
         <>
           <Head title="Care" sub={status} />
           <Tiles>
-            <Count value={care.tummySec > 0 ? duration(per(care.tummySec)) : '–'} label="Tummy time" wide />
+            <Stat value={care.tummySec > 0 ? duration(per(care.tummySec)) : '–'} label="Tummy time" wide />
             {/* A count for the whole range: "0.3 baths a day" reads oddly. */}
-            <Count value={String(care.baths)} label="Baths in all" wide />
+            <Stat value={String(care.baths)} label="Baths in all" wide />
           </Tiles>
           {care.tummySec > 0 && mini('Tummy time', duration, careDays.map((d) => ({ day: d.day, stacks: [{ value: d.tummySec, color: nap }] })))}
         </>
@@ -143,9 +142,7 @@ function healthLine(entries: Entry[]) {
 }
 
 /** A section heading; Health's has a See all button on the right, a pill like Shortcuts' Edit so it reads as a button. */
-function Head({ title, sub: target, action, onPress }: { title: string; sub?: string; action?: string; onPress?: () => void }) {
-  const tweened = useTweenText(target ?? '');
-  const sub = target === undefined ? undefined : tweened;
+function Head({ title, sub, action, onPress }: { title: string; sub?: string; action?: string; onPress?: () => void }) {
   const c = usePalette();
   return (
     <View>
@@ -210,7 +207,7 @@ function MiniBars({ title, fmt, bars, now, open }: { title: string; fmt: (v: num
   const [width, setWidth] = useState(0);
   const totals = bars.map((b) => b.stacks.reduce((t, x) => t + x.value, 0));
   const max = Math.max(0, ...totals);
-  const most = useTweenText(fmt(max));
+  const most = fmt(max);
   // Two stacks a bar (the first at the bottom), eased on the UI thread: the old bars stretch over the new count and
   // grow or shrink to their heights, and the scale eases with them.
   const tw = useSharedTween(
@@ -223,8 +220,8 @@ function MiniBars({ title, fmt, bars, now, open }: { title: string; fmt: (v: num
   const gap = bars.length > 20 ? 2 : bars.length > 10 ? 4 : 6;
   const bw = (width - gap * (bars.length - 1)) / bars.length;
   const empty = bars.map((b, i) => (b.day <= now && totals[i] === 0 ? `M${i * (bw + gap)} ${MINI_HEIGHT - 2} h${bw} v2 h${-bw} Z` : '')).join(' ');
-  const whole = useAnimatedProps(() => ({ d: barsPath(mixed(tw), mixed(scale)[0], width, 'whole') }), [width]);
-  const low = useAnimatedProps(() => ({ d: barsPath(mixed(tw), mixed(scale)[0], width, 'low') }), [width]);
+  const whole = useAnimatedProps(() => ({ d: barsPath(mixed(tw), mixed(scale)[0], width, 'whole') }));
+  const low = useAnimatedProps(() => ({ d: barsPath(mixed(tw), mixed(scale)[0], width, 'low') }));
   if (max === 0) return null;
   return (
     <View style={{ paddingBottom: 16 }}>
@@ -244,24 +241,18 @@ function MiniBars({ title, fmt, bars, now, open }: { title: string; fmt: (v: num
             <AnimatedPath animatedProps={low} fill={lowColor} />
           </Svg>
         )}
-        <View style={[StyleSheet.absoluteFill, { flexDirection: 'row', gap }]}>
-          {bars.map((b, i) => {
-            const total = totals[i];
+        <DayTaps
+          count={bars.length}
+          gap={gap}
+          can={(i) => bars[i].day <= now}
+          onOpen={(i) => open(bars[i])}
+          hint={bars[0]?.days === 1 ? 'Swipe up or down to choose a day, double tap to open it' : 'Swipe up or down to choose a week, double tap to show it'}
+          label={(i) => {
+            const b = bars[i];
             const date = new Date(b.day).toLocaleDateString([], { weekday: b.days === 1 ? 'long' : undefined, month: 'long', day: 'numeric' });
-            const label = b.days === 1 ? date : `The week from ${date}`;
-            return (
-              <Pressable
-                key={b.day}
-                disabled={b.day > now}
-                onPress={() => open(b)}
-                accessibilityRole="button"
-                accessibilityLabel={`${label}, ${total > 0 ? fmt(total) : 'none'}`}
-                accessibilityHint={b.days === 1 ? 'Opens the day' : 'Shows that week'}
-                style={({ pressed }) => ({ flex: 1, backgroundColor: pressed ? c.paper : 'transparent', opacity: 0.5 })}
-              />
-            );
-          })}
-        </View>
+            return `${b.days === 1 ? date : `The week from ${date}`}, ${totals[i] > 0 ? fmt(totals[i]) : 'none'}`;
+          }}
+        />
       </View>
     </View>
   );
@@ -296,11 +287,6 @@ function barsPath(v: number[], max: number, width: number, part: 'whole' | 'low'
     d += `M${x} ${y + rt} Q${x} ${y} ${x + rt} ${y} H${x + w - rt} Q${x + w} ${y} ${x + w} ${y + rt} V${MINI_HEIGHT - r} Q${x + w} ${MINI_HEIGHT} ${x + w - r} ${MINI_HEIGHT} H${x + r} Q${x} ${MINI_HEIGHT} ${x} ${MINI_HEIGHT - r} Z `;
   }
   return d || 'M0 0';
-}
-
-/** A tile whose figure counts to its new value when the day or range changes. */
-function Count(props: Parameters<typeof Stat>[0]) {
-  return <Stat {...props} value={useTweenText(props.value)} />;
 }
 
 function Tiles({ children }: { children: React.ReactNode }) {

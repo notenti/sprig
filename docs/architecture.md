@@ -24,9 +24,13 @@
   (`src/sync/wake.ts`); this is off until the push keys are set up.
 - **The Log's trends** are pure aggregation in `src/features/insights/stats.ts`. The Log's count
   tiles are `src/features/insights/Summary.tsx`, their totals come from `useTrends` in `Topics.tsx`, and the time under them is `src/features/timeline/` (`DayList`
-  for a day, `PeriodRhythm` for a range: a typical day and the nights, from `insights/rhythm.ts`). Changing
-  day or range moves the figures and charts to their new values (`src/ui/motion.ts`: charts on the UI thread through
-  Reanimated, text counting on the JS thread); the page redraws a step behind the tap (`useDeferredValue`).
+  for a day, `PeriodRhythm` for a range: a typical day and the nights, from `insights/rhythm.ts`). Day and Range
+  are both kept built, one over the other, and switching is a fade on the UI thread; Range is built in the background
+  after the Log opens. A new range redraws a step behind its chip (`useDeferredValue`), its totals and typical day
+  worked out once per log and range (`insights/cache.ts`). Charts move to their new values on the UI thread
+  (`src/ui/motion.ts`, retargeted in a worklet: reading shared values from JS blocks); numbers change at once, since
+  counting them meant a React redraw a frame. Each small chart has one tap area (`insights/DayTaps.tsx`), not a
+  button a day, so a new range doesn't rebuild hundreds of views.
 
 ## Sharing
 

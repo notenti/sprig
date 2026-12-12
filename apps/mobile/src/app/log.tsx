@@ -6,9 +6,8 @@
 // bar or a night opens that day here; the arrows step a whole day or range at a time. Opens on today.
 import * as Haptics from 'expo-haptics';
 import { router, useLocalSearchParams } from 'expo-router';
-import { useCallback, useDeferredValue, useMemo, useState } from 'react';
-import Reanimated, { Easing, FadeIn, FadeOut, LinearTransition, withDelay, withTiming, type EntryAnimationsValues } from 'react-native-reanimated';
-import { MOTION } from '../ui/motion';
+import { startTransition, useCallback, useDeferredValue, useEffect, useMemo, useState } from 'react';
+import Reanimated, { useAnimatedStyle, useSharedValue, withTiming } from 'react-native-reanimated';
 import { Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import { useBabies } from '../data/babies';
 import type { Group } from '../data/groups';
@@ -59,11 +58,26 @@ export default function Log() {
   const range = useMemo(() => (back === 0 ? latest : S.shiftRange(latest, -back)), [latest, back]);
   const day = useMemo(() => S.dayInterval(dayStart), [dayStart]);
   const interval = mode === 'day' ? day : range;
-  // The page below the chips follows a step behind, so the chip or arrow answers at once. Its figures and
-  // charts then move to their new values (`ui/motion.ts`); only Day and Range, different pages, swap (`settle`).
-  const shown = useDeferredValue(useMemo(() => ({ mode, interval }), [mode, interval]));
-  const trends = useTrends(log, shown.interval, now);
+  // Day and Range are both kept built, one over the other, and switching between them is a fade on the UI thread:
+  // nothing is rebuilt. Range is built once the Log has opened, in the background, so opening stays quick.
+  const [rangeBuilt, setRangeBuilt] = useState(mode === 'range');
+  useEffect(() => {
+    if (rangeBuilt) return;
+    const t = setTimeout(() => startTransition(() => setRangeBuilt(true)), 250);
+    return () => clearTimeout(t);
+  }, [rangeBuilt]);
+  // A new range follows a step behind its chip, so the chip answers at once; its charts then move to their new
+  // values on the UI thread (`ui/motion.ts`). Totals are worked out once per range (`insights/cache.ts`).
+  const shownRange = useDeferredValue(range);
+  const shownDay = useDeferredValue(dayStart);
+  const trends = useTrends(log, shownRange, now);
   const reduce = useReduceMotion();
+  const showing = useSharedValue(mode === 'range' ? 1 : 0);
+  useEffect(() => {
+    showing.value = withTiming(mode === 'range' ? 1 : 0, { duration: reduce ? 0 : 180 });
+  }, [mode, reduce, showing]);
+  const dayStyle = useAnimatedStyle(() => ({ opacity: 1 - showing.value }));
+  const rangeStyle = useAnimatedStyle(() => ({ opacity: showing.value }));
   const since = 'since' in logRange;
   const isCurrent = S.contains(interval, now) || (mode === 'range' && (since || S.shiftRange(interval, 1).start > now));
 
@@ -90,28 +104,24 @@ export default function Log() {
     setMode('range');
   }, []);
   const openTopic = useCallback(
-    (group: Group) => router.push({ pathname: '/trends', params: { group, start: String(shown.interval.start), end: String(shown.interval.end) } }),
-    [shown.interval],
+    (group: Group) => router.push({ pathname: '/trends', params: { group, start: String(shownRange.start), end: String(shownRange.end) } }),
+    [shownRange],
   );
 
-  // The page itself redraws only when what it shows changes, not on the tap that asks for it (useDeferredValue's
-  // first, urgent render): the chip answers at once, and the page follows with one redraw.
-  const page = useMemo(
-    () => (
-      <>
-        {shown.mode === 'day' ? (
-          <DayList log={log} day={shown.interval.start} now={now} />
-        ) : (
-          <>
-            <Summary log={log} trends={trends} onOpen={openTopic} openDay={openDay} openRange={openRange} />
-            <Hairline />
-            <View style={{ height: 18 }} />
-            <PeriodRhythm log={log} interval={shown.interval} now={now} openDay={openDay} />
-          </>
-        )}
-      </>
-    ),
-    [shown, log, trends, now, openTopic, openDay, openRange],
+  // Each page redraws only when what it shows changes, not on the tap that asks for it (useDeferredValue's first,
+  // urgent render): the chip or arrow answers at once, and the page follows with one redraw.
+  const dayPage = useMemo(() => <DayList log={log} day={shownDay} now={now} />, [log, shownDay, now]);
+  const rangePage = useMemo(
+    () =>
+      rangeBuilt && (
+        <>
+          <Summary log={log} trends={trends} onOpen={openTopic} openDay={openDay} openRange={openRange} />
+          <Hairline />
+          <View style={{ height: 18 }} />
+          <PeriodRhythm log={log} interval={shownRange} now={now} openDay={openDay} />
+        </>
+      ),
+    [rangeBuilt, log, trends, shownRange, now, openTopic, openDay, openRange],
   );
 
   const days = S.rangeDays(range);
@@ -144,45 +154,26 @@ export default function Log() {
       <View style={{ paddingHorizontal: 20, paddingTop: 12, paddingBottom: 4 }}>
         <Segmented label="Show" options={S.MODES} value={mode} onChange={setMode} />
       </View>
-      {/* Day and Range cross over: the chips fade in or out while the page below slides to make room, and the old
-          page fades as the new one rises into its place. */}
-      {mode === 'range' && (
-        <Reanimated.View entering={reduce ? undefined : FadeIn.duration(260).delay(80)} exiting={reduce ? undefined : FadeOut.duration(140)}>
-        <RangeChips
-          choice={logRange}
-          birth={baby?.birth != null}
-          onChoose={(ch) => {
-            Haptics.selectionAsync().catch(() => undefined);
-            choose(ch);
-          }}
-          onPick={() => router.push({ pathname: '/pick-dates', params: { start: String(range.start), end: String(range.end) } })}
-          dates={title === S.rangeTitle(range, now) ? `${days} days` : `${S.rangeTitle(range, now)} · ${days} ${days === 1 ? 'day' : 'days'}`}
-        />
+      <View style={{ flex: 1 }}>
+        <Reanimated.View style={[StyleSheet.absoluteFill, dayStyle]} pointerEvents={mode === 'day' ? 'auto' : 'none'} accessibilityElementsHidden={mode !== 'day'} importantForAccessibility={mode === 'day' ? 'auto' : 'no-hide-descendants'}>
+          <ScrollView contentContainerStyle={{ paddingHorizontal: 20, paddingTop: 8, paddingBottom: 32 }}>{dayPage}</ScrollView>
         </Reanimated.View>
-      )}
-      <Reanimated.View style={{ flex: 1 }} layout={reduce ? undefined : LinearTransition.duration(MOTION.duration).easing(MOTION.easing)}>
-        <Reanimated.ScrollView
-          key={shown.mode}
-          entering={reduce ? undefined : settle}
-          exiting={reduce ? undefined : FadeOut.duration(140)}
-          style={StyleSheet.absoluteFill}
-          contentContainerStyle={{ paddingHorizontal: 20, paddingTop: shown.mode === 'day' ? 8 : 0, paddingBottom: 32 }}
-        >
-          {page}
-        </Reanimated.ScrollView>
-      </Reanimated.View>
+        <Reanimated.View style={[StyleSheet.absoluteFill, rangeStyle]} pointerEvents={mode === 'range' ? 'auto' : 'none'} accessibilityElementsHidden={mode !== 'range'} importantForAccessibility={mode === 'range' ? 'auto' : 'no-hide-descendants'}>
+          <RangeChips
+            choice={logRange}
+            birth={baby?.birth != null}
+            onChoose={(ch) => {
+              Haptics.selectionAsync().catch(() => undefined);
+              choose(ch);
+            }}
+            onPick={() => router.push({ pathname: '/pick-dates', params: { start: String(range.start), end: String(range.end) } })}
+            dates={title === S.rangeTitle(range, now) ? `${days} days` : `${S.rangeTitle(range, now)} · ${days} ${days === 1 ? 'day' : 'days'}`}
+          />
+          <ScrollView contentContainerStyle={{ paddingHorizontal: 20, paddingBottom: 32 }}>{rangePage}</ScrollView>
+        </Reanimated.View>
+      </View>
     </View>
   );
-}
-
-/** Day or Range comes in as the old page fades: a soft fade and a few points' rise, just after it starts to go. */
-function settle(_: EntryAnimationsValues) {
-  'worklet';
-  const timing = { duration: 420, easing: Easing.bezier(0.22, 1, 0.36, 1) };
-  return {
-    initialValues: { opacity: 0, transform: [{ translateY: 12 }] },
-    animations: { opacity: withDelay(70, withTiming(1, timing)), transform: [{ translateY: withDelay(70, withTiming(0, timing)) }] },
-  };
 }
 
 /** The range presets, one row of chips: the chosen one solid ink. Pick dates… opens the calendar sheet. */
