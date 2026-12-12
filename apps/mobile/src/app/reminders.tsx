@@ -43,13 +43,21 @@ export default function RemindersScreen() {
           title="Feed"
           on={r.feed.on}
           onToggle={(on) => (on ? turnOn({ feed: { ...r.feed, on } }) : set({ feed: { ...r.feed, on } }))}
-          footer="Counted from when the last feed started, nursing or bottle. Not while a feed is running."
+          footer="Due this long after the last feed started, nursing or bottle. Today shows when; a reminder goes off then, and a heads-up before it if you pick one. Not while a feed is running."
         >
+          <Caption>Feed every</Caption>
           <Choices<number>
-            label="After the last feed started"
+            label="Feed every"
             value={r.feed.minutes}
             onChange={(minutes) => minutes !== null && set({ feed: { ...r.feed, minutes } })}
             options={[120, 150, 180, 210, 240].map((m) => ({ value: m, title: duration(m * 60) }))}
+          />
+          <Caption>{"Heads-up before it's due"}</Caption>
+          <Choices<number>
+            label="Heads-up before it's due"
+            value={r.feed.lead}
+            onChange={(lead) => lead !== null && set({ feed: { ...r.feed, lead } })}
+            options={[0, 15, 30, 45, 60].map((m) => ({ value: m, title: m === 0 ? 'None' : m === 60 ? '1 h' : `${m} min` }))}
           />
         </Group>
 
@@ -125,6 +133,15 @@ export default function RemindersScreen() {
         </View>
       </ScrollView>
     </View>
+  );
+}
+
+/** What a row of choices sets, above it. */
+function Caption({ children }: { children: string }) {
+  return (
+    <Text variant="footnote" tone="secondary" style={{ marginBottom: -4 }}>
+      {children}
+    </Text>
   );
 }
 

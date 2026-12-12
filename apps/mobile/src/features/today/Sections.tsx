@@ -19,6 +19,8 @@ export function SinceStrip(p: {
   activeFeed: FeedEntry | undefined;
   lastPee: number | undefined;
   lastPoop: number | undefined;
+  /** When the next feed is due, while this phone's feed reminder is on. */
+  dueAt: number | null;
 }) {
   const c = usePalette();
   const feeding = !!(p.activeFeed || p.runningBottle);
@@ -44,7 +46,13 @@ export function SinceStrip(p: {
     <View>
       <Label title="Since last" />
       <View style={{ flexDirection: 'row' }}>
-        <Column value={value} label={label} live={live} wide />
+        <Column
+          value={value}
+          label={label}
+          live={live}
+          wide
+          note={!feeding && p.dueAt ? `${p.dueAt > now ? 'Due by' : 'Was due'} ${time(p.dueAt)}` : null}
+        />
         <Hairline vertical />
         <Column value={since(p.lastPee, now)} label="Pee" />
         <Hairline vertical />
@@ -54,12 +62,12 @@ export function SinceStrip(p: {
   );
 }
 
-function Column({ value, label, live, wide }: { value: string; label: string; live?: string | null; wide?: boolean }) {
+function Column({ value, label, live, wide, note }: { value: string; label: string; live?: string | null; wide?: boolean; note?: string | null }) {
   return (
     <View
       style={{ flex: wide ? 1.35 : 1, gap: 2, paddingLeft: wide ? 0 : 14 }}
       accessible
-      accessibilityLabel={value === '—' ? `No ${label.toLowerCase()} yet` : `${label}, ${value}`}
+      accessibilityLabel={value === '—' ? `No ${label.toLowerCase()} yet` : `${label}, ${value}${note ? `. ${note}` : ''}`}
     >
       <Text size={26} weight={600} figures numberOfLines={1} adjustsFontSizeToFit>
         {value}
@@ -70,6 +78,11 @@ function Column({ value, label, live, wide }: { value: string; label: string; li
           {label}
         </Text>
       </View>
+      {note && (
+        <Text variant="footnote" tone="secondary" figures numberOfLines={1}>
+          {note}
+        </Text>
+      )}
     </View>
   );
 }

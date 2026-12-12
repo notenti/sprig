@@ -26,6 +26,7 @@ shown in the units picked in Settings (defaulting to the phone's region).
 - [x] Widgets: show a bottle as the last feed when it is newer than nursing
 - [ ] Siri and Shortcuts: log a bottle and a medicine dose
 - [x] Medicine reminder: "next dose allowed at" from a minimum interval
+- [x] Feed reminder: feed every 2 to 4 h with a heads-up before it is due, and "Due by" on Today
 - [x] Insights: tummy time per day, and baths
 - [ ] Tummy time timer in a Live Activity and a widget, like nursing
 - [ ] Running bottle timer in the Live Activity and widgets

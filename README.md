@@ -72,8 +72,9 @@ history has it. Its design, data model and iPhone widgets carry on here.
   norms, no method). **Foods** lists each food first given, and which of the FDA's nine major
   allergens have come up, matched by food name. **Details** holds the name, birth date and sex, and
   **Babies** the household's babies.
-- **Reminders** (Settings › Reminders, on each phone, all off at first): a feed some time after the
-  last feed started, a medicine's next allowed dose, a wind-down before the next nap and the plan's
+- **Reminders** (Settings › Reminders, on each phone, all off at first): a feed due some time after
+  the last feed started (every 2 to 4 h), with an optional heads-up 15 min to 1 h before it and the
+  due time under Today's Feed ("Due by 3:40 PM"); a medicine's next allowed dose, a wind-down before the next nap and the plan's
   bedtime, and one-off reminders. Local notifications worked out again after every change to the
   log (`src/reminders/`), so a partner's logging moves them too.
 - **Doctor report**: Settings › Export › Doctor report shares a PDF of the last 7 to 90 days:

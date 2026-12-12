@@ -3,6 +3,7 @@ import { Platform, View } from 'react-native';
 import Reanimated, { type EntryAnimationsValues, useAnimatedScrollHandler, useSharedValue, withDelay, withSpring, withTiming } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useEntries } from '../data/log';
+import { useSettings } from '../data/settings';
 import { activeFeed, dayCounts, lastEvent, lastFinishedFeed, lastPee, lastPoop, onDay, runningEvent, startOfDay } from '../data/queries';
 import { useDrawer } from '../features/drawer/Drawer';
 import { FeedSection } from '../features/today/FeedSection';
@@ -11,6 +12,7 @@ import { StaleTimerNote } from '../features/today/StaleTimerNote';
 import { DiaperSection, SinceStrip } from '../features/today/Sections';
 import { ComingUp, RunningTimer, SoFar } from '../features/today/Upcoming';
 import { TodayHeader } from '../features/today/TodayHeader';
+import { feedDue } from '../reminders/schedule';
 import { Hairline, useNow } from '../ui/components';
 import { usePalette, useReduceMotion } from '../ui/theme';
 
@@ -19,6 +21,7 @@ export default function Today() {
   const insets = useSafeAreaInsets();
   const drawer = useDrawer();
   const log = useEntries();
+  const feedReminder = useSettings().reminders.feed;
   const now = useNow(60_000);
   const day = startOfDay(now);
 
@@ -81,6 +84,7 @@ export default function Today() {
               runningBottle={t.runningBottle}
               lastPee={t.lastPee}
               lastPoop={t.lastPoop}
+              dueAt={feedReminder.on ? (feedDue(log, feedReminder)?.at ?? null) : null}
             />
           </View>,
         )}

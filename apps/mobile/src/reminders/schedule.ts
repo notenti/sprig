@@ -6,8 +6,8 @@ import { AndroidImportance } from 'expo-notifications';
 import { Platform } from 'react-native';
 import { currentBaby } from '../data/babies';
 import { duration, time } from '../data/format';
-import { feedIsActive, isFeed, isFinishedBottle } from '../data/model';
-import type { Entry } from '../data/schema';
+import { eventIsRunning, feedIsActive, isFeed, isFinishedBottle } from '../data/model';
+import type { Entry, EventEntry } from '../data/schema';
 import { getSettings, sleepTargetsOf, updateSettings, type Reminders } from '../data/settings';
 import { nextNap, sleepPlan, typicalDay } from '../data/sleep';
 import { startOfDay } from '../data/queries';
@@ -19,20 +19,34 @@ const MIN = 60_000;
 
 export type Planned = { id: string; at: number; title: string; body: string };
 
+/** When the next feed is due: `minutes` after the last feed started, nursing or bottle. Null with no feed yet or
+ * while one runs, bottle included. Today shows it as "Due by", and the feed reminder goes off then. */
+export function feedDue(log: readonly Entry[], feed: Reminders['feed']): { at: number; from: number } | null {
+  if (log.some((e) => (isFeed(e) && feedIsActive(e)) || (e.kind === 'bottle' && eventIsRunning(e as EventEntry)))) return null;
+  const last = log.find((e) => isFeed(e) || isFinishedBottle(e));
+  return last ? { at: last.at + feed.minutes * MIN, from: last.at } : null;
+}
+
 /** The reminders due after `now`, from the log and this phone's settings. Pure, so it can be tested and shown. */
 export function plannedReminders(log: readonly Entry[], r: Reminders, babyName: string, now = Date.now()): Planned[] {
   const out: Planned[] = [];
   const who = babyName || 'the baby';
   if (r.feed.on) {
-    // From the start of the last feed, nursing or bottle; nothing while a feed runs.
-    const last = log.find((e) => isFeed(e) || isFinishedBottle(e));
-    const running = log.some((e) => isFeed(e) && feedIsActive(e));
-    if (last && !running) {
+    const due = feedDue(log, r.feed);
+    if (due) {
+      if (r.feed.lead > 0) {
+        out.push({
+          id: 'feed-soon',
+          at: due.at - r.feed.lead * MIN,
+          title: `Feed due by ${time(due.at)}`,
+          body: `${duration(r.feed.lead * 60)} to go. Last feed started at ${time(due.from)}.`,
+        });
+      }
       out.push({
         id: 'feed',
-        at: last.at + r.feed.minutes * MIN,
-        title: 'Feed',
-        body: `${duration(r.feed.minutes * 60)} since ${who}'s last feed started, at ${time(last.at)}.`,
+        at: due.at,
+        title: r.feed.lead > 0 ? 'Feed due now' : 'Feed',
+        body: `${duration(r.feed.minutes * 60)} since ${who}'s last feed started, at ${time(due.from)}.`,
       });
     }
   }
