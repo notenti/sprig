@@ -105,6 +105,8 @@ history has it. Its design, data model and iPhone widgets carry on here.
   Lock Screen one adds the time since the last pump when there was one in the last day) and
   "Quick Log" (start the side up next, or log a pee, poop or both), plus Control Center controls
   (Log Pee, Log Poop, Log Pee + Poop, Start Nursing). Android: "Since last feed" and "Quick Log".
+  Both are drawn like Today: the medium Since Last and Android's Since last feed are Today's since
+  strip (feed, pee, poop) over its tiles, and Quick Log is the Feed tile over Pee, Poop and Both.
   Between feeds they say which side to start on; while nursing, the buttons become a remote. Every
   button shows what it does: ▶ starts a side, ⏸ pauses, ⇄ switches, ✓ Done saves the feed.
 - **During a feed**: on iPhone, a Live Activity on the Lock Screen and in the Dynamic Island (the

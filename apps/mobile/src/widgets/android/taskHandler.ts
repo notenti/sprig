@@ -19,12 +19,12 @@ export async function widgetTaskHandler({ widgetInfo, widgetAction, clickAction,
   }
   const state = makeWidgetState(entries());
   const quick = widgetInfo.widgetName === QUICK_LOG_NAME;
-  renderWidget(quick ? renderQuickLog(state) : renderSinceLastFeed(state));
+  renderWidget(quick ? renderQuickLog(state) : renderSinceLastFeed(state, widgetInfo));
   if (acted) {
     // A feed started, paused or finished here shows in the other widget and the notification too:
     // the task may run with the app closed, when nothing else would redraw them.
     await requestWidgetUpdate(
-      quick ? { widgetName: WIDGET_NAME, renderWidget: () => renderSinceLastFeed(state) } : { widgetName: QUICK_LOG_NAME, renderWidget: () => renderQuickLog(state) },
+      quick ? { widgetName: WIDGET_NAME, renderWidget: (info) => renderSinceLastFeed(state, info) } : { widgetName: QUICK_LOG_NAME, renderWidget: () => renderQuickLog(state) },
     ).catch(() => undefined);
     syncFeedNotification(state);
   }

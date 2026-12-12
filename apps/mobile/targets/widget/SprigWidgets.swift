@@ -119,7 +119,7 @@ struct SideTile<Caption: View>: View {
     @Environment(\.midnight) private var midnight
 
     var body: some View {
-        let look = Theme.tile(Theme.color(side), filled: filled, midnight: midnight)
+        let look = Theme.tile(Theme.color(side), filled: filled, midnight: midnight, outlined: true)
         VStack(spacing: 4) {
             Glyph(symbol, size: 20)
             HStack(spacing: 4) {
@@ -285,18 +285,62 @@ struct StatusWidgetView: View {
         .minimumScaleFactor(0.7)
     }
 
+    /// The same layout as Android's Since last widget: Today's since strip over a row of its tiles.
+    /// Idle: start the side up next, pee, poop. During a feed: pause or resume, Done, pee, poop.
     private var medium: some View {
-        HStack(spacing: 14) {
-            VStack(alignment: .leading, spacing: 6) {
-                small
-                DaySummaryText(feeds: s.todayFeeds, pee: s.todayPee, poop: s.todayPoop)
-                    .font(.allo(.caption2))
-                    .foregroundStyle(.secondary)
-                    .lineLimit(1)
-                    .minimumScaleFactor(0.7)
+        VStack(alignment: .leading, spacing: 0) {
+            mediumHeading
+                .padding(.bottom, 2)
+            // Today's columns, the feed's a little wider (4 : 3 : 3), with hairlines between.
+            GeometryReader { geo in
+                let unit = (geo.size.width - 2 * StripRule.width) / 10
+                HStack(alignment: .center, spacing: 0) {
+                    Group {
+                        if let n = s.nursing {
+                            SinceColumn(label: "Total") { TotalTimerText(state: n) }
+                        } else {
+                            SinceColumn(label: s.bottleIsLatest ? "Bottle" : "Feed") { Text(Fmt.since(s.lastFedAt, now: entry.date)) }
+                        }
+                    }
+                    .frame(width: unit * 4, alignment: .leading)
+                    StripRule()
+                    SinceColumn(label: "Pee") { Text(Fmt.since(s.lastPee, now: entry.date)) }
+                        .frame(width: unit * 3, alignment: .leading)
+                    StripRule()
+                    SinceColumn(label: "Poop") { Text(Fmt.since(s.lastPoop, now: entry.date)) }
+                        .frame(width: unit * 3, alignment: .leading)
+                }
             }
-            QuickButtons(snapshot: s, now: entry.date)
-                .frame(width: 156)
+            .frame(height: 46)
+            Spacer(minLength: 8)
+            HStack(spacing: 8) {
+                if let n = s.nursing {
+                    SideActionTile(snapshot: s, state: n)
+                    DoneTileButton()
+                } else {
+                    SideActionTile(snapshot: s, state: nil)
+                }
+                DiaperTileButton(kind: .pee, title: "Pee", tint: Theme.pee, snapshot: s, now: entry.date)
+                DiaperTileButton(kind: .poop, title: "Poop", tint: Theme.poop, snapshot: s, now: entry.date)
+            }
+            .frame(height: 58)
+        }
+    }
+
+    /// "Since last", or during a feed what's running, after the side's glyph: "Feeding · Left".
+    @ViewBuilder private var mediumHeading: some View {
+        if let n = s.nursing {
+            let tint = n.runningSide.map { Theme.color($0) } ?? Color.secondary
+            HStack(spacing: 5) {
+                Glyph(n.isPaused ? "pause" : "nursing", size: 13)
+                Text(n.feedingLabel)
+            }
+            .font(.allo(.caption, .semibold))
+            .foregroundStyle(tint)
+        } else {
+            Text("Since last")
+                .font(.allo(.caption, .semibold))
+                .foregroundStyle(.secondary)
         }
     }
 
@@ -317,76 +361,54 @@ struct StatusWidgetView: View {
     }
 }
 
-/// The medium Since Last widget's buttons, in the Quick Log style: a start button for the side up
-/// next and a smaller one for the other side, over the diaper tiles. During a feed the top row
-/// pauses or resumes and the tiles switch sides or finish. The status column beside it
-/// already shows the times, so these buttons don't repeat them.
-struct QuickButtons: View {
+/// One of Today's since columns: the figure, then what it's for.
+struct SinceColumn<Value: View>: View {
+    let label: String
+    @ViewBuilder let value: Value
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 1) {
+            value
+                .font(Theme.figure(24, .semibold))
+                .foregroundStyle(Theme.ink)
+                .lineLimit(1)
+                .minimumScaleFactor(0.6)
+                // A figure shrunk to fit keeps its line's height, so the labels stay level.
+                .frame(height: 29, alignment: .leading)
+            Text(label)
+                .font(.allo(.caption))
+                .foregroundStyle(.secondary)
+                .lineLimit(1)
+        }
+    }
+}
+
+/// The hairline between since columns, as on Today.
+struct StripRule: View {
+    static let width: CGFloat = 21
+    var body: some View {
+        Rectangle().fill(Theme.hairline).frame(width: 1, height: 34).padding(.horizontal, 10)
+    }
+}
+
+/// The side's tile: Start the side up next (solid, outlined at Midnight), or during a feed pause the
+/// side in use (solid) or resume it (tinted), as on Today and Android's widget.
+struct SideActionTile: View {
     let snapshot: WidgetSnapshot
-    /// The timeline entry's date, which decides whether a just-tapped button still says "Logged".
-    var now: Date = .now
+    let state: NursingActivityAttributes.ContentState?
     @Environment(\.midnight) private var midnight
 
     var body: some View {
-        VStack(spacing: 8) {
-            if let n = snapshot.nursing {
-                pauseButton(n)
-                HStack(spacing: 6) {
-                    OtherSideTileButton(snapshot: snapshot, state: n)
-                    DoneTileButton()
-                }
-                .frame(height: 52)
-            } else {
-                HStack(spacing: 6) {
-                    Button(intent: NursingTapIntent(side: snapshot.nextSide)) {
-                        pill(side: snapshot.nextSide, filled: true) {
-                            Glyph("play", size: 13)
-                            Text("Start \(snapshot.nextSide.name)").font(.allo(.subheadline, .semibold))
-                        }
-                    }
-                    .accessibilityLabel("Start \(snapshot.nextSide.name.lowercased()) side")
-                    // The other side asks first, as on Today.
-                    Button(intent: StartOtherSideIntent(side: snapshot.nextSide.other)) {
-                        pill(side: snapshot.nextSide.other, filled: false) {
-                            Glyph("play", size: 12)
-                            Text(snapshot.nextSide.other.name).font(.allo(.caption))
-                        }
-                    }
-                    .frame(width: 58)
-                    .accessibilityLabel("Start \(snapshot.nextSide.other.name.lowercased()) side instead")
-                }
-                HStack(spacing: 6) {
-                    DiaperTileButton(kind: .pee, title: "Pee", tint: Theme.pee, snapshot: snapshot, now: now)
-                    DiaperTileButton(kind: .poop, title: "Poop", tint: Theme.poop, snapshot: snapshot, now: now)
-                    DiaperTileButton(kind: .both, title: "Both", tint: nil, snapshot: snapshot, now: now)
-                }
-                .frame(height: 52)
+        let side = state.map { $0.runningSide ?? $0.lastSide ?? snapshot.nextSide } ?? snapshot.nextSide
+        let paused = state?.isPaused ?? false
+        let verb = state == nil ? "Start" : paused ? "Resume" : "Pause"
+        Button(intent: NursingTapIntent(side: side)) {
+            ActionTile(title: "\(verb) \(side.name)", look: Theme.tile(Theme.color(side), filled: !paused, midnight: midnight, outlined: true)) {
+                Glyph(state == nil || paused ? "play" : "pause", size: 18)
             }
         }
         .buttonStyle(.plain)
-    }
-
-    /// Pauses the side in use, or resumes it when paused.
-    private func pauseButton(_ n: NursingActivityAttributes.ContentState) -> some View {
-        let side = n.runningSide ?? n.lastSide ?? snapshot.nextSide
-        return Button(intent: NursingTapIntent(side: side)) {
-            pill(side: side, filled: !n.isPaused) {
-                Glyph(n.isPaused ? "play" : "pause", size: 13)
-                Text(n.isPaused ? "Resume \(side.name)" : "Pause \(side.name)").font(.allo(.subheadline, .semibold))
-            }
-        }
-        .accessibilityLabel(n.isPaused ? "Resume \(side.name.lowercased()) side" : "Pause \(side.name.lowercased()) side")
-    }
-
-    private func pill<Content: View>(side: Side, filled: Bool, @ViewBuilder _ content: () -> Content) -> some View {
-        let look = Theme.tile(Theme.color(side), filled: filled, midnight: midnight)
-        return HStack(spacing: 5) { content() }
-            .lineLimit(1)
-            .minimumScaleFactor(0.7)
-            .foregroundStyle(look.ink)
-            .padding(.horizontal, 8)
-            .frame(maxWidth: .infinity, maxHeight: .infinity)
-            .tileBackground(ContainerRelativeShape(), look)
+        .accessibilityLabel("\(verb) \(side.name.lowercased()) side")
     }
 }
 
@@ -502,7 +524,7 @@ struct QuickLogSmallView: View {
 
     private var startButton: some View {
         let side = snapshot.nextSide
-        let look = Theme.tile(Theme.color(side), filled: true, midnight: midnight)
+        let look = Theme.tile(Theme.color(side), filled: true, midnight: midnight, outlined: true)
         return Button(intent: NursingTapIntent(side: side)) {
             VStack(alignment: .leading, spacing: 2) {
                 HStack(spacing: 5) {
@@ -532,7 +554,7 @@ struct QuickLogSmallView: View {
 
     private func nursingButton(_ n: NursingActivityAttributes.ContentState) -> some View {
         let side = n.runningSide ?? n.lastSide ?? snapshot.nextSide
-        let look = Theme.tile(Theme.color(side), filled: !n.isPaused, midnight: midnight)
+        let look = Theme.tile(Theme.color(side), filled: !n.isPaused, midnight: midnight, outlined: true)
         return Button(intent: NursingTapIntent(side: side)) {
             VStack(alignment: .leading, spacing: 0) {
                 HStack(spacing: 5) {

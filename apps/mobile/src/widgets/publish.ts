@@ -23,7 +23,7 @@ export async function publishNow() {
   if (Platform.OS === 'android') {
     syncFeedNotification(state);
     await Promise.all([
-      requestWidgetUpdate({ widgetName: WIDGET_NAME, renderWidget: () => renderSinceLastFeed(state) }),
+      requestWidgetUpdate({ widgetName: WIDGET_NAME, renderWidget: (info) => renderSinceLastFeed(state, info) }),
       requestWidgetUpdate({ widgetName: QUICK_LOG_NAME, renderWidget: () => renderQuickLog(state) }),
     ]).catch(() => undefined);
   }

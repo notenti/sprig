@@ -1,116 +1,107 @@
 import React from 'react';
-import { FlexWidget, SvgWidget, TextWidget, type HexColor, type WidgetRepresentation } from 'react-native-android-widget';
-import { sideName } from '../../data/model';
-import type { Side } from '../../data/schema';
-import { glyphSvg, type Glyph } from '../../ui/glyphs';
-import { light, solid, tint, type Palette } from '../../ui/palette';
+import { FlexWidget, type WidgetRepresentation } from 'react-native-android-widget';
+import { time } from '../../data/format';
+import { feedingTitle, other, sideName } from '../../data/model';
+import type { Palette } from '../../ui/palette';
 import { widgetPalettes } from './palettes';
 import { FINISH, LOG_BOTH, LOG_PEE, LOG_POOP, PAUSE, startAction } from '../actions';
-import type { WidgetState } from '../snapshot';
+import { lastFedAt, type WidgetState } from '../snapshot';
+import { G, GAP, Label, Row, sideColor, sideLook, solidLook, Space, Frame, Tile, TILE_RADIUS, tintedLook, washLook, hex, type Look } from './parts';
+import type { Glyph } from '../../ui/glyphs';
 
-// Like the iPhone's small Quick Log widget: start the side up next (or, during a feed,
-// pause, resume and finish), and log a pee, poop or both. The diaper counts confirm a tap.
+// Today's Feed and Diaper blocks in a 2 × 2, like the iPhone's small Quick Log. Idle: start the side
+// up next, then pee, poop and both. During a feed: the side in use (tap to pause or resume), then
+// switch to the other side, and Done.
 
 export const QUICK_LOG_NAME = 'QuickLog';
 
-const FONT = 'AlloVariable';
-const hex = (c: string) => c as HexColor;
-
-type Look = 'solid' | 'tinted';
-
-/** A glyph as the widget draws it: the dark stroke weight on dark palettes, as in the app. */
-function G({ name, color, size, c, second, above }: { name: Glyph; color: string; size: number; c: Palette; second?: string; above?: boolean }) {
-  return <SvgWidget svg={glyphSvg(name, color, { size, dark: c !== light, second })} style={{ width: size, height: size, ...(above ? { marginBottom: 3 } : { marginRight: 6 }) }} />;
+function QuickLog({ s, c }: { s: WidgetState; c: Palette }) {
+  const n = s.nursing;
+  if (n) {
+    const side = n.runningSide ?? n.lastSide ?? s.nextSide;
+    const running = n.runningSide !== null;
+    const started = s.nursingStart !== null ? `Started ${time(s.nursingStart)}` : ' ';
+    return (
+      <Frame c={c}>
+        <Big
+          action={running ? PAUSE : startAction(side)}
+          a11y={running ? `Pause ${sideName(side).toLowerCase()} side` : `Resume ${sideName(side).toLowerCase()} side`}
+          look={running ? sideLook(c, sideColor(c, side)) : tintedLook(sideColor(c, side))}
+          lead="nursing"
+          title={feedingTitle(n.runningSide)}
+          caption={started}
+          trail={running ? 'pause' : 'play'}
+          c={c}
+        />
+        <Space h={GAP} />
+        <Row flex={4}>
+          {[
+            <Tile
+              key="other"
+              action={startAction(other(side))}
+              a11y={`Switch to the ${sideName(other(side)).toLowerCase()} side`}
+              look={tintedLook(sideColor(c, other(side)))}
+              glyph={running ? 'switchSides' : 'play'}
+              label={sideName(other(side))}
+              c={c}
+            />,
+            <Tile key="done" action={FINISH} a11y="Finish the feed" look={solidLook(c, c.ink)} glyph="check" label="Done" c={c} />,
+          ]}
+        </Row>
+      </Frame>
+    );
+  }
+  const fed = lastFedAt(s);
+  return (
+    <Frame c={c}>
+      <Big
+        action={startAction(s.nextSide)}
+        a11y={`Start ${sideName(s.nextSide).toLowerCase()} side`}
+        look={sideLook(c, sideColor(c, s.nextSide))}
+        lead="play"
+        title={`Start ${sideName(s.nextSide)}`}
+        caption={fed === null ? 'First feed' : `Fed ${time(fed)}`}
+        c={c}
+      />
+      <Space h={GAP} />
+      <Row flex={4}>
+        {[
+          <Tile key="pee" action={LOG_PEE} a11y="Log pee" look={solidLook(c, c.rain)} glyph="pee" label="Pee" c={c} />,
+          <Tile key="poop" action={LOG_POOP} a11y="Log poop" look={solidLook(c, c.bark)} glyph="poop" label="Poop" c={c} />,
+          <Tile key="both" action={LOG_BOTH} a11y="Log pee and poop" look={washLook(c)} glyphColor={c.rain} second={c.bark} glyph="peeAndPoop" label="Both" c={c} />,
+        ]}
+      </Row>
+    </Frame>
+  );
 }
 
-// As Today's side tiles and the iPhone widget: Start and the side that's running are solid (a strong tint
-// and an outline at Midnight, through solid()), Resume tinted; play to start or resume, pause while running.
-// `side` stacks the glyph over the label and names the side under it, as on Done beside it, where the
-// pill shares the row: "Resume Left" on one line doesn't fit.
-function Pill({ action, label, a11y, color, look: kind, c, glyph, side }: { action: string; label: string; a11y: string; color: string; look: Look; c: Palette; glyph: Glyph; side?: string }) {
-  const above = side !== undefined;
-  const look = kind === 'solid' ? solid(c, color) : { fill: tint(color), ink: color };
+/** The big tile: what a tap does, its glyph leading, a line under it, and the action's glyph at the right
+ * while a feed runs (pause, or play to resume), as on Today's side tiles. */
+function Big({ action, a11y, look, lead, title, caption, trail, c }: { action: string; a11y: string; look: Look; lead: Glyph; title: string; caption: string; trail?: Glyph; c: Palette }) {
   return (
     <FlexWidget
       clickAction={action}
       accessibilityLabel={a11y}
       style={{
-        flex: 1,
-        height: 'match_parent',
+        flex: 5,
+        height: 0,
+        width: 'match_parent',
         backgroundColor: hex(look.fill),
-        borderRadius: 14,
-        ...(kind === 'solid' && c.night ? { borderWidth: 1.5, borderColor: hex(color) } : {}),
-        flexDirection: above ? 'column' : 'row',
-        alignItems: 'center',
+        borderRadius: TILE_RADIUS,
+        ...(look.border ? { borderWidth: 1.5, borderColor: hex(look.border) } : {}),
+        paddingHorizontal: 14,
+        flexDirection: 'column',
         justifyContent: 'center',
       }}
     >
-      <G name={glyph} color={look.ink} size={above ? 16 : 17} c={c} above={above} />
-      <TextWidget text={label} style={{ fontSize: 15, fontFamily: FONT, fontWeight: '600', color: hex(look.ink) }} />
-      {above && <TextWidget text={side} style={{ fontSize: 12, fontFamily: FONT, color: hex(look.ink) }} />}
-    </FlexWidget>
-  );
-}
-
-/** Pee and poop solid in their colors with their glyphs, as on Today; both on wash, its glyph in both colors.
- * The glyph sits above the word, as on Today's small tiles: a third of a small widget is too narrow for both in a row. */
-function Diaper({ action, label, color, glyph, c }: { action: string; label: string; color: string | null; glyph: Glyph; c: Palette }) {
-  const look = color ? solid(c, color) : { fill: c.wash, ink: c.ink };
-  return (
-    <FlexWidget
-      clickAction={action}
-      accessibilityLabel={`Log ${label.toLowerCase()}`}
-      style={{ flex: 1, height: 'match_parent', backgroundColor: hex(look.fill), borderRadius: 12, flexDirection: 'column', alignItems: 'center', justifyContent: 'center' }}
-    >
-      {color ? <G name={glyph} color={look.ink} size={16} c={c} above /> : <G name={glyph} color={c.rain} second={c.bark} size={16} c={c} above />}
-      <TextWidget text={label} style={{ fontSize: 14, fontFamily: FONT, fontWeight: '600', color: hex(look.ink) }} />
-    </FlexWidget>
-  );
-}
-
-function QuickLog({ s, c }: { s: WidgetState; c: Palette }) {
-  const color = (side: Side) => (side === 'left' ? c.pine : c.amber);
-  const n = s.nursing;
-  const side = n ? (n.runningSide ?? n.lastSide ?? s.nextSide) : s.nextSide;
-  const plural = (k: number, word: string) => `${k} ${word}${k === 1 ? '' : 's'}`;
-  return (
-    <FlexWidget
-      style={{ height: 'match_parent', width: 'match_parent', backgroundColor: hex(c.paper), borderRadius: 22, padding: 10, flexDirection: 'column' }}
-    >
-      <FlexWidget style={{ flex: 3, width: 'match_parent', flexDirection: 'row' }}>
-        {n ? (
-          // A row, not a fragment: the widget renderer can't draw fragments.
-          <FlexWidget style={{ flex: 1, height: 'match_parent', flexDirection: 'row' }}>
-            {n.runningSide ? (
-              <Pill action={PAUSE} label="Pause" a11y={`Pause ${sideName(side).toLowerCase()} side`} color={color(side)} look="solid" c={c} glyph="pause" side={sideName(side)} />
-            ) : (
-              <Pill action={startAction(side)} label="Resume" a11y={`Resume ${sideName(side).toLowerCase()} side`} color={color(side)} look="tinted" c={c} glyph="play" side={sideName(side)} />
-            )}
-            <FlexWidget style={{ width: 6 }} />
-            <FlexWidget
-              clickAction={FINISH}
-              accessibilityLabel="Finish the feed"
-              style={{ width: 64, height: 'match_parent', backgroundColor: hex(solid(c, c.ink).fill), borderRadius: 14, flexDirection: 'column', alignItems: 'center', justifyContent: 'center' }}
-            >
-              <G name="check" color={solid(c, c.ink).ink} size={16} c={c} above />
-              <TextWidget text="Done" style={{ fontSize: 14, fontFamily: FONT, fontWeight: '600', color: hex(solid(c, c.ink).ink) }} />
-            </FlexWidget>
-          </FlexWidget>
-        ) : (
-          <Pill action={startAction(side)} label={`Start ${sideName(side)}`} a11y={`Start ${sideName(side).toLowerCase()} side`} color={color(side)} look="solid" c={c} glyph="play" />
-        )}
+      <FlexWidget style={{ width: 'match_parent', flexDirection: 'row' }}>
+        <G name={lead} color={look.ink} size={20} c={c} />
+        <FlexWidget style={{ flex: 1, width: 0, height: 1 }} />
+        {trail ? <G name={trail} color={look.ink} size={20} c={c} /> : null}
       </FlexWidget>
-      <TextWidget
-        text={`${plural(s.todayPee, 'pee')} · ${plural(s.todayPoop, 'poop')} today`}
-        style={{ fontSize: 12, fontFamily: FONT, color: hex(c.secondary), marginTop: 6, marginBottom: 4 }}
-      />
-      <FlexWidget style={{ flex: 2, width: 'match_parent', flexDirection: 'row' }}>
-        <Diaper action={LOG_PEE} label="Pee" color={c.rain} glyph="pee" c={c} />
-        <FlexWidget style={{ width: 6 }} />
-        <Diaper action={LOG_POOP} label="Poop" color={c.bark} glyph="poop" c={c} />
-        <FlexWidget style={{ width: 6 }} />
-        <Diaper action={LOG_BOTH} label="Both" color={null} glyph="peeAndPoop" c={c} />
-      </FlexWidget>
+      <Space h={6} />
+      <Label text={title} color={look.ink} size={16} weight="600" fit />
+      <Label text={caption} color={look.ink} size={12} weight="500" />
     </FlexWidget>
   );
 }

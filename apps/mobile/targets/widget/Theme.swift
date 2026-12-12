@@ -55,11 +55,13 @@ enum Theme {
     static func tint(_ color: Color, pressed: Bool = false) -> Color { color.opacity(pressed ? 0.24 : 0.13) }
 
     /// A tile in a color: solid with paper-colored ink, or (`filled` false) a soft tint with the color
-    /// as ink. At Midnight a solid tile becomes a strong tint outlined in its color, so no block of
-    /// color lights a dark room (src/ui/palette.ts `solid`).
-    static func tile(_ color: Color, filled: Bool, midnight: Bool) -> (fill: Color, ink: Color, outline: Color) {
+    /// as ink. At Midnight a solid tile becomes a strong tint, so no block of color lights a dark
+    /// room (src/ui/palette.ts `solid`).
+    /// `outlined`: a side tile (Start, the running side), which Today outlines at Midnight so the
+    /// tint still reads as the main tap. Pee, Poop and Done are plain strong tints there.
+    static func tile(_ color: Color, filled: Bool, midnight: Bool, outlined: Bool = false) -> (fill: Color, ink: Color, outline: Color) {
         if !filled { return (tint(color), color, .clear) }
-        return midnight ? (tint(color, pressed: true), color, color) : (color, paper, .clear)
+        return midnight ? (tint(color, pressed: true), color, outlined ? color : .clear) : (color, paper, .clear)
     }
 
     /// Headings: Allo, a touch heavier than body text.
@@ -294,30 +296,6 @@ struct SprigMark: View {
             }
         }
         .accessibilityHidden(true)
-    }
-}
-
-/// "4 feeds · 6 pee · 1 poop", with glyphs standing in for the words pee and poop.
-struct DaySummaryText: View {
-    let feeds: Int
-    let pee: Int
-    let poop: Int
-
-    var body: some View {
-        HStack(spacing: 10) {
-            Text(feeds == 1 ? "1 feed" : "\(feeds) feeds")
-            HStack(spacing: 3) {
-                Glyph("pee", size: 14).foregroundStyle(Theme.pee)
-                Text("\(pee)")
-            }
-            HStack(spacing: 3) {
-                Glyph("poop", size: 14).foregroundStyle(Theme.poop)
-                Text("\(poop)")
-            }
-        }
-        .monospacedDigit()
-        .accessibilityElement(children: .ignore)
-        .accessibilityLabel("\(feeds == 1 ? "1 feed" : "\(feeds) feeds"), \(pee) pee, \(poop) poop")
     }
 }
 
