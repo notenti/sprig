@@ -47,11 +47,11 @@ The full tour of what Sprig does, screen by screen. The [README](../README.md) h
 - **Menu**: the button at Today's top left slides a menu in from the left with Log and Baby, and
   Settings at the foot. Tap outside it, swipe it left or press Back to close.
 - **Log**: everything logged, looked back on, by Day or by Range (with arrows, and Today or Now to
-  come back). A **day** is mostly the day itself: one line of figures (feeds, pee, poop, asleep), each
-  against a usual day (the average of the 7 days before that had anything logged, up to the same time
-  of day while the day is still going; none until 3 such days, and sleep only from days with sleep
-  logged), then the timeline. Today already has the day's counts; this adds how it compares. Tap a
-  figure for that topic's details. A **range** is the last 7, 14 or 30 days, everything since birth (from
+  come back). A **day** is a plain list of what was logged, with nothing to measure against: a line of counts
+  (feeds, diapers, asleep), then every entry in order under Night, Morning, Afternoon and Evening, each
+  with its time, its icon and what it was; a sleep says when it ended, and a feed how long after the
+  last one it came (not past 6 hours, which more likely means one wasn't logged). A sleep from the
+  night before opens the night. Tap an entry to open it. A **range** is the last 7, 14 or 30 days, everything since birth (from
   the first feed, diaper or sleep when logging began later), or two dates picked on a calendar (Pick
   dates: tap the first day, then the last). This phone remembers the choice; the arrows step back a
   whole range at a time, and every figure is against the same number of days before. A range has
@@ -63,11 +63,7 @@ The full tour of what Sprig does, screen by screen. The [README](../README.md) h
   baths) and **Health** when there were any. Each section has small charts by day (by week past 60 days, as a day's average) (nursing time by
   side, bottle volume, pumped, pee and poop, night sleep and naps, tummy time), each naming its
   busiest day; tap a day's bar to open that day. Health's **See all** lists its entries.
-  **The day** is a timeline, midnight to midnight, on a
-  scrolling hour scale: feeds, bottles, pumping and tummy time draw a bar as tall as they lasted
-  (nursing in each side's color, care in muted ink), each entry level with its start. Its rhythm
-  button lays the newborn rhythm beside the hours as a thin strip (feeds dark, sleep in stone), to
-  compare the day with; this phone remembers it. **A range** is added up rather than
+  **A range** is added up rather than
   drawn day by day. **A typical day** lays all its days over one: how often the baby was asleep at
   each time of day (taller where asleep on more of the days, counting only days with sleep logged and
   only times that have come), with the usual wake-up and bedtime marked, and feeds by the hour they

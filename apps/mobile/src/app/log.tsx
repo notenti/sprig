@@ -15,15 +15,13 @@ import type { Group } from '../data/groups';
 import { useEntries } from '../data/log';
 import { startOfDay } from '../data/queries';
 import { updateSettings, useSettings } from '../data/settings';
-import type { Entry } from '../data/schema';
 import * as S from '../features/insights/stats';
-import { DayStrip, Summary } from '../features/insights/Summary';
+import { Summary } from '../features/insights/Summary';
 import { useTrends } from '../features/insights/Topics';
 import { HeaderIcon, HeaderPill, ScreenHeader } from '../features/timeline/Clock';
-import { DayCanvas } from '../features/timeline/DayCanvas';
-import { dayModel } from '../features/timeline/model';
+import { DayList } from '../features/timeline/DayList';
 import { PeriodRhythm } from '../features/timeline/PeriodRhythm';
-import { Hairline, SectionHead, Segmented, useNow } from '../ui/components';
+import { Hairline, Segmented, useNow } from '../ui/components';
 import { solid, Text, usePalette, useReduceMotion } from '../ui/theme';
 
 export default function Log() {
@@ -31,7 +29,7 @@ export default function Log() {
   const log = useEntries();
   const now = useNow(60_000);
   const { current: baby } = useBabies();
-  const { rhythmOnDay, logRange } = useSettings();
+  const { logRange } = useSettings();
   const [mode, setMode] = useState<S.Mode>('day');
   const [dayStart, setDayStart] = useState(() => startOfDay(Date.now()));
   // How many whole ranges back from the chosen one: 0 is the latest.
@@ -102,16 +100,18 @@ export default function Log() {
     () => (
       <>
         {shown.mode === 'day' ? (
-          <DayStrip log={log} trends={trends} now={now} onOpen={openTopic} />
+          <DayList log={log} day={shown.interval.start} now={now} />
         ) : (
-          <Summary log={log} trends={trends} onOpen={openTopic} openDay={openDay} openRange={openRange} />
+          <>
+            <Summary log={log} trends={trends} onOpen={openTopic} openDay={openDay} openRange={openRange} />
+            <Hairline />
+            <View style={{ height: 18 }} />
+            <PeriodRhythm log={log} interval={shown.interval} now={now} openDay={openDay} />
+          </>
         )}
-        <Hairline />
-        <View style={{ height: 18 }} />
-        {shown.mode === 'day' ? <Day log={log} day={shown.interval.start} now={now} guide={rhythmOnDay} /> : <PeriodRhythm log={log} interval={shown.interval} now={now} openDay={openDay} />}
       </>
     ),
-    [shown, log, trends, now, rhythmOnDay, openTopic, openDay, openRange],
+    [shown, log, trends, now, openTopic, openDay, openRange],
   );
 
   const days = S.rangeDays(range);
@@ -225,42 +225,6 @@ function Chip({ title, selected, onPress }: { title: string; selected: boolean; 
     >
       <Text variant="subheadline" weight={selected ? 600 : 500} figures color={selected ? on.ink : c.ink}>
         {title}
-      </Text>
-    </Pressable>
-  );
-}
-
-/** The day itself, to scale, with the rhythm toggle on its heading. */
-function Day({ log, day, now, guide }: { log: readonly Entry[]; day: number; now: number; guide: boolean }) {
-  const model = useMemo(() => dayModel(log, day, now), [log, day, now]);
-  return (
-    <>
-      <SectionHead title="The day" sub={model.items.length === 0 ? undefined : `${model.items.length} ${model.items.length === 1 ? 'entry' : 'entries'}`}>
-        <HeaderIcon
-          glyph="rhythm"
-          label="Rhythm guide"
-          selected={guide}
-          onPress={() => {
-            Haptics.selectionAsync().catch(() => undefined);
-            updateSettings({ rhythmOnDay: !guide });
-          }}
-        />
-      </SectionHead>
-      {guide && <GuideNote />}
-      <View style={{ paddingTop: 8 }}>
-        <DayCanvas model={model} guide={guide} />
-      </View>
-    </>
-  );
-}
-
-/** Says what the strip beside the hours is, and opens the rhythm in full. */
-function GuideNote() {
-  const c = usePalette();
-  return (
-    <Pressable onPress={() => router.push('/rhythm')} accessibilityRole="link" accessibilityHint="Opens the rhythm in full" style={({ pressed }) => ({ paddingBottom: 8, opacity: pressed ? 0.6 : 1 })}>
-      <Text variant="footnote" tone="secondary">
-        Beside the hours: a newborn’s rhythm. <Text variant="footnote" color={c.ink}>See it ›</Text>
       </Text>
     </Pressable>
   );

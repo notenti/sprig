@@ -2,8 +2,8 @@
 // any) as count tiles, a day's average over the days so far, and the figures that need a longer look
 // (gaps between feeds, the longest without poop, bottle and pumped volume), with small charts by day (by
 // week past 60 days); tap a day's bar to open that day. Everything is here: there's no separate charts
-// page for a range. Health lists its entries behind See all. A day: `DayStrip`.
-import { useMemo, useState } from 'react';
+// page for a range. Health lists its entries behind See all.
+import { useState } from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
 import Reanimated, { useAnimatedProps } from 'react-native-reanimated';
 import Svg, { Path } from 'react-native-svg';
@@ -19,7 +19,6 @@ import { Stat } from '../today/Upcoming';
 import { lighter, number } from './charts';
 import * as S from './stats';
 import type { Trends } from './Topics';
-import { USUAL_DAYS, usualDay } from './usual';
 
 export function Summary({ log, trends, onOpen, openDay, openRange }: { log: readonly Entry[]; trends: Trends; onOpen: (group: Group) => void; openDay: (day: number) => void; openRange: (start: number, end: number) => void }) {
   const p = usePalette();
@@ -314,56 +313,4 @@ function Tiles({ children }: { children: React.ReactNode }) {
  * under it has the room. Today's own counts are on Today; this adds how the day compares. Each figure
  * opens its topic's details.
  */
-export function DayStrip({ log, trends, now, onOpen }: { log: readonly Entry[]; trends: Trends; now: number; onOpen: (group: Group) => void }) {
-  const p = usePalette();
-  const day = trends.interval.start;
-  const s = trends.compare.current.summary;
-  const sleep = trends.sleep.current.totalSec;
-  const usual = useMemo(() => usualDay(log, day, now), [log, day, now]);
-  const ongoing = S.contains(trends.interval, now);
-  const count = (v: number, u: number | undefined) => (u === undefined ? null : Math.abs(v - u) < 0.5 ? 'Usual' : `${v > u ? '+' : '−'}${number(Math.abs(v - u))}`);
-  const sleepNote = usual?.sleepSec == null ? null : Math.abs(sleep - usual.sleepSec) < 600 ? 'Usual' : `${sleep > usual.sleepSec ? '+' : '−'}${duration(Math.abs(sleep - usual.sleepSec))}`;
-  return (
-    <View style={{ paddingTop: 16, paddingBottom: 16 }}>
-      <View style={{ flexDirection: 'row' }}>
-        <Figure value={String(s.feeds)} label={s.feeds === 1 ? 'Feed' : 'Feeds'} note={count(s.feeds, usual?.feeds)} onPress={() => onOpen('feeds')} first />
-        <Hairline vertical />
-        <Figure value={String(s.pee)} label="Pee" color={p.rain} note={count(s.pee, usual?.pee)} onPress={() => onOpen('diapers')} />
-        <Hairline vertical />
-        <Figure value={String(s.poop)} label="Poop" color={p.bark} note={count(s.poop, usual?.poop)} onPress={() => onOpen('diapers')} />
-        <Hairline vertical />
-        <Figure value={sleep > 0 ? duration(sleep) : '–'} label="Asleep" note={sleep > 0 ? sleepNote : null} onPress={() => onOpen('sleep')} wide />
-      </View>
-      <Text variant="footnote" tone="tertiary" style={{ paddingTop: 10 }}>
-        {usual
-          ? `Against a usual day: the ${USUAL_DAYS} days before${ongoing ? ', up to this time' : ''}. Tap a figure for more.`
-          : 'Not enough days logged before this one to say what’s usual. Tap a figure for more.'}
-      </Text>
-    </View>
-  );
-}
 
-function Figure({ value: target, label, color, note: noteTarget, onPress, first, wide }: { value: string; label: string; color?: string; note: string | null; onPress: () => void; first?: boolean; wide?: boolean }) {
-  const value = useTweenText(target);
-  const tweenedNote = useTweenText(noteTarget ?? '');
-  const note = noteTarget === null ? null : tweenedNote;
-  return (
-    <Pressable
-      onPress={onPress}
-      accessibilityRole="button"
-      accessibilityLabel={`${label}, ${value}${note ? `, ${note}` : ''}`}
-      accessibilityHint={`Shows ${label.toLowerCase()} in full`}
-      style={({ pressed }) => ({ flex: wide ? 1.4 : 1, gap: 2, paddingLeft: first ? 0 : 12, opacity: pressed ? 0.6 : 1 })}
-    >
-      <Text size={26} weight={600} figures numberOfLines={1} adjustsFontSizeToFit color={color}>
-        {value}
-      </Text>
-      <Text variant="footnote" tone="secondary" color={color} numberOfLines={1}>
-        {label}
-      </Text>
-      <Text variant="footnote" tone="secondary" figures numberOfLines={1} adjustsFontSizeToFit>
-        {note ?? ' '}
-      </Text>
-    </Pressable>
-  );
-}
