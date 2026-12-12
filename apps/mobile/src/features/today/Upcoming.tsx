@@ -228,7 +228,7 @@ export function SoFar({ log, today, counts, now }: { log: Entry[]; today: Entry[
 }
 
 /** A day's count as a tile, like the feed block's: tinted in its color (pee, poop), else a quiet wash. */
-function Stat({ value, label, color, wide }: { value: string; label: string; color?: string; wide?: boolean }) {
+export function Stat({ value, label, color, wide }: { value: string; label: string; color?: string; wide?: boolean }) {
   const c = usePalette();
   return (
     <View

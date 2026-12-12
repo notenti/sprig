@@ -59,6 +59,7 @@ shown in the units picked in Settings (defaulting to the phone's region).
 - [x] One Log in place of History, Insights and the day timeline: All or a group, by day, week or month
 - [x] Every kind in one of four groups (Feeds, Diapers, Care, Health), shared by the Log and the + menu
 - [x] A day's bar opens that day; a group's day shows its figures above the timeline
+- [x] Log redone as Today looking back: count tiles for Feed, Diaper, Sleep (Care, Health) on top, each opening its topic, then the day to scale or the week or month as a calendar; the group menu is gone
 - [x] Baby page: age, growth charts, Rhythm and the baby's details (moved from Settings)
 - [x] CSV export moved to Settings
 

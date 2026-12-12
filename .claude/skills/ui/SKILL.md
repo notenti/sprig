@@ -44,7 +44,7 @@ isn't one of the five, make it bigger or heavier, or make it solid ink.
 Solid ink (`solid(c, c.ink)`) is the action color when the action isn't one of the five things:
 Done, Save, a page's one main button (Share PDF, Start sharing, Add), a switch that's on (track
 `solid(c, c.ink).fill`, thumb `solid(c, c.ink).ink`), and a selected chip in a row of filter or
-pick chips (the Log's groups, foods); unselected chips are wash. A segmented control marks its
+pick chips (foods); unselected chips are wash. A segmented control marks its
 choice with paper on the wash track instead (`Segmented`, `Choices`).
 
 Always go through `solid()`, never `backgroundColor: c.rain` by hand: at Midnight `solid()`

@@ -2,9 +2,9 @@
 // before. A day shows only the figures (the timeline below them shows the rest); a week or month
 // adds charts by day, and tapping a day's bar offers to open that day.
 import { useMemo, useState } from 'react';
-import { Pressable, View } from 'react-native';
+import { View } from 'react-native';
 import { duration } from '../../data/format';
-import { GROUPS, type Group } from '../../data/groups';
+import type { Group } from '../../data/groups';
 import { addDays } from '../../data/queries';
 import type { Entry } from '../../data/schema';
 import { sleepDays, sleepTotals, type SleepDay, type SleepTotals } from '../../data/sleep';
@@ -294,38 +294,6 @@ function Care({ period, trends: { interval, data, compare: c }, openDay }: Topic
   );
 }
 
-/** All, for a week or month: each group's headline figures under its name; tap a name to open it. */
-export function Overview({ trends, onOpen }: { trends: Trends; onOpen: (group: Group) => void }) {
-  const p = usePalette();
-  const c = trends.compare;
-  const rows: Record<Exclude<Group, 'health'>, Stat[]> = {
-    feeds: feedingStats(c, p)[0],
-    diapers: diaperStats(c, p)[1],
-    sleep: sleepStats(c, trends.sleep)[0],
-    care: careStats(c)[0],
-  };
-  return (
-    <View>
-      {GROUPS.filter((g): g is { id: Exclude<Group, 'health'>; title: string } => g.id !== 'health').map((g) => (
-        <View key={g.id}>
-          <Pressable
-            onPress={() => onOpen(g.id)}
-            accessibilityRole="button"
-            accessibilityHint={`Shows ${g.title.toLowerCase()} in full`}
-            style={({ pressed }) => ({ flexDirection: 'row', alignItems: 'center', gap: 6, paddingTop: 20, paddingBottom: 8, opacity: pressed ? 0.6 : 1 })}
-          >
-            <Text variant="body" weight={600} style={{ flex: 1 }} accessibilityRole="header">
-              {g.title}
-            </Text>
-            <Icon name="chevron" color={p.tertiary} />
-          </Pressable>
-          <StatGrid rows={[rows[g.id]]} />
-        </View>
-      ))}
-    </View>
-  );
-}
-
 // MARK: Pieces
 
 type Stat = { title: string; glyph?: Glyph; tint?: string; value: string; detail?: string; delta: string | null };
@@ -467,7 +435,7 @@ function DailyFeedingCard({ period, interval, data, openDay }: { period: S.Perio
       title="Feeding by day"
       subtitle={subtitle}
       accessory={
-        <View style={{ width: hasBottles ? 210 : 140 }}>
+        <View>
           <Segmented
             label="Show"
             value={shown}

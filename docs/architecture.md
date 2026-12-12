@@ -22,8 +22,10 @@
   the log in its own SQLite and syncing it with each phone over a WebSocket. When one parent logs
   something, the Worker silently pushes the other phones (APNs and FCM) so their widgets catch up
   (`src/sync/wake.ts`); this is off until the push keys are set up.
-- **The Log's trends** are pure aggregation in `src/features/insights/stats.ts`, drawn with
-  `react-native-gifted-charts`.
+- **The Log's trends** are pure aggregation in `src/features/insights/stats.ts`. The Log's count
+  tiles are `src/features/insights/Summary.tsx`, a topic in full is `Topics.tsx` (charts drawn with
+  `react-native-gifted-charts`), and the time under them is `src/features/timeline/` (`DayCanvas`
+  for a day, `PeriodCalendar` for a week or month).
 
 ## Sharing
 
