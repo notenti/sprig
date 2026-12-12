@@ -9,6 +9,7 @@ import { duration } from '../../data/format';
 import { inGroup, type Group } from '../../data/groups';
 import type { Entry } from '../../data/schema';
 import { addDays } from '../../data/queries';
+import { useTween, useTweenText } from '../../ui/motion';
 import { volume } from '../../data/units';
 import { Hairline, SectionHead } from '../../ui/components';
 import { Icon, Text, usePalette } from '../../ui/theme';
@@ -55,57 +56,57 @@ export function Summary({ log, trends, onOpen, openDay, openRange }: { log: read
     <View>
       <Head title="Feed" sub={status(c.perDayDelta(s.feeds, ps.feeds, ps.feeds > 0))} />
       <Tiles>
-        <Stat value={number(per(s.feeds))} label="Feeds" />
-        <Stat value={s.leftSec > 0 ? duration(per(s.leftSec)) : '–'} label="Left" color={p.pine} wide />
-        <Stat value={s.rightSec > 0 ? duration(per(s.rightSec)) : '–'} label="Right" color={p.amber} wide />
+        <Count value={number(per(s.feeds))} label="Feeds" />
+        <Count value={s.leftSec > 0 ? duration(per(s.leftSec)) : '–'} label="Left" color={p.pine} wide />
+        <Count value={s.rightSec > 0 ? duration(per(s.rightSec)) : '–'} label="Right" color={p.amber} wide />
       </Tiles>
       {(s.avgIntervalSec !== null || s.longestStretchSec !== null) && (
         <Tiles>
-          <Stat value={s.avgIntervalSec !== null ? duration(s.avgIntervalSec) : '–'} label="Between feeds" wide />
-          <Stat value={s.longestStretchSec !== null ? duration(s.longestStretchSec) : '–'} label="Longest stretch" wide />
+          <Count value={s.avgIntervalSec !== null ? duration(s.avgIntervalSec) : '–'} label="Between feeds" wide />
+          <Count value={s.longestStretchSec !== null ? duration(s.longestStretchSec) : '–'} label="Longest stretch" wide />
         </Tiles>
       )}
       {mini('Nursing time', mins, days.map((d) => ({ day: d.day, stacks: [{ value: d.leftMin, color: p.pine }, { value: d.rightMin, color: p.amber }] })))}
       {s.bottles + v.pumps > 0 && (
         <Tiles>
-          {s.bottles > 0 && <Stat value={number(per(s.bottles))} label="Bottles" color={p.heather} />}
-          {v.bottleML > 0 && <Stat value={volume(per(v.bottleML))} label="In bottles" color={p.heather} />}
-          {v.pumps > 0 && <Stat value={volume(per(v.pumpedML))} label="Pumped" />}
+          {s.bottles > 0 && <Count value={number(per(s.bottles))} label="Bottles" color={p.heather} />}
+          {v.bottleML > 0 && <Count value={volume(per(v.bottleML))} label="In bottles" color={p.heather} />}
+          {v.pumps > 0 && <Count value={volume(per(v.pumpedML))} label="Pumped" />}
         </Tiles>
       )}
       {v.bottleML > 0 && mini('Bottle volume', volume, vols.map((d) => ({ day: d.day, stacks: [{ value: d.breastMilkML + d.formulaML, color: p.heather }] })))}
       {v.pumpedML > 0 && mini('Pumped', volume, vols.map((d) => ({ day: d.day, stacks: [{ value: d.pumpedML, color: nap }] })))}
       {so.meals > 0 && (
         <Tiles>
-          <Stat value={number(per(so.meals))} label="Solids" wide />
-          <Stat value={String(so.foods)} label="Foods in all" wide />
+          <Count value={number(per(so.meals))} label="Solids" wide />
+          <Count value={String(so.foods)} label="Foods in all" wide />
         </Tiles>
       )}
 
       <Head title="Diaper" sub={status(c.perDayDelta(s.diapers, ps.diapers, ps.diapers > 0))} />
       <Tiles>
-        <Stat value={number(per(s.pee))} label="Pee" color={p.rain} />
-        <Stat value={number(per(s.poop))} label="Poop" color={p.bark} />
-        <Stat value={number(per(s.diapers))} label="Diapers" />
+        <Count value={number(per(s.pee))} label="Pee" color={p.rain} />
+        <Count value={number(per(s.poop))} label="Poop" color={p.bark} />
+        <Count value={number(per(s.diapers))} label="Diapers" />
       </Tiles>
       {s.longestPoopGapSec !== null && (
         <Tiles>
-          <Stat value={duration(s.longestPoopGapSec)} label="Longest without poop" wide />
+          <Count value={duration(s.longestPoopGapSec)} label="Longest without poop" wide />
         </Tiles>
       )}
       {po.tries > 0 && (
         <Tiles>
-          <Stat value={number(per(po.inPotty))} label="In the potty" wide />
-          <Stat value={number(per(po.accidents))} label="Accidents" wide />
+          <Count value={number(per(po.inPotty))} label="In the potty" wide />
+          <Count value={number(per(po.accidents))} label="Accidents" wide />
         </Tiles>
       )}
       {mini('Pee and poop', (n) => String(Math.round(n)), days.map((d) => ({ day: d.day, stacks: [{ value: d.pee, color: p.rain }, { value: d.poop, color: p.bark }] })))}
 
       <Head title="Sleep" sub={status(slept ? c.durationDelta(per(sleep.totalSec), psleep.totalSec / c.pdiv, psleep.sleeps > 0) : 'Not logged')} />
       <Tiles>
-        <Stat value={slept ? duration(per(sleep.totalSec)) : '–'} label="Asleep" wide />
-        <Stat value={slept ? number(per(sleep.naps)) : '–'} label="Naps" />
-        <Stat value={slept ? duration(sleep.longestSec) : '–'} label="Longest" wide />
+        <Count value={slept ? duration(per(sleep.totalSec)) : '–'} label="Asleep" wide />
+        <Count value={slept ? number(per(sleep.naps)) : '–'} label="Naps" />
+        <Count value={slept ? duration(sleep.longestSec) : '–'} label="Longest" wide />
       </Tiles>
       {slept && mini('Night sleep and naps', duration, trends.sleep.days.map((d) => ({ day: d.day, stacks: [{ value: d.nightSec, color: p.ink }, { value: d.napSec, color: nap }] })))}
 
@@ -113,9 +114,9 @@ export function Summary({ log, trends, onOpen, openDay, openRange }: { log: read
         <>
           <Head title="Care" sub={status(null)} />
           <Tiles>
-            <Stat value={care.tummySec > 0 ? duration(per(care.tummySec)) : '–'} label="Tummy time" wide />
+            <Count value={care.tummySec > 0 ? duration(per(care.tummySec)) : '–'} label="Tummy time" wide />
             {/* A count for the whole range: "0.3 baths a day" reads oddly. */}
-            <Stat value={String(care.baths)} label="Baths in all" wide />
+            <Count value={String(care.baths)} label="Baths in all" wide />
           </Tiles>
           {care.tummySec > 0 && mini('Tummy time', duration, careDays.map((d) => ({ day: d.day, stacks: [{ value: d.tummySec, color: nap }] })))}
         </>
@@ -141,7 +142,9 @@ function healthLine(entries: Entry[]) {
 }
 
 /** A section heading; Health's has a See all button on the right, a pill like Shortcuts' Edit so it reads as a button. */
-function Head({ title, sub, action, onPress }: { title: string; sub?: string; action?: string; onPress?: () => void }) {
+function Head({ title, sub: target, action, onPress }: { title: string; sub?: string; action?: string; onPress?: () => void }) {
+  const tweened = useTweenText(target ?? '');
+  const sub = target === undefined ? undefined : tweened;
   const c = usePalette();
   return (
     <View>
@@ -205,6 +208,11 @@ function MiniBars({ title, fmt, bars, now, open }: { title: string; fmt: (v: num
   const c = usePalette();
   const totals = bars.map((b) => b.stacks.reduce((t, x) => t + x.value, 0));
   const max = Math.max(0, ...totals);
+  // Heights ease to their new values, the old bars stretched over the new count first; the scale eases too.
+  const k = bars[0]?.stacks.length ?? 1;
+  const stacks = useTween(bars.flatMap((b) => (b.day > now ? b.stacks.map(() => 0) : b.stacks.map((x) => x.value))), { stride: k });
+  const scale = useTween([max])[0];
+  const most = useTweenText(fmt(max));
   if (max === 0) return null;
   const gap = bars.length > 20 ? 2 : bars.length > 10 ? 4 : 6;
   return (
@@ -214,12 +222,14 @@ function MiniBars({ title, fmt, bars, now, open }: { title: string; fmt: (v: num
           {title}
         </Text>
         <Text variant="footnote" tone="secondary" figures>
-          {`Most ${fmt(max)}`}
+          {`Most ${most}`}
         </Text>
       </View>
       <View style={{ height: MINI_HEIGHT, flexDirection: 'row', alignItems: 'flex-end', gap }}>
         {bars.map((b, i) => {
           const total = totals[i];
+          const parts = stacks.slice(i * k, i * k + k);
+          const shown = parts.reduce((t, v) => t + v, 0);
           const date = new Date(b.day).toLocaleDateString([], { weekday: b.days === 1 ? 'long' : undefined, month: 'long', day: 'numeric' });
           const label = b.days === 1 ? date : `The week from ${date}`;
           return (
@@ -233,11 +243,11 @@ function MiniBars({ title, fmt, bars, now, open }: { title: string; fmt: (v: num
               style={({ pressed }) => ({ flex: 1, height: '100%', justifyContent: 'flex-end', opacity: pressed ? 0.5 : 1 })}
             >
               {b.day <= now &&
-                (total === 0 ? (
+                (shown <= 0.0001 ? (
                   <View style={{ height: 2, borderRadius: 1, backgroundColor: c.hairline }} />
                 ) : (
-                  <View style={{ height: Math.max(3, (total / max) * MINI_HEIGHT), borderRadius: 3, overflow: 'hidden', flexDirection: 'column-reverse' }}>
-                    {b.stacks.map((x, k) => (x.value > 0 ? <View key={k} style={{ flex: x.value, backgroundColor: x.color }} /> : null))}
+                  <View style={{ height: Math.max(total === 0 ? 2 : 3, Math.min(1, shown / scale) * MINI_HEIGHT), borderRadius: 3, overflow: 'hidden', flexDirection: 'column-reverse' }}>
+                    {b.stacks.map((x, j) => (parts[j] > 0 ? <View key={j} style={{ flex: parts[j], backgroundColor: x.color }} /> : null))}
                   </View>
                 ))}
             </Pressable>
@@ -246,6 +256,11 @@ function MiniBars({ title, fmt, bars, now, open }: { title: string; fmt: (v: num
       </View>
     </View>
   );
+}
+
+/** A tile whose figure counts to its new value when the day or range changes. */
+function Count(props: Parameters<typeof Stat>[0]) {
+  return <Stat {...props} value={useTweenText(props.value)} />;
 }
 
 function Tiles({ children }: { children: React.ReactNode }) {
@@ -287,7 +302,10 @@ export function DayStrip({ log, trends, now, onOpen }: { log: readonly Entry[]; 
   );
 }
 
-function Figure({ value, label, color, note, onPress, first, wide }: { value: string; label: string; color?: string; note: string | null; onPress: () => void; first?: boolean; wide?: boolean }) {
+function Figure({ value: target, label, color, note: noteTarget, onPress, first, wide }: { value: string; label: string; color?: string; note: string | null; onPress: () => void; first?: boolean; wide?: boolean }) {
+  const value = useTweenText(target);
+  const tweenedNote = useTweenText(noteTarget ?? '');
+  const note = noteTarget === null ? null : tweenedNote;
   return (
     <Pressable
       onPress={onPress}

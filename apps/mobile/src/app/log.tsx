@@ -60,10 +60,9 @@ export default function Log() {
   const range = useMemo(() => (back === 0 ? latest : S.shiftRange(latest, -back)), [latest, back]);
   const day = useMemo(() => S.dayInterval(dayStart), [dayStart]);
   const interval = mode === 'day' ? day : range;
-  // The page below the chips follows a step behind: the chip or arrow answers at once, the old figures dim
-  // while the new ones are worked out, then the new page settles in (`settle`).
+  // The page below the chips follows a step behind, so the chip or arrow answers at once. Its figures and
+  // charts then move to their new values (`ui/motion.ts`); only Day and Range, different pages, swap (`settle`).
   const shown = useDeferredValue(useMemo(() => ({ mode, interval }), [mode, interval]));
-  const pending = shown.interval !== interval || shown.mode !== mode;
   const trends = useTrends(log, shown.interval, now);
   const reduce = useReduceMotion();
   const since = 'since' in logRange;
@@ -132,8 +131,8 @@ export default function Log() {
           dates={title === S.rangeTitle(range, now) ? `${days} days` : `${S.rangeTitle(range, now)} · ${days} ${days === 1 ? 'day' : 'days'}`}
         />
       )}
-      <ScrollView key={shown.mode} contentContainerStyle={{ paddingHorizontal: 20, paddingBottom: 32 }} style={{ opacity: pending ? 0.4 : 1 }}>
-        <Reanimated.View key={`${shown.interval.start}-${shown.interval.end}`} entering={reduce ? undefined : settle}>
+      <ScrollView key={shown.mode} contentContainerStyle={{ paddingHorizontal: 20, paddingBottom: 32 }}>
+        <Reanimated.View entering={reduce ? undefined : settle}>
           {shown.mode === 'day' ? (
             <DayStrip log={log} trends={trends} now={now} onOpen={openTopic} />
           ) : (
@@ -148,12 +147,12 @@ export default function Log() {
   );
 }
 
-/** A new day or range comes in from where the dimmed one left off: a soft fade and a few points' rise. */
+/** Day or Range comes in with a soft fade and a few points' rise. */
 function settle(_: EntryAnimationsValues) {
   'worklet';
   const timing = { duration: 320, easing: Easing.out(Easing.cubic) };
   return {
-    initialValues: { opacity: 0.4, transform: [{ translateY: 10 }] },
+    initialValues: { opacity: 0, transform: [{ translateY: 10 }] },
     animations: { opacity: withTiming(1, timing), transform: [{ translateY: withTiming(0, timing) }] },
   };
 }

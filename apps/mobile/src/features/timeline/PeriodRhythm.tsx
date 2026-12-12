@@ -12,6 +12,7 @@ import { Hairline, SectionHead } from '../../ui/components';
 import { Text, usePalette } from '../../ui/theme';
 import { shortHour } from '../insights/charts';
 import { type Night, rhythm, SLOTS } from '../insights/rhythm';
+import { useTween } from '../../ui/motion';
 import * as S from '../insights/stats';
 import type { Interval } from '../insights/stats';
 
@@ -30,7 +31,12 @@ export function PeriodRhythm({ log, interval, now, openDay }: { log: readonly En
   const span = S.rangeDays(interval);
   const x = (hours: number) => (hours / 24) * width;
   const hasBottles = r.feeds.some((f) => f.bottle > 0);
-  const feedMax = Math.max(0.0001, ...r.feeds.map((f) => f.left + f.right + f.bottle));
+  // Everything drawn eases from the last range's shape to this one's.
+  const asleep = useTween(r.asleep.map((v) => v ?? NaN));
+  const flat = useTween(r.feeds.flatMap((f) => [f.left, f.right, f.bottle]), { stride: 3 });
+  const feeds = r.feeds.map((_, h) => ({ left: flat[h * 3], right: flat[h * 3 + 1], bottle: flat[h * 3 + 2] }));
+  const feedMax = useTween([Math.max(0.0001, ...r.feeds.map((f) => f.left + f.right + f.bottle))])[0];
+  const [wakeAt, bedAt] = useTween([r.wakeUp ?? NaN, r.bedtime ?? NaN]);
 
   if (r.days < 2) {
     return (
@@ -47,7 +53,8 @@ export function PeriodRhythm({ log, interval, now, openDay }: { log: readonly En
   let area = '';
   if (width > 0) {
     let open = false;
-    r.asleep.forEach((v, k) => {
+    asleep.forEach((n, k) => {
+      const v = Number.isNaN(n) ? null : n;
       const x0 = (k / SLOTS) * width;
       const x1 = ((k + 1) / SLOTS) * width;
       if (v === null) {
@@ -61,8 +68,8 @@ export function PeriodRhythm({ log, interval, now, openDay }: { log: readonly En
     });
     if (open) area += ` L${width} ${ASLEEP_H} Z`;
   }
-  const marks = [r.wakeUp !== null && { at: r.wakeUp, label: `Up ${clockTime(r.wakeUp)}` }, r.bedtime !== null && { at: r.bedtime, label: `Bed ${clockTime(r.bedtime)}` }].filter(
-    (m): m is { at: number; label: string } => !!m,
+  const marks = [r.wakeUp !== null && { key: 'up', at: wakeAt, label: `Up ${clockTime(wakeAt)}` }, r.bedtime !== null && { key: 'bed', at: bedAt, label: `Bed ${clockTime(bedAt)}` }].filter(
+    (m): m is { key: string; at: number; label: string } => !!m,
   );
 
   return (
@@ -79,7 +86,7 @@ export function PeriodRhythm({ log, interval, now, openDay }: { log: readonly En
               <Path d={area} fill={c.ink} fillOpacity={SLEEP_OPACITY} />
               <Rect x={0} y={ASLEEP_H - 1} width={width} height={1} fill={c.hairline} />
               {marks.map((m) => (
-                <Rect key={m.label} x={x((m.at / 60) % 24) - 0.75} y={12} width={1.5} height={ASLEEP_H - 12} fill={c.ink} />
+                <Rect key={m.key} x={x((m.at / 60) % 24) - 0.75} y={12} width={1.5} height={ASLEEP_H - 12} fill={c.ink} />
               ))}
             </Svg>
           )}
@@ -89,7 +96,7 @@ export function PeriodRhythm({ log, interval, now, openDay }: { log: readonly En
               const right = at > width * 0.6;
               return (
                 <Text
-                  key={m.label}
+                  key={m.key}
                   variant="caption"
                   weight={600}
                   figures
@@ -107,7 +114,7 @@ export function PeriodRhythm({ log, interval, now, openDay }: { log: readonly En
         <View style={{ height: FEEDS_H }} accessible accessibilityLabel={feedSummary(r.feeds)}>
           {width > 0 && (
             <Svg width={width} height={FEEDS_H}>
-              {r.feeds.map((f, h) => {
+              {feeds.map((f, h) => {
                 const bw = width / 24 - 2;
                 let top = FEEDS_H - 1;
                 return [
@@ -232,6 +239,8 @@ function Line({ title, value, values, width, fmt, later, zero }: { title: string
   const c = usePalette();
   const known = values.filter((v): v is number => v !== null);
   const colW = width / Math.max(1, values.length);
+  // The line bends to its new shape (the old one stretched over the new number of nights first), and its scale eases.
+  const eased = useTween(values.map((v) => v ?? NaN));
   let lo = known.length ? Math.min(...known) : 0;
   let hi = known.length ? Math.max(...known) : 1;
   if (zero) lo = 0;
@@ -242,9 +251,11 @@ function Line({ title, value, values, width, fmt, later, zero }: { title: string
     lo = zero ? 0 : mid - span / 2;
     hi = zero ? Math.max(hi, span) : mid + span / 2;
   }
+  [lo, hi] = useTween([lo, hi]);
   const y = (v: number) => 6 + (1 - (v - lo) / (hi - lo)) * (NIGHT_H - 12);
   let d = '';
-  values.forEach((v, i) => {
+  eased.forEach((n, i) => {
+    const v = values[i] === null ? null : n;
     if (v === null) return;
     const px = i * colW + colW / 2;
     d += values[i - 1] == null || i === 0 ? `M${px} ${y(v)}` : ` L${px} ${y(v)}`;
@@ -279,7 +290,7 @@ function Line({ title, value, values, width, fmt, later, zero }: { title: string
             <Path d={d} stroke={c.ink} strokeWidth={2} fill="none" strokeLinejoin="round" strokeLinecap="round" />
             {values.map((v, i) =>
               v === null || (!dots && !(values[i - 1] == null && values[i + 1] == null)) ? null : (
-                <Circle key={i} cx={i * colW + colW / 2} cy={y(v)} r={3} fill={c.ink} stroke={c.paper} strokeWidth={1.5} />
+                <Circle key={i} cx={i * colW + colW / 2} cy={y(eased[i])} r={3} fill={c.ink} stroke={c.paper} strokeWidth={1.5} />
               ),
             )}
           </Svg>
