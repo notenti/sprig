@@ -1,0 +1,54 @@
+# How Sprig fits together
+
+- **The log** is one TinyBase MergeableStore (`src/data/store.ts`), saved to SQLite by an
+  incremental persister (`src/data/persister.ts`). One `entries` table holds every kind for the
+  first baby, whose profile is three store values; each further baby is a row of `babies` with its
+  own `entries:<id>` table, so a phone on an older build (which reads only `entries`) never mixes
+  two babies (`src/data/babies.ts`). The cell spec in `packages/shared` (`@sprig/shared`) says
+  what each cell may hold, and the server refuses anything else.
+- **One writer**: every change goes through `src/data/tracker.ts`. Screens read through
+  `src/data/log.ts`. After every change `src/widgets/publish.ts` redraws the widgets, the Android
+  feed notification and the iPhone Live Activity.
+- **iPhone native parts**: the SwiftUI widgets in `targets/widget/` read a snapshot JSON the app
+  writes to the App Group (`src/widgets/ios.ts`). Widget, control, Live Activity and Siri buttons
+  are App Intents compiled into the app (`plugins/app-intents`), so they run in the app's process;
+  they queue the tap in the App Group and the app writes it through the Tracker
+  (`src/widgets/pending.ts`). The Live Activity is a local module (`modules/live-activity`).
+- **Android native parts**: the widgets are drawn in JS (`src/widgets/android/`) and their taps
+  run as a headless task through the Tracker; the feed notification is a local module
+  (`modules/feed-notification`).
+- **Sync**: `src/sync/` owns the account and household. Each household is a Durable Object holding
+  the log in its own SQLite and syncing it with each phone over a WebSocket. When one parent logs
+  something, the Worker silently pushes the other phones (APNs and FCM) so their widgets catch up
+  (`src/sync/wake.ts`); this is off until the push keys are set up.
+- **The Log's trends** are pure aggregation in `src/features/insights/stats.ts`, drawn with
+  `react-native-gifted-charts`.
+
+## Sharing
+
+Sharing is optional and lives in Settings › Sharing; the log always works on its own. On iPhone,
+**Sign in with Apple** (`expo-apple-authentication`) sends the identity token to
+`POST /auth/apple`; the Worker's `APPLE_CLIENT_IDS` holds the bundle id. On Android, **Sign in with
+Google** uses Credential Manager (`apps/mobile/modules/google-sign-in`) with the web client id as
+the server client id (`expo.extra.googleServerClientId`). The Worker verifies the token and returns
+a session, kept in the secure store. Then:
+
+- **Start sharing this log** creates a household. **Invite a partner** shows a code like `ABC-234`
+  (one live code, 48 hours, works once) with **Send code**. The partner signs in and types it.
+- **Leave household** stops sharing on this phone; the log stays. The last one in is offered
+  **Delete shared log** instead, which deletes the household and its log on the server for everyone
+  (each phone keeps its own copy).
+- At launch, on resume and when the socket keeps failing, the app asks `GET /me` and follows it:
+  the same household keeps syncing; none stops; a different one empties a log that synced with
+  another household first (asking before, when it's the person's own step). A 401 signs out quietly.
+
+The server is `expo.extra.serverUrl` in `app.json`, the deployed Worker; its set-up and deploy are
+in `apps/server/README.md`. Google sign-in works with an account that is one of the OAuth consent
+screen's test users, in a build whose signing key's SHA-1 is on the Android OAuth client.
+
+To try sharing without signing in, run the Worker locally (`npx cf dev --port 8787` in
+`apps/server`, with a `SESSION_SECRET` of 32+ characters in its git-ignored `.dev.vars`), sign a
+session for a made-up user such as `google:test-a` with that secret (HS256, issuer `sprig`,
+audience `sprig-session`), and paste it into Settings › Sharing › Sign in with a session in a debug
+build. On the Android emulator run `adb reverse tcp:8787 tcp:8787` and use `http://localhost:8787`,
+as on the iOS Simulator.
