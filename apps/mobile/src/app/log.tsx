@@ -123,7 +123,8 @@ export default function Log() {
       <ScreenHeader
         title={title}
         beside={
-          since && mode === 'range' ? undefined : (
+          // Since birth has nothing to step to; the space keeps the row as tall as the arrows, so nothing below moves.
+          since && mode === 'range' ? <View style={{ height: 44 }} /> : (
             <>
               <HeaderIcon glyph="previous" label={`Previous ${unit}`} onPress={() => step(-1)} />
               <HeaderIcon glyph="chevron" label={`Next ${unit}`} onPress={() => step(1)} disabled={isCurrent} />
