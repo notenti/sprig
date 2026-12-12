@@ -76,7 +76,7 @@ export function Summary({ log, trends, period, onOpen }: { log: readonly Entry[]
             {/* A count for the whole period: "0.3 baths a day" reads oddly. */}
             <Stat value={String(care.baths)} label={period === 'day' ? (care.baths === 1 ? 'Bath' : 'Baths') : `Baths this ${period}`} wide />
           </Tiles>
-          {care.tummySec > 0 && mini('Tummy time by day', 'care', careDays.map((d) => ({ day: d.day, stacks: [{ value: d.tummySec, color: p.ink }] })))}
+          {care.tummySec > 0 && mini('Tummy time by day', 'care', careDays.map((d) => ({ day: d.day, stacks: [{ value: d.tummySec, color: nap }] })))}
         </>
       )}
 
@@ -194,7 +194,7 @@ export function DayStrip({ log, trends, now, onOpen }: { log: readonly Entry[]; 
   const sleep = trends.sleep.current.totalSec;
   const usual = useMemo(() => usualDay(log, day, now), [log, day, now]);
   const ongoing = S.contains(trends.interval, now);
-  const count = (v: number, u: number | undefined) => (u === undefined ? null : Math.abs(v - u) < 0.5 ? 'Usual' : `${v > u ? '+' : '−'}${number(Math.abs(v - u))} vs usual`);
+  const count = (v: number, u: number | undefined) => (u === undefined ? null : Math.abs(v - u) < 0.5 ? 'Usual' : `${v > u ? '+' : '−'}${number(Math.abs(v - u))}`);
   const sleepNote = usual?.sleepSec == null ? null : Math.abs(sleep - usual.sleepSec) < 600 ? 'Usual' : `${sleep > usual.sleepSec ? '+' : '−'}${duration(Math.abs(sleep - usual.sleepSec))}`;
   return (
     <View style={{ paddingTop: 16, paddingBottom: 16 }}>
@@ -209,7 +209,7 @@ export function DayStrip({ log, trends, now, onOpen }: { log: readonly Entry[]; 
       </View>
       <Text variant="footnote" tone="tertiary" style={{ paddingTop: 10 }}>
         {usual
-          ? `Usual: the ${USUAL_DAYS} days before${ongoing ? ', up to this time' : ''}. Tap a figure for more.`
+          ? `Against a usual day: the ${USUAL_DAYS} days before${ongoing ? ', up to this time' : ''}. Tap a figure for more.`
           : 'Not enough days logged before this one to say what’s usual. Tap a figure for more.'}
       </Text>
     </View>

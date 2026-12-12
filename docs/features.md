@@ -66,8 +66,10 @@ The full tour of what Sprig does, screen by screen. The [README](../README.md) h
   (nursing in each side's color, care in muted ink), each entry level with its start. Its rhythm
   button lays the newborn rhythm beside the hours as a thin strip (feeds dark, sleep in stone), to
   compare the day with; this phone remembers it. **The week** or **the month** is a calendar, a
-  column a day from midnight to midnight: sleep in muted ink as long as it lasted, each nursing turn
-  in its side's color, bottles in heather, a line at now; tap a day to open it.
+  soft rounded track a day from midnight to midnight, cut at 6 am, noon and 6 pm: sleep a narrow muted
+  lane down the track as long as it lasted, each feed a pill across it split by side in each side's
+  color (never thinner than a few points), bottles in heather, a line at now, and days still to come
+  fainter; tap a day to open it.
 - **Entry details**: tap an entry to see it in full (sides and times, poop color and consistency,
   bottle contents and amount), how it sits among the others (the feeds or diapers around it), and
   the last seven days of the same thing against the days before. Add a note in place, step to the

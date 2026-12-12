@@ -1,10 +1,11 @@
-// A week or month as a calendar: one column a day, midnight at the top and midnight at the
-// bottom, on the same night shading as the day timeline. Sleep is a muted ink block as long as it
-// lasted, nursing a bar in each side's color for each turn, a bottle a heather mark. Diapers stay
-// off it: they're instants, and the figures above count them. Tap a day to open it.
+// A week or month as a calendar: one soft rounded track a day, midnight at the top and midnight at
+// the bottom. Sleep is a narrow ink lane down the left of the track, as long as it lasted, so the
+// day's rhythm reads without filling the column; a feed is a pill across the track, split by side in each side's color (never thinner than a few points, so a short
+// feed still reads); a bottle a heather pill. Diapers stay off it: they're instants, and the figures
+// above count them. Tap a day to open it.
 import { useMemo, useState } from 'react';
 import { Pressable, View } from 'react-native';
-import Svg, { Rect } from 'react-native-svg';
+import Svg, { ClipPath, Defs, G, Rect } from 'react-native-svg';
 import { duration } from '../../data/format';
 import { eventIsRunning, isEvent, isFeed } from '../../data/model';
 import { addDays } from '../../data/queries';
@@ -13,27 +14,26 @@ import { sleepDays } from '../../data/sleep';
 import { sideColor, Text, usePalette } from '../../ui/theme';
 import { shortHour } from '../insights/charts';
 import type { Interval } from '../insights/stats';
-import { CLOCK } from './model';
 
 const HOUR = 3600_000;
 const DAY = 24 * HOUR;
-const HEIGHT = 312;
+const HEIGHT = 384;
 const GUTTER = 30;
 /** A bottle has no length worth drawing: a short mark. */
-const MARK = 3;
+const MARK = 7;
 /** Sleep is ink, muted, as on the day timeline: feeds during it still read on top. */
 const SLEEP_OPACITY = 0.3;
 
-type Block = { day: number; from: number; to: number; color: string; kind: 'sleep' | 'feed' | 'bottle' };
+type Block = { day: number; from: number; to: number; color: string; kind: 'sleep' | 'feed' | 'bottle'; parts?: { color: string; ms: number }[] };
 
 /** Every block in the interval, split at midnight so each lands in its own day's column. */
 function blocks(log: readonly Entry[], i: Interval, now: number, colors: { sleep: string; heather: string; side: (s: 'left' | 'right') => string }): Block[] {
   const out: Block[] = [];
-  const add = (from: number, to: number, color: string, kind: Block['kind']) => {
+  const add = (from: number, to: number, color: string, kind: Block['kind'], parts?: Block['parts']) => {
     for (let t = Math.max(from, i.start); t < Math.min(to, i.end); ) {
       const day = new Date(t).setHours(0, 0, 0, 0);
       const next = Math.min(addDays(day, 1), to, i.end);
-      out.push({ day, from: t - day, to: next - day, color, kind });
+      out.push({ day, from: t - day, to: next - day, color, kind, parts });
       t = next;
     }
   };
@@ -42,7 +42,10 @@ function blocks(log: readonly Entry[], i: Interval, now: number, colors: { sleep
     // Newest first: nothing that started more than a day before the interval reaches into it.
     if (e.at < i.start - DAY) break;
     if (isFeed(e)) {
-      for (const s of e.segments) add(s.start, s.end ?? now, colors.side(s.side), 'feed');
+      // One pill a feed, split by side turn: drawn bigger than life when short, the split stays true.
+      const turns = e.segments.map((s) => ({ color: colors.side(s.side), ms: Math.max(0, (s.end ?? now) - s.start) }));
+      const first = e.segments[0];
+      if (first) add(first.start, e.endAt ?? now, turns[0].color, 'feed', turns);
     } else if (isEvent(e) && e.kind === 'sleep') {
       add(e.at, eventIsRunning(e) ? now : e.at + (e.durationSeconds ?? 0) * 1000, colors.sleep, 'sleep');
     } else if (isEvent(e) && e.kind === 'bottle' && !eventIsRunning(e)) {
@@ -102,29 +105,45 @@ export function PeriodCalendar({ log, interval, now, openDay }: { log: readonly 
       <View style={{ height: HEIGHT }} onLayout={(e) => setWidth(e.nativeEvent.layout.width)}>
         {width > 0 && (
           <Svg width={width} height={HEIGHT} style={{ position: 'absolute' }} accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
-            {CLOCK.night.map(([a, b]) => (
-              <Rect key={a} x={GUTTER} y={y(a * HOUR)} width={width - GUTTER} height={y(b * HOUR) - y(a * HOUR)} fill={c.wash} fillOpacity={0.6} />
+            {days.map((d, col) => (
+              // Days still to come are fainter: nothing logged there yet isn't nothing logged.
+              <Rect key={d} x={GUTTER + col * colW + gap / 2} y={0} width={Math.max(1, colW - gap)} height={HEIGHT} rx={Math.min(8, (colW - gap) / 2)} fill={c.wash} fillOpacity={d > now ? 0.45 : 1} />
             ))}
+            {/* Cuts across the tracks at 6 am, noon and 6 pm, to read times off. */}
             {[6, 12, 18].map((h) => (
-              <Rect key={h} x={GUTTER} y={y(h * HOUR) - 0.5} width={width - GUTTER} height={1} fill={c.hairline} />
+              <Rect key={`h${h}`} x={GUTTER} y={y(h * HOUR) - 0.75} width={width - GUTTER} height={1.5} fill={c.paper} />
             ))}
             {all.map((b, k) => {
               const col = days.indexOf(b.day);
               if (col < 0) return null;
-              const inset = b.kind === 'sleep' ? 0 : colW > 14 ? colW * 0.18 : 0;
+              const left = GUTTER + col * colW + gap / 2;
+              const w = Math.max(1, colW - gap);
               const top = y(b.from);
-              const h = Math.max(y(b.to) - top, b.kind === 'sleep' ? 2 : MARK);
+              if (b.kind === 'sleep') {
+                const lane = Math.max(2, w * 0.3);
+                return <Rect key={k} x={left} y={top} width={lane} height={Math.max(y(b.to) - top, 2)} rx={Math.min(4, lane / 2)} fill={b.color} fillOpacity={SLEEP_OPACITY} />;
+              }
+              const h = Math.max(y(b.to) - top, MARK);
+              const r = Math.min(h / 2, 3);
+              const parts = b.parts && b.parts.length > 1 ? b.parts : null;
+              if (!parts) return <Rect key={k} x={left} y={top} width={w} height={h} rx={r} fill={b.color} />;
+              const total = parts.reduce((t, x) => t + x.ms, 0) || 1;
+              let at = top;
+              const id = `feed${k}`;
               return (
-                <Rect
-                  key={k}
-                  x={GUTTER + col * colW + gap / 2 + inset}
-                  y={top}
-                  width={Math.max(1, colW - gap - inset * 2)}
-                  height={h}
-                  rx={Math.min(3, (colW - gap) / 3)}
-                  fill={b.color}
-                  fillOpacity={b.kind === 'sleep' ? SLEEP_OPACITY : 1}
-                />
+                <G key={k} clipPath={`url(#${id})`}>
+                  <Defs>
+                    <ClipPath id={id}>
+                      <Rect x={left} y={top} width={w} height={h} rx={r} />
+                    </ClipPath>
+                  </Defs>
+                  {parts.map((x, j) => {
+                    const ph = (x.ms / total) * h;
+                    const rect = <Rect key={j} x={left} y={at} width={w} height={Math.max(ph, 0.5)} fill={x.color} />;
+                    at += ph;
+                    return rect;
+                  })}
+                </G>
               );
             })}
             {/* The rest of today hasn't happened: a line at now, nothing after it. */}
