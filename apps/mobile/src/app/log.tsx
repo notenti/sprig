@@ -7,8 +7,9 @@
 import * as Haptics from 'expo-haptics';
 import { router, useLocalSearchParams } from 'expo-router';
 import { useCallback, useDeferredValue, useMemo, useState } from 'react';
-import Reanimated, { Easing, withTiming, type EntryAnimationsValues } from 'react-native-reanimated';
-import { Pressable, ScrollView, View } from 'react-native';
+import Reanimated, { Easing, FadeIn, FadeOut, LinearTransition, withDelay, withTiming, type EntryAnimationsValues } from 'react-native-reanimated';
+import { MOTION } from '../ui/motion';
+import { Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import { useBabies } from '../data/babies';
 import type { Group } from '../data/groups';
 import { useEntries } from '../data/log';
@@ -99,7 +100,7 @@ export default function Log() {
   // first, urgent render): the chip answers at once, and the page follows with one redraw.
   const page = useMemo(
     () => (
-      <Reanimated.View entering={reduce ? undefined : settle}>
+      <>
         {shown.mode === 'day' ? (
           <DayStrip log={log} trends={trends} now={now} onOpen={openTopic} />
         ) : (
@@ -108,9 +109,9 @@ export default function Log() {
         <Hairline />
         <View style={{ height: 18 }} />
         {shown.mode === 'day' ? <Day log={log} day={shown.interval.start} now={now} guide={rhythmOnDay} /> : <PeriodRhythm log={log} interval={shown.interval} now={now} openDay={openDay} />}
-      </Reanimated.View>
+      </>
     ),
-    [shown, log, trends, now, rhythmOnDay, reduce, openTopic, openDay, openRange],
+    [shown, log, trends, now, rhythmOnDay, openTopic, openDay, openRange],
   );
 
   const days = S.rangeDays(range);
@@ -140,10 +141,13 @@ export default function Log() {
           />
         )}
       </ScreenHeader>
-      <View style={{ paddingHorizontal: 20, paddingTop: 12, paddingBottom: mode === 'range' ? 4 : 12 }}>
+      <View style={{ paddingHorizontal: 20, paddingTop: 12, paddingBottom: 4 }}>
         <Segmented label="Show" options={S.MODES} value={mode} onChange={setMode} />
       </View>
+      {/* Day and Range cross over: the chips fade in or out while the page below slides to make room, and the old
+          page fades as the new one rises into its place. */}
       {mode === 'range' && (
+        <Reanimated.View entering={reduce ? undefined : FadeIn.duration(260).delay(80)} exiting={reduce ? undefined : FadeOut.duration(140)}>
         <RangeChips
           choice={logRange}
           birth={baby?.birth != null}
@@ -154,21 +158,30 @@ export default function Log() {
           onPick={() => router.push({ pathname: '/pick-dates', params: { start: String(range.start), end: String(range.end) } })}
           dates={title === S.rangeTitle(range, now) ? `${days} days` : `${S.rangeTitle(range, now)} · ${days} ${days === 1 ? 'day' : 'days'}`}
         />
+        </Reanimated.View>
       )}
-      <ScrollView key={shown.mode} contentContainerStyle={{ paddingHorizontal: 20, paddingBottom: 32 }}>
-        {page}
-      </ScrollView>
+      <Reanimated.View style={{ flex: 1 }} layout={reduce ? undefined : LinearTransition.duration(MOTION.duration).easing(MOTION.easing)}>
+        <Reanimated.ScrollView
+          key={shown.mode}
+          entering={reduce ? undefined : settle}
+          exiting={reduce ? undefined : FadeOut.duration(140)}
+          style={StyleSheet.absoluteFill}
+          contentContainerStyle={{ paddingHorizontal: 20, paddingTop: shown.mode === 'day' ? 8 : 0, paddingBottom: 32 }}
+        >
+          {page}
+        </Reanimated.ScrollView>
+      </Reanimated.View>
     </View>
   );
 }
 
-/** Day or Range comes in with a soft fade and a few points' rise. */
+/** Day or Range comes in as the old page fades: a soft fade and a few points' rise, just after it starts to go. */
 function settle(_: EntryAnimationsValues) {
   'worklet';
-  const timing = { duration: 320, easing: Easing.out(Easing.cubic) };
+  const timing = { duration: 420, easing: Easing.bezier(0.22, 1, 0.36, 1) };
   return {
-    initialValues: { opacity: 0, transform: [{ translateY: 10 }] },
-    animations: { opacity: withTiming(1, timing), transform: [{ translateY: withTiming(0, timing) }] },
+    initialValues: { opacity: 0, transform: [{ translateY: 12 }] },
+    animations: { opacity: withDelay(70, withTiming(1, timing)), transform: [{ translateY: withDelay(70, withTiming(0, timing)) }] },
   };
 }
 
