@@ -26,9 +26,10 @@ The full tour of what Sprig does, screen by screen. The [README](../README.md) h
   and growth open their sheet at now, each tile showing when it was last logged. **Add something
   from earlier** adds any kind, a past feed or diaper too, at an earlier time.
 - **Shortcuts**: holding anything in the + sheet adds it to a Shortcuts section on Today, under
-  Diaper, two tiles to a row. While it's held the item rises and the rest of the sheet steps back,
-  with two soft ticks and a firm one as it lets go; then the whole sheet folds down into the
-  item's new slot. A tile is one tap: a timer starts (and a running one stops), anything else opens
+  Diaper, two tiles to a row. While it's held the item rises and its line says "Adding to
+  Shortcuts", the rest of the sheet steps back and the sheet leans down toward Today, with soft
+  taps that build to a firm one as it lets go; then the whole sheet folds down into the item's new
+  slot. Holding one that's already there says "Already on Today" and goes nowhere. A tile is one tap: a timer starts (and a running one stops), anything else opens
   its sheet at now. **Edit** (or holding a tile) lets the tiles be dragged into another order and
   removed with their ×; a removed kind stays in the + sheet. Each phone keeps its own shortcuts,
   in its settings, not the log. With none, the section isn't there.

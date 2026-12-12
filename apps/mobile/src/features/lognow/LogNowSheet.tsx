@@ -1,7 +1,8 @@
 // The + sheet: everything Today doesn't show, one tap each. Sleep and tummy time are big tiles that start their timer
 // now; the rest are rows that open their editor at now. "From earlier" adds anything, feeds and diapers too, at a past
-// time. Holding any of them adds it to Shortcuts on Today: while it's held the item rises and the rest of the sheet
-// steps back, then the whole sheet folds down into the item's new slot on Today.
+// time. Holding any of them adds it to Shortcuts on Today. While it's held the item rises and says "Adding to
+// Shortcuts", the rest of the sheet steps back, the sheet leans down toward Today and taps build up under the finger;
+// then the whole sheet folds down into the item's new slot on Today.
 //
 // It's drawn by Today, not as a native form sheet, so its frame can fold into the slot. It stays mounted, hidden,
 // so + opens it at once and a quick tap can't land on Today underneath.
@@ -12,6 +13,7 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import { BackHandler, PanResponder, Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import Reanimated, {
   Easing,
+  Extrapolation,
   interpolate,
   interpolateColor,
   type SharedValue,
@@ -42,8 +44,11 @@ const FOLD = { duration: 560, easing: Easing.bezier(0.3, 0.9, 0.3, 1.03) };
 const SLIDE_IN = { damping: 26, stiffness: 260, mass: 0.9 };
 /** The press, then the rise: the item dips a touch as it's pressed and grows over the rest of the hold. */
 const HOLD_EASE = Easing.bezier(0.3, 0, 0.5, 1);
+/** How far the sheet leans down toward Today over a hold, the first move of the fold. */
+const SINK = 16;
 
-type Hold = { kind: SharedValue<string>; p: SharedValue<number>; clear: SharedValue<number> };
+/** The item being held (`kind`), how far into the hold (`p`, 0 to 1), whether it can be added (`ok`), and the clear after it. */
+type Hold = { kind: SharedValue<string>; p: SharedValue<number>; ok: SharedValue<number>; clear: SharedValue<number> };
 
 export function LogNowSheet(props: {
   open: boolean;
@@ -77,7 +82,7 @@ export function LogNowSheet(props: {
   const contentOp = useSharedValue(1);
   const faceOp = useSharedValue(0);
   const wash = useSharedValue(0);
-  const hold: Hold = { kind: useSharedValue(''), p: useSharedValue(0), clear: useSharedValue(0) };
+  const hold: Hold = { kind: useSharedValue(''), p: useSharedValue(0), ok: useSharedValue(1), clear: useSharedValue(0) };
 
   const ready = root.height > 0 && contentH > 0;
   const shown = props.open;
@@ -151,7 +156,7 @@ export function LogNowSheet(props: {
     const wait = Math.max(0, 150 - (Date.now() - pinnedAt.current));
     const t = setTimeout(() => {
       fold.set(1);
-      frame.y.set(frame.y.get() + interpolate(open.get(), [0, 1], [contentH + 40, 0]) + drag.get());
+      frame.y.set(frame.y.get() + interpolate(open.get(), [0, 1], [contentH + 40, 0]) + drag.get() + SINK * hold.p.get() * hold.ok.get());
       drag.set(0);
       frame.x.set(withTiming(target.x, FOLD));
       frame.y.set(withTiming(target.y, FOLD));
@@ -201,7 +206,13 @@ export function LogNowSheet(props: {
     borderBottomLeftRadius: fold.value ? frame.r.value : 0,
     borderBottomRightRadius: fold.value ? frame.r.value : 0,
     backgroundColor: interpolateColor(wash.value, [0, 1], [c.paper, c.wash]),
-    transform: [{ translateY: fold.value ? 0 : interpolate(open.value, [0, 1], [contentH + 40, 0]) + drag.value }],
+    transform: [
+      {
+        translateY: fold.value
+          ? 0
+          : interpolate(open.value, [0, 1], [contentH + 40, 0]) + drag.value + SINK * hold.p.value * hold.ok.value,
+      },
+    ],
   }));
   const content = useAnimatedStyle(() => ({ opacity: contentOp.value }));
   const face = useAnimatedStyle(() => ({ opacity: faceOp.value }));
@@ -297,22 +308,26 @@ export function LogNowSheet(props: {
 /** Everything that isn't the held item: it steps back during a hold and fades once the item is on its way. */
 function Rest({ hold, style, children }: { hold: Hold; style?: object; children: React.ReactNode }) {
   const s = useAnimatedStyle(() => {
-    const p = hold.kind.value ? hold.p.value : 0;
+    // Steps back only for an item that's going somewhere.
+    const p = hold.kind.value ? hold.p.value * hold.ok.value : 0;
     return { opacity: (1 - 0.6 * p) * (1 - hold.clear.value) };
   });
   return <Reanimated.View style={[style, s]}>{children}</Reanimated.View>;
 }
 
-/** The held item rises out of the sheet; the others step back with the rest. */
+/**
+ * The held item rises out of the sheet; the others step back with the rest. One that's already a shortcut only
+ * lifts a little: the hold is noticed but goes nowhere.
+ */
 function useHoldStyle(kind: ShortcutKind, hold: Hold, lifts = true) {
   return useAnimatedStyle(() => {
     const held = hold.kind.value === kind;
-    const p = hold.kind.value ? hold.p.value : 0;
+    const p = hold.kind.value ? hold.p.value * (held ? 1 : hold.ok.value) : 0;
     if (held) {
       return {
         opacity: 1,
         zIndex: 2,
-        transform: [{ scale: interpolate(p, [0, 0.12, 1], [1, 0.97, 1.045]) }],
+        transform: [{ scale: interpolate(p, [0, 0.12, 1], [1, 0.97, hold.ok.value ? 1.045 : 1.015]) }],
         shadowOpacity: lifts ? 0.16 * p : 0,
         elevation: lifts ? 10 * p : 0,
       };
@@ -327,10 +342,7 @@ function useHoldStyle(kind: ShortcutKind, hold: Hold, lifts = true) {
   });
 }
 
-/**
- * The touch handlers every item shares: a tap logs, a hold adds it to Shortcuts. A hold is felt as well as seen:
- * two soft ticks, a little firmer each time, then a firm one as it lets go of the sheet.
- */
+/** The touch handlers every item shares: a tap logs, a hold adds it to Shortcuts. */
 function useHoldHandlers(kind: ShortcutKind, hold: Hold, p: { pinned: boolean; busy: boolean; onPin: (k: ShortcutKind) => void; onTap: () => void }) {
   const committed = useRef(false);
   const ticks = useRef<ReturnType<typeof setTimeout>[]>([]);
@@ -339,18 +351,25 @@ function useHoldHandlers(kind: ShortcutKind, hold: Hold, p: { pinned: boolean; b
     ticks.current = [];
   };
   useEffect(() => stopTicks, []);
+  const tick = (style: Haptics.ImpactFeedbackStyle) => Haptics.impactAsync(style).catch(() => undefined);
   return {
     delayLongPress: HOLD_MS,
     onPressIn: () => {
       if (p.busy) return;
       committed.current = false;
       hold.kind.set(kind);
+      hold.ok.set(p.pinned ? 0 : 1);
       hold.p.set(withTiming(1, { duration: HOLD_MS, easing: HOLD_EASE }));
       stopTicks();
-      ticks.current = [
-        setTimeout(() => Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Soft).catch(() => undefined), 200),
-        setTimeout(() => Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light).catch(() => undefined), 330),
-      ];
+      // Taps that build: soft, soft, then a little firmer, and the firm one as it lets go (pin). Already a
+      // shortcut: one soft tap, so the hold doesn't feel like it's going anywhere.
+      ticks.current = p.pinned
+        ? [setTimeout(() => tick(Haptics.ImpactFeedbackStyle.Soft), 200)]
+        : [
+            setTimeout(() => tick(Haptics.ImpactFeedbackStyle.Soft), 160),
+            setTimeout(() => tick(Haptics.ImpactFeedbackStyle.Soft), 260),
+            setTimeout(() => tick(Haptics.ImpactFeedbackStyle.Light), 360),
+          ];
     },
     onPressOut: () => {
       stopTicks();
@@ -358,12 +377,8 @@ function useHoldHandlers(kind: ShortcutKind, hold: Hold, p: { pinned: boolean; b
     },
     onLongPress: () => {
       if (p.busy) return;
-      if (p.pinned) {
-        // Already a shortcut: nothing to add.
-        Haptics.notificationAsync(Haptics.NotificationFeedbackType.Warning).catch(() => undefined);
-        hold.p.set(withTiming(0, { duration: 180 }));
-        return;
-      }
+      // Already a shortcut: it said so while held ("Already on Today"); it settles back on release.
+      if (p.pinned) return;
       committed.current = true;
       p.onPin(kind);
     },
@@ -371,6 +386,30 @@ function useHoldHandlers(kind: ShortcutKind, hold: Hold, p: { pinned: boolean; b
       if (!p.busy) p.onTap();
     },
   };
+}
+
+/**
+ * An item's detail line, which says what a hold will do once the hold is clearly not a tap: "Adding to Shortcuts",
+ * or "Already on Today".
+ */
+function HoldDetail({ kind, hold, pinned, children }: { kind: ShortcutKind; hold: Hold; pinned: boolean; children: React.ReactNode }) {
+  const said = useAnimatedStyle(() => {
+    const q = hold.kind.value === kind ? interpolate(hold.p.value, [0.3, 0.6], [0, 1], Extrapolation.CLAMP) : 0;
+    return { opacity: q, transform: [{ translateY: 4 * (1 - q) }] };
+  });
+  const usual = useAnimatedStyle(() => ({
+    opacity: hold.kind.value === kind ? interpolate(hold.p.value, [0.25, 0.5], [1, 0], Extrapolation.CLAMP) : 1,
+  }));
+  return (
+    <View>
+      <Reanimated.View style={usual}>{children}</Reanimated.View>
+      <Reanimated.View style={[StyleSheet.absoluteFill, said]} pointerEvents="none" importantForAccessibility="no-hide-descendants" accessibilityElementsHidden>
+        <Text variant="footnote" weight={600} numberOfLines={1}>
+          {pinned ? 'Already on Today' : `Adding to ${SHORTCUTS_TITLE}`}
+        </Text>
+      </Reanimated.View>
+    </View>
+  );
 }
 
 const shadow = { shadowRadius: 18, shadowOffset: { width: 0, height: 10 } };
@@ -430,9 +469,11 @@ function TimerTile({
           <Text variant="title3" weight={600} numberOfLines={1} adjustsFontSizeToFit>
             {title}
           </Text>
-          <Text variant="footnote" weight={running ? 600 : 400} tone={running ? 'ink' : 'secondary'} figures numberOfLines={1}>
-            {running ? `Running ${clock(elapsed(running, now))}` : 'Starts now'}
-          </Text>
+          <HoldDetail kind={kind} hold={hold} pinned={pinned}>
+            <Text variant="footnote" weight={running ? 600 : 400} tone={running ? 'ink' : 'secondary'} figures numberOfLines={1}>
+              {running ? `Running ${clock(elapsed(running, now))}` : 'Starts now'}
+            </Text>
+          </HoldDetail>
         </View>
       </Pressable>
     </Reanimated.View>
@@ -490,9 +531,11 @@ function KindRow({
             <Text variant="subheadline" weight={600}>
               {title}
             </Text>
-            <Text variant="footnote" tone="secondary" figures numberOfLines={1}>
-              {last}
-            </Text>
+            <HoldDetail kind={kind} hold={hold} pinned={pinned}>
+              <Text variant="footnote" tone="secondary" figures numberOfLines={1}>
+                {last}
+              </Text>
+            </HoldDetail>
           </View>
           {pinned ? <OnToday /> : <Icon name="plus" text="body" color={c.tertiary} />}
         </Reanimated.View>
