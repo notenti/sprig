@@ -22,6 +22,13 @@ beside a title, 1.5 × alone in a button, and it grows with the phone's text siz
 solid only for state, like a running timer or the selected place in the menu. Motion is small and respects
 Reduce Motion.
 
+The app icon follows the same rules: a flat sprig on white, the stem and leaves in pine, with
+rounded ends and no gradients, gloss or shadows. Its red berries are the one color used only on the
+icon, never in the app. The master is `apps/mobile/assets/source/icon.svg`, and
+`node apps/mobile/scripts/icons.mts` makes every size and variant from it (iPhone dark and tinted,
+Android's adaptive and themed layers, the splash images and the kit in `docs/brand/icon`, whose
+README says what each file is for).
+
 The palette and type live in `apps/mobile/src/ui/palette.ts` and `theme.tsx`. The iPhone widgets
 are SwiftUI and keep their own copy in `apps/mobile/targets/widget/Theme.swift`. Allo is bundled as
 one variable font under the SIL Open Font License.

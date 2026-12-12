@@ -1,5 +1,5 @@
 <p align="center">
-  <img src="apps/mobile/assets/icon.png" width="96" height="96" alt="Sprig's app icon">
+  <img src="docs/brand/icon/png/icon-rounded-256.png" width="96" height="96" alt="Sprig's app icon">
 </p>
 
 <h1 align="center">Sprig</h1>
