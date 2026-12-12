@@ -100,7 +100,7 @@ Most baby trackers ask a lot of a parent who's had three hours of sleep. Sprig a
       <h3>Everything else, in one sheet</h3>
       Sleep, tummy time, pumping, bath, solids, potty, medicine, temperature and growth, each a single
       tap from the + button and each showing when it was last logged. Anything can be added at an
-      earlier time too.
+      earlier time too, and holding one adds it to Shortcuts on Today.
     </td>
   </tr>
   <tr>
