@@ -5,8 +5,8 @@ import { useState, type ReactNode } from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
 import { BarChart } from 'react-native-gifted-charts';
 import { duration } from '../../data/format';
-import { Hairline, SectionHead } from '../../ui/components';
-import { font, SIZES, Text, usePalette, useReduceMotion } from '../../ui/theme';
+import { Hairline, LineButton, SectionHead } from '../../ui/components';
+import { font, Icon, SIZES, Text, usePalette, useReduceMotion } from '../../ui/theme';
 
 /** "12a", "6a", "12p", "6p": short enough to sit under narrow hourly bars. */
 export function shortHour(hour: number) {
@@ -73,27 +73,47 @@ export function Card({ title, subtitle, accessory, children }: { title: string; 
   );
 }
 
-/** What the tapped bar holds, in one line per series. */
-export function Callout({ title, lines, action }: { title: string; lines: { color: string; text: string }[]; action?: string }) {
+/**
+ * What the tapped bar holds, in the row above the chart (where the legend sits otherwise): its title and one
+ * figure per series, with Open day as a real button when the bar is a day, and a button to clear it.
+ */
+function Selection({ title, lines, onOpen, onClear }: { title: string; lines: { color: string; text: string }[]; onOpen?: () => void; onClear: () => void }) {
   const c = usePalette();
   return (
-    <View style={{ alignSelf: 'flex-start', backgroundColor: c.wash, borderRadius: 8, paddingHorizontal: 10, paddingVertical: 8, gap: 4 }}>
-      <Text variant="caption" weight={500} tone="secondary">
-        {title}
-      </Text>
-      {lines.map((l) => (
-        <View key={l.text} style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
-          <View style={{ width: 7, height: 7, borderRadius: 3.5, backgroundColor: l.color }} />
-          <Text variant="footnote" weight={500} figures>
-            {l.text}
-          </Text>
-        </View>
-      ))}
-      {action && (
-        <Text variant="footnote" weight={600} color={c.ink}>
-          {action} ›
+    <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8, minHeight: 44 }}>
+      <View style={{ flex: 1, gap: 2 }} accessible accessibilityLabel={[title, ...lines.map((l) => l.text)].join(', ')}>
+        <Text variant="subheadline" weight={600} figures numberOfLines={1}>
+          {title}
         </Text>
+        <View style={{ flexDirection: 'row', flexWrap: 'wrap', columnGap: 12 }}>
+          {lines.map((l) => (
+            <View key={l.text} style={{ flexDirection: 'row', alignItems: 'center', gap: 5 }}>
+              <View style={{ width: 8, height: 8, borderRadius: 4, backgroundColor: l.color }} />
+              <Text variant="footnote" tone="secondary" figures>
+                {l.text}
+              </Text>
+            </View>
+          ))}
+        </View>
+      </View>
+      {onOpen && (
+        <LineButton compact onPress={onOpen} accessibilityHint="Opens the day in the Log">
+          <View style={{ flexDirection: 'row', alignItems: 'center', gap: 4 }}>
+            <Text variant="subheadline" weight={600}>
+              Open day
+            </Text>
+            <Icon name="chevron" text="footnote" color={c.ink} />
+          </View>
+        </LineButton>
       )}
+      <Pressable
+        onPress={onClear}
+        accessibilityRole="button"
+        accessibilityLabel="Clear the selection"
+        style={({ pressed }) => ({ width: 44, height: 44, borderRadius: 22, alignItems: 'center', justifyContent: 'center', backgroundColor: pressed ? c.hairline : c.wash })}
+      >
+        <Icon name="close" text="footnote" color={c.ink} />
+      </Pressable>
     </View>
   );
 }
@@ -119,8 +139,8 @@ export type Bar = { label: string; stacks: { value: number; color: string }[] };
 
 const Y_AXIS_WIDTH = 34;
 
-/** Stacked bars over a fixed axis. Tap a bar to show what it holds above the chart; tap it again
- * to clear. `callout(i)` describes bar i. */
+/** Stacked bars over a fixed axis. Tap a bar to show what it holds in the row above the chart (in
+ * place of the legend); tap it again, or the clear button, to clear. `callout(i)` describes bar i. */
 export function StackedBars({
   bars,
   axis,
@@ -165,7 +185,17 @@ export function StackedBars({
   const axisText = { ...font(SIZES.caption), color: c.secondary };
   return (
     <View style={{ gap: 12 }} accessible accessibilityLabel={accessibilityLabel}>
-      {legend && <Legend items={legend} />}
+      {shown !== null ? (
+        <Selection {...callout(shown)} onOpen={open ? () => open(shown) : undefined} onClear={() => setSelected(null)} />
+      ) : (
+        // The row is always there, so tapping a bar never moves the chart.
+        <View style={{ minHeight: 44, justifyContent: 'center', gap: 4 }}>
+          {legend && <Legend items={legend} />}
+          <Text variant="caption" tone="secondary">
+            {open ? 'Tap a bar to see its day' : 'Tap a bar to see what it holds'}
+          </Text>
+        </View>
+      )}
       <View onLayout={(e) => setWidth(e.nativeEvent.layout.width)}>
         {width > 0 && (
           <BarChart
@@ -195,16 +225,6 @@ export function StackedBars({
             animationDuration={500}
             activeOpacity={0.7}
           />
-        )}
-        {shown !== null && (
-          <Pressable
-            onPress={() => (open ? open(shown) : setSelected(null))}
-            style={{ position: 'absolute', top: 0, left: Y_AXIS_WIDTH + 4 }}
-            accessibilityRole="button"
-            accessibilityHint={open ? 'Opens the day' : 'Hides the details'}
-          >
-            <Callout {...callout(shown)} action={open ? 'Open day' : undefined} />
-          </Pressable>
         )}
       </View>
     </View>
