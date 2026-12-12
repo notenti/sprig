@@ -39,7 +39,7 @@ export function plannedReminders(log: readonly Entry[], r: Reminders, babyName: 
           id: 'feed-soon',
           at: due.at - r.feed.lead * MIN,
           title: `Feed due by ${time(due.at)}`,
-          body: `${duration(r.feed.lead * 60)} to go. ${who}'s last feed started at ${time(due.from)}.`,
+          body: `${duration(r.feed.lead * 60)} to go. Last feed started at ${time(due.from)}.`,
         });
       }
       out.push({
