@@ -24,12 +24,24 @@ type Props = {
 
 /** The Feed heading, with Done and Discard on its row while nursing, over the feed block. */
 export function FeedSection(p: Props) {
-  const c = usePalette();
   if (!p.feed && p.runningBottle) {
+    const bottle = p.runningBottle;
+    const discardBottle = () =>
+      Alert.alert('Discard this bottle?', undefined, [
+        { text: 'Discard bottle', style: 'destructive', onPress: () => Tracker.discardBottle() },
+        { text: 'Cancel', style: 'cancel' },
+      ]);
     return (
       <View>
-        <SectionHead title="Feed" sub={`Bottle · started ${time(p.runningBottle.at)}`} />
-        <BottleRunning bottle={p.runningBottle} />
+        <SectionHead title="Feed" sub={`Bottle · started ${time(bottle.at)}`}>
+          <RunningActions
+            onDone={() => router.push({ pathname: '/event', params: { id: bottle.id } })}
+            doneHint="Stops the timer and asks how much was fed"
+            onDiscard={discardBottle}
+            discardLabel="Discard bottle"
+          />
+        </SectionHead>
+        <BottleTile bottle={bottle} />
       </View>
     );
   }
@@ -48,25 +60,33 @@ export function FeedSection(p: Props) {
     <View>
       <SectionHead title="Feed" sub={sub}>
         {p.feed && (
-          <View style={{ flexDirection: 'row', gap: 8 }}>
-            <LineButton
-              look={{ kind: 'solid', color: c.ink }}
-              style={{ minHeight: 44, paddingHorizontal: 16, borderRadius: 10 }}
-              onPress={() => {
-                Tracker.finish();
-                tap();
-              }}
-              accessibilityHint={`Saves the feed, started ${time(p.feed.at)}`}
-            >
-              <ButtonLabel title="Done" glyph="check" color={solid(c, c.ink).ink} />
-            </LineButton>
-            <LineButton style={{ minHeight: 44, width: 44, borderRadius: 10, alignItems: 'center' }} onPress={discard} accessibilityLabel="Discard feed">
-              <Icon name="trash" role="solo" color={c.ink} />
-            </LineButton>
-          </View>
+          <RunningActions
+            onDone={() => {
+              Tracker.finish();
+              tap();
+            }}
+            doneHint={`Saves the feed, started ${time(p.feed.at)}`}
+            onDiscard={discard}
+            discardLabel="Discard feed"
+          />
         )}
       </SectionHead>
       <FeedBlock feed={p.feed} lastFeed={p.lastFeed} />
+    </View>
+  );
+}
+
+/** Done and Discard, on the Feed heading's row while a feed (nursing or a bottle) is running. */
+function RunningActions(p: { onDone: () => void; doneHint: string; onDiscard: () => void; discardLabel: string }) {
+  const c = usePalette();
+  return (
+    <View style={{ flexDirection: 'row', gap: 8 }}>
+      <LineButton look={{ kind: 'solid', color: c.ink }} style={{ minHeight: 44, paddingHorizontal: 16, borderRadius: 10 }} onPress={p.onDone} accessibilityHint={p.doneHint}>
+        <ButtonLabel title="Done" glyph="check" color={solid(c, c.ink).ink} />
+      </LineButton>
+      <LineButton style={{ minHeight: 44, width: 44, borderRadius: 10, alignItems: 'center' }} onPress={p.onDiscard} accessibilityLabel={p.discardLabel}>
+        <Icon name="trash" role="solo" color={c.ink} />
+      </LineButton>
     </View>
   );
 }
@@ -674,72 +694,49 @@ function TileFace({ side, seconds, ink, glyph }: { side: Side; seconds: number; 
 
 // MARK: Bottle being timed
 
-function BottleRunning({ bottle }: { bottle: EventEntry }) {
+/** A running bottle as one wide tile, drawn like a running side's: heather, solid (the live state), the clock in the
+ * middle and the tipping bottle where a side shows pause. Tapping it opens the bottle, as Done does. */
+function BottleTile({ bottle }: { bottle: EventEntry }) {
   const c = usePalette();
   const now = useNow(1000);
-  const discard = () =>
-    Alert.alert('Discard this bottle?', undefined, [
-      {
-        text: 'Discard bottle',
-        style: 'destructive',
-        onPress: () => Tracker.discardBottle(),
-      },
-      { text: 'Cancel', style: 'cancel' },
-    ]);
+  const { fill, ink } = solid(c, c.heather);
+  const title = `Bottle${bottle.contents ? ` of ${contentsTitle(bottle.contents).toLowerCase()}` : ''}`;
+  const clockText = clock(elapsed(bottle, now));
   return (
-    <View style={{ gap: 14 }}>
-      <View style={{ flexDirection: 'row', alignItems: 'flex-end' }}>
-        <View style={{ flex: 1, gap: 2 }} accessible>
-          <View
-            style={{
-              flexDirection: 'row',
-              alignItems: 'center',
-              gap: 6,
-            }}
-          >
-            <View
-              style={{
-                width: 7,
-                height: 7,
-                borderRadius: 4,
-                backgroundColor: c.ink,
-              }}
-            />
-            <Text variant="subheadline" weight={600} color={c.heather}>
-              Bottle
-              {bottle.contents ? ` of ${contentsTitle(bottle.contents).toLowerCase()}` : ''}
-            </Text>
-          </View>
-          <Text size={44} weight={500} figures>
-            {clock(elapsed(bottle, now))}
+    <Pressable
+      onPress={() => router.push({ pathname: '/event', params: { id: bottle.id } })}
+      accessibilityRole="button"
+      accessibilityLabel={`${title}, ${clockText}`}
+      accessibilityHint="Opens the bottle"
+      style={({ pressed }) => ({
+        height: TILE_H,
+        borderRadius: TILE,
+        backgroundColor: fill,
+        opacity: pressed ? 0.85 : 1,
+        flexDirection: 'row',
+        alignItems: 'center',
+        paddingHorizontal: 14,
+        paddingVertical: 12,
+      })}
+    >
+      <View style={{ flex: 1, gap: 2 }}>
+        <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
+          <Icon name="bottle" role="lead" text="subheadline" color={ink} />
+          <Text variant="subheadline" weight={600} color={ink} numberOfLines={1}>
+            {title}
           </Text>
         </View>
-        <TippingBottle />
+        <Text size={32} weight={600} figures color={ink} numberOfLines={1} adjustsFontSizeToFit>
+          {clockText}
+        </Text>
       </View>
-      <View style={{ flexDirection: 'row', gap: 10 }}>
-        <LineButton
-          style={{ flex: 1 }}
-          look={{ kind: 'solid', color: c.heather }}
-          onPress={() =>
-            router.push({
-              pathname: '/event',
-              params: { id: bottle.id },
-            })
-          }
-          accessibilityHint="Stops the timer and asks how much was fed"
-        >
-          <ButtonLabel title="Done" glyph="check" color={solid(c, c.heather).ink} center />
-        </LineButton>
-        <LineButton onPress={discard} accessibilityLabel="Discard bottle">
-          <Icon name="trash" role="solo" text="subheadline" color={c.secondary} />
-        </LineButton>
-      </View>
-    </View>
+      <TippingBottle color={ink} />
+    </Pressable>
   );
 }
 
 /** The bottle tips back and forth while it's being fed. Still with Reduce Motion, and at Midnight. */
-function TippingBottle() {
+function TippingBottle({ color }: { color: string }) {
   const c = usePalette();
   const reduce = useReduceMotion() || c.night;
   const angle = useSharedValue(0);
@@ -756,11 +753,11 @@ function TippingBottle() {
   const tilt = useAnimatedStyle(() => ({ transform: [{ rotate: reduce ? '0deg' : `${-24 + 16 * angle.value}deg` }] }));
   return (
     <Reanimated.View
-      style={[{ marginBottom: 8, transformOrigin: 'bottom' }, tilt]}
+      style={[{ transformOrigin: 'bottom' }, tilt]}
       accessibilityElementsHidden
       importantForAccessibility="no-hide-descendants"
     >
-      <Icon name="bottle" size={34} color={c.heather} />
+      <Icon name="bottle" size={30} color={color} />
     </Reanimated.View>
   );
 }
