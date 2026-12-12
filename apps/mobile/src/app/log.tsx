@@ -21,7 +21,7 @@ import { HeaderIcon, HeaderPill, ScreenHeader } from '../features/timeline/Clock
 import { DayList } from '../features/timeline/DayList';
 import { PeriodRhythm } from '../features/timeline/PeriodRhythm';
 import { Hairline, Segmented, useNow } from '../ui/components';
-import { solid, Text, usePalette, useReduceMotion } from '../ui/theme';
+import { Icon, solid, Text, usePalette, useReduceMotion } from '../ui/theme';
 
 export default function Log() {
   const c = usePalette();
@@ -176,20 +176,47 @@ export default function Log() {
   );
 }
 
-/** The range presets, one row of chips: the chosen one solid ink. Pick dates… opens the calendar sheet. */
+/**
+ * The range presets, one row of short chips (the chosen one solid ink), and a calendar button pinned at
+ * the end that opens the Pick dates sheet: it never scrolls away, and goes solid when picked dates are shown.
+ */
 function RangeChips({ choice, birth, dates, onChoose, onPick }: { choice: S.RangeChoice; birth: boolean; dates: string; onChoose: (c: S.RangeChoice) => void; onPick: () => void }) {
-  const chips: { title: string; selected: boolean; onPress: () => void }[] = [
-    ...S.LAST_DAYS.map((n) => ({ title: `${n} days`, selected: 'last' in choice && choice.last === n, onPress: () => onChoose({ last: n }) })),
-    { title: birth ? 'Since birth' : 'Everything', selected: 'since' in choice, onPress: () => onChoose({ since: 'birth' }) },
-    { title: 'Pick dates…', selected: 'start' in choice, onPress: onPick },
+  const c = usePalette();
+  const chips: { title: string; label: string; selected: boolean; onPress: () => void }[] = [
+    ...S.LAST_DAYS.map((n) => ({ title: `${n}d`, label: `Last ${n} days`, selected: 'last' in choice && choice.last === n, onPress: () => onChoose({ last: n }) })),
+    { title: birth ? 'Since birth' : 'Everything', label: birth ? 'Since birth' : 'Everything', selected: 'since' in choice, onPress: () => onChoose({ since: 'birth' }) },
   ];
+  const picked = 'start' in choice;
+  const on = solid(c, c.ink);
   return (
     <View style={{ paddingBottom: 8 }}>
-      <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ paddingHorizontal: 20, gap: 8, paddingVertical: 8 }} accessibilityRole="radiogroup" accessibilityLabel="Range">
-        {chips.map((ch) => (
-          <Chip key={ch.title} {...ch} />
-        ))}
-      </ScrollView>
+      <View style={{ flexDirection: 'row', alignItems: 'center', paddingRight: 20 }}>
+        <ScrollView horizontal showsHorizontalScrollIndicator={false} style={{ flex: 1 }} contentContainerStyle={{ paddingLeft: 20, paddingRight: 8, gap: 8, paddingVertical: 8 }} accessibilityRole="radiogroup" accessibilityLabel="Range">
+          {chips.map((ch) => (
+            <Chip key={ch.title} {...ch} />
+          ))}
+        </ScrollView>
+        <Pressable
+          onPress={onPick}
+          accessibilityRole="button"
+          accessibilityLabel="Pick dates"
+          accessibilityState={{ selected: picked }}
+          accessibilityHint="Opens a calendar to choose the first and last day"
+          hitSlop={4}
+          style={({ pressed }) => ({
+            minWidth: 44,
+            minHeight: 36,
+            paddingHorizontal: 10,
+            borderRadius: 18,
+            alignItems: 'center',
+            justifyContent: 'center',
+            backgroundColor: picked ? on.fill : pressed ? c.hairline : c.wash,
+            opacity: pressed && picked ? 0.8 : 1,
+          })}
+        >
+          <Icon name="calendar" role="solo" text="subheadline" color={picked ? on.ink : c.ink} />
+        </Pressable>
+      </View>
       <Text variant="footnote" tone="secondary" figures style={{ paddingHorizontal: 20 }}>
         {dates}
       </Text>
@@ -197,13 +224,14 @@ function RangeChips({ choice, birth, dates, onChoose, onPick }: { choice: S.Rang
   );
 }
 
-function Chip({ title, selected, onPress }: { title: string; selected: boolean; onPress: () => void }) {
+function Chip({ title, label, selected, onPress }: { title: string; label: string; selected: boolean; onPress: () => void }) {
   const c = usePalette();
   const on = solid(c, c.ink);
   return (
     <Pressable
       onPress={onPress}
       accessibilityRole="radio"
+      accessibilityLabel={label}
       accessibilityState={{ selected }}
       style={({ pressed }) => ({
         minHeight: 36,
