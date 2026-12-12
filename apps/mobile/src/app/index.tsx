@@ -7,6 +7,7 @@ import { useEntries } from '../data/log';
 import { useSettings } from '../data/settings';
 import { activeFeed, dayCounts, lastEvent, lastFinishedFeed, lastPee, lastPoop, onDay, runningEvent, startOfDay } from '../data/queries';
 import { addShortcut, useShortcuts, type ShortcutKind } from '../data/shortcuts';
+import { lastWake, nextNap } from '../data/sleep';
 import { useDrawer } from '../features/drawer/Drawer';
 import { LogNowSheet, type Rect } from '../features/lognow/LogNowSheet';
 import { FeedSection } from '../features/today/FeedSection';
@@ -44,6 +45,11 @@ export default function Today() {
       counts: dayCounts(today),
     };
   }, [log, day]);
+
+  // How long the baby's been up, while sleep is being logged (woke in the last 12 hours) and they aren't asleep now.
+  const woke = t.timers.some((r) => r.kind === 'sleep') ? null : lastWake(log);
+  const up = woke !== null && now - woke < 12 * 3600_000 ? woke : null;
+  const nap = useMemo(() => (up === null ? null : nextNap(log, now)), [log, now, up]);
 
   const reduce = useReduceMotion();
   const y = useSharedValue(0);
@@ -151,6 +157,8 @@ export default function Today() {
               lastPee={t.lastPee}
               lastPoop={t.lastPoop}
               dueAt={feedReminder.on ? (feedDue(log, feedReminder)?.at ?? null) : null}
+              woke={up}
+              nap={nap}
             />
           </View>,
         )}
@@ -186,7 +194,7 @@ export default function Today() {
             />
           </View>,
         )}
-        {part(<ComingUp log={log} now={now} sleeping={t.timers.some((r) => r.kind === 'sleep')} />)}
+        {part(<ComingUp log={log} now={now} />)}
         {part(<SoFar log={log} today={t.today} counts={t.counts} now={now} />)}
       </Reanimated.ScrollView>
       <LogNowSheet
