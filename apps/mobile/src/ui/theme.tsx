@@ -86,6 +86,16 @@ export const POOP_SWATCH: Record<PoopColor, string> = {
   white: '#EDE6D6',
 };
 
+/** A check mark that reads on each swatch. */
+export const POOP_SWATCH_INK: Record<PoopColor, string> = {
+  yellow: '#000000',
+  green: '#FFFFFF',
+  brown: '#FFFFFF',
+  black: '#FFFFFF',
+  red: '#FFFFFF',
+  white: '#000000',
+};
+
 /** Soft corner for controls. Content sections stay flat. */
 export const CORNER = 10;
 /** Today's big tiles (Feed, Diaper): rounder than controls. */
