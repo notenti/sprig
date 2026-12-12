@@ -10,12 +10,12 @@ export type CustomReminder = { id: string; at: number; title: string };
 
 /**
  * Reminders this phone shows (each parent picks their own). All off until turned on. Times in minutes.
- * - feed: after the last feed started
+ * - feed: due `minutes` after the last feed started; with a `lead`, a heads-up that many minutes before as well
  * - medicine: when the next dose of a medicine is allowed, from its minimum gap (`medicineGaps`)
  * - windDown: before the next nap (from the baby's own wake windows) and the plan's bedtime
  */
 export type Reminders = {
-  feed: { on: boolean; minutes: number };
+  feed: { on: boolean; minutes: number; lead: number };
   medicine: { on: boolean };
   windDown: { on: boolean; minutes: number };
   custom: CustomReminder[];
@@ -54,7 +54,7 @@ const DEFAULTS: Settings = {
   midnightTo: 6 * 60,
   rhythmOnDay: false,
   babyId: null,
-  reminders: { feed: { on: false, minutes: 180 }, medicine: { on: false }, windDown: { on: false, minutes: 15 }, custom: [] },
+  reminders: { feed: { on: false, minutes: 180, lead: 0 }, medicine: { on: false }, windDown: { on: false, minutes: 15 }, custom: [] },
   medicineGaps: {},
   sleepTargets: { wakeUp: null, bedtime: null, naps: null },
   babySleepTargets: {},
@@ -79,7 +79,16 @@ try {
   const raw = Storage.getItemSync(KEY);
   if (raw) {
     const saved = JSON.parse(raw) as Partial<Settings>;
-    current = { ...DEFAULTS, ...saved, reminders: { ...DEFAULTS.reminders, ...saved.reminders } };
+    current = {
+      ...DEFAULTS,
+      ...saved,
+      reminders: {
+        ...DEFAULTS.reminders,
+        ...saved.reminders,
+        // Saved before the heads-up existed: no lead, so the reminder goes off when the feed is due, as it did.
+        feed: { ...DEFAULTS.reminders.feed, ...saved.reminders?.feed },
+      },
+    };
   }
 } catch {
   current = DEFAULTS;
