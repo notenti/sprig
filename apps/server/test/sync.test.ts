@@ -1,4 +1,4 @@
-import { BABIES, babyToRow, CLOSE_NOT_A_MEMBER, ENTRIES, entriesTableOf, entryToRow, parseBaby, parseEntry, type Entry, type EntryId } from "@sprig/shared";
+import { BABIES, babyToRow, CLOSE_NOT_A_MEMBER, ENTRIES, entriesTableOf, entryToRow, parseBaby, parseEntry, parseReminder, reminderToRow, REMINDERS, type Entry, type EntryId } from "@sprig/shared";
 import { evictAllDurableObjects, runInDurableObject } from "cloudflare:test";
 import { exports } from "cloudflare:workers";
 import { createMergeableStore } from "tinybase";
@@ -125,6 +125,20 @@ describe("two members", () => {
 		await pb.online();
 		await converged(offlinePhone, pb);
 		for (const entry of entries) expect(parseEntry(entry.id, pb.row(entry.id))).toEqual({ ok: true, entry });
+	});
+});
+
+describe("the household's reminders", () => {
+	it("syncs a reminder one phone sets to the other, and its delete", async () => {
+		const { pa, pb } = await onlinePair();
+		const reminder = { id: newId(), at: at + 3600_000, title: "Vitamin D", createdAt: at, deleted: false };
+		pa.store.setPartialRow(REMINDERS, reminder.id, reminderToRow(reminder));
+		pa.save(diaper());
+		await converged(pa, pb);
+		expect(parseReminder(reminder.id, pb.store.getRow(REMINDERS, reminder.id))).toEqual(reminder);
+		pb.store.setCell(REMINDERS, reminder.id, "deleted", true);
+		await converged(pa, pb);
+		expect(pa.store.getCell(REMINDERS, reminder.id, "deleted")).toBe(true);
 	});
 });
 

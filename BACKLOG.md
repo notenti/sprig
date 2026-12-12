@@ -87,6 +87,8 @@ phone build that writes them; an older build skips the new kinds' rows.
 - [x] **Reminders**: local notifications on each phone, all off at first: feed, medicine's next dose (hours
       between doses set per medicine), wind-down before naps and bedtime, one-off. Rescheduled after every
       change to the log, so a partner's logging moves them
+- [x] Reminders in the menu, not Settings; one-off reminders shared by the household (`reminders` table),
+      on every phone and under Today's Coming up
 - [ ] Medicine gaps and sleep targets shared by the household (they're per phone now)
 - [x] **Nap times from the baby's own sleep**: the next nap from the last 7 days' daytime wake windows
       (25th–75th percentile, at least 4), on Today and in the sleep plan

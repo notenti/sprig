@@ -91,7 +91,7 @@ export class Household extends WsServerDurableObject<Env> {
 		);
 	}
 
-	/** Only valid cells of a baby's entries or of `babies`. No removals, so deletes stay soft, and an entry's kind
+	/** Only valid cells of a baby's entries, of `babies` or of `reminders`. No removals, so deletes stay soft, and an entry's kind
 	 * never changes. */
 	canWriteCell(_pathId: string, tableId: string, rowId: string, cellId: string, cell: unknown, context?: Context) {
 		if (this.deleted || !isValidCell(tableId, rowId, cellId, cell)) return false;

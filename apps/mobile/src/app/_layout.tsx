@@ -4,6 +4,7 @@ import { StatusBar } from 'expo-status-bar';
 import { useEffect, useState } from 'react';
 import { Appearance, useColorScheme } from 'react-native';
 import { useSettings } from '../data/settings';
+import { moveLocalReminders } from '../data/reminders';
 import { whenReady } from '../data/store';
 import { DrawerProvider } from '../features/drawer/Drawer';
 import { startSharing } from '../sync/session';
@@ -28,6 +29,7 @@ export default function RootLayout() {
 
   useEffect(() => {
     whenReady().then(() => {
+      moveLocalReminders();
       startPublishing();
       startDrainingPending();
       startSharing();

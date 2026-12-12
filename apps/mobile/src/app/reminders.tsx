@@ -1,13 +1,16 @@
-// Reminders on this phone: a feed some time after the last one started, a medicine's next dose, a wind-down before
-// naps and bedtime, and one-off reminders. All off until turned on; each parent picks their own. They're local
-// notifications worked out from the log (src/reminders/schedule.ts), so nothing goes to the server.
+// Reminders, from the menu. One-off reminders are the household's: set on either phone, they show and go off on
+// both. The feed, medicine and wind-down reminders are each phone's own, off until turned on, and worked out from
+// the shared log. All of them are local notifications (src/reminders/schedule.ts).
 import { router } from 'expo-router';
 import { useMemo, type ReactNode } from 'react';
 import { Pressable, ScrollView, Switch, View } from 'react-native';
 import { useBabies } from '../data/babies';
 import { dateTime, duration } from '../data/format';
 import { useEntries } from '../data/log';
+import { useReminders, type Reminder } from '../data/reminders';
+import * as Tracker from '../data/tracker';
 import { updateSettings, useSettings, type Reminders } from '../data/settings';
+import { useSharing } from '../sync/session';
 import { ScreenHeader } from '../features/timeline/Clock';
 import { nextDoses } from '../reminders/medicine';
 import { allowReminders } from '../reminders/permission';
@@ -21,7 +24,8 @@ export default function RemindersScreen() {
   const now = useNow(30_000);
   const { reminders: r, medicineGaps } = useSettings();
   const { current } = useBabies();
-  const upcoming = useMemo(() => plannedReminders(log, r, current.name, now), [log, r, current.name, now]);
+  const custom = useReminders();
+  const upcoming = useMemo(() => plannedReminders(log, r, custom, current.name, now), [log, r, custom, current.name, now]);
   const medicines = useMemo(() => nextDoses(log), [log, medicineGaps]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const set = (change: Partial<Reminders>) => updateSettings({ reminders: { ...r, ...change } });
@@ -35,9 +39,7 @@ export default function RemindersScreen() {
     <View style={{ flex: 1, backgroundColor: c.paper }}>
       <ScreenHeader title="Reminders" />
       <ScrollView contentContainerStyle={{ paddingHorizontal: 20, paddingBottom: 40 }}>
-        <Text variant="subheadline" tone="secondary" style={{ paddingTop: 4 }}>
-          On this phone only. They follow the shared log, so a feed your partner logs moves the feed reminder here too.
-        </Text>
+        <OneOff reminders={custom} now={now} />
 
         <Group
           title="Feed"
@@ -98,8 +100,6 @@ export default function RemindersScreen() {
             options={[10, 15, 20, 30].map((m) => ({ value: m, title: `${m} min` }))}
           />
         </Group>
-
-        <OneOff reminders={r} set={set} />
 
         <View style={{ paddingTop: 24 }}>
           <Hairline />
@@ -167,45 +167,48 @@ function Group({ title, on, onToggle, footer, children }: { title: string; on: b
   );
 }
 
-/** One-off reminders: a time and what it's for. Gone once they've gone off. New ones are made in their own sheet. */
-function OneOff({ reminders: r, set }: { reminders: Reminders; set: (c: Partial<Reminders>) => void }) {
+/** One-off reminders: a time and what it's for. The household's, so they're the same on every phone in it. Gone
+ * from here once they've gone off. New ones are made in their own sheet. */
+function OneOff({ reminders, now }: { reminders: readonly Reminder[]; now: number }) {
   const c = usePalette();
+  const sharing = useSharing();
+  const soon = reminders.filter((x) => x.at > now);
   return (
-    <View style={{ paddingTop: 24 }}>
-      <Hairline />
-      <View style={{ height: 18 }} />
-      <SectionHead title="One-off" sub={r.custom.length ? undefined : 'None set'} />
-      {[...r.custom]
-        .sort((a, b) => a.at - b.at)
-        .map((x, i) => (
-          <View key={x.id}>
-            {i > 0 && <Hairline inset={58} />}
-            <View style={{ flexDirection: 'row', alignItems: 'center', gap: 14, paddingVertical: 10 }}>
-              <View style={{ width: 44, height: 44, borderRadius: 22, backgroundColor: c.wash, alignItems: 'center', justifyContent: 'center' }}>
-                <Icon name="bell" role="lead" text="body" color={c.ink} />
-              </View>
-              <View style={{ flex: 1, gap: 2 }}>
-                <Text variant="subheadline" weight={600} numberOfLines={1}>
-                  {x.title || 'Reminder'}
-                </Text>
-                <Text variant="footnote" tone="secondary" figures>
-                  {dateTime(x.at)}
-                </Text>
-              </View>
-              <Pressable
-                onPress={() => set({ custom: r.custom.filter((y) => y.id !== x.id) })}
-                accessibilityRole="button"
-                accessibilityLabel={`Delete ${x.title || 'reminder'}`}
-                style={({ pressed }) => ({ width: 44, height: 44, alignItems: 'center', justifyContent: 'center', opacity: pressed ? 0.6 : 1 })}
-              >
-                <Icon name="trash" role="solo" text="subheadline" color={c.secondary} />
-              </Pressable>
+    <View style={{ paddingTop: 8 }}>
+      <SectionHead title="One-off" sub={soon.length ? undefined : 'None set'} />
+      {soon.map((x, i) => (
+        <View key={x.id}>
+          {i > 0 && <Hairline inset={58} />}
+          <View style={{ flexDirection: 'row', alignItems: 'center', gap: 14, paddingVertical: 10 }}>
+            <View style={{ width: 44, height: 44, borderRadius: 22, backgroundColor: c.wash, alignItems: 'center', justifyContent: 'center' }}>
+              <Icon name="bell" role="lead" text="body" color={c.ink} />
             </View>
+            <View style={{ flex: 1, gap: 2 }}>
+              <Text variant="subheadline" weight={600} numberOfLines={1}>
+                {x.title || 'Reminder'}
+              </Text>
+              <Text variant="footnote" tone="secondary" figures>
+                {dateTime(x.at)}
+              </Text>
+            </View>
+            <Pressable
+              onPress={() => Tracker.removeReminder(x.id)}
+              accessibilityRole="button"
+              accessibilityLabel={`Delete ${x.title || 'reminder'}`}
+              style={({ pressed }) => ({ width: 44, height: 44, alignItems: 'center', justifyContent: 'center', opacity: pressed ? 0.6 : 1 })}
+            >
+              <Icon name="trash" role="solo" text="subheadline" color={c.secondary} />
+            </Pressable>
           </View>
-        ))}
+        </View>
+      ))}
       <LineButton style={{ marginTop: 12 }} onPress={() => router.push('/reminder')}>
         <ButtonLabel title="Add a reminder" glyph="plus" center />
       </LineButton>
+      <Text variant="footnote" tone="secondary" style={{ paddingTop: 10 }}>
+        {sharing.household ? 'Shared: they show and go off on every phone in the household.' : 'Once you share the log, they show and go off on every phone in the household.'}{' '}
+        {"The ones below are this phone's own."}
+      </Text>
     </View>
   );
 }

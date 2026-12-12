@@ -1,9 +1,9 @@
-// Settings: one row per group, each opening its own page (Sharing, Reminders, Display, Export),
+// Settings: one row per group, each opening its own page (Sharing, Display, Export). Reminders are in the menu.
 // and showing what it's set to now so most visits don't need to open anything.
 import { router } from 'expo-router';
 import { Platform } from 'react-native';
 import { requestPinWidget } from 'react-native-android-widget';
-import { useSettings, type Reminders } from '../../data/settings';
+import { useSettings } from '../../data/settings';
 import { APPEARANCE_TITLES, UNIT_SUMMARY } from '../../features/settings/display';
 import { Section, SettingsPage, SettingsRow } from '../../features/settings/Page';
 import { useSharing, type SharingState } from '../../sync/session';
@@ -20,7 +20,6 @@ export default function Settings() {
       </Section>
 
       <Section>
-        <SettingsRow glyph="bell" title="Reminders" value={remindersSummary(settings.reminders)} onPress={() => router.push('/reminders')} />
         <SettingsRow
           glyph="settings"
           title="Display"
@@ -44,9 +43,4 @@ function sharingSummary(s: SharingState) {
   if (!s.user) return 'Off';
   if (!s.household) return 'Signed in';
   return { off: 'Off', connecting: 'Connecting…', synced: 'Shared', offline: 'Offline', removed: 'Off' }[s.status];
-}
-
-function remindersSummary(r: Reminders) {
-  const on = [r.feed.on, r.medicine.on, r.windDown.on].filter(Boolean).length + r.custom.length;
-  return on ? `${on} on` : 'Off';
 }

@@ -1,9 +1,10 @@
 // Today's lower half: a sleep or tummy-time timer that's running, what's coming up (the next nap, the next
-// dose a medicine allows), and today so far. Everything else is logged from the + sheet.
+// dose a medicine allows, the household's one-off reminders), and today so far. Everything else is logged from the + sheet.
 import { router } from 'expo-router';
 import { Pressable, View } from 'react-native';
 import { ago, clock, duration, since, time } from '../../data/format';
 import { elapsed } from '../../data/model';
+import { useReminders } from '../../data/reminders';
 import { addDays, startOfDay, type DayCounts } from '../../data/queries';
 import type { Entry, EventEntry } from '../../data/schema';
 import { lastWake, nextNap, sleepTotals } from '../../data/sleep';
@@ -101,10 +102,12 @@ type Item = {
 
 /**
  * Coming up: the next nap (from the baby's own wake windows), or just how long the baby has been awake while sleep
- * is being logged, and the next dose of each medicine given lately that has a gap set. Hidden when there's nothing.
+ * is being logged, the next dose of each medicine given lately that has a gap set, and the household's one-off
+ * reminders from an hour ago to 12 hours ahead. Hidden when there's nothing.
  */
 export function ComingUp({ log, now, sleeping }: { log: Entry[]; now: number; sleeping: boolean }) {
   const c = usePalette();
+  const reminders = useReminders();
   const items: Item[] = [];
 
   if (!sleeping) {
@@ -151,6 +154,24 @@ export function ComingUp({ log, now, sleeping }: { log: Entry[]; now: number; sl
       label: `Log a dose of ${d.name}`,
       hint: 'Opens the medicine at its last dose',
       onPress: () => router.push({ pathname: '/event', params: { kind: 'medicine', name: d.name } }),
+    });
+  }
+
+  // A one-off reminder, set on either phone, until it's done or an hour after it went off.
+  for (const r of reminders.filter((x) => x.at >= now - HOUR && x.at <= now + 12 * HOUR)) {
+    const title = r.title || 'Reminder';
+    items.push({
+      key: `reminder:${r.id}`,
+      glyph: 'bell',
+      title,
+      caption: r.at > now ? `Reminder at ${time(r.at)}` : `Reminder went off ${ago(r.at, now)}`,
+      button: 'Done',
+      label: `${title} done`,
+      hint: r.at > now ? "Removes the reminder from every phone, so it won't go off" : 'Removes the reminder from every phone',
+      onPress: () => {
+        Tracker.removeReminder(r.id);
+        tap();
+      },
     });
   }
 

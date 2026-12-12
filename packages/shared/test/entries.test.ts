@@ -12,6 +12,9 @@ import {
 	isValidValue,
 	KINDS,
 	parseEntry,
+	parseReminder,
+	reminderToRow,
+	REMINDERS,
 	tablesSchema,
 	valuesSchema,
 	type Entry,
@@ -182,5 +185,30 @@ describe("more than one baby", () => {
 		expect(parseBaby(baby.id, { ...row, deleted: true })).toBeNull();
 		const minimal = { id: id(), name: "", createdAt: at, deleted: false } as const;
 		expect(parseBaby(minimal.id, babyToRow(minimal))).toEqual(minimal);
+	});
+});
+
+describe("the household's reminders", () => {
+	it("round-trips a reminder through its row, and every cell is one a phone may write", () => {
+		const reminder = { id: id(), at: at + 60 * min, title: "Vitamin D", createdAt: at, deleted: false } as const;
+		const row = reminderToRow(reminder);
+		expect(parseReminder(reminder.id, row)).toEqual(reminder);
+		for (const [cellId, cell] of Object.entries(row)) expect(isValidCell(REMINDERS, reminder.id, cellId, cell), cellId).toBe(true);
+		expect(parseReminder(reminder.id, { ...row, deleted: true })).toBeNull();
+		expect(parseReminder(reminder.id, { ...row, title: null })).toBeNull();
+	});
+
+	it("refuses cells that aren't a reminder's", () => {
+		const rowId = id();
+		for (const [cellId, cell] of [["note", ""], ["at", -1], ["title", null], ["deleted", undefined], ["kind", "feed"]] as const) {
+			expect(isValidCell(REMINDERS, rowId, cellId, cell), `${cellId} ${String(cell)}`).toBe(false);
+		}
+		expect(isValidCell(REMINDERS, "not-a-uuid", "title", "")).toBe(false);
+	});
+
+	it("keeps a reminder in a phone's store", () => {
+		const reminder = { id: id(), at, title: "", createdAt: at, deleted: false } as const;
+		const store = phoneStore().setRow(REMINDERS, reminder.id, reminderToRow(reminder) as Record<string, never>);
+		expect(parseReminder(reminder.id, store.getRow(REMINDERS, reminder.id))).toEqual(reminder);
 	});
 });

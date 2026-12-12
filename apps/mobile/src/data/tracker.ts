@@ -7,6 +7,7 @@ import { randomUUID as uuid } from 'expo-crypto';
 import { entries, entriesTable, entry } from './log';
 import { other, runningSegment, totalSeconds, type DiaperKind, hasPee, hasPoop } from './model';
 import { activeFeed, runningEvent, suggestedSide } from './queries';
+import { REMINDERS, reminderToRow, type EntryId } from '@sprig/shared';
 import {
   dateKey,
   entryToRow,
@@ -235,4 +236,18 @@ export function addBaby(name: string, birthDate: number | null = null) {
 /** Soft delete, like entries: the baby's log stays in the store, out of sight. The first baby can't be removed. */
 export function removeBaby(id: string) {
   if (store.hasRow(BABIES, id)) store.setCell(BABIES, id, 'deleted', true);
+}
+
+// MARK: Reminders
+
+/** A one-off reminder for the household: what it's for and when. Returns its id. */
+export function addReminder(at: number, title: string) {
+  const id = newId();
+  store.setPartialRow(REMINDERS, id, reminderToRow({ id: id as EntryId, at, title: title.trim(), createdAt: Date.now(), deleted: false }) as Record<string, never>);
+  return id;
+}
+
+/** Soft delete, like entries: gone from every phone in the household. */
+export function removeReminder(id: string) {
+  if (store.hasRow(REMINDERS, id)) store.setCell(REMINDERS, id, 'deleted', true);
 }

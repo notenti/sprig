@@ -61,11 +61,14 @@ The full tour of what Sprig does, screen by screen. The [README](../README.md) h
   norms, no method). **Foods** lists each food first given, and which of the FDA's nine major
   allergens have come up, matched by food name. **Details** holds the name, birth date and sex, and
   **Babies** the household's babies.
-- **Reminders** (Settings › Reminders, on each phone, all off at first): a feed due some time after
+- **Reminders** (in the menu): **one-off reminders** (what for, and when) are the household's: set
+  on either phone, they're in the shared log (the `reminders` table), go off on every phone in the
+  household, and show under Today's Coming up from 12 h before until an hour after, with **Done** to
+  clear them everywhere. The rest are each phone's own, all off at first: a feed due some time after
   the last feed started (every 2 to 4 h), with an optional heads-up 15 min to 1 h before it and the
-  due time under Today's Feed ("Due by 3:40 PM"); a medicine's next allowed dose, a wind-down before the next nap and the plan's
-  bedtime, and one-off reminders. Local notifications worked out again after every change to the
-  log (`src/reminders/`), so a partner's logging moves them too.
+  due time under Today's Feed ("Due by 3:40 PM"); a medicine's next allowed dose, and a wind-down
+  before the next nap and the plan's bedtime. Local notifications worked out again after every change
+  to the log (`src/reminders/`), so a partner's logging moves them too.
 - **Doctor report**: Settings › Export › Doctor report shares a PDF of the last 7 to 90 days:
   feeds, diapers, sleep, growth with percentiles, temperatures, medicine, notes and a line a day.
   Averages are over the days with that thing logged, and say how many.
@@ -74,7 +77,7 @@ The full tour of what Sprig does, screen by screen. The [README](../README.md) h
   every baby, deleted ones included, and the baby's profile), which you keep in iCloud Drive, Drive or your
   email so a lost phone isn't a lost log. **Import › From a Sprig file** adds what this phone is missing and never
   changes or removes a row that's already here (format and rules: `packages/shared/src/backup.ts`).
-- **Settings**: a short list (Sharing; Reminders, Display; Export), each row saying what
+- **Settings**: a short list (Sharing; Display; Export), each row saying what
   it is set to and opening a page of its own.
 - **Units**: Settings › Display › Units, automatic from the region or set to metric or US.
 - **Appearance**: Settings › Display › Appearance, System (follows the phone), Light, Dark or Midnight, on
