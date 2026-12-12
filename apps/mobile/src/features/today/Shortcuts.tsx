@@ -17,7 +17,7 @@ import { lastCaption } from './Upcoming';
 
 export const SHORTCUTS_TITLE = 'Shortcuts';
 export const TILE_HEIGHT = 64;
-const GAP = 8;
+export const GAP = 8;
 /** How long a hold takes, here and in the + sheet. */
 export const HOLD_MS = 450;
 
@@ -57,13 +57,17 @@ export function Shortcuts(p: {
   landing: ShortcutKind | null;
   editing: boolean;
   setEditing: (on: boolean) => void;
+  /** Where among the tiles the dashed slot opens (the held item can be carried to another place); the end if null. */
+  landingAt: number | null;
+  /** The grid, measured by Today to work out which place the carried item is over. */
+  gridRef: RefObject<ComponentRef<typeof View> | null>;
   /** The dashed slot, measured by Today to aim the sheet's fold. */
   socketRef: RefObject<ComponentRef<typeof View> | null>;
   onSocketLayout: () => void;
   setScrollEnabled: (on: boolean) => void;
 }) {
   const c = usePalette();
-  const { editing, setEditing, socketRef, onSocketLayout } = p;
+  const { editing, setEditing, socketRef, gridRef, onSocketLayout } = p;
   const [tileW, setTileW] = useState(0);
   const [dragging, setDragging] = useState<ShortcutKind | null>(null);
   // While a tile is dragged the order is the drag's; otherwise it's the saved one.
@@ -76,6 +80,8 @@ export function Shortcuts(p: {
   // The dashed slot shows until the kind is in the list (the list and the slot change in separate renders).
   const socket = p.landing && !order.includes(p.landing);
   const slots = order.length + (socket ? 1 : 0);
+  // The slot's place; tiles from there on move one along to make room.
+  const at = socket ? Math.min(order.length, p.landingAt ?? order.length) : order.length;
   const height = useSharedValue(gridHeight(slots));
   useEffect(() => {
     height.set(withTiming(gridHeight(slots), { duration: 240 }));
@@ -140,7 +146,7 @@ export function Shortcuts(p: {
           </Pressable>
         )}
       </SectionHead>
-      <Reanimated.View style={gridStyle} onLayout={(e) => setTileW((e.nativeEvent.layout.width - GAP) / 2)}>
+      <Reanimated.View ref={gridRef} style={gridStyle} onLayout={(e) => setTileW((e.nativeEvent.layout.width - GAP) / 2)}>
         {tileW > 0 && (
           <>
             {socket && (
@@ -149,8 +155,8 @@ export function Shortcuts(p: {
                 onLayout={onSocketLayout}
                 style={{
                   position: 'absolute',
-                  left: slotOf(order.length, tileW).x,
-                  top: slotOf(order.length, tileW).y,
+                  left: slotOf(at, tileW).x,
+                  top: slotOf(at, tileW).y,
                   width: tileW,
                   height: TILE_HEIGHT,
                   borderRadius: TILE,
@@ -174,6 +180,7 @@ export function Shortcuts(p: {
                 key={kind}
                 kind={kind}
                 index={i}
+                slot={socket && i >= at ? i + 1 : i}
                 count={order.length}
                 tileW={tileW}
                 log={p.log}
@@ -203,6 +210,8 @@ export function Shortcuts(p: {
 function Tile(p: {
   kind: ShortcutKind;
   index: number;
+  /** Where it shows: its index, or one along while the dashed slot is before it. */
+  slot: number;
   count: number;
   tileW: number;
   log: Entry[];
@@ -220,7 +229,7 @@ function Tile(p: {
 }) {
   const c = usePalette();
   const { kind, tileW } = p;
-  const slot = slotOf(p.index, tileW);
+  const slot = slotOf(p.slot, tileW);
   const x = useSharedValue(slot.x);
   const y = useSharedValue(slot.y);
   const lift = useSharedValue(0);

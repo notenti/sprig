@@ -2,7 +2,8 @@
 // now; the rest are rows that open their editor at now. "From earlier" adds anything, feeds and diapers too, at a past
 // time. Holding any of them adds it to Shortcuts on Today. While it's held the item rises and says "Adding to
 // Shortcuts", the rest of the sheet steps back, the sheet leans down toward Today and taps build up under the finger;
-// then the item flies down into its new slot on Today while the sheet collapses behind it into the same place.
+// then the sheet collapses into a slot in Shortcuts on Today. Keep holding and the item stays under the finger, as the
+// tile it becomes: carry it over Shortcuts to pick its place, and let go to drop it there (or at the end).
 //
 // It's drawn by Today, not as a native form sheet, so its frame can fold into the slot. It stays mounted, hidden,
 // so + opens it at once and a quick tap can't land on Today underneath.
@@ -58,6 +59,8 @@ export function LogNowSheet(props: {
   onClose: () => void;
   /** Held long enough: Today opens the slot (`landing`) and answers with `target`. */
   onPin: (kind: ShortcutKind) => void;
+  /** The held item is carried to (x, y) on screen: Today moves the slot to the place under it, and a new `target`. */
+  onCarry: (x: number, y: number) => void;
   landing: ShortcutKind | null;
   /** Where the held item goes, in this sheet's own coordinates (the screen). */
   target: Rect | null;
@@ -89,6 +92,13 @@ export function LogNowSheet(props: {
   // The held item on its way to Today: a copy of it, from where it sat in the sheet to its slot.
   const [flight, setFlight] = useState<{ kind: ShortcutKind; from: Rect } | null>(null);
   const fly = { x: useSharedValue(0), y: useSharedValue(0), w: useSharedValue(0), h: useSharedValue(0), lift: useSharedValue(1) };
+  // Carried: the finger is still down after the hold, and the copy follows it (`touch`, in window points), held at the
+  // point it was grabbed (`grab`, a fraction of its size). `at` is this sheet's place in the window.
+  const [down, setDown] = useState(false);
+  const follow = useSharedValue(0);
+  const touch = { x: useSharedValue(0), y: useSharedValue(0) };
+  const grab = { x: useSharedValue(0.5), y: useSharedValue(0.5) };
+  const at = { x: useSharedValue(0), y: useSharedValue(0) };
   const rootRef = useRef<ComponentRef<typeof View>>(null);
   const items = useRef<Partial<Record<ShortcutKind, ComponentRef<typeof View> | null>>>({});
 
@@ -121,6 +131,7 @@ export function LogNowSheet(props: {
     hold.p.set(0);
     hold.clear.set(0);
     hold.gone.set(0);
+    follow.set(0);
     open.set(0);
     open.set(withSpring(1, SLIDE_IN));
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -151,8 +162,10 @@ export function LogNowSheet(props: {
   });
 
   // Held long enough: everything but the item fades, and Today opens a slot for it.
-  const pin = (kind: ShortcutKind) => {
+  // `finger`: where it was held (window points); none from an accessibility action, which drops it at the end at once.
+  const pin = (kind: ShortcutKind, finger?: { x: number; y: number }) => {
     if (closing.get() || !shown) return;
+    setDown(!!finger);
     Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium).catch(() => undefined);
     setCleared(null);
     hold.clear.set(
@@ -165,6 +178,15 @@ export function LogNowSheet(props: {
     rootRef.current?.measureInWindow((rx, ry) => {
       items.current[kind]?.measureInWindow((x, y, width, height) => {
         const from = { x: x - rx, y: y - ry, width, height };
+        at.x.set(rx);
+        at.y.set(ry);
+        if (finger) {
+          touch.x.set(finger.x);
+          touch.y.set(finger.y);
+          grab.x.set(Math.min(1, Math.max(0, (finger.x - x) / width)));
+          grab.y.set(Math.min(1, Math.max(0, (finger.y - y) / height)));
+        }
+        follow.set(finger ? 1 : 0);
         fly.x.set(from.x);
         fly.y.set(from.y);
         fly.w.set(from.width);
@@ -178,36 +200,57 @@ export function LogNowSheet(props: {
     });
   };
 
-  // The slot is known: the sheet's frame folds down into it, its content giving way to the tile's face.
+  // The slot is known (or has moved): the sheet's frame folds down into it, and the item becomes its tile. While it's
+  // carried it stays under the finger; let go, and it drops into the slot.
   const { target, onFolded } = props;
   useEffect(() => {
     // Once the rest has cleared and Today has opened the slot.
     if (!target || !pinning || cleared !== pinning) return;
-    fold.set(1);
-    frame.y.set(frame.y.get() + interpolate(open.get(), [0, 1], [contentH + 40, 0]) + drag.get() + SINK * hold.p.get() * hold.ok.get());
-    drag.set(0);
+    if (!fold.get()) {
+      fold.set(1);
+      frame.y.set(frame.y.get() + interpolate(open.get(), [0, 1], [contentH + 40, 0]) + drag.get() + SINK * hold.p.get() * hold.ok.get());
+      drag.set(0);
+      contentOp.set(withTiming(0, { duration: 90 }));
+      wash.set(withTiming(1, { duration: 400 }));
+      // One after the other, so the two never show at once: what it was in the sheet, then the tile it becomes.
+      itemOp.set(withTiming(0, { duration: 160 }));
+      faceOp.set(withDelay(220, withTiming(1, { duration: 220 })));
+    }
     frame.x.set(withTiming(target.x, FOLD));
     frame.y.set(withTiming(target.y, FOLD));
     frame.w.set(withTiming(target.width, FOLD));
+    frame.h.set(withTiming(target.height, FOLD));
     frame.r.set(withTiming(TILE, FOLD));
-    frame.h.set(
-      withTiming(target.height, FOLD, (finished) => {
+    fly.w.set(withTiming(target.width, FOLD));
+    fly.h.set(withTiming(target.height, FOLD));
+    if (down) return;
+    // Dropped: from where it is, into the slot, on the frame's curve, settling as it goes.
+    if (follow.get()) {
+      fly.x.set(touch.x.get() - at.x.get() - grab.x.get() * fly.w.get());
+      fly.y.set(touch.y.get() - at.y.get() - grab.y.get() * fly.h.get());
+      follow.set(0);
+    }
+    fly.x.set(withTiming(target.x, FOLD));
+    fly.y.set(
+      withTiming(target.y, FOLD, (finished) => {
         if (finished) scheduleOnRN(onFolded);
       }),
     );
-    contentOp.set(withTiming(0, { duration: 90 }));
-    wash.set(withTiming(1, { duration: 400 }));
-    // The item flies on the same curve, so the two arrive together; on the way it becomes the tile.
-    fly.x.set(withTiming(target.x, FOLD));
-    fly.y.set(withTiming(target.y, FOLD));
-    fly.w.set(withTiming(target.width, FOLD));
-    fly.h.set(withTiming(target.height, FOLD));
     fly.lift.set(withTiming(0, FOLD));
-    // One after the other, so the two never show at once: what it was in the sheet, then the tile it becomes.
-    itemOp.set(withTiming(0, { duration: 160 }));
-    faceOp.set(withDelay(220, withTiming(1, { duration: 220 })));
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [target, pinning, cleared]);
+  }, [target, pinning, cleared, down]);
+
+  // The finger, while it carries the item.
+  const onTouchMove = (e: { nativeEvent: { pageX: number; pageY: number } }) => {
+    if (!down) return;
+    const { pageX, pageY } = e.nativeEvent;
+    touch.x.set(pageX);
+    touch.y.set(pageY);
+    props.onCarry(pageX, pageY);
+  };
+  const letGo = () => {
+    if (down) setDown(false);
+  };
 
   // Drag the top of the sheet down to close it.
   const pan = useMemo(
@@ -244,8 +287,8 @@ export function LogNowSheet(props: {
   }));
   const content = useAnimatedStyle(() => ({ opacity: contentOp.value }));
   const flying = useAnimatedStyle(() => ({
-    left: fly.x.value,
-    top: fly.y.value,
+    left: follow.value ? touch.x.value - at.x.value - grab.x.value * fly.w.value : fly.x.value,
+    top: follow.value ? touch.y.value - at.y.value - grab.y.value * fly.h.value : fly.y.value,
     width: fly.w.value,
     height: fly.h.value,
     transform: [{ scale: 1 + 0.045 * fly.lift.value }],
@@ -264,6 +307,9 @@ export function LogNowSheet(props: {
       ref={rootRef}
       style={[StyleSheet.absoluteFill, { zIndex: 10, opacity: shown ? 1 : 0 }]}
       onLayout={(e) => setRoot(e.nativeEvent.layout)}
+      onTouchMove={onTouchMove}
+      onTouchEnd={letGo}
+      onTouchCancel={letGo}
       pointerEvents={shown ? 'box-none' : 'none'}
       accessibilityElementsHidden={!shown}
       importantForAccessibility={shown ? 'auto' : 'no-hide-descendants'}
@@ -402,7 +448,9 @@ function useHoldStyle(kind: ShortcutKind, hold: Hold, lifts = true) {
 }
 
 /** The touch handlers every item shares: a tap logs, a hold adds it to Shortcuts. */
-function useHoldHandlers(kind: ShortcutKind, hold: Hold, p: { pinned: boolean; busy: boolean; onPin: (k: ShortcutKind) => void; onTap: () => void }) {
+type Pin = (k: ShortcutKind, finger?: { x: number; y: number }) => void;
+
+function useHoldHandlers(kind: ShortcutKind, hold: Hold, p: { pinned: boolean; busy: boolean; onPin: Pin; onTap: () => void }) {
   const committed = useRef(false);
   const ticks = useRef<ReturnType<typeof setTimeout>[]>([]);
   const stopTicks = () => {
@@ -434,12 +482,12 @@ function useHoldHandlers(kind: ShortcutKind, hold: Hold, p: { pinned: boolean; b
       stopTicks();
       if (!committed.current) hold.p.set(withTiming(0, { duration: 180 }));
     },
-    onLongPress: () => {
+    onLongPress: (e: { nativeEvent: { pageX: number; pageY: number } }) => {
       if (p.busy) return;
       // Already a shortcut: it said so while held ("Already on Today"); it settles back on release.
       if (p.pinned) return;
       committed.current = true;
-      p.onPin(kind);
+      p.onPin(kind, { x: e.nativeEvent.pageX, y: e.nativeEvent.pageY });
     },
     onPress: () => {
       if (!p.busy) p.onTap();
@@ -487,7 +535,7 @@ function TimerTile({
   register: (v: ComponentRef<typeof View> | null) => void;
   pinned: boolean;
   busy: boolean;
-  onPin: (k: ShortcutKind) => void;
+  onPin: Pin;
   onOpen: (id: string) => void;
   onStart: () => void;
 }) {
@@ -543,7 +591,7 @@ function KindRow({
   pinned: boolean;
   busy: boolean;
   last: string;
-  onPin: (k: ShortcutKind) => void;
+  onPin: Pin;
   onLog: () => void;
 }) {
   const c = usePalette();

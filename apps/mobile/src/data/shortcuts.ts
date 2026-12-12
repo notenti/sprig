@@ -27,9 +27,13 @@ export function useShortcuts(): ShortcutKind[] {
   return useMemo(() => cleanShortcuts(saved), [saved]);
 }
 
-export function addShortcut(kind: ShortcutKind) {
+/** Adds a kind at `at` (its place among the others), or at the end. */
+export function addShortcut(kind: ShortcutKind, at?: number) {
   const now = cleanShortcuts(getSettings().shortcuts);
-  if (!now.includes(kind)) updateSettings({ shortcuts: [...now, kind] });
+  if (now.includes(kind)) return;
+  const next = [...now];
+  next.splice(at ?? next.length, 0, kind);
+  updateSettings({ shortcuts: next });
 }
 
 export function removeShortcut(kind: ShortcutKind) {

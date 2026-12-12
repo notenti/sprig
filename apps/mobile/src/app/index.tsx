@@ -2,6 +2,7 @@ import { type ComponentRef, type ReactNode, useMemo, useRef, useState } from 're
 import { Platform, useWindowDimensions, View } from 'react-native';
 import Reanimated, { type EntryAnimationsValues, useAnimatedRef, useAnimatedScrollHandler, useSharedValue, withDelay, withSpring, withTiming } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import * as Haptics from 'expo-haptics';
 import { useEntries } from '../data/log';
 import { useSettings } from '../data/settings';
 import { activeFeed, dayCounts, lastEvent, lastFinishedFeed, lastPee, lastPoop, onDay, runningEvent, startOfDay } from '../data/queries';
@@ -12,7 +13,7 @@ import { FeedSection } from '../features/today/FeedSection';
 import { SyncNote } from '../features/today/SyncNote';
 import { StaleTimerNote } from '../features/today/StaleTimerNote';
 import { DiaperSection, SinceStrip } from '../features/today/Sections';
-import { Shortcuts } from '../features/today/Shortcuts';
+import { GAP, Shortcuts, TILE_HEIGHT } from '../features/today/Shortcuts';
 import { ComingUp, RunningTimer, SoFar } from '../features/today/Upcoming';
 import { TodayHeader } from '../features/today/TodayHeader';
 import { feedDue } from '../reminders/schedule';
@@ -57,11 +58,16 @@ export default function Today() {
   const { height: screenH } = useWindowDimensions();
   const [adding, setAdding] = useState(false);
   const [landing, setLanding] = useState<ShortcutKind | null>(null);
+  // Where among the shortcuts it goes: the end, unless it's carried somewhere else.
+  const [landingAt, setLandingAt] = useState<number | null>(null);
   const [target, setTarget] = useState<Rect | null>(null);
   const [editing, setEditing] = useState(false);
   const [scrollOn, setScrollOn] = useState(true);
   const root = useRef<ComponentRef<typeof View>>(null);
   const socket = useRef<ComponentRef<typeof View>>(null);
+  const grid = useRef<ComponentRef<typeof View>>(null);
+  // The grid on screen (window points), with room for the held item, measured when its slot opens.
+  const gridAt = useRef<Rect | null>(null);
 
   // The slot is laid out: find it on screen, scrolling it into view first if it's below the fold.
   const aim = () => {
@@ -72,13 +78,32 @@ export default function Today() {
           const over = Math.max(0, sy + height - bottom);
           if (over > 0) scroll.current?.scrollTo({ y: scrollY.current + over, animated: true });
           setTarget({ x: x - rx, y: sy - over - ry, width, height });
+          grid.current?.measureInWindow((gx, gy, gw) => {
+            const rows = Math.ceil((shortcuts.length + 1) / 2);
+            gridAt.current = { x: gx, y: gy - over, width: gw, height: rows * (TILE_HEIGHT + GAP) - GAP };
+          });
         });
       });
     });
   };
+  // The held item is carried over the screen (its middle, in window points): open the slot at the place under it.
+  // Away from the grid, the slot stays where it was.
+  const carry = (x: number, y: number) => {
+    const g = gridAt.current;
+    if (!g || y < g.y - 56 || y > g.y + g.height + 56) return;
+    const rows = Math.ceil((shortcuts.length + 1) / 2);
+    const row = Math.max(0, Math.min(rows - 1, Math.floor((y - g.y + GAP / 2) / (TILE_HEIGHT + GAP))));
+    const col = x < g.x + g.width / 2 ? 0 : 1;
+    const at = Math.min(shortcuts.length, row * 2 + col);
+    if (at !== (landingAt ?? shortcuts.length)) {
+      Haptics.selectionAsync().catch(() => undefined);
+      setLandingAt(at);
+    }
+  };
   const folded = () => {
-    if (landing) addShortcut(landing);
+    if (landing) addShortcut(landing, landingAt ?? undefined);
     setLanding(null);
+    setLandingAt(null);
     setTarget(null);
     setAdding(false);
     success();
@@ -153,6 +178,8 @@ export default function Today() {
               landing={landing}
               editing={editing}
               setEditing={setEditing}
+              landingAt={landingAt}
+              gridRef={grid}
               socketRef={socket}
               onSocketLayout={aim}
               setScrollEnabled={setScrollOn}
@@ -168,8 +195,10 @@ export default function Today() {
         onClose={() => setAdding(false)}
         onPin={(kind) => {
           setEditing(false);
+          setLandingAt(null);
           setLanding(kind);
         }}
+        onCarry={carry}
         landing={landing}
         target={target}
         onFolded={folded}
