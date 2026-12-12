@@ -1,19 +1,21 @@
-import { router } from 'expo-router';
-import { useMemo } from 'react';
-import { Pressable, ScrollView, View } from 'react-native';
+import { type ReactNode, useMemo, useState } from 'react';
+import { Platform, View } from 'react-native';
+import Reanimated, { type EntryAnimationsValues, useAnimatedScrollHandler, useSharedValue, withDelay, withSpring, withTiming } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useEntries } from '../data/log';
 import { activeFeed, dayCounts, lastEvent, lastFinishedFeed, lastPee, lastPoop, onDay, runningEvent, startOfDay } from '../data/queries';
 import { useDrawer } from '../features/drawer/Drawer';
-import { HeaderIcon } from '../features/timeline/Clock';
 import { FeedSection } from '../features/today/FeedSection';
 import { SyncNote } from '../features/today/SyncNote';
 import { StaleTimerNote } from '../features/today/StaleTimerNote';
 import { DiaperSection, SinceStrip } from '../features/today/Sections';
 import { ComingUp, RunningTimer, SoFar } from '../features/today/Upcoming';
-import { BabySwitcher } from '../features/babies/BabySwitcher';
+import { type HeaderMotion, SHRINK_DISTANCE, TodayHeader } from '../features/today/TodayHeader';
 import { useNow } from '../ui/components';
-import { Icon, Text, usePalette } from '../ui/theme';
+import { usePalette, useReduceMotion } from '../ui/theme';
+
+// PROTOTYPE: the header motion being tried, kept for as long as the app runs.
+let chosenMotion: HeaderMotion = 'settle';
 
 export default function Today() {
   const c = usePalette();
@@ -39,57 +41,91 @@ export default function Today() {
     };
   }, [log, day]);
 
-  // Content scrolls under a paper band, never under the status bar.
+  const [motion, setMotion] = useState<HeaderMotion>(chosenMotion);
+  const reduce = useReduceMotion();
+  const y = useSharedValue(0);
+  const onScroll = useAnimatedScrollHandler((e) => {
+    y.value = e.contentOffset.y;
+  });
+  // Each part of the page, numbered for the settle-in stagger.
+  let n = 0;
+  const part = (child: ReactNode, key?: string) => (
+    <Settle key={key} index={n++} on={motion === 'settle' && !reduce}>
+      {child}
+    </Settle>
+  );
+
+  // The header stays put; the page scrolls under it, never under the status bar. iOS adds the home
+  // indicator's inset itself (contentInsetAdjustmentBehavior); Android draws edge to edge, so the
+  // last row needs the navigation bar's height added or it sits on the gesture bar.
   return (
     <View style={{ flex: 1, backgroundColor: c.paper, paddingTop: insets.top }}>
-      <ScrollView
+      <TodayHeader
+        y={y}
+        motion={motion}
+        onOpenMenu={drawer.open}
+        onPickMotion={(m) => {
+          chosenMotion = m;
+          y.set(0);
+          setMotion(m);
+        }}
+      />
+      <Reanimated.ScrollView
+        key={motion}
+        onScroll={onScroll}
+        scrollEventThrottle={16}
+        snapToOffsets={motion === 'shrink' ? [SHRINK_DISTANCE] : undefined}
+        snapToEnd={false}
         contentInsetAdjustmentBehavior="automatic"
         style={{ flex: 1, backgroundColor: c.paper }}
-        contentContainerStyle={{ paddingTop: 8, paddingHorizontal: 20, paddingBottom: 32 }}
+        contentContainerStyle={{ paddingTop: 4, paddingHorizontal: 20, paddingBottom: 32 + (Platform.OS === 'android' ? insets.bottom : 0) }}
       >
-        <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12, marginBottom: 12 }}>
-          <HeaderIcon glyph="menu" label="Menu" onPress={drawer.open} />
-          <View style={{ flex: 1 }}>
-            <Text variant="largeTitle" weight={700} accessibilityRole="header">
-              Today
-            </Text>
-            <BabySwitcher />
-          </View>
-          <Pressable
-            onPress={() => router.push('/add')}
-            accessibilityRole="button"
-            accessibilityLabel="Log something else"
-            accessibilityHint="Tummy time, sleep, pumping, bath, medicine and more"
-            style={({ pressed }) => ({ width: 44, height: 44, borderRadius: 22, backgroundColor: pressed ? c.hairline : c.wash, alignItems: 'center', justifyContent: 'center' })}
-          >
-            <Icon name="plus" role="solo" color={c.moss} />
-          </Pressable>
-        </View>
-
-        {t.timers.map((r) => (
-          <View key={r.id} style={{ paddingTop: 8 }}>
-            <RunningTimer running={r} />
-          </View>
-        ))}
-        <View style={{ paddingTop: 10, paddingBottom: 18 }}>
-          <SinceStrip
-            activeFeed={t.active}
-            lastFeed={t.lastFeed}
-            lastBottle={t.lastBottle}
-            runningBottle={t.runningBottle}
-            lastPee={t.lastPee}
-            lastPoop={t.lastPoop}
-          />
-        </View>
+        {t.timers.map((r) =>
+          part(
+            <View style={{ paddingTop: 8 }}>
+              <RunningTimer running={r} />
+            </View>,
+            r.id,
+          ),
+        )}
+        {part(
+          <View style={{ paddingTop: 10, paddingBottom: 18 }}>
+            <SinceStrip
+              activeFeed={t.active}
+              lastFeed={t.lastFeed}
+              lastBottle={t.lastBottle}
+              runningBottle={t.runningBottle}
+              lastPee={t.lastPee}
+              lastPoop={t.lastPoop}
+            />
+          </View>,
+        )}
         <SyncNote />
         <StaleTimerNote />
         {/* Feed and Diaper read as one block of buttons: no headings, no hairline between them. */}
-        <FeedSection feed={t.active} lastFeed={t.lastFeed} lastBottle={t.lastBottle} runningBottle={t.runningBottle} />
+        {part(<FeedSection feed={t.active} lastFeed={t.lastFeed} lastBottle={t.lastBottle} runningBottle={t.runningBottle} />)}
         <View style={{ height: 10 }} />
-        <DiaperSection />
-        <ComingUp log={log} now={now} sleeping={t.timers.some((r) => r.kind === 'sleep')} />
-        <SoFar log={log} today={t.today} counts={t.counts} now={now} />
-      </ScrollView>
+        {part(<DiaperSection />)}
+        {part(<ComingUp log={log} now={now} sleeping={t.timers.some((r) => r.kind === 'sleep')} />)}
+        {part(<SoFar log={log} today={t.today} counts={t.counts} now={now} />)}
+      </Reanimated.ScrollView>
     </View>
   );
+}
+
+/** A part of the page that rises a few points and fades in when Today opens, a beat after the one above it. */
+function Settle({ index, on, children }: { index: number; on: boolean; children: ReactNode }) {
+  if (!on) return <>{children}</>;
+  const delay = 40 + index * 45;
+  const entering = (_: EntryAnimationsValues) => {
+    'worklet';
+    return {
+      initialValues: { opacity: 0, transform: [{ translateY: 10 }] },
+      animations: {
+        opacity: withDelay(delay, withTiming(1, { duration: 240 })),
+        transform: [{ translateY: withDelay(delay, withSpring(0, { damping: 20, stiffness: 180, mass: 0.9 })) }],
+      },
+    };
+  };
+  return <Reanimated.View entering={entering}>{children}</Reanimated.View>;
 }
