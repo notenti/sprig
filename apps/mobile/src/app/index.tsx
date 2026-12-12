@@ -1,4 +1,4 @@
-import { type ReactNode, useMemo, useState } from 'react';
+import { type ReactNode, useMemo } from 'react';
 import { Platform, View } from 'react-native';
 import Reanimated, { type EntryAnimationsValues, useAnimatedScrollHandler, useSharedValue, withDelay, withSpring, withTiming } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -10,12 +10,9 @@ import { SyncNote } from '../features/today/SyncNote';
 import { StaleTimerNote } from '../features/today/StaleTimerNote';
 import { DiaperSection, SinceStrip } from '../features/today/Sections';
 import { ComingUp, RunningTimer, SoFar } from '../features/today/Upcoming';
-import { type HeaderMotion, SHRINK_DISTANCE, TodayHeader } from '../features/today/TodayHeader';
+import { TodayHeader } from '../features/today/TodayHeader';
 import { useNow } from '../ui/components';
 import { usePalette, useReduceMotion } from '../ui/theme';
-
-// PROTOTYPE: the header motion being tried, kept for as long as the app runs.
-let chosenMotion: HeaderMotion = 'settle';
 
 export default function Today() {
   const c = usePalette();
@@ -41,7 +38,6 @@ export default function Today() {
     };
   }, [log, day]);
 
-  const [motion, setMotion] = useState<HeaderMotion>(chosenMotion);
   const reduce = useReduceMotion();
   const y = useSharedValue(0);
   const onScroll = useAnimatedScrollHandler((e) => {
@@ -50,7 +46,7 @@ export default function Today() {
   // Each part of the page, numbered for the settle-in stagger.
   let n = 0;
   const part = (child: ReactNode, key?: string) => (
-    <Settle key={key} index={n++} on={motion === 'settle' && !reduce}>
+    <Settle key={key} index={n++} on={!reduce}>
       {child}
     </Settle>
   );
@@ -60,22 +56,10 @@ export default function Today() {
   // last row needs the navigation bar's height added or it sits on the gesture bar.
   return (
     <View style={{ flex: 1, backgroundColor: c.paper, paddingTop: insets.top }}>
-      <TodayHeader
-        y={y}
-        motion={motion}
-        onOpenMenu={drawer.open}
-        onPickMotion={(m) => {
-          chosenMotion = m;
-          y.set(0);
-          setMotion(m);
-        }}
-      />
+      <TodayHeader y={y} onOpenMenu={drawer.open} />
       <Reanimated.ScrollView
-        key={motion}
         onScroll={onScroll}
         scrollEventThrottle={16}
-        snapToOffsets={motion === 'shrink' ? [SHRINK_DISTANCE] : undefined}
-        snapToEnd={false}
         contentInsetAdjustmentBehavior="automatic"
         style={{ flex: 1, backgroundColor: c.paper }}
         contentContainerStyle={{ paddingTop: 4, paddingHorizontal: 20, paddingBottom: 32 + (Platform.OS === 'android' ? insets.bottom : 0) }}
