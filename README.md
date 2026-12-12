@@ -41,7 +41,7 @@ Most baby trackers ask a lot of a parent who's had three hours of sleep. Sprig a
 
 <table>
   <tr>
-    <td width="34%"><img src="docs/img/readme/today.png" alt="Today"></td>
+    <td width="280"><img src="docs/img/readme/today.png" width="260" alt="Today"></td>
     <td>
       <h3>Today</h3>
       Time since the last feed, pee and poop across the top. Below it, the big Start button for the
@@ -50,7 +50,7 @@ Most baby trackers ask a lot of a parent who's had three hours of sleep. Sprig a
     </td>
   </tr>
   <tr>
-    <td><img src="docs/img/readme/feeding.png" alt="A feed in progress"></td>
+    <td><img src="docs/img/readme/feeding.png" width="260" alt="A feed in progress"></td>
     <td>
       <h3>Feeding</h3>
       Each side keeps its own clock. Tap a side to switch, tap the running side to pause, and
@@ -60,7 +60,7 @@ Most baby trackers ask a lot of a parent who's had three hours of sleep. Sprig a
     </td>
   </tr>
   <tr>
-    <td><img src="docs/img/readme/widget.png" alt="The home screen widget during a feed: Pause, Done, Pee and Poop"><br><br><img src="docs/img/readme/notification.png" alt="The ongoing feed notification with Pause, Switch to Left and Done"></td>
+    <td><img src="docs/img/readme/widget.png" width="260" alt="The home screen widget during a feed: Pause, Done, Pee and Poop"><br><br><img src="docs/img/readme/notification.png" width="260" alt="The ongoing feed notification with Pause, Switch to Left and Done"></td>
     <td>
       <h3>Without opening the app</h3>
       The home screen widgets are a small Today: time since the last feed, pee and poop, and a button
@@ -70,7 +70,7 @@ Most baby trackers ask a lot of a parent who's had three hours of sleep. Sprig a
     </td>
   </tr>
   <tr>
-    <td><img src="docs/img/readme/log-day.png" alt="A day in the Log"></td>
+    <td><img src="docs/img/readme/log-day.png" width="260" alt="A day in the Log"></td>
     <td>
       <h3>The Log</h3>
       Every day is a timeline, midnight to midnight, where a feed or a nap is as tall as it lasted.
@@ -79,7 +79,7 @@ Most baby trackers ask a lot of a parent who's had three hours of sleep. Sprig a
     </td>
   </tr>
   <tr>
-    <td><img src="docs/img/readme/log-week.png" alt="A week of feeds"></td>
+    <td><img src="docs/img/readme/log-week.png" width="260" alt="A week of feeds"></td>
     <td>
       <h3>Trends</h3>
       A week or a month shows each figure against the period before: feeds and minutes per day,
@@ -87,7 +87,7 @@ Most baby trackers ask a lot of a parent who's had three hours of sleep. Sprig a
     </td>
   </tr>
   <tr>
-    <td><img src="docs/img/readme/growth.png" alt="Growth chart with WHO bands"></td>
+    <td><img src="docs/img/readme/growth.png" width="260" alt="Growth chart with WHO bands"></td>
     <td>
       <h3>Baby</h3>
       Weight, length and head charted over the WHO Child Growth Standards. A newborn's day and night
@@ -95,7 +95,7 @@ Most baby trackers ask a lot of a parent who's had three hours of sleep. Sprig a
     </td>
   </tr>
   <tr>
-    <td><img src="docs/img/readme/add.png" alt="The + sheet"></td>
+    <td><img src="docs/img/readme/add.png" width="260" alt="The + sheet"></td>
     <td>
       <h3>Everything else, in one sheet</h3>
       Sleep, tummy time, pumping, bath, solids, potty, medicine, temperature and growth, each a single
@@ -104,7 +104,7 @@ Most baby trackers ask a lot of a parent who's had three hours of sleep. Sprig a
     </td>
   </tr>
   <tr>
-    <td><img src="docs/img/readme/midnight.png" alt="Midnight"></td>
+    <td><img src="docs/img/readme/midnight.png" width="260" alt="Midnight"></td>
     <td>
       <h3>Midnight</h3>
       A theme for a dark nursery. A true-black background with warm, dim text and no bright blocks of
