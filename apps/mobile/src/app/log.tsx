@@ -1,10 +1,11 @@
-// The log, looked back on. Two controls everywhere: what (All or one group) and when (a day, a week
-// or a month). A day is the timeline drawn to scale, with a group's figures on top; a week or month
+// The log, looked back on. Two controls, on one row: when (a day, a week or a month) and what (All or
+// one group, from a menu). A day is the timeline drawn to scale, with a group's figures on top; a week or month
 // is figures and charts, and a day's bar opens that day here. Opens on today, All. On a day, the
 // rhythm button lays the newborn rhythm beside the hours to compare with (remembered on this phone).
 import * as Haptics from 'expo-haptics';
 import { router } from 'expo-router';
 import { useMemo, useRef, useState, type ComponentRef } from 'react';
+import { MenuView } from '@expo/ui/community/menu';
 import { Pressable, ScrollView, View } from 'react-native';
 import { entryDetail } from '../data/describe';
 import { duration } from '../data/format';
@@ -20,7 +21,7 @@ import { HeaderIcon, HeaderPill, ScreenHeader, useClockSizes } from '../features
 import { DayCanvas } from '../features/timeline/DayCanvas';
 import { dayModel, initialHour, layout } from '../features/timeline/model';
 import { DaySummary, Hairline, Segmented, useNow } from '../ui/components';
-import { solid, Text, usePalette } from '../ui/theme';
+import { CORNER, Icon, solid, Text, usePalette } from '../ui/theme';
 
 export default function Log() {
   const c = usePalette();
@@ -69,10 +70,12 @@ export default function Log() {
       >
         {!isCurrent && <HeaderPill title={scale === 'day' ? 'Today' : 'Now'} glyph="today" onPress={() => setAnchor(Date.now())} />}
       </ScreenHeader>
-      <View style={{ paddingHorizontal: 20, paddingTop: 12 }}>
-        <Segmented label="Show" options={S.PERIODS} value={scale} onChange={setScale} />
+      <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8, paddingHorizontal: 20, paddingTop: 12, paddingBottom: 12 }}>
+        <View style={{ flex: 1 }}>
+          <Segmented label="Show" options={S.PERIODS} value={scale} onChange={setScale} />
+        </View>
+        <GroupMenu group={group} onChange={setGroup} />
       </View>
-      <Chips group={group} onChange={setGroup} />
       <Hairline />
       {scale === 'day' ? (
         <Day key={`${interval.start}-${group}`} log={log} day={interval.start} now={now} group={group} guide={rhythmOnDay} />
@@ -83,73 +86,87 @@ export default function Log() {
   );
 }
 
-function Chips({ group, onChange }: { group: Group | null; onChange: (g: Group | null) => void }) {
+/** What the Log shows: All or one group, from a system menu beside the period, so the two choices share one row. */
+function GroupMenu({ group, onChange }: { group: Group | null; onChange: (g: Group | null) => void }) {
   const c = usePalette();
-  const chips: { id: Group | null; title: string }[] = [{ id: null, title: 'All' }, ...GROUPS];
+  const title = group === null ? 'All' : GROUPS.find((g) => g.id === group)!.title;
   return (
-    <View>
-      <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ paddingHorizontal: 20, gap: 8, paddingVertical: 12 }}>
-      {chips.map((g) => {
-        const selected = g.id === group;
-        return (
-          <Pressable
-            key={g.title}
-            accessibilityRole="tab"
-            accessibilityState={{ selected }}
-            onPress={() => {
-              if (!selected) Haptics.selectionAsync().catch(() => undefined);
-              onChange(g.id);
-            }}
-            style={{ paddingHorizontal: 16, minHeight: 44, justifyContent: 'center', borderRadius: 22, backgroundColor: selected ? solid(c, c.ink).fill : c.wash }}
-          >
-            <Text variant="subheadline" weight={selected ? 600 : 400} color={selected ? solid(c, c.ink).ink : c.ink}>
-              {g.title}
-            </Text>
-          </Pressable>
-        );
-      })}
-      </ScrollView>
-    </View>
+    <MenuView
+      actions={[{ id: 'all', title: 'All' }, ...GROUPS.map((g) => ({ id: g.id, title: g.title }))].map((a) => ({
+        ...a,
+        state: (a.id === (group ?? 'all') ? 'on' : 'off') as 'on' | 'off',
+      }))}
+      onPressAction={({ nativeEvent }) => {
+        const id = nativeEvent.event;
+        Haptics.selectionAsync().catch(() => undefined);
+        onChange(id === 'all' ? null : (id as Group));
+      }}
+    >
+      <View
+        accessible
+        accessibilityRole="button"
+        accessibilityLabel={`Showing ${title}`}
+        accessibilityHint="Choose what the Log shows"
+        style={{
+          minHeight: 44,
+          paddingHorizontal: 14,
+          borderRadius: CORNER,
+          flexDirection: 'row',
+          alignItems: 'center',
+          gap: 6,
+          backgroundColor: group === null ? c.wash : solid(c, c.ink).fill,
+        }}
+      >
+        <Text variant="subheadline" weight={600} color={group === null ? c.ink : solid(c, c.ink).ink}>
+          {title}
+        </Text>
+        <View style={{ transform: [{ rotate: '90deg' }] }}>
+          <Icon name="chevron" text="footnote" color={group === null ? c.ink : solid(c, c.ink).ink} />
+        </View>
+      </View>
+    </MenuView>
   );
 }
 
 // MARK: Day
 
 /**
- * The day's timeline. All: the day's counts stay above it and it opens where things happened. A
+ * The day's timeline. All: the day's counts head it and it opens where things happened. A
  * group: its figures against yesterday come first, and the timeline scrolls under them.
  */
 function Day({ log, day, now, group, guide }: { log: readonly Entry[]; day: number; now: number; group: Group | null; guide: boolean }) {
   const sizes = useClockSizes();
   const scroll = useRef<ComponentRef<typeof ScrollView>>(null);
   const scrolled = useRef(false);
+  const canvasTop = useRef<number | null>(null);
   const shown = useMemo(() => (group ? log.filter((e) => inGroup(e, group)) : log), [log, group]);
   const model = useMemo(() => dayModel(shown, day, now), [shown, day, now]);
   const trends = useTrends(log, 'day', day, now);
+  const scrollToStart = () => {
+    if (scrolled.current || group !== null || canvasTop.current === null) return;
+    scrolled.current = true;
+    // Where the first hour to show sits once rows have pushed the empty time apart.
+    const { scale } = layout(model, sizes, (e) => entryDetail(e, model.now) !== null);
+    scroll.current?.scrollTo({ y: Math.max(0, canvasTop.current + scale.y(model.dayStart + initialHour(model) * 3600_000)), animated: false });
+  };
 
   return (
     <>
-      {group === null && (
-        <View style={{ flexDirection: 'row', alignItems: 'center', gap: 14, paddingHorizontal: 20, paddingVertical: 12 }}>
-          <DaySummary feeds={model.feeds} pee={model.pee} poop={model.poop} />
-          {model.nursingSeconds > 0 && (
-            <Text variant="footnote" tone="secondary" figures>
-              {duration(model.nursingSeconds)} nursing
-            </Text>
-          )}
-        </View>
-      )}
       <ScrollView
         ref={scroll}
         contentContainerStyle={{ paddingHorizontal: 20, paddingBottom: 32 }}
-        onContentSizeChange={() => {
-          if (scrolled.current || group !== null) return;
-          scrolled.current = true;
-          // Where the first hour to show sits once rows have pushed the empty time apart.
-          const { scale } = layout(model, sizes, (e) => entryDetail(e, model.now) !== null);
-          scroll.current?.scrollTo({ y: Math.max(0, 16 + scale.y(model.dayStart + initialHour(model) * 3600_000)), animated: false });
-        }}
+        onContentSizeChange={scrollToStart}
       >
+        {group === null && (
+          <View style={{ flexDirection: 'row', alignItems: 'center', gap: 14, paddingTop: 12 }}>
+            <DaySummary feeds={model.feeds} pee={model.pee} poop={model.poop} />
+            {model.nursingSeconds > 0 && (
+              <Text variant="footnote" tone="secondary" figures>
+                {duration(model.nursingSeconds)} nursing
+              </Text>
+            )}
+          </View>
+        )}
         {group !== null && group !== 'health' && (
           <View style={{ paddingTop: 12 }}>
             <Topic group={group} period="day" trends={trends} openDay={() => undefined} />
@@ -161,7 +178,13 @@ function Day({ log, day, now, group, guide }: { log: readonly Entry[]; day: numb
           </Text>
         )}
         {guide && <GuideNote />}
-        <View style={{ paddingTop: 16 }}>
+        <View
+          style={{ paddingTop: 16 }}
+          onLayout={(ev) => {
+            canvasTop.current = ev.nativeEvent.layout.y + 16;
+            scrollToStart();
+          }}
+        >
           <DayCanvas model={model} guide={guide} />
         </View>
       </ScrollView>
