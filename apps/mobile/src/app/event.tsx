@@ -11,6 +11,7 @@ import { elapsed, eventIsRunning } from '../data/model';
 import { lastEvent, recentFoods, recentMedicines, splitFoods } from '../data/queries';
 import {
   BOTTLE_CONTENTS,
+  isEventKind,
   POTTY_OUTCOMES,
   SLEEP_PLACES,
   SOLIDS_AMOUNTS,
@@ -28,7 +29,7 @@ import {
 import { medicineGap, nextDoseAt, setMedicineGap } from '../reminders/medicine';
 import * as Tracker from '../data/tracker';
 import * as Units from '../data/units';
-import { DateTimeField, DeleteButton, NoteField, NumberInput, numberText, parseNumber, Row, Section, Sheet, TextField } from '../features/editor/Form';
+import { DateTimeField, DeleteButton, MissingEntry, NoteField, NumberInput, numberText, parseNumber, Row, Section, Sheet, TextField } from '../features/editor/Form';
 import { ButtonLabel, Choices, LineButton, Segmented, success, useNow } from '../ui/components';
 import { Icon, solid, Text, usePalette } from '../ui/theme';
 
@@ -96,12 +97,23 @@ const mlFrom = (text: string) => {
   return Units.usesMetric() ? v : Units.ml(v);
 };
 
+type Params = { id?: string; kind?: string; name?: string };
+
 export default function EventEditor() {
-  const c = usePalette();
   // `name` starts a new medicine dose from the last dose of that medicine (Today's Coming up).
-  const params = useLocalSearchParams<{ id?: string; kind?: EventKind; name?: string }>();
-  const existing = params.id ? (entry(params.id) as EventEntry | null) : null;
-  const kind: EventKind = existing?.kind ?? params.kind ?? 'bottle';
+  const params = useLocalSearchParams<Params>();
+  // Which entry this sheet edits is settled when it opens, so a change elsewhere can't turn it into another form.
+  const [opened] = useState(() => {
+    if (!params.id) return isEventKind(params.kind) ? { existing: null, kind: params.kind } : null;
+    const e = entry(params.id);
+    return e && isEventKind(e.kind) ? { existing: e as EventEntry, kind: e.kind } : null;
+  });
+  if (!opened) return <MissingEntry />;
+  return <EventForm params={params} existing={opened.existing} kind={opened.kind} />;
+}
+
+function EventForm({ params, existing, kind }: { params: Params; existing: EventEntry | null; kind: EventKind }) {
+  const c = usePalette();
   const metric = Units.usesMetric();
   const running = !!existing && eventIsRunning(existing);
 

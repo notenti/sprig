@@ -58,6 +58,27 @@ export function Sheet({
   );
 }
 
+/** An editor opened for an entry that isn't in the log (deleted here or by a partner, or from a newer Sprig's kind):
+ * say so, with only Close, rather than open a blank form whose Save would add a new entry. */
+export function MissingEntry() {
+  const c = usePalette();
+  return (
+    <View style={{ flex: 1, backgroundColor: c.paper }}>
+      <View style={{ flexDirection: 'row', alignItems: 'center', paddingHorizontal: 12, paddingTop: 16, paddingBottom: 8 }}>
+        <HeaderButton title="Close" glyph="close" onPress={() => router.back()} />
+      </View>
+      <View style={{ paddingHorizontal: 20, paddingTop: 24, gap: 6 }}>
+        <Text variant="title3" weight={600} accessibilityRole="header">
+          This entry isn’t in the log
+        </Text>
+        <Text variant="body" tone="secondary">
+          It may have been deleted, here or on another phone.
+        </Text>
+      </View>
+    </View>
+  );
+}
+
 function HeaderButton(p: { title: string; glyph: 'close' | 'check'; prominent?: boolean; disabled?: boolean; onPress: () => void }) {
   const c = usePalette();
   return (

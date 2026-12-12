@@ -8,7 +8,7 @@ import { entry } from '../data/log';
 import { firstSide as feedFirstSide, other, sideName, sideSeconds } from '../data/model';
 import type { FeedEntry, Side } from '../data/schema';
 import * as Tracker from '../data/tracker';
-import { DeleteButton, DateTimeField, NoteField, Row, Section, Sheet } from '../features/editor/Form';
+import { DeleteButton, DateTimeField, MissingEntry, NoteField, Row, Section, Sheet } from '../features/editor/Form';
 import { ButtonLabel, LineButton, Segmented, success, useNow } from '../ui/components';
 import { sideColor, usePalette } from '../ui/theme';
 
@@ -16,9 +16,19 @@ const MIN = 60_000;
 const wholeMinute = (t: number) => Math.floor(t / MIN) * MIN;
 
 export default function FeedEditor() {
-  const c = usePalette();
   const { id } = useLocalSearchParams<{ id?: string }>();
-  const existing = id ? (entry(id) as FeedEntry | null) : null;
+  // Which feed this sheet edits is settled when it opens, so a change elsewhere can't turn it into a new one.
+  const [opened] = useState(() => {
+    if (!id) return { existing: null };
+    const e = entry(id);
+    return e?.kind === 'feed' ? { existing: e as FeedEntry } : null;
+  });
+  if (!opened) return <MissingEntry />;
+  return <FeedForm existing={opened.existing} />;
+}
+
+function FeedForm({ existing }: { existing: FeedEntry | null }) {
+  const c = usePalette();
 
   const [first, setFirst] = useState<Side>(() => (existing && feedFirstSide(existing)) || Tracker.suggested());
   const [start, setStart] = useState(() => existing?.at ?? wholeMinute(Date.now()) - 24 * MIN);
