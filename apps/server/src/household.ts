@@ -14,6 +14,8 @@ type Access = { context: Context };
 
 /** How long after a change the other phones are woken, so a burst of taps is one push. */
 export const PUSH_DELAY_MS = 2_000;
+/** What a dropped write returns: a cursor with no rows. */
+const MUTED = { toArray: () => [], [Symbol.iterator]: () => [][Symbol.iterator]() } as unknown as SqlStorageCursor<never>;
 const userOf = (socket: WebSocket) => (socket.deserializeAttachment() as Access | null)?.context.user;
 
 /**
@@ -38,8 +40,28 @@ export class Household extends WsServerDurableObject<Env> {
 
 	createPersister() {
 		this.store = createMergeableStore();
+		// TinyBase's startAutoSave begins by saving the whole store, which here means deleting and re-inserting every
+		// stored row of the log just after loading it unchanged. The household wakes many times a day (each hibernated
+		// socket's next message), so that full rewrite alone used up the free plan's daily rows_written. Writes are
+		// dropped while it runs; every change after it is saved as before, one changed row at a time.
+		let muted = false;
+		const sql = this.ctx.storage.sql;
+		const storage = {
+			exec: (query: string, ...bindings: unknown[]) => (muted ? MUTED : sql.exec(query, ...bindings)),
+		} as SqlStorage;
 		// No TinyBase schema here: a schema would drop cells it doesn't know when loading old data.
-		return createDurableObjectSqlStoragePersister(this.store, this.ctx.storage.sql, { mode: "fragmented" });
+		const persister = createDurableObjectSqlStoragePersister(this.store, storage, { mode: "fragmented" });
+		return {
+			...persister,
+			startAutoSave: async () => {
+				muted = true;
+				try {
+					return await persister.startAutoSave();
+				} finally {
+					muted = false;
+				}
+			},
+		};
 	}
 
 	async authorize(_pathId: string, request: Request): Promise<Access | undefined> {
