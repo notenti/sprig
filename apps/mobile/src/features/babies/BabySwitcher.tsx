@@ -26,18 +26,21 @@ export function BabySwitcher() {
         else switchBaby(id === 'first' ? null : id);
       }}
     >
+      {/* A plain view (the menu takes the touch itself): 44 pt tall to tap, a 32 pt pill to see. */}
       <View
         accessible
         accessibilityRole="button"
         accessibilityLabel={`Showing ${babyTitle(current, index)}`}
         accessibilityHint="Choose which baby to show and log for"
-        style={{ flexDirection: 'row', alignItems: 'center', gap: 6, alignSelf: 'flex-start', paddingVertical: 2 }}
+        style={{ minHeight: 44, justifyContent: 'center', alignSelf: 'flex-start' }}
       >
-        <Text variant="subheadline" weight={600} color={c.ink}>
-          {babyTitle(current, index)}
-        </Text>
-        <View style={{ transform: [{ rotate: '90deg' }] }}>
-          <Icon name="chevron" text="subheadline" color={c.ink} />
+        <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6, height: 32, paddingHorizontal: 12, borderRadius: 16, backgroundColor: c.wash }}>
+          <Text variant="subheadline" weight={600} numberOfLines={1}>
+            {babyTitle(current, index)}
+          </Text>
+          <View style={{ transform: [{ rotate: '90deg' }] }}>
+            <Icon name="chevron" text="footnote" color={c.ink} />
+          </View>
         </View>
       </View>
     </MenuView>
