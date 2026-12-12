@@ -112,3 +112,22 @@ phone build that writes them; an older build skips the new kinds' rows.
       Each phone picks the baby it shows (Today's title); widgets, reminders and exports follow it
 - [ ] Twins: tandem feeds, and widgets that show both babies
 - [ ] Apple Watch quick log: start the next nursing side and log pee, poop or both from the wrist (a watchOS target)
+
+## Public release
+
+Free, with a tip jar; accounts stay; a simple website. The plan, with each step's detail:
+`docs/public-release.md`.
+
+- [ ] Delete account in the app (Directory record, devices, Apple token revoke) and a web page for it
+- [ ] Website: home, privacy policy, support, tip link, app-link files and invite links
+- [ ] Google OAuth consent screen to production
+- [ ] Store forms: privacy labels, Data safety, Health apps declaration, ratings
+- [ ] Play closed test: 12+ testers for 14 days (personal account)
+- [ ] About in Settings: version, support, privacy, licenses, WHO credit, not medical advice
+- [ ] Welcome on first launch: baby's name and birth date, then start a log or join a partner's
+- [ ] Share with a partner flow, with sign-in as one step and matching Apple and Google buttons
+- [ ] Invite links that open the join step
+- [ ] Server limits per household and per user; Workers Paid and a billing alert
+- [ ] Partner pushes on (APNs key, Firebase)
+- [ ] Tip jar: consumable in-app tips on both stores, Buy Me a Coffee on the website
+- [ ] Name check, store pages, VoiceOver and TalkBack pass
