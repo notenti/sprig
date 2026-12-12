@@ -4,7 +4,7 @@
 import * as Haptics from 'expo-haptics';
 import { useEffect, useLayoutEffect, useRef, useState, type ComponentRef, type RefObject } from 'react';
 import { PanResponder, type PanResponderInstance, Pressable, View } from 'react-native';
-import Reanimated, { FadeOut, type SharedValue, useAnimatedStyle, useSharedValue, withSequence, withSpring, withTiming } from 'react-native-reanimated';
+import Reanimated, { FadeOut, type SharedValue, useAnimatedStyle, useSharedValue, withTiming } from 'react-native-reanimated';
 import { KIND_TITLES } from '../../data/describe';
 import { clock } from '../../data/format';
 import { elapsed } from '../../data/model';
@@ -55,8 +55,6 @@ export function Shortcuts(p: {
   now: number;
   /** A kind on its way from the + sheet: the next slot shows dashed until it lands. */
   landing: ShortcutKind | null;
-  /** The kind that just landed, for its settle. */
-  landed: ShortcutKind | null;
   editing: boolean;
   setEditing: (on: boolean) => void;
   /** The dashed slot, measured by Today to aim the sheet's fold. */
@@ -182,7 +180,6 @@ export function Shortcuts(p: {
                 now={p.now}
                 editing={editing}
                 dragging={dragging === kind}
-                landed={p.landed === kind}
                 onTap={(running) => tapShortcut(kind, running)}
                 onEnterEdit={() => setEditing(true)}
                 onDragStart={() => {
@@ -212,7 +209,6 @@ function Tile(p: {
   now: number;
   editing: boolean;
   dragging: boolean;
-  landed: boolean;
   onTap: (running?: EventEntry) => void;
   onEnterEdit: () => void;
   onDragStart: () => void;
@@ -228,7 +224,6 @@ function Tile(p: {
   const x = useSharedValue(slot.x);
   const y = useSharedValue(slot.y);
   const lift = useSharedValue(0);
-  const settle = useSharedValue(1);
   const running = isTimerKind(kind) ? runningEvent(p.log, kind) : undefined;
 
   // Slide to its slot when the order changes; while dragged, it follows the finger instead.
@@ -238,10 +233,6 @@ function Tile(p: {
     y.set(withTiming(slot.y, { duration: 220 }));
   }, [slot.x, slot.y, p.dragging, x, y]);
 
-  // Just landed from the + sheet: a small settle.
-  useEffect(() => {
-    if (p.landed) settle.set(withSequence(withTiming(1.05, { duration: 120 }), withSpring(1, { damping: 12, stiffness: 260 })));
-  }, [p.landed, settle]);
 
   // The touch handlers are made once and read the tile's latest props.
   const live = useRef(p);
@@ -255,7 +246,7 @@ function Tile(p: {
   const style = useAnimatedStyle(() => ({
     left: x.value,
     top: y.value,
-    transform: [{ scale: settle.value * (1 + 0.04 * lift.value) }],
+    transform: [{ scale: 1 + 0.04 * lift.value }],
     shadowOpacity: 0.18 * lift.value,
     elevation: 8 * lift.value,
   }));

@@ -57,7 +57,6 @@ export default function Today() {
   const { height: screenH } = useWindowDimensions();
   const [adding, setAdding] = useState(false);
   const [landing, setLanding] = useState<ShortcutKind | null>(null);
-  const [landed, setLanded] = useState<ShortcutKind | null>(null);
   const [target, setTarget] = useState<Rect | null>(null);
   const [editing, setEditing] = useState(false);
   const [scrollOn, setScrollOn] = useState(true);
@@ -79,12 +78,10 @@ export default function Today() {
   };
   const folded = () => {
     if (landing) addShortcut(landing);
-    setLanded(landing);
     setLanding(null);
     setTarget(null);
     setAdding(false);
     success();
-    setTimeout(() => setLanded(null), 700);
   };
   // Each part of the page, numbered for the settle-in stagger.
   let n = 0;
@@ -154,7 +151,6 @@ export default function Today() {
               log={log}
               now={now}
               landing={landing}
-              landed={landed}
               editing={editing}
               setEditing={setEditing}
               socketRef={socket}

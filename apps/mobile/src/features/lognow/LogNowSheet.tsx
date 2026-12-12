@@ -2,14 +2,14 @@
 // now; the rest are rows that open their editor at now. "From earlier" adds anything, feeds and diapers too, at a past
 // time. Holding any of them adds it to Shortcuts on Today. While it's held the item rises and says "Adding to
 // Shortcuts", the rest of the sheet steps back, the sheet leans down toward Today and taps build up under the finger;
-// then the whole sheet folds down into the item's new slot on Today.
+// then the item flies down into its new slot on Today while the sheet collapses behind it into the same place.
 //
 // It's drawn by Today, not as a native form sheet, so its frame can fold into the slot. It stays mounted, hidden,
 // so + opens it at once and a quick tap can't land on Today underneath.
 import { MenuView } from '@expo/ui/community/menu';
 import * as Haptics from 'expo-haptics';
 import { router } from 'expo-router';
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { type ComponentRef, useEffect, useMemo, useRef, useState } from 'react';
 import { BackHandler, PanResponder, Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import Reanimated, {
   Easing,
@@ -32,7 +32,7 @@ import { useEntries } from '../../data/log';
 import { elapsed } from '../../data/model';
 import { lastEvent, runningEvent } from '../../data/queries';
 import type { EventKind } from '../../data/schema';
-import { logNow, ROW_KINDS, TIMER_KINDS, type ShortcutKind, type TimerKind } from '../../data/shortcuts';
+import { isTimerKind, logNow, ROW_KINDS, TIMER_KINDS, type ShortcutKind, type TimerKind } from '../../data/shortcuts';
 import { HOLD_MS, SHORTCUTS_TITLE, TileFace } from '../today/Shortcuts';
 import { lastCaption } from '../today/Upcoming';
 import { Hairline, useNow } from '../../ui/components';
@@ -40,7 +40,8 @@ import { CORNER, Icon, kindColor, Text, TILE, usePalette } from '../../ui/theme'
 
 export type Rect = { x: number; y: number; width: number; height: number };
 
-const FOLD = { duration: 560, easing: Easing.bezier(0.3, 0.9, 0.3, 1.03) };
+/** The fold: quick to leave, slow to arrive, and no overshoot, so it lands without a wobble. */
+const FOLD = { duration: 540, easing: Easing.bezier(0.2, 0.8, 0.2, 1) };
 const SLIDE_IN = { damping: 26, stiffness: 260, mass: 0.9 };
 /** The press, then the rise: the item dips a touch as it's pressed and grows over the rest of the hold. */
 const HOLD_EASE = Easing.bezier(0.3, 0, 0.5, 1);
@@ -48,7 +49,7 @@ const HOLD_EASE = Easing.bezier(0.3, 0, 0.5, 1);
 const SINK = 16;
 
 /** The item being held (`kind`), how far into the hold (`p`, 0 to 1), whether it can be added (`ok`), and the clear after it. */
-type Hold = { kind: SharedValue<string>; p: SharedValue<number>; ok: SharedValue<number>; clear: SharedValue<number> };
+type Hold = { kind: SharedValue<string>; p: SharedValue<number>; ok: SharedValue<number>; clear: SharedValue<number>; gone: SharedValue<number> };
 
 export function LogNowSheet(props: {
   open: boolean;
@@ -70,7 +71,8 @@ export function LogNowSheet(props: {
   const [root, setRoot] = useState({ width: 0, height: 0 });
   const [contentH, setContentH] = useState(0);
   const pinning = props.landing;
-  const pinnedAt = useRef(0);
+  // The rest of the sheet has cleared after a hold (for the item it was held for).
+  const [cleared, setCleared] = useState<ShortcutKind | null>(null);
   // Closing: a hold that lands now is ignored.
   const closing = useSharedValue(false);
 
@@ -81,8 +83,14 @@ export function LogNowSheet(props: {
   const frame = { x: useSharedValue(0), y: useSharedValue(0), w: useSharedValue(0), h: useSharedValue(0), r: useSharedValue(26) };
   const contentOp = useSharedValue(1);
   const faceOp = useSharedValue(0);
+  const itemOp = useSharedValue(1);
   const wash = useSharedValue(0);
-  const hold: Hold = { kind: useSharedValue(''), p: useSharedValue(0), ok: useSharedValue(1), clear: useSharedValue(0) };
+  const hold: Hold = { kind: useSharedValue(''), p: useSharedValue(0), ok: useSharedValue(1), clear: useSharedValue(0), gone: useSharedValue(0) };
+  // The held item on its way to Today: a copy of it, from where it sat in the sheet to its slot.
+  const [flight, setFlight] = useState<{ kind: ShortcutKind; from: Rect } | null>(null);
+  const fly = { x: useSharedValue(0), y: useSharedValue(0), w: useSharedValue(0), h: useSharedValue(0), lift: useSharedValue(1) };
+  const rootRef = useRef<ComponentRef<typeof View>>(null);
+  const items = useRef<Partial<Record<ShortcutKind, ComponentRef<typeof View> | null>>>({});
 
   const ready = root.height > 0 && contentH > 0;
   const shown = props.open;
@@ -107,10 +115,12 @@ export function LogNowSheet(props: {
     drag.set(0);
     contentOp.set(1);
     faceOp.set(0);
+    itemOp.set(1);
     wash.set(0);
     hold.kind.set('');
     hold.p.set(0);
     hold.clear.set(0);
+    hold.gone.set(0);
     open.set(0);
     open.set(withSpring(1, SLIDE_IN));
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -144,36 +154,60 @@ export function LogNowSheet(props: {
   const pin = (kind: ShortcutKind) => {
     if (closing.get() || !shown) return;
     Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium).catch(() => undefined);
-    pinnedAt.current = Date.now();
-    hold.clear.set(withTiming(1, { duration: 150 }));
+    setCleared(null);
+    hold.clear.set(
+      withTiming(1, { duration: 150 }, (finished) => {
+        if (finished) scheduleOnRN(setCleared, kind);
+      }),
+    );
     props.onPin(kind);
+    // Find the item on screen and put its copy there, lifted as it is, in its place.
+    rootRef.current?.measureInWindow((rx, ry) => {
+      items.current[kind]?.measureInWindow((x, y, width, height) => {
+        const from = { x: x - rx, y: y - ry, width, height };
+        fly.x.set(from.x);
+        fly.y.set(from.y);
+        fly.w.set(from.width);
+        fly.h.set(from.height);
+        fly.lift.set(1);
+        itemOp.set(1);
+        faceOp.set(0);
+        setFlight({ kind, from });
+        requestAnimationFrame(() => hold.gone.set(1));
+      });
+    });
   };
 
   // The slot is known: the sheet's frame folds down into it, its content giving way to the tile's face.
   const { target, onFolded } = props;
   useEffect(() => {
-    if (!target || !pinning) return;
-    const wait = Math.max(0, 150 - (Date.now() - pinnedAt.current));
-    const t = setTimeout(() => {
-      fold.set(1);
-      frame.y.set(frame.y.get() + interpolate(open.get(), [0, 1], [contentH + 40, 0]) + drag.get() + SINK * hold.p.get() * hold.ok.get());
-      drag.set(0);
-      frame.x.set(withTiming(target.x, FOLD));
-      frame.y.set(withTiming(target.y, FOLD));
-      frame.w.set(withTiming(target.width, FOLD));
-      frame.r.set(withTiming(TILE, FOLD));
-      frame.h.set(
-        withTiming(target.height, FOLD, (finished) => {
-          if (finished) scheduleOnRN(onFolded);
-        }),
-      );
-      contentOp.set(withTiming(0, { duration: 90 }));
-      faceOp.set(withDelay(140, withTiming(1, { duration: 220 })));
-      wash.set(withTiming(1, { duration: 400 }));
-    }, wait);
-    return () => clearTimeout(t);
+    // Once the rest has cleared and Today has opened the slot.
+    if (!target || !pinning || cleared !== pinning) return;
+    fold.set(1);
+    frame.y.set(frame.y.get() + interpolate(open.get(), [0, 1], [contentH + 40, 0]) + drag.get() + SINK * hold.p.get() * hold.ok.get());
+    drag.set(0);
+    frame.x.set(withTiming(target.x, FOLD));
+    frame.y.set(withTiming(target.y, FOLD));
+    frame.w.set(withTiming(target.width, FOLD));
+    frame.r.set(withTiming(TILE, FOLD));
+    frame.h.set(
+      withTiming(target.height, FOLD, (finished) => {
+        if (finished) scheduleOnRN(onFolded);
+      }),
+    );
+    contentOp.set(withTiming(0, { duration: 90 }));
+    wash.set(withTiming(1, { duration: 400 }));
+    // The item flies on the same curve, so the two arrive together; on the way it becomes the tile.
+    fly.x.set(withTiming(target.x, FOLD));
+    fly.y.set(withTiming(target.y, FOLD));
+    fly.w.set(withTiming(target.width, FOLD));
+    fly.h.set(withTiming(target.height, FOLD));
+    fly.lift.set(withTiming(0, FOLD));
+    // One after the other, so the two never show at once: what it was in the sheet, then the tile it becomes.
+    itemOp.set(withTiming(0, { duration: 160 }));
+    faceOp.set(withDelay(220, withTiming(1, { duration: 220 })));
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [target, pinning]);
+  }, [target, pinning, cleared]);
 
   // Drag the top of the sheet down to close it.
   const pan = useMemo(
@@ -206,20 +240,28 @@ export function LogNowSheet(props: {
     borderBottomLeftRadius: fold.value ? frame.r.value : 0,
     borderBottomRightRadius: fold.value ? frame.r.value : 0,
     backgroundColor: interpolateColor(wash.value, [0, 1], [c.paper, c.wash]),
-    transform: [
-      {
-        translateY: fold.value
-          ? 0
-          : interpolate(open.value, [0, 1], [contentH + 40, 0]) + drag.value + SINK * hold.p.value * hold.ok.value,
-      },
-    ],
+    transform: [{ translateY: fold.value ? 0 : interpolate(open.value, [0, 1], [contentH + 40, 0]) + drag.value + SINK * hold.p.value * hold.ok.value }],
   }));
   const content = useAnimatedStyle(() => ({ opacity: contentOp.value }));
+  const flying = useAnimatedStyle(() => ({
+    left: fly.x.value,
+    top: fly.y.value,
+    width: fly.w.value,
+    height: fly.h.value,
+    transform: [{ scale: 1 + 0.045 * fly.lift.value }],
+    shadowOpacity: 0.16 * fly.lift.value,
+    elevation: 10 * fly.lift.value,
+  }));
   const face = useAnimatedStyle(() => ({ opacity: faceOp.value }));
+  const itemFace = useAnimatedStyle(() => ({ opacity: itemOp.value }));
+  const register = (kind: ShortcutKind) => (v: ComponentRef<typeof View> | null) => {
+    items.current[kind] = v;
+  };
 
   const maxScroll = Math.max(240, root.height - insets.top - 24 - 76);
   return (
     <View
+      ref={rootRef}
       style={[StyleSheet.absoluteFill, { zIndex: 10, opacity: shown ? 1 : 0 }]}
       onLayout={(e) => setRoot(e.nativeEvent.layout)}
       pointerEvents={shown ? 'box-none' : 'none'}
@@ -252,7 +294,11 @@ export function LogNowSheet(props: {
               </Pressable>
             </Rest>
           </View>
-          <ScrollView style={{ maxHeight: maxScroll }} contentContainerStyle={{ paddingHorizontal: 20, paddingTop: 12, paddingBottom: insets.bottom + 20 }} scrollEnabled={!pinning}>
+          <ScrollView
+            style={{ maxHeight: maxScroll }}
+            contentContainerStyle={{ paddingHorizontal: 20, paddingTop: 12, paddingBottom: insets.bottom + 20 }}
+            scrollEnabled={!pinning}
+          >
             <View style={{ flexDirection: 'row', gap: 8 }}>
               {TIMER_KINDS.map((kind) => (
                 <TimerTile
@@ -262,6 +308,7 @@ export function LogNowSheet(props: {
                   shown={shown}
                   pinned={props.shortcuts.includes(kind)}
                   busy={!!pinning}
+                  register={register(kind)}
                   onPin={pin}
                   onOpen={(id) => leave(() => router.push({ pathname: '/event', params: { id } }))}
                   onStart={() => leave(() => logNow(kind))}
@@ -280,6 +327,7 @@ export function LogNowSheet(props: {
                   pinned={props.shortcuts.includes(kind)}
                   busy={!!pinning}
                   last={lastCaption(lastEvent(log, kind), now)}
+                  register={register(kind)}
                   onPin={pin}
                   onLog={() => leave(() => logNow(kind))}
                 />
@@ -295,12 +343,29 @@ export function LogNowSheet(props: {
             </Rest>
           </ScrollView>
         </Reanimated.View>
-        {pinning && (
-          <Reanimated.View style={[StyleSheet.absoluteFill, face]} pointerEvents="none">
-            <TileFace kind={pinning} log={log} />
-          </Reanimated.View>
-        )}
       </Reanimated.View>
+      {flight && flight.kind === pinning && (
+        <Reanimated.View
+          pointerEvents="none"
+          style={[{ position: 'absolute', borderRadius: TILE, backgroundColor: c.wash, overflow: 'hidden' }, shadow, flying]}
+        >
+          {/* What it looked like in the sheet, at its own size, giving way to the tile it becomes. */}
+          <Reanimated.View style={[{ position: 'absolute', left: 0, top: 0, width: flight.from.width, height: flight.from.height }, itemFace]}>
+            {isTimerKind(flight.kind) ? (
+              <View style={[timerTileStyle, { flex: 1 }]}>
+                <TimerFace kind={flight.kind} detail={<Saying />} />
+              </View>
+            ) : (
+              <View style={[rowStyle, { flex: 1, paddingHorizontal: 10 }]}>
+                <RowFace kind={flight.kind} detail={<Saying />} />
+              </View>
+            )}
+          </Reanimated.View>
+          <Reanimated.View style={[StyleSheet.absoluteFill, face]}>
+            <TileFace kind={flight.kind} log={log} />
+          </Reanimated.View>
+        </Reanimated.View>
+      )}
     </View>
   );
 }
@@ -325,20 +390,14 @@ function useHoldStyle(kind: ShortcutKind, hold: Hold, lifts = true) {
     const p = hold.kind.value ? hold.p.value * (held ? 1 : hold.ok.value) : 0;
     if (held) {
       return {
-        opacity: 1,
+        opacity: 1 - hold.gone.value,
         zIndex: 2,
         transform: [{ scale: interpolate(p, [0, 0.12, 1], [1, 0.97, hold.ok.value ? 1.045 : 1.015]) }],
         shadowOpacity: lifts ? 0.16 * p : 0,
         elevation: lifts ? 10 * p : 0,
       };
     }
-    return {
-      opacity: (1 - 0.6 * p) * (1 - hold.clear.value),
-      zIndex: 1,
-      transform: [{ scale: 1 - 0.02 * p }],
-      shadowOpacity: 0,
-      elevation: 0,
-    };
+    return { opacity: (1 - 0.6 * p) * (1 - hold.clear.value), zIndex: 1, transform: [{ scale: 1 - 0.02 * p }], shadowOpacity: 0, elevation: 0 };
   });
 }
 
@@ -397,16 +456,12 @@ function HoldDetail({ kind, hold, pinned, children }: { kind: ShortcutKind; hold
     const q = hold.kind.value === kind ? interpolate(hold.p.value, [0.3, 0.6], [0, 1], Extrapolation.CLAMP) : 0;
     return { opacity: q, transform: [{ translateY: 4 * (1 - q) }] };
   });
-  const usual = useAnimatedStyle(() => ({
-    opacity: hold.kind.value === kind ? interpolate(hold.p.value, [0.25, 0.5], [1, 0], Extrapolation.CLAMP) : 1,
-  }));
+  const usual = useAnimatedStyle(() => ({ opacity: hold.kind.value === kind ? interpolate(hold.p.value, [0.25, 0.5], [1, 0], Extrapolation.CLAMP) : 1 }));
   return (
     <View>
       <Reanimated.View style={usual}>{children}</Reanimated.View>
       <Reanimated.View style={[StyleSheet.absoluteFill, said]} pointerEvents="none" importantForAccessibility="no-hide-descendants" accessibilityElementsHidden>
-        <Text variant="footnote" weight={600} numberOfLines={1}>
-          {pinned ? 'Already on Today' : `Adding to ${SHORTCUTS_TITLE}`}
-        </Text>
+        {pinned ? <Saying text="Already on Today" /> : <Saying />}
       </Reanimated.View>
     </View>
   );
@@ -421,6 +476,7 @@ function TimerTile({
   shown,
   pinned,
   busy,
+  register,
   onPin,
   onOpen,
   onStart,
@@ -428,6 +484,7 @@ function TimerTile({
   kind: TimerKind;
   hold: Hold;
   shown: boolean;
+  register: (v: ComponentRef<typeof View> | null) => void;
   pinned: boolean;
   busy: boolean;
   onPin: (k: ShortcutKind) => void;
@@ -443,7 +500,7 @@ function TimerTile({
   const style = useHoldStyle(kind, hold);
   const handlers = useHoldHandlers(kind, hold, { pinned, busy, onPin, onTap: () => (running ? onOpen(running.id) : onStart()) });
   return (
-    <Reanimated.View style={[{ flex: 1, borderRadius: TILE, backgroundColor: c.wash }, shadow, style]}>
+    <Reanimated.View ref={register} style={[{ flex: 1, borderRadius: TILE, backgroundColor: c.wash }, shadow, style]}>
       <Pressable
         {...handlers}
         accessibilityRole="button"
@@ -451,30 +508,19 @@ function TimerTile({
         accessibilityHint={pinned ? `Opens the timer. In ${SHORTCUTS_TITLE} on Today.` : `Touch and hold to add it to ${SHORTCUTS_TITLE} on Today`}
         accessibilityActions={pinned ? [] : [{ name: 'longpress', label: `Add to ${SHORTCUTS_TITLE}` }]}
         onAccessibilityAction={(e) => e.nativeEvent.actionName === 'longpress' && !busy && onPin(kind)}
-        style={{
-          minHeight: 96,
-          padding: 14,
-          borderRadius: TILE,
-          borderWidth: running ? 2 : 0,
-          borderColor: c.ink,
-          justifyContent: 'space-between',
-          gap: 8,
-        }}
+        style={[timerTileStyle, { borderWidth: running ? 2 : 0, borderColor: c.ink }]}
       >
-        <View style={{ flexDirection: 'row', alignItems: 'flex-start', justifyContent: 'space-between' }}>
-          <Icon name={kind} role="solo" text="title3" color={c.ink} />
-          {pinned && <OnToday />}
-        </View>
-        <View style={{ gap: 2 }}>
-          <Text variant="title3" weight={600} numberOfLines={1} adjustsFontSizeToFit>
-            {title}
-          </Text>
-          <HoldDetail kind={kind} hold={hold} pinned={pinned}>
-            <Text variant="footnote" weight={running ? 600 : 400} tone={running ? 'ink' : 'secondary'} figures numberOfLines={1}>
-              {running ? `Running ${clock(elapsed(running, now))}` : 'Starts now'}
-            </Text>
-          </HoldDetail>
-        </View>
+        <TimerFace
+          kind={kind}
+          badge={pinned && <OnToday />}
+          detail={
+            <HoldDetail kind={kind} hold={hold} pinned={pinned}>
+              <Text variant="footnote" weight={running ? 600 : 400} tone={running ? 'ink' : 'secondary'} figures numberOfLines={1}>
+                {running ? `Running ${clock(elapsed(running, now))}` : 'Starts now'}
+              </Text>
+            </HoldDetail>
+          }
+        />
       </Pressable>
     </Reanimated.View>
   );
@@ -487,11 +533,13 @@ function KindRow({
   pinned,
   busy,
   last,
+  register,
   onPin,
   onLog,
 }: {
   kind: ShortcutKind;
   hold: Hold;
+  register: (v: ComponentRef<typeof View> | null) => void;
   pinned: boolean;
   busy: boolean;
   last: string;
@@ -523,24 +571,71 @@ function KindRow({
         accessibilityActions={pinned ? [] : [{ name: 'longpress', label: `Add to ${SHORTCUTS_TITLE}` }]}
         onAccessibilityAction={(e) => e.nativeEvent.actionName === 'longpress' && !busy && onPin(kind)}
       >
-        <Reanimated.View style={[{ flexDirection: 'row', alignItems: 'center', gap: 14, minHeight: 56, paddingVertical: 6, borderRadius: CORNER + 4 }, shadow, card]}>
-          <View style={{ width: 40, height: 40, borderRadius: 20, backgroundColor: c.wash, alignItems: 'center', justifyContent: 'center' }}>
-            <Icon name={kind} role="lead" text="subheadline" color={kindColor(c, kind)} />
-          </View>
-          <View style={{ flex: 1, gap: 1 }}>
-            <Text variant="subheadline" weight={600}>
-              {title}
-            </Text>
-            <HoldDetail kind={kind} hold={hold} pinned={pinned}>
-              <Text variant="footnote" tone="secondary" figures numberOfLines={1}>
-                {last}
-              </Text>
-            </HoldDetail>
-          </View>
-          {pinned ? <OnToday /> : <Icon name="plus" text="body" color={c.tertiary} />}
+        <Reanimated.View ref={register} style={[rowStyle, shadow, card]}>
+          <RowFace
+            kind={kind}
+            right={pinned ? <OnToday /> : <Icon name="plus" text="body" color={c.tertiary} />}
+            detail={
+              <HoldDetail kind={kind} hold={hold} pinned={pinned}>
+                <Text variant="footnote" tone="secondary" figures numberOfLines={1}>
+                  {last}
+                </Text>
+              </HoldDetail>
+            }
+          />
         </Reanimated.View>
       </Pressable>
     </Reanimated.View>
+  );
+}
+
+const timerTileStyle = { minHeight: 96, padding: 14, borderRadius: TILE, justifyContent: 'space-between', gap: 8 } as const;
+const rowStyle = { flexDirection: 'row', alignItems: 'center', gap: 14, minHeight: 56, paddingVertical: 6, borderRadius: CORNER + 4 } as const;
+
+/** A timer tile's glyph, name and detail line (the tile in the sheet, and its copy in flight). */
+function TimerFace({ kind, badge, detail }: { kind: TimerKind; badge?: React.ReactNode; detail: React.ReactNode }) {
+  const c = usePalette();
+  return (
+    <>
+      <View style={{ flexDirection: 'row', alignItems: 'flex-start', justifyContent: 'space-between' }}>
+        <Icon name={kind} role="solo" text="title3" color={c.ink} />
+        {badge}
+      </View>
+      <View style={{ gap: 2 }}>
+        <Text variant="title3" weight={600} numberOfLines={1} adjustsFontSizeToFit>
+          {KIND_TITLES[kind]}
+        </Text>
+        {detail}
+      </View>
+    </>
+  );
+}
+
+/** A row's badge, name, detail line and what's on its right (the row in the sheet, and its copy in flight). */
+function RowFace({ kind, detail, right }: { kind: ShortcutKind; detail: React.ReactNode; right?: React.ReactNode }) {
+  const c = usePalette();
+  return (
+    <>
+      <View style={{ width: 40, height: 40, borderRadius: 20, backgroundColor: c.wash, alignItems: 'center', justifyContent: 'center' }}>
+        <Icon name={kind} role="lead" text="subheadline" color={kindColor(c, kind)} />
+      </View>
+      <View style={{ flex: 1, gap: 1 }}>
+        <Text variant="subheadline" weight={600}>
+          {KIND_TITLES[kind]}
+        </Text>
+        {detail}
+      </View>
+      {right}
+    </>
+  );
+}
+
+/** What a hold says it's doing. */
+function Saying({ text = `Adding to ${SHORTCUTS_TITLE}` }: { text?: string }) {
+  return (
+    <Text variant="footnote" weight={600} numberOfLines={1}>
+      {text}
+    </Text>
   );
 }
 
@@ -578,11 +673,7 @@ const MENU_SYMBOLS = {
 /** Anything from earlier: a past feed, a diaper, or any other kind, in group order. */
 function FromEarlier({ width, onPick }: { width: number; onPick: (go: () => void) => void }) {
   const c = usePalette();
-  const actions = KIND_ORDER.map((k) => ({
-    id: k,
-    title: k === 'feed' ? 'Past feed' : k === 'diaper' ? 'Diaper' : KIND_TITLES[k],
-    image: MENU_SYMBOLS[k],
-  }));
+  const actions = KIND_ORDER.map((k) => ({ id: k, title: k === 'feed' ? 'Past feed' : k === 'diaper' ? 'Diaper' : KIND_TITLES[k], image: MENU_SYMBOLS[k] }));
   return (
     <MenuView
       title="Add from earlier"
@@ -615,4 +706,3 @@ function FromEarlier({ width, onPick }: { width: number; onPick: (go: () => void
     </MenuView>
   );
 }
-
