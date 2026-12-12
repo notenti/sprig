@@ -9,8 +9,9 @@ import type { Entry, EventEntry } from '../../data/schema';
 import { lastWake, nextNap, sleepTotals } from '../../data/sleep';
 import * as Tracker from '../../data/tracker';
 import { medicineGap, nextDoses } from '../../reminders/medicine';
-import { Hairline, LineButton, tap, useNow } from '../../ui/components';
-import { Icon, solid, Text, usePalette, type Glyph } from '../../ui/theme';
+import { Hairline, LineButton, SectionHead, tap, useNow } from '../../ui/components';
+import { tint } from '../../ui/palette';
+import { Icon, solid, Text, TILE, usePalette, type Glyph } from '../../ui/theme';
 import { showEntry } from '../EntryRow';
 import { TodayRow } from './TodayRow';
 
@@ -31,7 +32,7 @@ export function RunningTimer({ running }: { running: EventEntry }) {
       <Icon name={kind} role="lead" text="title3" color={card.ink} />
       <View style={{ flex: 1, gap: 2 }} accessible accessibilityLabel={`${title}, ${duration(seconds)}`}>
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
-          <View style={{ width: 7, height: 7, borderRadius: 4, backgroundColor: c.berry }} />
+          <View style={{ width: 7, height: 7, borderRadius: 4, backgroundColor: c.ink }} />
           <Text variant="footnote" color={card.ink} style={{ opacity: 0.85 }} numberOfLines={1}>
             {title}
           </Text>
@@ -69,6 +70,8 @@ export function RunningTimer({ running }: { running: EventEntry }) {
 }
 
 /** A quiet section label, as on the mock-up: small, secondary, with an optional note on the right. */
+/** A Today section's heading: its name, a line on where it stands, and an action at the end of the row. */
+
 export function Label({ title, note }: { title: string; note?: string }) {
   return (
     <View style={{ flexDirection: 'row', alignItems: 'baseline', justifyContent: 'space-between', marginBottom: 4 }}>
@@ -153,8 +156,10 @@ export function ComingUp({ log, now, sleeping }: { log: Entry[]; now: number; sl
 
   if (!items.length) return null;
   return (
-    <View style={{ paddingTop: 24 }}>
-      <Label title="Coming up" />
+    <View>
+      <Hairline />
+      <View style={{ height: 18 }} />
+      <SectionHead title="Coming up" />
       {items.map((it, i) => (
         <View key={it.key}>
           {i > 0 && <Hairline />}
@@ -169,23 +174,20 @@ export function ComingUp({ log, now, sleeping }: { log: Entry[]; now: number; sl
               </Text>
             </View>
             <LineButton
-              look={{ kind: 'tinted', colors: [c.moss] }}
               style={{ minHeight: 44, paddingHorizontal: 16, borderRadius: 22 }}
               onPress={it.onPress}
               onLongPress={it.onLongPress}
               accessibilityLabel={it.label}
               accessibilityHint={it.hint}
             >
-              <Text variant="subheadline" weight={600} color={c.moss}>
+              <Text variant="subheadline" weight={600} color={c.ink}>
                 {it.button}
               </Text>
             </LineButton>
           </View>
         </View>
       ))}
-      <View style={{ paddingTop: 10 }}>
-        <Hairline />
-      </View>
+      <View style={{ height: 10 }} />
     </View>
   );
 }
@@ -197,13 +199,15 @@ export function SoFar({ log, today, counts, now }: { log: Entry[]; today: Entry[
   const slept = sleepTotals(log, day, addDays(day, 1), now).totalSec;
   const latest = today.slice(0, 3);
   return (
-    <View style={{ paddingTop: 22, gap: 6 }}>
-      <Label title="Today so far" note="since midnight" />
-      <View style={{ flexDirection: 'row', paddingBottom: 6 }}>
-        <Stat value={String(counts.feeds)} label={counts.feeds === 1 ? 'feed' : 'feeds'} />
-        <Stat value={String(counts.pee)} label="pee" />
-        <Stat value={String(counts.poop)} label="poop" />
-        <Stat value={slept > 0 ? duration(slept) : '–'} label="sleep" wide />
+    <View style={{ gap: 6 }}>
+      <Hairline />
+      <View style={{ height: 12 }} />
+      <SectionHead title="Today so far" sub="Since midnight" />
+      <View style={{ flexDirection: 'row', gap: 8, paddingBottom: 6 }}>
+        <Stat value={String(counts.feeds)} label={counts.feeds === 1 ? 'Feed' : 'Feeds'} />
+        <Stat value={String(counts.pee)} label="Pee" color={c.rain} />
+        <Stat value={String(counts.poop)} label="Poop" color={c.bark} />
+        <Stat value={slept > 0 ? duration(slept) : '–'} label="Sleep" wide />
       </View>
       {latest.length === 0 ? (
         <Text variant="footnote" tone="secondary" style={{ paddingVertical: 12 }}>
@@ -223,23 +227,29 @@ export function SoFar({ log, today, counts, now }: { log: Entry[]; today: Entry[
         accessibilityHint="Opens the log at today"
         style={({ pressed }) => ({ flexDirection: 'row', alignItems: 'center', gap: 4, minHeight: 44, opacity: pressed ? 0.6 : 1 })}
       >
-        <Text variant="subheadline" weight={600} color={c.moss}>
+        <Text variant="subheadline" weight={600} color={c.ink}>
           Whole day in the Log
         </Text>
-        <Icon name="chevron" text="footnote" color={c.moss} />
+        <Icon name="chevron" text="footnote" color={c.ink} />
       </Pressable>
     </View>
   );
 }
 
-function Stat({ value, label, wide }: { value: string; label: string; wide?: boolean }) {
+/** A day's count as a tile, like the feed block's: tinted in its color (pee, poop), else a quiet wash. */
+function Stat({ value, label, color, wide }: { value: string; label: string; color?: string; wide?: boolean }) {
+  const c = usePalette();
   return (
-    <View style={{ flex: wide ? 1.6 : 1, gap: 2 }} accessible accessibilityLabel={`${value} ${label}`}>
-      <Text size={22} weight={600} figures numberOfLines={1} adjustsFontSizeToFit>
-        {value}
-      </Text>
-      <Text variant="footnote" tone="secondary">
+    <View
+      style={{ flex: wide ? 1.5 : 1, minHeight: 76, borderRadius: TILE, padding: 12, justifyContent: 'space-between', backgroundColor: color ? tint(color) : c.wash }}
+      accessible
+      accessibilityLabel={`${value} ${label.toLowerCase()}`}
+    >
+      <Text variant="footnote" weight={600} color={color ?? c.secondary} numberOfLines={1}>
         {label}
+      </Text>
+      <Text size={28} weight={600} color={color ?? c.ink} figures numberOfLines={1} adjustsFontSizeToFit>
+        {value}
       </Text>
     </View>
   );

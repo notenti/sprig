@@ -3,7 +3,7 @@
 // notifications worked out from the log (src/reminders/schedule.ts), so nothing goes to the server.
 import { randomUUID } from 'expo-crypto';
 import { useMemo, useState, type ReactNode } from 'react';
-import { Alert, Linking, Pressable, ScrollView, Switch, View } from 'react-native';
+import { Alert, Linking, Pressable, ScrollView, StyleSheet, Switch, View } from 'react-native';
 import { useBabies } from '../data/babies';
 import { dateTime, duration } from '../data/format';
 import { useEntries } from '../data/log';
@@ -12,9 +12,8 @@ import { DateTimeField, TextField } from '../features/editor/Form';
 import { ScreenHeader } from '../features/timeline/Clock';
 import { nextDoses } from '../reminders/medicine';
 import { askForReminders, plannedReminders } from '../reminders/schedule';
-import { ButtonLabel, Choices, Hairline, LineButton, useNow } from '../ui/components';
-import { tint } from '../ui/palette';
-import { Icon, Text, usePalette } from '../ui/theme';
+import { ButtonLabel, Choices, Hairline, LineButton, SectionHead, useNow } from '../ui/components';
+import { Icon, solid, Text, usePalette } from '../ui/theme';
 
 const HOUR = 3600_000;
 
@@ -100,10 +99,10 @@ export default function RemindersScreen() {
 
         <OneOff reminders={r} set={set} turnOn={turnOn} now={now} />
 
-        <View style={{ paddingTop: 28, gap: 8 }}>
-          <Text variant="title3" weight={600} accessibilityRole="header">
-            Coming up
-          </Text>
+        <View style={{ paddingTop: 24 }}>
+          <Hairline />
+          <View style={{ height: 18 }} />
+          <SectionHead title="Coming up" />
           {upcoming.length === 0 ? (
             <Text variant="subheadline" tone="secondary">
               Nothing scheduled.
@@ -122,7 +121,7 @@ export default function RemindersScreen() {
                       {p.body}
                     </Text>
                   </View>
-                  <Text variant="footnote" tone="secondary" figures>
+                  <Text variant="subheadline" weight={600} figures>
                     {dateTime(p.at)}
                   </Text>
                 </View>
@@ -140,18 +139,15 @@ function Group({ title, on, onToggle, footer, children }: { title: string; on: b
   return (
     <View style={{ paddingTop: 24, gap: 10 }}>
       <Hairline />
-      <View style={{ flexDirection: 'row', alignItems: 'center', paddingTop: 8 }}>
-        <Text variant="title3" weight={600} style={{ flex: 1 }} accessibilityRole="header">
-          {title}
-        </Text>
+      <SectionHead title={title} sub={on ? undefined : 'Off'}>
         <Switch
           accessibilityLabel={`${title} reminder`}
           value={on}
           onValueChange={onToggle}
-          trackColor={{ true: tint(c.moss, true), false: c.hairline }}
-          thumbColor={on ? c.moss : c.stone}
+          trackColor={{ true: solid(c, c.ink).fill, false: c.hairline }}
+          thumbColor={on ? solid(c, c.ink).ink : c.stone}
         />
-      </View>
+      </SectionHead>
       {on && children}
       <Text variant="footnote" tone="secondary">
         {footer}
@@ -169,18 +165,16 @@ function OneOff({ reminders: r, set, turnOn, now }: { reminders: Reminders; set:
   return (
     <View style={{ paddingTop: 24, gap: 10 }}>
       <Hairline />
-      <Text variant="title3" weight={600} style={{ paddingTop: 8 }} accessibilityRole="header">
-        One-off
-      </Text>
+      <SectionHead title="One-off" sub={r.custom.length ? undefined : 'None set'} />
       {r.custom.map((x) => (
-        <View key={x.id} style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
-          <View style={{ flex: 1 }}>
-            <Text variant="body">{x.title || 'Reminder'}</Text>
-            <Text variant="footnote" tone="secondary">
+        <View key={x.id} style={{ flexDirection: 'row', alignItems: 'center', gap: 10, borderBottomWidth: StyleSheet.hairlineWidth, borderColor: c.hairline }}>
+          <View style={{ flex: 1, paddingVertical: 8 }}>
+            <Text variant="body" weight={600}>{x.title || 'Reminder'}</Text>
+            <Text variant="footnote" tone="secondary" figures>
               {dateTime(x.at)}
             </Text>
           </View>
-          <Pressable onPress={() => set({ custom: r.custom.filter((y) => y.id !== x.id) })} accessibilityRole="button" accessibilityLabel={`Delete ${x.title || 'reminder'}`} hitSlop={8}>
+          <Pressable onPress={() => set({ custom: r.custom.filter((y) => y.id !== x.id) })} accessibilityRole="button" accessibilityLabel={`Delete ${x.title || 'reminder'}`} style={{ width: 44, height: 44, alignItems: 'center', justifyContent: 'center' }}>
             <Icon name="trash" role="solo" text="subheadline" color={c.secondary} />
           </Pressable>
         </View>
@@ -198,14 +192,14 @@ function OneOff({ reminders: r, set, turnOn, now }: { reminders: Reminders; set:
             </LineButton>
             <LineButton
               style={{ flex: 1 }}
-              look={{ kind: 'tinted', colors: [c.moss] }}
+              look={{ kind: 'solid', color: c.ink }}
               onPress={async () => {
                 await turnOn({ custom: [...r.custom, { id: randomUUID(), at, title: title.trim() }] });
                 setAdding(false);
                 setTitle('');
               }}
             >
-              <ButtonLabel title="Add" glyph="plus" center />
+              <ButtonLabel title="Add" glyph="plus" color={solid(c, c.ink).ink} center />
             </LineButton>
           </View>
         </View>

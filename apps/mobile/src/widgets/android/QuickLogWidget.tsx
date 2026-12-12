@@ -16,9 +16,12 @@ export const QUICK_LOG_NAME = 'QuickLog';
 const FONT = 'AlloVariable';
 const hex = (c: string) => c as HexColor;
 
-function Pill({ action, label, a11y, color, filled, c, glyph }: { action: string; label: string; a11y: string; color: string; filled: boolean; c: Palette; glyph?: Side }) {
-  // At Midnight a filled pill is a strong tint with an outline in its color, not a bright block.
-  const look = filled ? solid(c, color) : { fill: tint(color), ink: color };
+type Look = 'solid' | 'tinted' | 'outline';
+
+// The `ui` skill, as on Today: Start is solid (a strong tint at Midnight, through solid()), Resume tinted,
+// the side that's running outlined.
+function Pill({ action, label, a11y, color, look: kind, c, glyph }: { action: string; label: string; a11y: string; color: string; look: Look; c: Palette; glyph?: Side }) {
+  const look = kind === 'solid' ? solid(c, color) : { fill: tint(color), ink: color };
   return (
     <FlexWidget
       clickAction={action}
@@ -28,7 +31,7 @@ function Pill({ action, label, a11y, color, filled, c, glyph }: { action: string
         height: 'match_parent',
         backgroundColor: hex(look.fill),
         borderRadius: 14,
-        ...(filled && c.night ? { borderWidth: 2, borderColor: hex(color) } : {}),
+        ...(kind === 'outline' ? { borderWidth: 2, borderColor: hex(color) } : {}),
         flexDirection: 'row',
         alignItems: 'center',
         justifyContent: 'center',
@@ -40,14 +43,16 @@ function Pill({ action, label, a11y, color, filled, c, glyph }: { action: string
   );
 }
 
-function Diaper({ action, label, color, c }: { action: string; label: string; color: string; c: Palette }) {
+/** Pee and poop solid in their colors, as on Today; both (no color) on wash. */
+function Diaper({ action, label, color, c }: { action: string; label: string; color: string | null; c: Palette }) {
+  const look = color ? solid(c, color) : { fill: c.wash, ink: c.ink };
   return (
     <FlexWidget
       clickAction={action}
       accessibilityLabel={`Log ${label.toLowerCase()}`}
-      style={{ flex: 1, height: 'match_parent', backgroundColor: hex(tint(color)), borderRadius: 12, alignItems: 'center', justifyContent: 'center' }}
+      style={{ flex: 1, height: 'match_parent', backgroundColor: hex(look.fill), borderRadius: 12, alignItems: 'center', justifyContent: 'center' }}
     >
-      <TextWidget text={label} style={{ fontSize: 14, fontFamily: FONT, fontWeight: '600', color: hex(c.ink) }} />
+      <TextWidget text={label} style={{ fontSize: 14, fontFamily: FONT, fontWeight: '600', color: hex(look.ink) }} />
     </FlexWidget>
   );
 }
@@ -66,21 +71,21 @@ function QuickLog({ s, c }: { s: WidgetState; c: Palette }) {
           // A row, not a fragment: the widget renderer can't draw fragments.
           <FlexWidget style={{ flex: 1, height: 'match_parent', flexDirection: 'row' }}>
             {n.runningSide ? (
-              <Pill action={PAUSE} label="Pause" a11y={`Pause ${sideName(side).toLowerCase()} side`} color={color(side)} filled c={c} glyph={side} />
+              <Pill action={PAUSE} label="Pause" a11y={`Pause ${sideName(side).toLowerCase()} side`} color={color(side)} look="outline" c={c} glyph={side} />
             ) : (
-              <Pill action={startAction(side)} label="Resume" a11y={`Resume ${sideName(side).toLowerCase()} side`} color={color(side)} filled={false} c={c} glyph={side} />
+              <Pill action={startAction(side)} label="Resume" a11y={`Resume ${sideName(side).toLowerCase()} side`} color={color(side)} look="tinted" c={c} glyph={side} />
             )}
             <FlexWidget style={{ width: 6 }} />
             <FlexWidget
               clickAction={FINISH}
               accessibilityLabel="Finish the feed"
-              style={{ width: 64, height: 'match_parent', backgroundColor: hex(c.wash), borderRadius: 14, alignItems: 'center', justifyContent: 'center' }}
+              style={{ width: 64, height: 'match_parent', backgroundColor: hex(solid(c, c.ink).fill), borderRadius: 14, alignItems: 'center', justifyContent: 'center' }}
             >
-              <TextWidget text="Done" style={{ fontSize: 14, fontFamily: FONT, fontWeight: '600', color: hex(c.ink) }} />
+              <TextWidget text="Done" style={{ fontSize: 14, fontFamily: FONT, fontWeight: '600', color: hex(solid(c, c.ink).ink) }} />
             </FlexWidget>
           </FlexWidget>
         ) : (
-          <Pill action={startAction(side)} label={`Start ${sideName(side)}`} a11y={`Start ${sideName(side).toLowerCase()} side`} color={color(side)} filled c={c} glyph={side} />
+          <Pill action={startAction(side)} label={`Start ${sideName(side)}`} a11y={`Start ${sideName(side).toLowerCase()} side`} color={color(side)} look="solid" c={c} glyph={side} />
         )}
       </FlexWidget>
       <TextWidget
@@ -92,7 +97,7 @@ function QuickLog({ s, c }: { s: WidgetState; c: Palette }) {
         <FlexWidget style={{ width: 6 }} />
         <Diaper action={LOG_POOP} label="Poop" color={c.bark} c={c} />
         <FlexWidget style={{ width: 6 }} />
-        <Diaper action={LOG_BOTH} label="Both" color={c.secondary} c={c} />
+        <Diaper action={LOG_BOTH} label="Both" color={null} c={c} />
       </FlexWidget>
     </FlexWidget>
   );

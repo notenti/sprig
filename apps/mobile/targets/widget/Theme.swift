@@ -6,26 +6,26 @@ import UIKit
 /// Sprig's design system: warm charcoal on white, hairlines instead of cards, glyphs instead of
 /// emoji, and woodland colors that each stand for one thing and show up wherever that thing does.
 enum Theme {
-    // Woodland accents. Each has one job.
-    static let moss = dynamic(light: 0x4E6B43, dark: 0x93B285, midnight: 0x8EA276)   // app accent, primary actions
-    static let pine = dynamic(light: 0x2F6B5D, dark: 0x7DBDAB, midnight: 0x6E9F8F)   // left side
-    static let amber = dynamic(light: 0xC07A2B, dark: 0xE2A45C, midnight: 0xD39A52)  // right side
-    static let berry = dynamic(light: 0xA6402E, dark: 0xD9705B, midnight: 0xCF6A50)  // something running right now
-    static let rain = dynamic(light: 0x3F7BAA, dark: 0x82B2D8, midnight: 0x7391B0)   // pee
-    static let bark = dynamic(light: 0x7A5A3E, dark: 0xA88363, midnight: 0xA88264)   // poop
-    static let heather = dynamic(light: 0x7A6596, dark: 0xB3A2D1, midnight: 0x9D8CB4) // bottle
-    static let clay = dynamic(light: 0xA35D6A, dark: 0xD8939F, midnight: 0xC2848B)   // pumping
+    // Clear sight (src/ui/palette.ts). Only left, right, pee, poop and bottle get a color; the rest are ink.
+    static let moss = dynamic(light: 0x15181C, dark: 0xF1F3F5, midnight: 0xCDB896)   // app accent, primary actions
+    static let pine = dynamic(light: 0x007A5E, dark: 0x2FC79B, midnight: 0x4FA585)   // left side
+    static let amber = dynamic(light: 0xB05A00, dark: 0xF2A33A, midnight: 0xD3954A)  // right side
+    static let berry = dynamic(light: 0x15181C, dark: 0xF1F3F5, midnight: 0xCDB896)  // something running right now
+    static let rain = dynamic(light: 0x0066B3, dark: 0x5BB4F0, midnight: 0x6F9FCB)   // pee
+    static let bark = dynamic(light: 0x6E5540, dark: 0xC4A182, midnight: 0xB09378)   // poop
+    static let heather = dynamic(light: 0xA8457F, dark: 0xEE8FC6, midnight: 0xC98AB0) // bottle
+    static let clay = dynamic(light: 0x15181C, dark: 0xF1F3F5, midnight: 0xCDB896)   // pumping
 
-    // Neutrals: warm charcoal on white, the Claude docs page background.
-    static let ink = dynamic(light: 0x2F2D29, dark: 0xECE9E1, midnight: 0xCDB896)
-    static let stone = dynamic(light: 0xB2ADA3, dark: 0x6F6B63, midnight: 0x6B5F4D)  // second series in charts
-    static let paper = dynamic(light: 0xFFFFFF, dark: 0x151515, midnight: 0x000000)   // the Claude docs page background
-    static let sidebar = dynamic(light: 0xF3F3F2, dark: 0x1C1C1C, midnight: 0x0E0C09)  // grey off-white behind the sidebar
-    static let wash = dynamic(light: 0xF1EFE8, dark: 0x292826, midnight: 0x16130F)   // quiet fill behind controls
+    // Neutrals: near-black on white, near-white on charcoal.
+    static let ink = dynamic(light: 0x15181C, dark: 0xF1F3F5, midnight: 0xCDB896)
+    static let stone = dynamic(light: 0xA3AAB2, dark: 0x5E656D, midnight: 0x6B5F4D)  // second series in charts
+    static let paper = dynamic(light: 0xFFFFFF, dark: 0x111316, midnight: 0x000000)
+    static let sidebar = dynamic(light: 0xF2F3F4, dark: 0x1F2328, midnight: 0x0E0C09)  // grey off-white behind the sidebar
+    static let wash = dynamic(light: 0xF2F3F4, dark: 0x1F2328, midnight: 0x16130F)   // quiet fill behind controls
     /// Midnight's paper on its own, for system surfaces drawn outside the widget's traits (the
     /// widgets' container and the Live Activity's background).
     static let midnightPaper = Color(UIColor(hex: 0x000000))
-    static let hairline = dynamic(light: 0xE3E0D7, dark: 0x3A3834, midnight: 0x2A241C)
+    static let hairline = dynamic(light: 0xDFE2E5, dark: 0x2F343A, midnight: 0x2A241C)
 
     /// Soft corner for controls. Content sections stay flat.
     static let corner: CGFloat = 10
@@ -39,7 +39,7 @@ enum Theme {
     static let bottle = heather
     static let pump = clay
 
-    /// Each log type's color. Health and care entries share the app accent.
+    /// Each log type's color. Health and care entries stay in ink.
     static func color(_ kind: EventKind) -> Color {
         switch kind {
         case .bottle: bottle

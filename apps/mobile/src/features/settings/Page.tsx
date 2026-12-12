@@ -1,9 +1,9 @@
-// The pieces Settings and its pages share: a page with a short intro, titled sections between hairlines,
+// The pieces Settings and its pages share: a page with a short intro, sections between hairlines,
 // and the rows on Settings that open a page (a glyph, a title, what it's set to now, a chevron).
 import { type ReactNode } from 'react';
 import { Pressable, ScrollView, View } from 'react-native';
 import { ScreenHeader } from '../timeline/Clock';
-import { Hairline } from '../../ui/components';
+import { Hairline, SectionHead } from '../../ui/components';
 import { type Glyph } from '../../ui/glyphs';
 import { Icon, Text, usePalette } from '../../ui/theme';
 
@@ -28,24 +28,19 @@ export function SettingsPage({ title, intro, children }: { title: string; intro?
   );
 }
 
-/** A titled part of a page, with an optional footnote, closed by a hairline. */
-export function Section({ title, footer, children }: { title?: string; footer?: string; children: ReactNode }) {
+/** A part of a page, as on Today (the `ui` skill): hairline, then a heading with an optional status line, then rows. */
+export function Section({ title, sub, footer, children }: { title?: string; sub?: string; footer?: string; children: ReactNode }) {
   return (
-    <View style={{ paddingTop: title ? 28 : 16 }}>
-      {title && (
-        <Text variant="title3" weight={600} accessibilityRole="header" style={{ marginBottom: 6 }}>
-          {title}
-        </Text>
-      )}
+    <View style={{ paddingTop: 16, paddingBottom: 12 }}>
+      <Hairline />
+      <View style={{ height: title ? 18 : 8 }} />
+      {title && <SectionHead title={title} sub={sub} />}
       {children}
       {footer && (
         <Text variant="footnote" tone="secondary" style={{ marginTop: 8 }}>
           {footer}
         </Text>
       )}
-      <View style={{ marginTop: 20 }}>
-        <Hairline />
-      </View>
     </View>
   );
 }
@@ -75,8 +70,8 @@ export function SettingsRow({
         accessibilityLabel={value ? `${title}, ${value}` : title}
         style={({ pressed }) => ({ flexDirection: 'row', alignItems: 'center', gap: 14, minHeight: 56, paddingVertical: 8, opacity: pressed ? 0.6 : 1 })}
       >
-        <Icon name={glyph} role="lead" color={action ? c.moss : c.ink} />
-        <Text variant="body" weight={500} color={action ? c.moss : c.ink} style={{ flex: 1 }}>
+        <Icon name={glyph} role="lead" color={c.ink} />
+        <Text variant="body" weight={500} color={c.ink} style={{ flex: 1 }}>
           {title}
         </Text>
         {value && (

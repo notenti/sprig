@@ -183,7 +183,7 @@ export function weekChart(e: Entry, log: Entry[], now: number): WeekChart | null
       title: 'Nursing time, last 7 days',
       bars: bars(fedOn, (day) => log.filter((x): x is FeedEntry => isFeed(x) && inDay(day)(x)).reduce((s, f) => s + totalSeconds(f, now), 0) / 60),
       highlight,
-      tint: 'left',
+      tint: 'ink',
       format: (v) => duration(v * 60),
     };
   }

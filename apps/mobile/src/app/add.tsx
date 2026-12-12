@@ -74,12 +74,12 @@ export default function Add() {
                   gap: 8,
                 })}
               >
-                <Icon name={kind} role="lead" text="title3" color={running ? c.berry : kindColor(c, kind)} />
+                <Icon name={kind} role="lead" text="title3" color={running ? c.ink : kindColor(c, kind)} />
                 <View style={{ gap: 2 }}>
                   <Text variant="subheadline" weight={600} numberOfLines={1} adjustsFontSizeToFit>
                     {title}
                   </Text>
-                  <Text variant="footnote" color={running ? c.berry : c.secondary} figures numberOfLines={1}>
+                  <Text variant="footnote" color={running ? c.ink : c.secondary} figures numberOfLines={1}>
                     {caption}
                   </Text>
                 </View>
@@ -142,7 +142,7 @@ function FromEarlier() {
         style={{ width, minHeight: 52, borderRadius: CORNER, backgroundColor: c.wash, paddingHorizontal: 14, justifyContent: 'center' }}
       >
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
-          <Icon name="history" text="body" color={c.moss} />
+          <Icon name="history" text="body" color={c.ink} />
           <Text variant="body" weight={500} style={{ flex: 1 }}>
             Add something from earlier
           </Text>

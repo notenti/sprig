@@ -41,7 +41,7 @@ export function TodayHeader({ y, onOpenMenu }: { y: SharedValue<number>; onOpenM
           accessibilityHint="Tummy time, sleep, pumping, bath, medicine and more"
           style={({ pressed }) => ({ width: 44, height: 44, borderRadius: 22, backgroundColor: pressed ? c.hairline : c.wash, alignItems: 'center', justifyContent: 'center' })}
         >
-          <Icon name="plus" role="solo" color={c.moss} />
+          <Icon name="plus" role="solo" color={c.ink} />
         </Pressable>
       </View>
       <Reanimated.View style={[{ height: 1, backgroundColor: c.hairline }, hairline]} />

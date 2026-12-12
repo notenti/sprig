@@ -100,9 +100,9 @@ function Chips({ group, onChange }: { group: Group | null; onChange: (g: Group |
               if (!selected) Haptics.selectionAsync().catch(() => undefined);
               onChange(g.id);
             }}
-            style={{ paddingHorizontal: 14, paddingVertical: 8, borderRadius: 18, backgroundColor: selected ? solid(c, c.moss).fill : c.wash }}
+            style={{ paddingHorizontal: 16, minHeight: 44, justifyContent: 'center', borderRadius: 22, backgroundColor: selected ? solid(c, c.ink).fill : c.wash }}
           >
-            <Text variant="subheadline" weight={selected ? 600 : 400} color={selected ? solid(c, c.moss).ink : c.ink}>
+            <Text variant="subheadline" weight={selected ? 600 : 400} color={selected ? solid(c, c.ink).ink : c.ink}>
               {g.title}
             </Text>
           </Pressable>
@@ -175,7 +175,7 @@ function GuideNote() {
   return (
     <Pressable onPress={() => router.push('/rhythm')} accessibilityRole="link" accessibilityHint="Opens the rhythm in full" style={({ pressed }) => ({ paddingTop: 12, opacity: pressed ? 0.6 : 1 })}>
       <Text variant="footnote" tone="secondary">
-        Beside the hours: a newborn’s rhythm. <Text variant="footnote" color={c.moss}>See it ›</Text>
+        Beside the hours: a newborn’s rhythm. <Text variant="footnote" color={c.ink}>See it ›</Text>
       </Text>
     </Pressable>
   );
@@ -228,7 +228,7 @@ function Health({ log, trends, period, now }: { log: readonly Entry[]; trends: T
       ) : (
         entries.map((e, i) => (
           <View key={e.id}>
-            {i > 0 && <Hairline inset={42} />}
+            {i > 0 && <Hairline inset={58} />}
             <EntryRow e={e} now={now} open={showEntry} />
           </View>
         ))

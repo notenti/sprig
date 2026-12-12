@@ -33,11 +33,11 @@ export function BabySwitcher() {
         accessibilityHint="Choose which baby to show and log for"
         style={{ flexDirection: 'row', alignItems: 'center', gap: 6, alignSelf: 'flex-start', paddingVertical: 2 }}
       >
-        <Text variant="subheadline" weight={600} color={c.moss}>
+        <Text variant="subheadline" weight={600} color={c.ink}>
           {babyTitle(current, index)}
         </Text>
         <View style={{ transform: [{ rotate: '90deg' }] }}>
-          <Icon name="chevron" text="subheadline" color={c.moss} />
+          <Icon name="chevron" text="subheadline" color={c.ink} />
         </View>
       </View>
     </MenuView>

@@ -91,8 +91,8 @@ function Step({ target, glyph, label, onPress, now, leading }: { target: Entry |
         backgroundColor: pressed ? c.hairline : c.wash,
       })}
     >
-      <Icon name={glyph} text="subheadline" color={c.moss} />
-      <Text variant="subheadline" weight={500} color={c.moss} figures>
+      <Icon name={glyph} text="subheadline" color={c.ink} />
+      <Text variant="subheadline" weight={500} color={c.ink} figures>
         {time(target.at)}
       </Text>
     </Pressable>

@@ -3,7 +3,7 @@ import { FlexWidget, SvgWidget, TextWidget, type HexColor, type WidgetRepresenta
 import { duration, time } from '../../data/format';
 import { sideName } from '../../data/model';
 import { sideHeartSvg } from '../../ui/hearts';
-import type { Palette } from '../../ui/palette';
+import { solid, type Palette } from '../../ui/palette';
 import { widgetPalettes } from './palettes';
 import { LOG_PEE, LOG_POOP } from '../actions';
 import { lastFedAt, type WidgetState } from '../snapshot';
@@ -38,7 +38,7 @@ function SinceLastFeed({ s, now, c }: { s: WidgetState; now: number; c: Palette 
         <TextWidget text={nursing ? 'Feed started' : 'Since last feed'} style={{ fontSize: 13, fontFamily: FONT, color: hex(c.secondary) }} />
         <TextWidget
           text={fed === null && !nursing ? 'No feeds yet' : duration(((now - (nursing ? (nursing.runningSince ?? now) : fed!)) / 1000))}
-          style={{ fontSize: 28, fontFamily: FONT, fontWeight: '600', color: hex(nursing ? c.berry : c.ink) }}
+          style={{ fontSize: 28, fontFamily: FONT, fontWeight: '600', color: hex(c.ink) }}
         />
         <FlexWidget style={{ flexDirection: 'row', alignItems: 'center' }}>
           <SvgWidget svg={sideHeartSvg(side, sides)} style={{ width: 16, height: 16, marginRight: 6 }} />
@@ -61,20 +61,22 @@ function SinceLastFeed({ s, now, c }: { s: WidgetState; now: number; c: Palette 
   );
 }
 
+/** Pee and poop solid in their colors, as on Today. */
 function DiaperButton({ action, label, color, c }: { action: string; label: string; color: string; c: Palette }) {
+  const look = solid(c, color);
   return (
     <FlexWidget
       clickAction={action}
       accessibilityLabel={label}
       style={{
         flex: 1,
-        backgroundColor: hex(color + '21'),
+        backgroundColor: hex(look.fill),
         borderRadius: 12,
-        paddingVertical: 10,
+        paddingVertical: 14,
         alignItems: 'center',
       }}
     >
-      <TextWidget text={label} style={{ fontSize: 14, fontFamily: FONT, fontWeight: '600', color: hex(c.ink) }} />
+      <TextWidget text={label} style={{ fontSize: 14, fontFamily: FONT, fontWeight: '600', color: hex(look.ink) }} />
     </FlexWidget>
   );
 }

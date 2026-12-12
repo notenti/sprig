@@ -3,11 +3,11 @@ import { router } from 'expo-router';
 import { Label } from './Upcoming';
 import { useEffect, useState } from 'react';
 import { Animated, Easing, View } from 'react-native';
-import { clock, since } from '../../data/format';
-import { DIAPER_KINDS, diaperShortTitle, diaperTitle, elapsed, runningSide, sideName, totalSeconds, type DiaperKind } from '../../data/model';
+import { clock, since, time } from '../../data/format';
+import { diaperShortTitle, diaperTitle, elapsed, runningSide, sideName, totalSeconds, type DiaperKind } from '../../data/model';
 import type { EventEntry, FeedEntry } from '../../data/schema';
-import { DiaperGlyph, Hairline, LineButton, useNow } from '../../ui/components';
-import { sideColor, Text, TILE, usePalette, useReduceMotion } from '../../ui/theme';
+import { DiaperGlyph, Hairline, LineButton, SectionHead, useNow } from '../../ui/components';
+import { Icon, sideColor, solid, Text, TILE, usePalette, useReduceMotion } from '../../ui/theme';
 
 /** Time since the last feed, pee and poop, under one quiet label. While feeding, the first column is the feed's clock.
  * No glyphs: the Diaper buttons right below carry pee and poop's colors. */
@@ -129,29 +129,51 @@ function Suckle({ color }: { color: string }) {
   );
 }
 
-/** Pee, poop or both. No heading: the since strip already says how long since each. */
-export function DiaperSection() {
+/** The Diaper heading, then pee and poop as the two big buttons (the common taps), with both as a bar under them. */
+export function DiaperSection({ lastPee, lastPoop }: { lastPee: number | undefined; lastPoop: number | undefined }) {
   const c = usePalette();
-  const looks: Record<DiaperKind, string[]> = { pee: [c.rain], poop: [c.bark], both: [c.rain, c.bark] };
+  const pee = lastPee ?? 0;
+  const poop = lastPoop ?? 0;
+  const sub = !pee && !poop ? 'Not logged yet' : pee === poop ? `Pee and poop at ${time(pee)}` : pee > poop ? `Pee at ${time(pee)}` : `Poop at ${time(poop)}`;
+  const open = (k: DiaperKind) => router.push({ pathname: '/diaper', params: { type: k } });
+  const big = (k: 'pee' | 'poop', color: string) => (
+    <LineButton
+      look={{ kind: 'solid', color }}
+      style={{ flex: 1, minHeight: 96, borderRadius: TILE, paddingHorizontal: 18 }}
+      onPress={() => open(k)}
+      accessibilityLabel={`Log ${diaperTitle(k).toLowerCase()}`}
+      accessibilityHint="Opens a sheet to set the time and amount"
+    >
+      <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
+        <Icon name={k} role="solo" text="title3" color={solid(c, color).ink} />
+        <Text variant="title3" weight={600} color={solid(c, color).ink}>
+          {diaperShortTitle(k)}
+        </Text>
+      </View>
+    </LineButton>
+  );
   return (
-    <View style={{ flexDirection: 'row', gap: 8 }}>
-      {DIAPER_KINDS.map((k) => (
+    <View>
+      <SectionHead title="Diaper" sub={sub} />
+      <View style={{ gap: 8 }}>
+        <View style={{ flexDirection: 'row', gap: 8 }}>
+          {big('pee', c.rain)}
+          {big('poop', c.bark)}
+        </View>
         <LineButton
-          key={k}
-          look={{ kind: 'tinted', colors: looks[k] }}
-          style={{ flex: 1, minHeight: 76, borderRadius: TILE, alignItems: 'center' }}
-          onPress={() => router.push({ pathname: '/diaper', params: { type: k } })}
-          accessibilityLabel={`Log ${diaperTitle(k).toLowerCase()}`}
+          style={{ minHeight: 52, borderRadius: 14, alignItems: 'center' }}
+          onPress={() => open('both')}
+          accessibilityLabel={`Log ${diaperTitle('both').toLowerCase()}`}
           accessibilityHint="Opens a sheet to set the time and amount"
         >
-          <View style={{ alignItems: 'center', gap: 6 }}>
-            <DiaperGlyph kind={k} role="solo" text="subheadline" />
-            <Text variant="subheadline" weight={500}>
-              {diaperShortTitle(k)}
+          <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
+            <DiaperGlyph kind="both" role="lead" text="body" />
+            <Text variant="body" weight={600}>
+              {diaperShortTitle('both')}
             </Text>
           </View>
         </LineButton>
-      ))}
+      </View>
     </View>
   );
 }

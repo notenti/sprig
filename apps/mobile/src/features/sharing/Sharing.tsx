@@ -21,7 +21,7 @@ import {
   useSharing,
 } from '../../sync/session';
 import { ButtonLabel, LineButton } from '../../ui/components';
-import { CORNER, Icon, Text, usePalette } from '../../ui/theme';
+import { CORNER, Icon, solid, Text, usePalette } from '../../ui/theme';
 import { TextField } from '../editor/Form';
 
 const STATUS = {
@@ -66,7 +66,7 @@ export function Sharing() {
   return (
     <View style={{ gap: 8 }}>
       <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
-        <Icon name="sync" role="lead" text="subheadline" color={s.status === 'synced' ? c.moss : c.secondary} />
+        <Icon name="sync" role="lead" text="subheadline" color={s.status === 'synced' ? c.ink : c.secondary} />
         <Text variant="subheadline" style={{ flex: 1 }}>
           {status}
         </Text>
@@ -87,7 +87,6 @@ export function Sharing() {
 }
 
 function SignIn() {
-  const c = usePalette();
   const dark = useColorScheme() === 'dark';
   const [url, setUrl] = useState(SERVER_URL);
   const [token, setToken] = useState('');
@@ -104,7 +103,7 @@ function SignIn() {
         />
       )}
       {canSignInWithGoogle && (
-        <LineButton look={{ kind: 'tinted', colors: [c.moss] }} onPress={() => attempt(() => signInGoogle())}>
+        <LineButton onPress={() => attempt(() => signInGoogle())}>
           <ButtonLabel title="Sign in with Google" center />
         </LineButton>
       )}
@@ -141,8 +140,8 @@ function NoHousehold({ replacesLog }: { replacesLog: boolean }) {
   const parsed = parseInviteCode(code);
   return (
     <View style={{ gap: 8 }}>
-      <LineButton look={{ kind: 'tinted', colors: [c.moss] }} onPress={() => confirmReplace(replacesLog, () => attempt(createHousehold))}>
-        <ButtonLabel title="Start sharing this log" center />
+      <LineButton look={{ kind: 'solid', color: c.ink }} onPress={() => confirmReplace(replacesLog, () => attempt(createHousehold))}>
+        <ButtonLabel title="Start sharing this log" color={solid(c, c.ink).ink} center />
       </LineButton>
       <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
         <View style={{ flex: 1 }}>
@@ -177,22 +176,22 @@ function Household() {
             Your partner enters this in Sprig › Settings › Sharing. It works once, for 48 hours.
           </Text>
           <LineButton
-            look={{ kind: 'tinted', colors: [c.moss] }}
+            look={{ kind: 'solid', color: c.ink }}
             onPress={() => Share.share({ message: `Join our baby log in Sprig: Settings › Sharing, code ${formatInviteCode(invite.code)}` })}
           >
-            <ButtonLabel title="Send code" glyph="share" center />
+            <ButtonLabel title="Send code" glyph="share" color={solid(c, c.ink).ink} center />
           </LineButton>
         </View>
       ) : (
-        <LineButton look={{ kind: 'tinted', colors: [c.moss] }} onPress={() => attempt(async () => setInvite(await createInvite()))}>
-          <ButtonLabel title="Invite a partner" glyph="plus" center />
+        <LineButton look={{ kind: 'solid', color: c.ink }} onPress={() => attempt(async () => setInvite(await createInvite()))}>
+          <ButtonLabel title="Invite a partner" glyph="plus" color={solid(c, c.ink).ink} center />
         </LineButton>
       )}
       <LineButton onPress={() => confirmLeave()}>
         <ButtonLabel title="Leave household" center />
       </LineButton>
       <LineButton onPress={() => confirmDelete()}>
-        <Text variant="subheadline" weight={500} color={c.berry} style={{ textAlign: 'center' }}>
+        <Text variant="subheadline" weight={500} color={c.ink} style={{ textAlign: 'center' }}>
           Delete shared log
         </Text>
       </LineButton>

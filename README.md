@@ -115,12 +115,14 @@ history has it. Its design, data model and iPhone widgets carry on here.
 
 ## Design
 
-The look is quiet and warm: charcoal on white, [Allo](https://github.com/joshpuckett/allo), a
+The look is clear and plain: charcoal on white, [Allo](https://github.com/joshpuckett/allo), a
 rounded sans by Josh Puckett, for all text, hairlines between sections instead of cards, and
-symbols instead of emoji. Each woodland color stands for one thing and shows up wherever that thing
-does: pine for the left side, amber for the right, rain blue for pee, bark for poop, heather for
-bottles, clay for pumping, berry for a running timer and moss for actions. Care and health (tummy
-time, baths, medicine, temperature, growth) stay in plain ink so the color keeps its meaning. The
+symbols instead of emoji. The palette ("Clear sight") takes its hues from Okabe and Ito's set for
+color blindness, and only five things get a color, wherever they show up: green for the left side,
+orange for the right, blue for pee, brown for poop and pink for bottles. Everything else, actions,
+pumping, a running timer, care and health, is ink, so a color always means the same thing. The main
+tap for a thing is solid (Start, Pee, Poop), its other choices tinted, neutral actions on a pale
+wash; the `ui` skill (`.claude/skills/ui/SKILL.md`) has the full rules. The
 sides are drawn as the nursing glyph's two cups instead of L and R: one filled cup beside a pale
 outline for a single side, and for a feed each cup fills from the bottom by its time there, so a
 lopsided feed shows at a glance. Feeds in general (nursing and bottles together) get a bib. A

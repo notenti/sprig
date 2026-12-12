@@ -26,7 +26,6 @@ import {
   type TemperatureMethod,
 } from '../data/schema';
 import { medicineGap, nextDoseAt, setMedicineGap } from '../reminders/medicine';
-import { tint } from '../ui/palette';
 import * as Tracker from '../data/tracker';
 import * as Units from '../data/units';
 import { DateTimeField, DeleteButton, NoteField, NumberInput, numberText, parseNumber, Row, Section, Sheet, TextField } from '../features/editor/Form';
@@ -362,7 +361,7 @@ export default function EventEditor() {
             medicines.length ? (
               <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 8 }}>
                 {medicines.map((m) => (
-                  <LineButton key={m.id} compact look={{ kind: 'tinted', colors: [c.moss] }} onPress={() => set({ name: m.name, dose: m.dose })}>
+                  <LineButton key={m.id} compact onPress={() => set({ name: m.name, dose: m.dose })}>
                     <Text variant="footnote" weight={500}>
                       {m.dose ? `${m.name} · ${m.dose}` : m.name}
                     </Text>
@@ -382,8 +381,8 @@ export default function EventEditor() {
           footer={
             nextDose !== null && nextDose > now ? (
               <View style={{ flexDirection: 'row', gap: 6, alignItems: 'center' }}>
-                <Icon name="warning" text="footnote" color={c.berry} />
-                <Text variant="footnote" color={c.berry}>
+                <Icon name="warning" text="footnote" color={c.ink} />
+                <Text variant="footnote" color={c.ink}>
                   The last dose was less than {gap} h ago. Next dose allowed at {time(nextDose)}.
                 </Text>
               </View>
@@ -401,8 +400,8 @@ export default function EventEditor() {
           footer={
             temperatureC !== null && temperatureC >= 38 ? (
               <View style={{ flexDirection: 'row', gap: 6, alignItems: 'center' }}>
-                <Icon name="warning" text="footnote" color={c.berry} />
-                <Text variant="footnote" color={c.berry}>
+                <Icon name="warning" text="footnote" color={c.ink} />
+                <Text variant="footnote" color={c.ink}>
                   Fever: {Units.temperature(38)} or higher
                 </Text>
               </View>
@@ -470,11 +469,11 @@ export default function EventEditor() {
                       <LineButton
                         key={f}
                         compact
-                        look={on ? { kind: 'solid', color: c.moss } : { kind: 'tinted', colors: [c.moss] }}
+                        look={on ? { kind: 'solid', color: c.ink } : undefined}
                         onPress={() => toggleFood(f)}
                         accessibilityState={{ selected: on }}
                       >
-                        <Text variant="footnote" weight={500} color={on ? solid(c, c.moss).ink : c.ink}>
+                        <Text variant="footnote" weight={500} color={on ? solid(c, c.ink).ink : c.ink}>
                           {f}
                         </Text>
                       </LineButton>
@@ -515,8 +514,8 @@ export default function EventEditor() {
                 accessibilityLabel="Possible allergic reaction"
                 value={d.possibleAllergy}
                 onValueChange={(possibleAllergy) => set({ possibleAllergy })}
-                trackColor={{ true: tint(c.berry, true), false: c.hairline }}
-                thumbColor={d.possibleAllergy ? c.berry : c.stone}
+                trackColor={{ true: solid(c, c.ink).fill, false: c.hairline }}
+                thumbColor={d.possibleAllergy ? solid(c, c.ink).ink : c.stone}
               />
             </Row>
           </Section>

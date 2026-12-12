@@ -5,6 +5,7 @@ import { time } from '../data/format';
 import { diaperKind, eventIsRunning, isFever, lastSide, sideSeconds } from '../data/model';
 import type { Entry } from '../data/schema';
 import { DiaperGlyph, SidesHeart } from '../ui/components';
+import { tint } from '../ui/palette';
 import { Icon, kindColor, Text, usePalette, type GlyphFit } from '../ui/theme';
 
 /** Opens an entry's editor; `replace` swaps it in for the detail sheet. */
@@ -31,33 +32,44 @@ export function EntryGlyph({ e, ...fit }: GlyphFit & { e: Entry }) {
   }
   if (e.kind === 'diaper') return <DiaperGlyph kind={diaperKind(e)} {...fit} />;
   const alert = (e.kind === 'temperature' && isFever(e)) || eventIsRunning(e);
-  return <Icon name={e.kind} {...fit} color={alert ? c.berry : kindColor(c, e.kind)} />;
+  return <Icon name={e.kind} {...fit} color={alert ? c.ink : kindColor(c, e.kind)} />;
 }
 
-/** One entry: glyph, what it was, details, and the time. Tap to open it (the editor by default). */
+/** An entry's glyph in a 44 pt round badge: tinted in the entry's color (pee, poop, bottle), else on wash. */
+export function EntryBadge({ e }: { e: Entry }) {
+  const c = usePalette();
+  const color = e.kind === 'diaper' ? (diaperKind(e) === 'poop' ? c.bark : c.rain) : e.kind === 'bottle' ? c.heather : null;
+  return (
+    <View style={{ width: 44, height: 44, borderRadius: 22, alignItems: 'center', justifyContent: 'center', backgroundColor: color ? tint(color) : c.wash }}>
+      <EntryGlyph e={e} role="lead" text="body" />
+    </View>
+  );
+}
+
+/** One entry, as in Today so far: badge, what it was, details, and the time on the right. Tap to open it (the editor by default). */
 export function EntryRow({ e, now, open = editEntry }: { e: Entry; now: number; open?: (e: Entry) => void }) {
+  const title = entryTitle(e, now);
   const detail = entryDetail(e, now);
   return (
     <Pressable
       onPress={() => open(e)}
       accessibilityRole="button"
+      accessibilityLabel={[time(e.at), title, detail].filter(Boolean).join(', ')}
       accessibilityHint={open === editEntry ? 'Opens it to edit' : 'Opens it in full'}
-      style={({ pressed }) => ({ opacity: pressed ? 0.6 : 1, flexDirection: 'row', alignItems: 'center', paddingVertical: 11, gap: 12 })}
+      style={({ pressed }) => ({ opacity: pressed ? 0.6 : 1, flexDirection: 'row', alignItems: 'center', paddingVertical: 11, gap: 14 })}
     >
-      <View style={{ minWidth: 30, alignItems: 'center' }}>
-        <EntryGlyph e={e} role="lead" text="subheadline" />
-      </View>
+      <EntryBadge e={e} />
       <View style={{ flex: 1, gap: 2 }}>
-        <Text variant="subheadline" weight={500} figures>
-          {entryTitle(e, now)}
+        <Text variant="subheadline" weight={600} figures numberOfLines={1}>
+          {title}
         </Text>
         {detail && (
-          <Text variant="footnote" tone="secondary" numberOfLines={2}>
+          <Text variant="footnote" tone="secondary" figures numberOfLines={2}>
             {detail}
           </Text>
         )}
       </View>
-      <Text variant="footnote" tone="secondary" figures>
+      <Text variant="body" weight={600} figures numberOfLines={1}>
         {time(e.at)}
       </Text>
     </Pressable>

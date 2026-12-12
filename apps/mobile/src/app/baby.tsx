@@ -17,8 +17,8 @@ import { DateTimeField, Row, TextField } from '../features/editor/Form';
 import { GrowthChart, METRICS, format, type Point, type Profile } from '../features/growth/GrowthChart';
 import { LinkRow } from '../features/insights/charts';
 import { HeaderPill, ScreenHeader } from '../features/timeline/Clock';
-import { Hairline, LineButton, ButtonLabel, Segmented } from '../ui/components';
-import { Icon, Text, usePalette } from '../ui/theme';
+import { ButtonLabel, Hairline, LineButton, SectionHead, Segmented } from '../ui/components';
+import { Icon, solid, Text, usePalette } from '../ui/theme';
 
 type Measurement = { id: string; at: number; weightKG: number | null; lengthCM: number | null; headCM: number | null; note: string };
 
@@ -75,8 +75,8 @@ export default function Baby() {
             <Text variant="subheadline" tone="secondary">
               Add weight, length or head size after a checkup or a weigh-in.
             </Text>
-            <LineButton onPress={add}>
-              <ButtonLabel title="Add measurement" glyph="plus" center />
+            <LineButton look={{ kind: 'solid', color: c.ink }} onPress={add}>
+              <ButtonLabel title="Add measurement" glyph="plus" color={solid(c, c.ink).ink} center />
             </LineButton>
           </View>
         ) : (
@@ -115,11 +115,10 @@ export default function Baby() {
 
 function Heading({ title }: { title: string }) {
   return (
-    <View style={{ paddingTop: 28, gap: 12, paddingBottom: 8 }}>
+    <View style={{ paddingTop: 16 }}>
       <Hairline />
-      <Text variant="title3" weight={600} accessibilityRole="header">
-        {title}
-      </Text>
+      <View style={{ height: 18 }} />
+      <SectionHead title={title} />
     </View>
   );
 }
@@ -170,7 +169,7 @@ function Measurements({ measurements, disabled }: { measurements: Measurement[];
   return (
     <View style={{ paddingTop: 24 }}>
       <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8, paddingBottom: 8 }}>
-        <Icon name="growth" role="lead" color={c.moss} />
+        <Icon name="growth" role="lead" color={c.ink} />
         <Text variant="body" weight={600} style={{ flex: 1 }} accessibilityRole="header">
           Measurements
         </Text>
@@ -238,7 +237,7 @@ function Foods({ foods }: { foods: ReturnType<typeof foodsTried> }) {
           <View style={{ flexDirection: 'row', alignItems: 'baseline', paddingVertical: 10, gap: 8 }} accessible>
             <View style={{ flex: 1, gap: 2 }}>
               <Text variant="body">{f.food}</Text>
-              <Text variant="footnote" color={f.possibleAllergy ? c.berry : c.secondary}>
+              <Text variant="footnote" color={f.possibleAllergy ? c.ink : c.secondary}>
                 {[f.times === 1 ? 'Once' : `${f.times} times`, f.liked > 0 && `liked ${f.liked}`, f.disliked > 0 && `didn’t like ${f.disliked}`, f.possibleAllergy && 'possible reaction']
                   .filter(Boolean)
                   .join(' · ')}
@@ -262,7 +261,7 @@ function Foods({ foods }: { foods: ReturnType<typeof foodsTried> }) {
         <View key={a.name}>
           {i > 0 && <Hairline />}
           <View style={{ flexDirection: 'row', alignItems: 'center', paddingVertical: 10, gap: 10 }} accessible>
-            <Icon name={a.food ? 'check' : 'gap'} role="lead" color={a.food ? c.moss : c.tertiary} />
+            <Icon name={a.food ? 'check' : 'gap'} role="lead" color={a.food ? c.ink : c.tertiary} />
             <Text variant="body" style={{ flex: 1 }}>
               {a.name}
             </Text>

@@ -79,8 +79,8 @@ export default function DiaperEditor() {
           footer={
             isWarning(color) ? (
               <View style={{ flexDirection: 'row', gap: 6 }}>
-                <Icon name="warning" text="footnote" color={c.berry} />
-                <Text variant="footnote" color={c.berry} style={{ flex: 1 }}>
+                <Icon name="warning" text="footnote" color={c.ink} />
+                <Text variant="footnote" color={c.ink} style={{ flex: 1 }}>
                   Red, white or pale poop is worth a call to your pediatrician. So is black poop after the first few days.
                 </Text>
               </View>
@@ -114,7 +114,7 @@ export default function DiaperEditor() {
                     borderRadius: 16,
                     backgroundColor: SWATCH[p],
                     borderWidth: color === p ? 3 : 1,
-                    borderColor: color === p ? c.ink : c.ink + '26',
+                    borderColor: color === p ? c.ink : c.hairline,
                     alignItems: 'center',
                     justifyContent: 'center',
                   }}

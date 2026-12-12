@@ -13,7 +13,7 @@ import { clockTime, LOOK_BACK_DAYS, nextNap, sleepPlan, typicalDay, wakeWindows,
 import { DateTimeField, Row } from '../features/editor/Form';
 import { LinkRow } from '../features/insights/charts';
 import { ScreenHeader } from '../features/timeline/Clock';
-import { ButtonLabel, Choices, Hairline, LineButton, useNow } from '../ui/components';
+import { ButtonLabel, Choices, Hairline, LineButton, SectionHead, useNow } from '../ui/components';
 import { Icon, Text, usePalette } from '../ui/theme';
 
 const MIN = 60_000;
@@ -128,11 +128,10 @@ export default function SleepPlanScreen() {
 
 function Heading({ title }: { title: string }) {
   return (
-    <View style={{ paddingTop: 28, gap: 12, paddingBottom: 8 }}>
+    <View style={{ paddingTop: 16 }}>
       <Hairline />
-      <Text variant="title3" weight={600} accessibilityRole="header">
-        {title}
-      </Text>
+      <View style={{ height: 18 }} />
+      <SectionHead title={title} />
     </View>
   );
 }

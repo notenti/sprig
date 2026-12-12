@@ -1,6 +1,8 @@
-// Sprig's colors (the iPhone widgets' copy is targets/widget/Theme.swift). Each woodland color has exactly one meaning:
-// pine left, amber right, rain pee, bark poop, heather bottle, clay pumping, berry running,
-// moss actions. Care and health stay in ink.
+// Sprig's colors (the iPhone widgets' copy is targets/widget/Theme.swift): Clear sight. Hues from
+// Okabe and Ito's set for color blindness, each darkened (or, in dark, lightened) until it also differs
+// from the others in lightness. Only five things get a color: pine left, amber right, rain pee, bark
+// poop, heather bottle. Pumping (clay), a running timer (berry), actions (moss), care and health are ink.
+// The names stay from the woodland palette so every screen keeps its meaning.
 
 export type Palette = {
   moss: string;
@@ -26,41 +28,41 @@ export type Palette = {
 };
 
 export const light: Palette = {
-  moss: '#4E6B43',
-  pine: '#2F6B5D',
-  amber: '#C07A2B',
-  berry: '#A6402E',
-  rain: '#3F7BAA',
-  bark: '#7A5A3E',
-  heather: '#7A6596',
-  clay: '#A35D6A',
-  ink: '#2F2D29',
-  secondary: '#7C7972',
-  tertiary: '#B2ADA3',
-  stone: '#B2ADA3',
+  moss: '#15181C',
+  pine: '#007A5E',
+  amber: '#B05A00',
+  berry: '#15181C',
+  rain: '#0066B3',
+  bark: '#6E5540',
+  heather: '#A8457F',
+  clay: '#15181C',
+  ink: '#15181C',
+  secondary: '#5E656D',
+  tertiary: '#A3AAB2',
+  stone: '#A3AAB2',
   paper: '#FFFFFF',
-  wash: '#F1EFE8',
-  hairline: '#E3E0D7',
-  scrim: '#2F2D2959',
+  wash: '#F2F3F4',
+  hairline: '#DFE2E5',
+  scrim: '#15181C59',
   night: false,
 };
 
 export const dark: Palette = {
-  moss: '#93B285',
-  pine: '#7DBDAB',
-  amber: '#E2A45C',
-  berry: '#D9705B',
-  rain: '#82B2D8',
-  bark: '#A88363',
-  heather: '#B3A2D1',
-  clay: '#D8939F',
-  ink: '#ECE9E1',
-  secondary: '#A19E97',
-  tertiary: '#6F6B63',
-  stone: '#6F6B63',
-  paper: '#151515',
-  wash: '#292826',
-  hairline: '#3A3834',
+  moss: '#F1F3F5',
+  pine: '#2FC79B',
+  amber: '#F2A33A',
+  berry: '#F1F3F5',
+  rain: '#5BB4F0',
+  bark: '#C4A182',
+  heather: '#EE8FC6',
+  clay: '#F1F3F5',
+  ink: '#F1F3F5',
+  secondary: '#A3AAB2',
+  tertiary: '#5E656D',
+  stone: '#5E656D',
+  paper: '#111316',
+  wash: '#1F2328',
+  hairline: '#2F343A',
   scrim: '#000000A6',
   night: false,
 };
@@ -72,14 +74,14 @@ export const dark: Palette = {
  * dimmed and warmed but still itself, so each keeps its one meaning. Only the app, not the widgets.
  */
 export const midnight: Palette = {
-  moss: '#8EA276',
-  pine: '#6E9F8F',
-  amber: '#D39A52',
-  berry: '#CF6A50',
-  rain: '#7391B0',
-  bark: '#A88264',
-  heather: '#9D8CB4',
-  clay: '#C2848B',
+  moss: '#CDB896',
+  pine: '#4FA585',
+  amber: '#D3954A',
+  berry: '#CDB896',
+  rain: '#6F9FCB',
+  bark: '#B09378',
+  heather: '#C98AB0',
+  clay: '#CDB896',
   ink: '#CDB896',
   secondary: '#968670',
   tertiary: '#6B5F4D',

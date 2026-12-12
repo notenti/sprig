@@ -11,7 +11,7 @@ import { clock, duration, time } from '../../data/format';
 import { elapsed, lastSide, other, runningSide, sideName, sideSeconds } from '../../data/model';
 import type { EventEntry, FeedEntry, Side } from '../../data/schema';
 import * as Tracker from '../../data/tracker';
-import { ButtonLabel, LineButton, SideHeart, tap, useNow } from '../../ui/components';
+import { ButtonLabel, LineButton, SectionHead, SideHeart, tap, useNow } from '../../ui/components';
 import { tint } from '../../ui/palette';
 import { Icon, sideColor, solid, Text, TILE, usePalette, useReduceMotion } from '../../ui/theme';
 
@@ -22,9 +22,53 @@ type Props = {
   runningBottle: EventEntry | undefined;
 };
 
+/** The Feed heading, with Done and Discard on its row while nursing, over the feed block. */
 export function FeedSection(p: Props) {
-  if (!p.feed && p.runningBottle) return <BottleRunning bottle={p.runningBottle} />;
-  return <FeedBlock feed={p.feed} lastFeed={p.lastFeed} />;
+  const c = usePalette();
+  if (!p.feed && p.runningBottle) {
+    return (
+      <View>
+        <SectionHead title="Feed" sub={`Bottle · started ${time(p.runningBottle.at)}`} />
+        <BottleRunning bottle={p.runningBottle} />
+      </View>
+    );
+  }
+  const latest = Math.max(p.lastFeed?.at ?? 0, p.lastBottle?.at ?? 0);
+  const sub = p.feed
+    ? `${runningSide(p.feed) ? 'Nursing' : 'Paused'} · started ${time(p.feed.at)}`
+    : latest
+      ? `Last fed at ${time(latest)}`
+      : 'No feeds yet';
+  const discard = () =>
+    Alert.alert('Discard this feed?', undefined, [
+      { text: 'Discard feed', style: 'destructive', onPress: () => Tracker.discardActiveFeed() },
+      { text: 'Cancel', style: 'cancel' },
+    ]);
+  return (
+    <View>
+      <SectionHead title="Feed" sub={sub}>
+        {p.feed && (
+          <View style={{ flexDirection: 'row', gap: 8 }}>
+            <LineButton
+              look={{ kind: 'solid', color: c.ink }}
+              style={{ minHeight: 44, paddingHorizontal: 16, borderRadius: 10 }}
+              onPress={() => {
+                Tracker.finish();
+                tap();
+              }}
+              accessibilityHint={`Saves the feed, started ${time(p.feed.at)}`}
+            >
+              <ButtonLabel title="Done" glyph="check" color={solid(c, c.ink).ink} />
+            </LineButton>
+            <LineButton style={{ minHeight: 44, width: 44, borderRadius: 10, alignItems: 'center' }} onPress={discard} accessibilityLabel="Discard feed">
+              <Icon name="trash" role="solo" color={c.ink} />
+            </LineButton>
+          </View>
+        )}
+      </SectionHead>
+      <FeedBlock feed={p.feed} lastFeed={p.lastFeed} />
+    </View>
+  );
 }
 
 function start(side: Side) {
@@ -34,7 +78,7 @@ function start(side: Side) {
 
 // MARK: The feed block
 //
-// Idle (Start, the other side, Bottle) and running (a tile per side, Done and Discard) are one set
+// Idle (Start, the other side, Bottle) and running (a tile per side) are one set
 // of views that move between the two layouts, so starting or finishing a feed never jumps. The
 // running side's fill is one shape: it moves like an inchworm, its leading edge reaching for where
 // it's going and the trailing edge letting go and following, whether it's switching sides, leaving
@@ -43,7 +87,6 @@ function start(side: Side) {
 const GAP = 8;
 const IDLE_H = 76;
 const TILE_H = 96;
-const ROW_H = 52;
 const SIDES: Side[] = ['left', 'right'];
 /** The radius of the new color's circle at full size: big enough to cover the block from anywhere in it. */
 const ripple = (width: number) => Math.hypot(width, TILE_H);
@@ -89,8 +132,6 @@ function FeedBlock({ feed, lastFeed }: { feed: FeedEntry | undefined; lastFeed: 
     // The labels of each layout, which wait for the fill to move off them.
     faces: useSharedValue(feed ? 1 : 0),
     idle: useSharedValue(feed ? 0 : 1),
-    // Done and Discard: 0 off the block's edges, 1 in place under the tiles.
-    row: useSharedValue(feed ? 1 : 0),
     l: useSharedValue(0),
     r: useSharedValue(0),
     hue: useSharedValue(0),
@@ -193,7 +234,6 @@ function FeedBlock({ feed, lastFeed }: { feed: FeedEntry | undefined; lastFeed: 
       a.p.set(mode === 'active' ? 1 : 0);
       a.faces.set(mode === 'active' ? 1 : 0);
       a.idle.set(mode === 'active' ? 0 : 1);
-      a.row.set(mode === 'active' ? 1 : 0);
       place(mode === 'active' ? b.tile[at] : b.big, mode === 'active' ? at : next);
       a.shown.set(mode === 'idle' || running ? 1 : 0);
       for (const s of SIDES) on[s].set(running === s ? 1 : 0);
@@ -220,16 +260,6 @@ function FeedBlock({ feed, lastFeed }: { feed: FeedEntry | undefined; lastFeed: 
       }
       fade(a.idle, 0, 100);
       fade(a.faces, 1, 200, 320);
-      // Done from the left and Discard from the right, meeting under the tiles as the block grows.
-      a.row.set(
-        withDelay(
-          60,
-          withTiming(1, {
-            duration: 360,
-            easing: Easing.out(Easing.cubic),
-          }),
-        ),
-      );
       on[s].set(1);
       return;
     }
@@ -237,13 +267,6 @@ function FeedBlock({ feed, lastFeed }: { feed: FeedEntry | undefined; lastFeed: 
     if (prev.mode === 'active' && mode === 'idle') {
       // Done or Discard: the running fill crawls home to become the next Start button.
       unfold(0);
-      // They leave the way they came, a little quicker than they arrived.
-      a.row.set(
-        withTiming(0, {
-          duration: 220,
-          easing: Easing.in(Easing.quad),
-        }),
-      );
       fade(a.faces, 0, 120);
       fade(a.idle, 1, 200, 300);
       fade(a.onLeft, 0, 260, 60);
@@ -294,7 +317,7 @@ function FeedBlock({ feed, lastFeed }: { feed: FeedEntry | undefined; lastFeed: 
   const lineAmber = c.amber;
   const ripD = ripple(width) * 2;
   const blockStyle = useAnimatedStyle(() => ({
-    height: interpolate(a.p.get(), [0, 1], [IDLE_H, TILE_H + GAP + ROW_H], Extrapolation.CLAMP),
+    height: interpolate(a.p.get(), [0, 1], [IDLE_H, TILE_H], Extrapolation.CLAMP),
   }));
   const fillStyle = useAnimatedStyle(() => ({
     left: a.l.get(),
@@ -322,14 +345,6 @@ function FeedBlock({ feed, lastFeed }: { feed: FeedEntry | undefined; lastFeed: 
       },
     ],
   }));
-  // Done takes 1.4 parts of the row and Discard 1, with an 8 pt gap; each starts just past its own edge.
-  const doneW = ((width - GAP) * 1.4) / 2.4;
-  const doneStyle = useAnimatedStyle(() => ({
-    transform: [{ translateX: (a.row.get() - 1) * (doneW + 12) }],
-  }));
-  const discardStyle = useAnimatedStyle(() => ({
-    transform: [{ translateX: (1 - a.row.get()) * (width - doneW + 12) }],
-  }));
 
   const leftOff = !!lastFeed && lastSide(lastFeed) === next;
   const startOther = () => {
@@ -344,16 +359,6 @@ function FeedBlock({ feed, lastFeed }: { feed: FeedEntry | undefined; lastFeed: 
       { text: 'Cancel', style: 'cancel' },
     ]);
   };
-  const discard = () =>
-    Alert.alert('Discard this feed?', undefined, [
-      {
-        text: 'Discard feed',
-        style: 'destructive',
-        onPress: () => Tracker.discardActiveFeed(),
-      },
-      { text: 'Cancel', style: 'cancel' },
-    ]);
-
   const b = width ? boxes(width, next) : null;
   const at = (box: Box, h = IDLE_H) => ({
     position: 'absolute' as const,
@@ -365,7 +370,7 @@ function FeedBlock({ feed, lastFeed }: { feed: FeedEntry | undefined; lastFeed: 
   const startInk = solid(c, sideColor(c, next)).ink;
 
   return (
-    // Clipped to its height, so Done and Discard are uncovered as the block grows, not drawn over Diaper.
+    // Clipped to its height, so the taller tiles are uncovered as the block grows, not drawn over Diaper.
     <Reanimated.View style={[{ overflow: 'hidden' }, blockStyle]} onLayout={(e) => setWidth(e.nativeEvent.layout.width)}>
       {b && (
         <>
@@ -478,40 +483,6 @@ function FeedBlock({ feed, lastFeed }: { feed: FeedEntry | undefined; lastFeed: 
               </View>
             );
           })}
-
-          <View
-            pointerEvents={feed ? 'box-none' : 'none'}
-            accessibilityElementsHidden={!feed}
-            importantForAccessibility={feed ? 'auto' : 'no-hide-descendants'}
-            style={{
-              position: 'absolute',
-              top: TILE_H + GAP,
-              left: 0,
-              right: 0,
-              height: ROW_H,
-              flexDirection: 'row',
-              gap: GAP,
-            }}
-          >
-            <Reanimated.View style={[{ flex: 1.4 }, doneStyle]}>
-              <LineButton
-                look={{ kind: 'solid', color: c.moss }}
-                style={{ minHeight: ROW_H, borderRadius: 14 }}
-                onPress={() => {
-                  Tracker.finish();
-                  tap();
-                }}
-                accessibilityHint={tileFeed ? `Saves the feed, started ${time(tileFeed.at)}` : undefined}
-              >
-                <ButtonLabel title="Done" glyph="check" color={solid(c, c.moss).ink} center />
-              </LineButton>
-            </Reanimated.View>
-            <Reanimated.View style={[{ flex: 1 }, discardStyle]}>
-              <LineButton style={{ minHeight: ROW_H, borderRadius: 14 }} onPress={discard} accessibilityLabel="Discard feed">
-                <ButtonLabel title="Discard" center />
-              </LineButton>
-            </Reanimated.View>
-          </View>
 
           {/* What a tap does, in the layout the block is in now. */}
           {feed ? (
@@ -731,7 +702,7 @@ function BottleRunning({ bottle }: { bottle: EventEntry }) {
                 width: 7,
                 height: 7,
                 borderRadius: 4,
-                backgroundColor: c.berry,
+                backgroundColor: c.ink,
               }}
             />
             <Text variant="subheadline" weight={600} color={c.heather}>
@@ -745,9 +716,6 @@ function BottleRunning({ bottle }: { bottle: EventEntry }) {
         </View>
         <TippingBottle />
       </View>
-      <Text variant="footnote" tone="secondary">
-        Started {time(bottle.at)}
-      </Text>
       <View style={{ flexDirection: 'row', gap: 10 }}>
         <LineButton
           style={{ flex: 1 }}

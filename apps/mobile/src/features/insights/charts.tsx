@@ -5,7 +5,7 @@ import { useState, type ReactNode } from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
 import { BarChart } from 'react-native-gifted-charts';
 import { duration } from '../../data/format';
-import { Hairline } from '../../ui/components';
+import { Hairline, SectionHead } from '../../ui/components';
 import { font, SIZES, Text, usePalette, useReduceMotion } from '../../ui/theme';
 
 /** "12a", "6a", "12p", "6p": short enough to sit under narrow hourly bars. */
@@ -46,11 +46,13 @@ export function countAxis(maxValue: number): Axis {
   return { max: sections * step, sections, labels: Array.from({ length: sections + 1 }, (_, k) => number(k * step)) };
 }
 
-/** A lighter step of a colour, mixed toward white (formula on top of breast milk). */
-export function lighter(hex: string, by: number) {
+/** A paler step of a color, mixed toward the background (formula on top of breast milk; naps under night sleep). */
+export function lighter(hex: string, by: number, toward: string) {
   const n = parseInt(hex.slice(1, 7), 16);
-  const mix = (c: number) => Math.round(c + (255 - c) * by);
-  const r = mix((n >> 16) & 255), g = mix((n >> 8) & 255), b = mix(n & 255);
+  const t = parseInt(toward.slice(1, 7), 16);
+  const ch = (x: number, s: number) => (x >> s) & 255;
+  const mix = (s: number) => Math.round(ch(n, s) + (ch(t, s) - ch(n, s)) * by);
+  const r = mix(16), g = mix(8), b = mix(0);
   return `#${((r << 16) | (g << 8) | b).toString(16).padStart(6, '0')}`;
 }
 
@@ -60,20 +62,10 @@ export function lighter(hex: string, by: number) {
 export function Card({ title, subtitle, accessory, children }: { title: string; subtitle?: string; accessory?: ReactNode; children: ReactNode }) {
   return (
     <View>
-      <View style={{ paddingVertical: 24, gap: 16 }}>
-        <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
-          <View style={{ flex: 1, gap: 2 }}>
-            <Text variant="title3" weight={600} accessibilityRole="header">
-              {title}
-            </Text>
-            {subtitle && (
-              <Text variant="footnote" tone="secondary">
-                {subtitle}
-              </Text>
-            )}
-          </View>
+      <View style={{ paddingVertical: 24, gap: 4 }}>
+        <SectionHead title={title} sub={subtitle}>
           {accessory}
-        </View>
+        </SectionHead>
         {children}
       </View>
       <Hairline />
@@ -98,7 +90,7 @@ export function Callout({ title, lines, action }: { title: string; lines: { colo
         </View>
       ))}
       {action && (
-        <Text variant="footnote" weight={600} color={c.moss}>
+        <Text variant="footnote" weight={600} color={c.ink}>
           {action} ›
         </Text>
       )}
@@ -330,7 +322,7 @@ export function LinkRow({ title, subtitle, onPress }: { title: string; subtitle:
   const c = usePalette();
   return (
     <Pressable onPress={onPress} accessibilityRole="button" style={({ pressed }) => ({ opacity: pressed ? 0.6 : 1, paddingVertical: 4, gap: 2 })}>
-      <Text variant="body" weight={600} color={c.moss}>
+      <Text variant="body" weight={600} color={c.ink}>
         {title} ›
       </Text>
       <Text variant="footnote" tone="secondary">

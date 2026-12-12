@@ -94,14 +94,14 @@ function Span({ row, s, x, shortRow, model, c }: { row: Row; s: Scale; x: number
       return <Rect key={i} x={left} y={top + s.length(item.start, a)} width={w} height={Math.max(s.length(a, b), 3)} rx={3} fill={sideColor(c, seg.side)} />;
     });
   } else if (isEvent(e)) {
-    // Bottles and pumping in their colors; care and health stay ink, muted.
-    const fill = e.kind === 'bottle' ? c.heather : e.kind === 'pump' ? c.clay : c.ink;
+    // Bottles in their color; pumping, care and health stay ink, muted.
+    const fill = e.kind === 'bottle' ? c.heather : c.ink;
     bars = <Rect x={left} y={top} width={w} height={length} rx={3} fill={fill} fillOpacity={fill === c.ink ? 0.4 : 1} />;
   }
   return (
     <>
       {bars}
-      {item.running && <Rect x={left - 2.5} y={top - 2.5} width={w + 5} height={length + 5} rx={5} fill="none" stroke={c.berry} strokeWidth={1.5} />}
+      {item.running && <Rect x={left - 2.5} y={top - 2.5} width={w + 5} height={length + 5} rx={5} fill="none" stroke={c.ink} strokeWidth={1.5} />}
     </>
   );
 }
@@ -169,7 +169,7 @@ function RowButton({ row, now, left, iconSlot, onMeasure }: { row: Row; now: num
         <EntryGlyph e={e} role="lead" />
       </View>
       <View style={{ flex: 1, gap: 1 }} onLayout={(ev) => onMeasure(e.id, ev.nativeEvent.layout.height + ROW_PADDING)}>
-        <Text variant={row.nested ? 'subheadline' : 'body'} weight={row.nested ? 500 : 600} figures numberOfLines={2} color={row.item.running ? c.berry : c.ink}>
+        <Text variant={row.nested ? 'subheadline' : 'body'} weight={row.nested ? 500 : 600} figures numberOfLines={2} color={c.ink}>
           {entryTitle(e, now)}
         </Text>
         {second && (

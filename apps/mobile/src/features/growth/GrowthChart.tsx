@@ -93,8 +93,8 @@ export function GrowthChart({ metric, title, points, profile }: { metric: Growth
   const axis = niceAxis(lo - span * 0.06, hi + span * 0.06);
   const digits = (+axis.step.toFixed(6)).toString().split('.')[1]?.length ?? 0;
 
-  const outer = mix(c.paper, c.moss, 0.08);
-  const inner = mix(c.paper, c.moss, 0.18);
+  const outer = mix(c.paper, c.ink, 0.08);
+  const inner = mix(c.paper, c.ink, 0.18);
   const band = (key: 'p3' | 'p15' | 'p85' | 'p97', fill: string, z: number) => ({
     data: curve.map((x) => ({ value: (x ?? curve[c0])?.[key] ?? axis.bottom })),
     areaChart: true,
@@ -145,9 +145,9 @@ export function GrowthChart({ metric, title, points, profile }: { metric: Growth
       startIndex: iFirst,
       endIndex: iLast,
       curved: false,
-      color: c.moss,
+      color: c.ink,
       thickness: 2,
-      dataPointsColor: c.moss,
+      dataPointsColor: c.ink,
       dataPointsRadius: 3.5,
       zIndex: 6,
     },

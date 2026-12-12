@@ -11,7 +11,7 @@ import { StaleTimerNote } from '../features/today/StaleTimerNote';
 import { DiaperSection, SinceStrip } from '../features/today/Sections';
 import { ComingUp, RunningTimer, SoFar } from '../features/today/Upcoming';
 import { TodayHeader } from '../features/today/TodayHeader';
-import { useNow } from '../ui/components';
+import { Hairline, useNow } from '../ui/components';
 import { usePalette, useReduceMotion } from '../ui/theme';
 
 export default function Today() {
@@ -86,10 +86,19 @@ export default function Today() {
         )}
         <SyncNote />
         <StaleTimerNote />
-        {/* Feed and Diaper read as one block of buttons: no headings, no hairline between them. */}
-        {part(<FeedSection feed={t.active} lastFeed={t.lastFeed} lastBottle={t.lastBottle} runningBottle={t.runningBottle} />)}
-        <View style={{ height: 10 }} />
-        {part(<DiaperSection />)}
+        {/* Each section under its heading, with a hairline above it. */}
+        <Hairline />
+        {part(
+          <View style={{ paddingVertical: 18 }}>
+            <FeedSection feed={t.active} lastFeed={t.lastFeed} lastBottle={t.lastBottle} runningBottle={t.runningBottle} />
+          </View>,
+        )}
+        <Hairline />
+        {part(
+          <View style={{ paddingVertical: 18 }}>
+            <DiaperSection lastPee={t.lastPee} lastPoop={t.lastPoop} />
+          </View>,
+        )}
         {part(<ComingUp log={log} now={now} sleeping={t.timers.some((r) => r.kind === 'sleep')} />)}
         {part(<SoFar log={log} today={t.today} counts={t.counts} now={now} />)}
       </Reanimated.ScrollView>
