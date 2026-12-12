@@ -1,90 +1,204 @@
-// The log, looked back on: a day, a week or a month. On top, Today's sections (Feed, Diaper, Sleep,
-// and Care and Health when there are any) as count tiles, each opening its topic in full; under
-// them the time itself: a day is the timeline drawn to scale, a week or month a calendar with a
-// column a day, and tapping a day opens it here. Opens on today. On a day, the rhythm button lays
-// the newborn rhythm beside the hours to compare with (remembered on this phone).
+// The log, looked back on: a day, or a range of days. A day is mostly the day itself: one line of figures
+// against a usual day (Today already has the counts), then the timeline drawn to scale, with the rhythm button
+// to lay the newborn rhythm beside the hours (remembered on this phone). A range is the last 7, 14 or 30 days,
+// since birth, or dates picked (the phone opens on the last one used): Today's sections as count tiles with small
+// charts by day (by week past 60 days), then the range added up, a typical day and the nights. Tapping a day's
+// bar or a night opens that day here; the arrows step a whole day or range at a time. Opens on today.
 import * as Haptics from 'expo-haptics';
 import { router, useLocalSearchParams } from 'expo-router';
-import { useMemo, useState } from 'react';
+import { useDeferredValue, useMemo, useState } from 'react';
+import Reanimated, { Easing, withTiming, type EntryAnimationsValues } from 'react-native-reanimated';
 import { Pressable, ScrollView, View } from 'react-native';
+import { useBabies } from '../data/babies';
 import type { Group } from '../data/groups';
 import { useEntries } from '../data/log';
+import { startOfDay } from '../data/queries';
 import { updateSettings, useSettings } from '../data/settings';
 import type { Entry } from '../data/schema';
 import * as S from '../features/insights/stats';
-import { Summary } from '../features/insights/Summary';
+import { DayStrip, Summary } from '../features/insights/Summary';
 import { useTrends } from '../features/insights/Topics';
 import { HeaderIcon, HeaderPill, ScreenHeader } from '../features/timeline/Clock';
 import { DayCanvas } from '../features/timeline/DayCanvas';
 import { dayModel } from '../features/timeline/model';
-import { PeriodCalendar } from '../features/timeline/PeriodCalendar';
+import { PeriodRhythm } from '../features/timeline/PeriodRhythm';
 import { Hairline, SectionHead, Segmented, useNow } from '../ui/components';
-import { Text, usePalette } from '../ui/theme';
+import { solid, Text, usePalette, useReduceMotion } from '../ui/theme';
 
 export default function Log() {
   const c = usePalette();
   const log = useEntries();
   const now = useNow(60_000);
-  const [scale, setScale] = useState<S.Period>('day');
-  const [anchor, setAnchor] = useState(() => Date.now());
-  const { rhythmOnDay } = useSettings();
-  // A topic's chart sends a day back here to open.
-  const { day } = useLocalSearchParams<{ day?: string }>();
+  const { current: baby } = useBabies();
+  const { rhythmOnDay, logRange } = useSettings();
+  const [mode, setMode] = useState<S.Mode>('day');
+  const [dayStart, setDayStart] = useState(() => startOfDay(Date.now()));
+  // How many whole ranges back from the chosen one: 0 is the latest.
+  const [back, setBack] = useState(0);
+
+  // A topic sends a day back here to open; the Pick dates sheet saves its range and says so.
+  const params = useLocalSearchParams<{ day?: string; picked?: string }>();
+  const sent = `${params.day}-${params.picked}`;
   const [opened, setOpened] = useState<string | undefined>(undefined);
-  if (day !== opened) {
-    setOpened(day);
-    if (Number(day)) {
-      setScale('day');
-      setAnchor(Number(day));
+  if (sent !== opened) {
+    setOpened(sent);
+    if (Number(params.day)) {
+      setMode('day');
+      setDayStart(startOfDay(Number(params.day)));
+    } else if (params.picked) {
+      setMode('range');
+      setBack(0);
     }
   }
 
-  const interval = S.periodInterval(scale, anchor);
-  const isCurrent = S.contains(interval, now);
-  const trends = useTrends(log, scale, anchor, now);
+  // The first feed, diaper or sleep: a birth weight logged on the day isn't the start of the log.
+  const first = useMemo(() => {
+    for (let k = log.length - 1; k >= 0; k--) if (log[k].kind === 'feed' || log[k].kind === 'diaper' || log[k].kind === 'sleep') return log[k].at;
+    return null;
+  }, [log]);
+  const latest = useMemo(() => S.rangeOf(logRange, now, baby?.birth ?? null, first), [logRange, now, baby?.birth, first]);
+  const range = useMemo(() => (back === 0 ? latest : S.shiftRange(latest, -back)), [latest, back]);
+  const day = useMemo(() => S.dayInterval(dayStart), [dayStart]);
+  const interval = mode === 'day' ? day : range;
+  // The page below the chips follows a step behind, so the chip or arrow answers at once. Its figures and
+  // charts then move to their new values (`ui/motion.ts`); only Day and Range, different pages, swap (`settle`).
+  const shown = useDeferredValue(useMemo(() => ({ mode, interval }), [mode, interval]));
+  const trends = useTrends(log, shown.interval, now);
+  const reduce = useReduceMotion();
+  const since = 'since' in logRange;
+  const isCurrent = S.contains(interval, now) || (mode === 'range' && (since || S.shiftRange(interval, 1).start > now));
+
+  function choose(choice: S.RangeChoice) {
+    updateSettings({ logRange: choice });
+    setBack(0);
+    setMode('range');
+  }
   const step = (n: number) => {
-    const next = S.shiftPeriod(scale, anchor, n);
-    if (n > 0 && S.periodInterval(scale, next).start > now) return;
+    if (n > 0 && isCurrent) return;
     Haptics.selectionAsync().catch(() => undefined);
-    setAnchor(next);
+    if (mode === 'day') setDayStart(S.shiftRange(day, n).start);
+    else setBack(back - n);
   };
   const openDay = (d: number) => {
     Haptics.selectionAsync().catch(() => undefined);
-    setScale('day');
-    setAnchor(d);
+    setMode('day');
+    setDayStart(startOfDay(d));
   };
-  const openTopic = (group: Group) => router.push({ pathname: '/trends', params: { group, period: scale, anchor: String(anchor) } });
+  const openRange = (start: number, end: number) => {
+    Haptics.selectionAsync().catch(() => undefined);
+    choose({ start, end });
+  };
+  const openTopic = (group: Group) => router.push({ pathname: '/trends', params: { group, start: String(interval.start), end: String(interval.end) } });
+
+  const days = S.rangeDays(range);
+  const title =
+    mode === 'day' ? S.dayTitle(day, now) : back === 0 && 'last' in logRange ? `Last ${logRange.last} days` : since ? (baby?.birth && startOfDay(baby.birth) === range.start ? 'Since birth' : `Since ${new Date(range.start).toLocaleDateString([], { month: 'short', day: 'numeric' })}`) : S.rangeTitle(range, now);
+  const unit = mode === 'day' ? 'day' : `${days} days`;
 
   return (
     <View style={{ flex: 1, backgroundColor: c.paper }}>
       <ScreenHeader
-        title={S.periodTitle(scale, interval, now)}
+        title={title}
         beside={
-          <>
-            <HeaderIcon glyph="previous" label={`Previous ${scale}`} onPress={() => step(-1)} />
-            <HeaderIcon glyph="chevron" label={`Next ${scale}`} onPress={() => step(1)} disabled={isCurrent} />
-          </>
+          since && mode === 'range' ? undefined : (
+            <>
+              <HeaderIcon glyph="previous" label={`Previous ${unit}`} onPress={() => step(-1)} />
+              <HeaderIcon glyph="chevron" label={`Next ${unit}`} onPress={() => step(1)} disabled={isCurrent} />
+            </>
+          )
         }
       >
-        {!isCurrent && <HeaderPill title={scale === 'day' ? 'Today' : 'Now'} glyph="today" onPress={() => setAnchor(Date.now())} />}
-      </ScreenHeader>
-      <View style={{ paddingHorizontal: 20, paddingTop: 12, paddingBottom: 12 }}>
-        <Segmented label="Show" options={S.PERIODS} value={scale} onChange={setScale} />
-      </View>
-      <ScrollView key={`${scale}-${interval.start}`} contentContainerStyle={{ paddingHorizontal: 20, paddingBottom: 32 }}>
-        <Summary log={log} trends={trends} period={scale} onOpen={openTopic} />
-        <Hairline />
-        <View style={{ height: 18 }} />
-        {scale === 'day' ? (
-          <Day log={log} day={interval.start} now={now} guide={rhythmOnDay} />
-        ) : (
-          <>
-            <SectionHead title={scale === 'week' ? 'The week' : 'The month'} sub="A column a day, midnight to midnight" />
-            <PeriodCalendar log={log} interval={interval} now={now} openDay={openDay} />
-          </>
+        {(mode === 'day' ? !isCurrent : back !== 0) && (
+          <HeaderPill
+            title={mode === 'day' ? 'Today' : 'Now'}
+            glyph="today"
+            onPress={() => (mode === 'day' ? setDayStart(startOfDay(Date.now())) : setBack(0))}
+          />
         )}
+      </ScreenHeader>
+      <View style={{ paddingHorizontal: 20, paddingTop: 12, paddingBottom: mode === 'range' ? 4 : 12 }}>
+        <Segmented label="Show" options={S.MODES} value={mode} onChange={setMode} />
+      </View>
+      {mode === 'range' && (
+        <RangeChips
+          choice={logRange}
+          birth={baby?.birth != null}
+          onChoose={(ch) => {
+            Haptics.selectionAsync().catch(() => undefined);
+            choose(ch);
+          }}
+          onPick={() => router.push({ pathname: '/pick-dates', params: { start: String(range.start), end: String(range.end) } })}
+          dates={title === S.rangeTitle(range, now) ? `${days} days` : `${S.rangeTitle(range, now)} · ${days} ${days === 1 ? 'day' : 'days'}`}
+        />
+      )}
+      <ScrollView key={shown.mode} contentContainerStyle={{ paddingHorizontal: 20, paddingBottom: 32 }}>
+        <Reanimated.View entering={reduce ? undefined : settle}>
+          {shown.mode === 'day' ? (
+            <DayStrip log={log} trends={trends} now={now} onOpen={openTopic} />
+          ) : (
+            <Summary log={log} trends={trends} onOpen={openTopic} openDay={openDay} openRange={openRange} />
+          )}
+          <Hairline />
+          <View style={{ height: 18 }} />
+          {shown.mode === 'day' ? <Day log={log} day={shown.interval.start} now={now} guide={rhythmOnDay} /> : <PeriodRhythm log={log} interval={shown.interval} now={now} openDay={openDay} />}
+        </Reanimated.View>
       </ScrollView>
     </View>
+  );
+}
+
+/** Day or Range comes in with a soft fade and a few points' rise. */
+function settle(_: EntryAnimationsValues) {
+  'worklet';
+  const timing = { duration: 320, easing: Easing.out(Easing.cubic) };
+  return {
+    initialValues: { opacity: 0, transform: [{ translateY: 10 }] },
+    animations: { opacity: withTiming(1, timing), transform: [{ translateY: withTiming(0, timing) }] },
+  };
+}
+
+/** The range presets, one row of chips: the chosen one solid ink. Pick dates… opens the calendar sheet. */
+function RangeChips({ choice, birth, dates, onChoose, onPick }: { choice: S.RangeChoice; birth: boolean; dates: string; onChoose: (c: S.RangeChoice) => void; onPick: () => void }) {
+  const chips: { title: string; selected: boolean; onPress: () => void }[] = [
+    ...S.LAST_DAYS.map((n) => ({ title: `${n} days`, selected: 'last' in choice && choice.last === n, onPress: () => onChoose({ last: n }) })),
+    { title: birth ? 'Since birth' : 'Everything', selected: 'since' in choice, onPress: () => onChoose({ since: 'birth' }) },
+    { title: 'Pick dates…', selected: 'start' in choice, onPress: onPick },
+  ];
+  return (
+    <View style={{ paddingBottom: 8 }}>
+      <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ paddingHorizontal: 20, gap: 8, paddingVertical: 8 }} accessibilityRole="radiogroup" accessibilityLabel="Range">
+        {chips.map((ch) => (
+          <Chip key={ch.title} {...ch} />
+        ))}
+      </ScrollView>
+      <Text variant="footnote" tone="secondary" figures style={{ paddingHorizontal: 20 }}>
+        {dates}
+      </Text>
+    </View>
+  );
+}
+
+function Chip({ title, selected, onPress }: { title: string; selected: boolean; onPress: () => void }) {
+  const c = usePalette();
+  const on = solid(c, c.ink);
+  return (
+    <Pressable
+      onPress={onPress}
+      accessibilityRole="radio"
+      accessibilityState={{ selected }}
+      style={({ pressed }) => ({
+        minHeight: 36,
+        paddingHorizontal: 14,
+        borderRadius: 18,
+        justifyContent: 'center',
+        backgroundColor: selected ? on.fill : pressed ? c.hairline : c.wash,
+        opacity: pressed && selected ? 0.8 : 1,
+      })}
+    >
+      <Text variant="subheadline" weight={selected ? 600 : 500} figures color={selected ? on.ink : c.ink}>
+        {title}
+      </Text>
+    </Pressable>
   );
 }
 

@@ -25,7 +25,7 @@
 - **The Log's trends** are pure aggregation in `src/features/insights/stats.ts`. The Log's count
   tiles are `src/features/insights/Summary.tsx`, a topic in full is `Topics.tsx` (charts drawn with
   `react-native-gifted-charts`), and the time under them is `src/features/timeline/` (`DayCanvas`
-  for a day, `PeriodCalendar` for a week or month).
+  for a day, `PeriodRhythm` for a range: a typical day and the nights, from `insights/rhythm.ts`).
 
 ## Sharing
 

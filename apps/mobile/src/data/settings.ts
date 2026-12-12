@@ -3,6 +3,7 @@
 // Kept in expo-sqlite's key-value store, which the widget task can read too.
 import Storage from 'expo-sqlite/kv-store';
 import { useSyncExternalStore } from 'react';
+import type { RangeChoice } from '../features/insights/stats';
 import type { SleepTargets } from './sleep';
 
 /** A one-off reminder as this phone kept it before they were shared. Moved to the store at launch (data/reminders.ts). */
@@ -35,6 +36,8 @@ export type Settings = {
   midnightFrom: number;
   midnightTo: number;
   rhythmOnDay: boolean;
+  /** The range the Log last showed, to open on again. */
+  logRange: RangeChoice;
   /** The baby this phone shows: null for the first (babies.ts). */
   babyId: string | null;
   reminders: Reminders;
@@ -55,6 +58,7 @@ const DEFAULTS: Settings = {
   midnightFrom: 22 * 60,
   midnightTo: 6 * 60,
   rhythmOnDay: false,
+  logRange: { last: 7 },
   babyId: null,
   reminders: { feed: { on: false, minutes: 180, lead: 0 }, medicine: { on: false }, windDown: { on: false, minutes: 15 }, custom: [] },
   medicineGaps: {},
