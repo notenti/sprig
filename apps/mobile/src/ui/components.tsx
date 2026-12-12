@@ -87,7 +87,8 @@ export function SectionHead({ title, sub, children }: { title: string; sub?: str
   return (
     <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10, minHeight: 44, marginBottom: 12 }}>
       <View style={{ flex: 1, gap: 1 }}>
-        <Text variant="title2" weight={700} accessibilityRole="header" numberOfLines={1}>
+        {/* A long heading beside its controls wraps in two even lines rather than being cut off. */}
+        <Text variant="title2" weight={700} accessibilityRole="header" numberOfLines={2} textBreakStrategy="balanced" lineBreakStrategyIOS="standard">
           {title}
         </Text>
         {sub && (
