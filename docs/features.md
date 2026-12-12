@@ -52,8 +52,10 @@ The full tour of what Sprig does, screen by screen. The [README](../README.md) h
   (asleep, naps, the longest sleep), and **Care** (tummy time, baths) and **Health** (what medicine,
   temperatures and measurements were recorded) when there were any. A day shows its totals, each
   heading saying how it compares with this time yesterday; a week or month shows a day's average over
-  the days so far against the period before. Tap a heading for that topic in full
-  (`src/app/trends.tsx`): every figure against the period before and, for a week or month, charts by
+  the days so far against the period before, with a small chart by day under each section's tiles
+  (nursing time by side, pee and poop, night sleep and naps, tummy time). Each heading's button
+  (**Charts** for a week or month, **Details** for a day, **See all** for Health), or a small chart,
+  opens that topic in full (`src/app/trends.tsx`): every figure against the period before and, for a week or month, charts by
   day (Sleep: night sleep, 7 pm to 6 am, and naps), a time-of-day heatmap, a typical day and left
   against right; Health lists its entries. Tap a day's bar for its numbers, then Open day to see it.
   Under the figures is the time itself. **The day** is a timeline, midnight to midnight, on a
