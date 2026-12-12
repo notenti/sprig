@@ -1,8 +1,9 @@
 // Today's since strip and Diaper buttons.
 import { router } from 'expo-router';
 import { Label } from './Upcoming';
-import { useEffect, useState } from 'react';
-import { Animated, Easing, View } from 'react-native';
+import { useEffect } from 'react';
+import { View } from 'react-native';
+import Reanimated, { cancelAnimation, Easing, useAnimatedStyle, useSharedValue, withDelay, withRepeat, withSequence, withTiming } from 'react-native-reanimated';
 import { clock, since, time } from '../../data/format';
 import { diaperShortTitle, diaperTitle, elapsed, runningSide, sideName, totalSeconds, type DiaperKind } from '../../data/model';
 import type { EventEntry, FeedEntry } from '../../data/schema';
@@ -90,43 +91,35 @@ const BARS = [
 ];
 
 function Suckle({ color }: { color: string }) {
-  const reduce = useReduceMotion();
-  const [scales] = useState(() => BARS.map(() => new Animated.Value(1)));
-  useEffect(() => {
-    if (reduce) {
-      scales.forEach((v) => v.setValue(1));
-      return;
-    }
-    const loops = scales.map((v, i) => {
-      const lag = BARS[i].lag;
-      const sucks = SUCKS.flatMap((amp) => [
-        Animated.timing(v, { toValue: 1 - 0.55 * amp, duration: SUCK_MS * 0.55, easing: PULL, useNativeDriver: true }),
-        Animated.timing(v, { toValue: 1, duration: SUCK_MS * 0.45, easing: SPRING, useNativeDriver: true }),
-      ]);
-      return Animated.loop(
-        Animated.sequence([Animated.delay(lag), ...sucks, Animated.delay(CYCLE_MS - lag - SUCKS.length * SUCK_MS)]),
-      );
-    });
-    loops.forEach((l) => l.start());
-    return () => loops.forEach((l) => l.stop());
-  }, [reduce, scales]);
   return (
     <View style={{ flexDirection: 'row', alignItems: 'flex-end', gap: 2.5, height: 13 }}>
       {BARS.map((bar, i) => (
-        <Animated.View
-          key={i}
-          style={{
-            width: 3,
-            height: bar.height,
-            borderRadius: 1.5,
-            backgroundColor: color,
-            transformOrigin: 'bottom',
-            transform: [{ scaleY: scales[i] }],
-          }}
-        />
+        <SuckleBar key={i} height={bar.height} lag={bar.lag} color={color} />
       ))}
     </View>
   );
+}
+
+/** One bar, on Reanimated (React Native's own Animated loops warn "onAnimatedValueUpdate with no listeners" on iOS). */
+function SuckleBar({ height, lag, color }: { height: number; lag: number; color: string }) {
+  const reduce = useReduceMotion();
+  const scale = useSharedValue(1);
+  useEffect(() => {
+    if (reduce) {
+      cancelAnimation(scale);
+      scale.value = 1;
+      return;
+    }
+    const sucks = SUCKS.flatMap((amp) => [
+      withTiming(1 - 0.55 * amp, { duration: SUCK_MS * 0.55, easing: PULL }),
+      withTiming(1, { duration: SUCK_MS * 0.45, easing: SPRING }),
+    ]);
+    const rest = withDelay(CYCLE_MS - lag - SUCKS.length * SUCK_MS, withTiming(1, { duration: 0 }));
+    scale.value = withRepeat(withSequence(withDelay(lag, sucks[0]), ...sucks.slice(1), rest), -1);
+    return () => cancelAnimation(scale);
+  }, [reduce, scale, lag]);
+  const style = useAnimatedStyle(() => ({ transform: [{ scaleY: scale.value }] }));
+  return <Reanimated.View style={[{ width: 3, height, borderRadius: 1.5, backgroundColor: color, transformOrigin: 'bottom' }, style]} />;
 }
 
 /** The Diaper heading, then pee and poop as the two big buttons (the common taps), with both as a bar under them. */

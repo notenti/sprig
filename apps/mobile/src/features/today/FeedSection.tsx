@@ -4,8 +4,8 @@
 // The two layouts are one block whose views move between them (FeedBlock).
 import { router } from 'expo-router';
 import { type ReactNode, useEffect, useRef, useState } from 'react';
-import { Alert, Animated, Easing as RNEasing, Pressable, type PressableProps, type StyleProp, StyleSheet, View, type ViewStyle } from 'react-native';
-import Reanimated, { Easing, Extrapolation, interpolate, type SharedValue, useAnimatedStyle, useSharedValue, withDelay, withSpring, withTiming } from 'react-native-reanimated';
+import { Alert, Pressable, type PressableProps, type StyleProp, StyleSheet, View, type ViewStyle } from 'react-native';
+import Reanimated, { cancelAnimation, Easing, Extrapolation, interpolate, type SharedValue, useAnimatedStyle, useSharedValue, withDelay, withRepeat, withSequence, withSpring, withTiming } from 'react-native-reanimated';
 import { contentsTitle } from '../../data/describe';
 import { clock, duration, time } from '../../data/format';
 import { elapsed, lastSide, other, runningSide, sideName, sideSeconds } from '../../data/model';
@@ -742,46 +742,25 @@ function BottleRunning({ bottle }: { bottle: EventEntry }) {
 function TippingBottle() {
   const c = usePalette();
   const reduce = useReduceMotion() || c.night;
-  const [angle] = useState(() => new Animated.Value(0));
+  const angle = useSharedValue(0);
   useEffect(() => {
     if (reduce) {
-      angle.setValue(0);
+      cancelAnimation(angle);
+      angle.value = 0;
       return;
     }
-    const loop = Animated.loop(
-      Animated.sequence([
-        Animated.timing(angle, {
-          toValue: 1,
-          duration: 1100,
-          easing: RNEasing.inOut(RNEasing.ease),
-          useNativeDriver: true,
-        }),
-        Animated.timing(angle, {
-          toValue: 0,
-          duration: 1100,
-          easing: RNEasing.inOut(RNEasing.ease),
-          useNativeDriver: true,
-        }),
-      ]),
-    );
-    loop.start();
-    return () => loop.stop();
+    const swing = { duration: 1100, easing: Easing.inOut(Easing.ease) };
+    angle.value = withRepeat(withSequence(withTiming(1, swing), withTiming(0, swing)), -1);
+    return () => cancelAnimation(angle);
   }, [reduce, angle]);
-  const rotate = angle.interpolate({
-    inputRange: [0, 1],
-    outputRange: reduce ? ['0deg', '0deg'] : ['-24deg', '-8deg'],
-  });
+  const tilt = useAnimatedStyle(() => ({ transform: [{ rotate: reduce ? '0deg' : `${-24 + 16 * angle.value}deg` }] }));
   return (
-    <Animated.View
-      style={{
-        marginBottom: 8,
-        transform: [{ rotate }],
-        transformOrigin: 'bottom',
-      }}
+    <Reanimated.View
+      style={[{ marginBottom: 8, transformOrigin: 'bottom' }, tilt]}
       accessibilityElementsHidden
       importantForAccessibility="no-hide-descendants"
     >
       <Icon name="bottle" size={34} color={c.heather} />
-    </Animated.View>
+    </Reanimated.View>
   );
 }
