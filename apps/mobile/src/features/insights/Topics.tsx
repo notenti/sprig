@@ -11,6 +11,7 @@ import { usesMetric, volume } from '../../data/units';
 import { Hairline } from '../../ui/components';
 import { Icon, Text, usePalette, type Glyph } from '../../ui/theme';
 import { number } from './charts';
+import { startOfDay } from '../../data/queries';
 import * as S from './stats';
 
 const DAY = 86_400_000;
@@ -34,6 +35,10 @@ export function useTrends(log: readonly Entry[], interval: S.Interval, now: numb
     const comparison = partialDay ? { start: previous.start, end: previous.start + (now - interval.start) } : previous;
     const data = S.insightData(log, { start: previous.start - DAY, end: interval.end }, now);
     const name = partialDay ? 'this time yesterday' : day ? 'the day before' : `the ${days} days before`;
+    // Only against days the log covers: days before the first feed, diaper or sleep would read as days with nothing.
+    let first: number | null = null;
+    for (let k = log.length - 1; k >= 0 && first === null; k--) if (log[k].kind === 'feed' || log[k].kind === 'diaper' || log[k].kind === 'sleep') first = log[k].at;
+    const covered = first !== null && previous.start >= startOfDay(first);
     return {
       interval,
       data,
@@ -42,7 +47,7 @@ export function useTrends(log: readonly Entry[], interval: S.Interval, now: numb
         previous: sleepTotals(log, comparison.start, comparison.end, now),
         days: sleepDays(log, interval.start, interval.end, now),
       },
-      compare: new Comparison(name, !day, S.totals(interval, data), S.totals(comparison, data)),
+      compare: new Comparison(name, !day, S.totals(interval, data), S.totals(comparison, data), covered),
     };
   }, [log, interval, now]);
 }
@@ -56,6 +61,8 @@ export class Comparison {
     readonly perDay: boolean,
     readonly current: S.Totals,
     readonly previous: S.Totals,
+    /** Whether the log reaches back over all of the previous period; with no, there's nothing to compare. */
+    readonly covered = true,
   ) {}
   get div() {
     return this.perDay ? this.current.summary.days : 1;
@@ -68,7 +75,7 @@ export class Comparison {
     return Math.abs(this.current.summary.days - this.previous.summary.days) <= 0.01;
   }
   delta(now: number | null, before: number | null, format: (v: number) => string, minimum = 0.05, had = true) {
-    if (!had || now === null || before === null) return null;
+    if (!this.covered || !had || now === null || before === null) return null;
     const d = now - before;
     if (Math.abs(d) < minimum) return `Same as ${this.name}`;
     return `${d > 0 ? '+' : '−'}${format(Math.abs(d))} vs ${this.name}`;

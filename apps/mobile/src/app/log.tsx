@@ -6,7 +6,8 @@
 // bar or a night opens that day here; the arrows step a whole day or range at a time. Opens on today.
 import * as Haptics from 'expo-haptics';
 import { router, useLocalSearchParams } from 'expo-router';
-import { useMemo, useState } from 'react';
+import { useDeferredValue, useMemo, useState } from 'react';
+import Reanimated, { Easing, withTiming, type EntryAnimationsValues } from 'react-native-reanimated';
 import { Pressable, ScrollView, View } from 'react-native';
 import { useBabies } from '../data/babies';
 import type { Group } from '../data/groups';
@@ -22,7 +23,7 @@ import { DayCanvas } from '../features/timeline/DayCanvas';
 import { dayModel } from '../features/timeline/model';
 import { PeriodRhythm } from '../features/timeline/PeriodRhythm';
 import { Hairline, SectionHead, Segmented, useNow } from '../ui/components';
-import { solid, Text, usePalette } from '../ui/theme';
+import { solid, Text, usePalette, useReduceMotion } from '../ui/theme';
 
 export default function Log() {
   const c = usePalette();
@@ -59,7 +60,12 @@ export default function Log() {
   const range = useMemo(() => (back === 0 ? latest : S.shiftRange(latest, -back)), [latest, back]);
   const day = useMemo(() => S.dayInterval(dayStart), [dayStart]);
   const interval = mode === 'day' ? day : range;
-  const trends = useTrends(log, interval, now);
+  // The page below the chips follows a step behind: the chip or arrow answers at once, the old figures dim
+  // while the new ones are worked out, then the new page settles in (`settle`).
+  const shown = useDeferredValue(useMemo(() => ({ mode, interval }), [mode, interval]));
+  const pending = shown.interval !== interval || shown.mode !== mode;
+  const trends = useTrends(log, shown.interval, now);
+  const reduce = useReduceMotion();
   const since = 'since' in logRange;
   const isCurrent = S.contains(interval, now) || (mode === 'range' && (since || S.shiftRange(interval, 1).start > now));
 
@@ -126,18 +132,30 @@ export default function Log() {
           dates={title === S.rangeTitle(range, now) ? `${days} days` : `${S.rangeTitle(range, now)} · ${days} ${days === 1 ? 'day' : 'days'}`}
         />
       )}
-      <ScrollView key={`${mode}-${interval.start}-${interval.end}`} contentContainerStyle={{ paddingHorizontal: 20, paddingBottom: 32 }}>
-        {mode === 'day' ? (
-          <DayStrip log={log} trends={trends} now={now} onOpen={openTopic} />
-        ) : (
-          <Summary log={log} trends={trends} onOpen={openTopic} openDay={openDay} openRange={openRange} />
-        )}
-        <Hairline />
-        <View style={{ height: 18 }} />
-        {mode === 'day' ? <Day log={log} day={day.start} now={now} guide={rhythmOnDay} /> : <PeriodRhythm log={log} interval={range} now={now} openDay={openDay} />}
+      <ScrollView key={shown.mode} contentContainerStyle={{ paddingHorizontal: 20, paddingBottom: 32 }} style={{ opacity: pending ? 0.4 : 1 }}>
+        <Reanimated.View key={`${shown.interval.start}-${shown.interval.end}`} entering={reduce ? undefined : settle}>
+          {shown.mode === 'day' ? (
+            <DayStrip log={log} trends={trends} now={now} onOpen={openTopic} />
+          ) : (
+            <Summary log={log} trends={trends} onOpen={openTopic} openDay={openDay} openRange={openRange} />
+          )}
+          <Hairline />
+          <View style={{ height: 18 }} />
+          {shown.mode === 'day' ? <Day log={log} day={shown.interval.start} now={now} guide={rhythmOnDay} /> : <PeriodRhythm log={log} interval={shown.interval} now={now} openDay={openDay} />}
+        </Reanimated.View>
       </ScrollView>
     </View>
   );
+}
+
+/** A new day or range comes in from where the dimmed one left off: a soft fade and a few points' rise. */
+function settle(_: EntryAnimationsValues) {
+  'worklet';
+  const timing = { duration: 320, easing: Easing.out(Easing.cubic) };
+  return {
+    initialValues: { opacity: 0.4, transform: [{ translateY: 10 }] },
+    animations: { opacity: withTiming(1, timing), transform: [{ translateY: withTiming(0, timing) }] },
+  };
 }
 
 /** The range presets, one row of chips: the chosen one solid ink. Pick dates… opens the calendar sheet. */
