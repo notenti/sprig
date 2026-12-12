@@ -4,15 +4,16 @@
 // bedtime, longest sleep and feeds, so it shows which way the nights are going; tap a night to open its day.
 import { useMemo, useState } from 'react';
 import { Pressable, View } from 'react-native';
+import Reanimated, { useAnimatedProps } from 'react-native-reanimated';
 import Svg, { Circle, Path, Rect } from 'react-native-svg';
 import { duration } from '../../data/format';
 import type { Entry } from '../../data/schema';
 import { clockTime } from '../../data/sleep';
 import { Hairline, SectionHead } from '../../ui/components';
+import { mixed, type SharedTween, useSharedTween, useTween, useTweenText } from '../../ui/motion';
 import { Text, usePalette } from '../../ui/theme';
 import { shortHour } from '../insights/charts';
-import { type Night, rhythm, SLOTS } from '../insights/rhythm';
-import { useTween } from '../../ui/motion';
+import { type Night, rhythm } from '../insights/rhythm';
 import * as S from '../insights/stats';
 import type { Interval } from '../insights/stats';
 
@@ -24,6 +25,9 @@ const NIGHT_H = 48;
 /** Room on the right of the nights' charts for their top and bottom values. */
 const SCALE_W = 56;
 
+const AnimatedPath = Reanimated.createAnimatedComponent(Path);
+const AnimatedCircle = Reanimated.createAnimatedComponent(Circle);
+
 export function PeriodRhythm({ log, interval, now, openDay }: { log: readonly Entry[]; interval: Interval; now: number; openDay: (day: number) => void }) {
   const c = usePalette();
   const [width, setWidth] = useState(0);
@@ -31,12 +35,10 @@ export function PeriodRhythm({ log, interval, now, openDay }: { log: readonly En
   const span = S.rangeDays(interval);
   const x = (hours: number) => (hours / 24) * width;
   const hasBottles = r.feeds.some((f) => f.bottle > 0);
-  // Everything drawn eases from the last range's shape to this one's.
-  const asleep = useTween(r.asleep.map((v) => v ?? NaN));
-  const flat = useTween(r.feeds.flatMap((f) => [f.left, f.right, f.bottle]), { stride: 3 });
-  const feeds = r.feeds.map((_, h) => ({ left: flat[h * 3], right: flat[h * 3 + 1], bottle: flat[h * 3 + 2] }));
-  const feedMax = useTween([Math.max(0.0001, ...r.feeds.map((f) => f.left + f.right + f.bottle))])[0];
-  const [wakeAt, bedAt] = useTween([r.wakeUp ?? NaN, r.bedtime ?? NaN]);
+  // Everything drawn eases from the last range's shape to this one's, on the UI thread.
+  const sub = useTweenText(r.days === span ? `All ${r.days} days laid over one` : `The ${r.days} days with anything logged, laid over one`);
+  const asleep = useSharedTween(r.asleep.map((v) => v ?? NaN));
+  const feeds = useSharedTween([...r.feeds.flatMap((f) => [f.left, f.right, f.bottle]), Math.max(0.0001, ...r.feeds.map((f) => f.left + f.right + f.bottle))]);
 
   if (r.days < 2) {
     return (
@@ -49,32 +51,9 @@ export function PeriodRhythm({ log, interval, now, openDay }: { log: readonly En
     );
   }
 
-  // The share asleep as a stepped area, one step a quarter hour; a time no day has reached yet stays empty.
-  let area = '';
-  if (width > 0) {
-    let open = false;
-    asleep.forEach((n, k) => {
-      const v = Number.isNaN(n) ? null : n;
-      const x0 = (k / SLOTS) * width;
-      const x1 = ((k + 1) / SLOTS) * width;
-      if (v === null) {
-        if (open) area += ` L${x0} ${ASLEEP_H} Z`;
-        open = false;
-        return;
-      }
-      const y = ASLEEP_H - v * (ASLEEP_H - 14);
-      area += open ? ` L${x0} ${y} L${x1} ${y}` : `M${x0} ${ASLEEP_H} L${x0} ${y} L${x1} ${y}`;
-      open = true;
-    });
-    if (open) area += ` L${width} ${ASLEEP_H} Z`;
-  }
-  const marks = [r.wakeUp !== null && { key: 'up', at: wakeAt, label: `Up ${clockTime(wakeAt)}` }, r.bedtime !== null && { key: 'bed', at: bedAt, label: `Bed ${clockTime(bedAt)}` }].filter(
-    (m): m is { key: string; at: number; label: string } => !!m,
-  );
-
   return (
     <>
-      <SectionHead title="A typical day" sub={r.days === span ? `All ${r.days} days laid over one` : `The ${r.days} days with anything logged, laid over one`} />
+      <SectionHead title="A typical day" sub={sub} />
       <View onLayout={(e) => setWidth(e.nativeEvent.layout.width)}>
         <Label title="Asleep, how often" note={`Taller where asleep on more of the ${r.sleepDays} days`} />
         <View style={{ height: ASLEEP_H }} accessible accessibilityLabel={asleepSummary(r.bedtime, r.wakeUp)}>
@@ -83,30 +62,11 @@ export function PeriodRhythm({ log, interval, now, openDay }: { log: readonly En
               {[6, 12, 18].map((h) => (
                 <Rect key={h} x={x(h) - 0.5} y={0} width={1} height={ASLEEP_H} fill={c.hairline} />
               ))}
-              <Path d={area} fill={c.ink} fillOpacity={SLEEP_OPACITY} />
+              <AsleepArea tw={asleep} width={width} color={c.ink} />
               <Rect x={0} y={ASLEEP_H - 1} width={width} height={1} fill={c.hairline} />
-              {marks.map((m) => (
-                <Rect key={m.key} x={x((m.at / 60) % 24) - 0.75} y={12} width={1.5} height={ASLEEP_H - 12} fill={c.ink} />
-              ))}
             </Svg>
           )}
-          {width > 0 &&
-            marks.map((m) => {
-              const at = x((m.at / 60) % 24);
-              const right = at > width * 0.6;
-              return (
-                <Text
-                  key={m.key}
-                  variant="caption"
-                  weight={600}
-                  figures
-                  numberOfLines={1}
-                  style={{ position: 'absolute', top: -2, ...(right ? { right: width - at + 4 } : { left: at + 4 }) }}
-                >
-                  {m.label}
-                </Text>
-              );
-            })}
+          {width > 0 && <Marks wake={r.wakeUp} bed={r.bedtime} width={width} />}
         </View>
 
         <View style={{ height: 16 }} />
@@ -114,20 +74,9 @@ export function PeriodRhythm({ log, interval, now, openDay }: { log: readonly En
         <View style={{ height: FEEDS_H }} accessible accessibilityLabel={feedSummary(r.feeds)}>
           {width > 0 && (
             <Svg width={width} height={FEEDS_H}>
-              {feeds.map((f, h) => {
-                const bw = width / 24 - 2;
-                let top = FEEDS_H - 1;
-                return [
-                  { v: f.left, color: c.pine },
-                  { v: f.right, color: c.amber },
-                  { v: f.bottle, color: c.heather },
-                ].map((s, j) => {
-                  if (s.v <= 0) return null;
-                  const hh = (s.v / feedMax) * (FEEDS_H - 4);
-                  top -= hh;
-                  return <Rect key={`${h}-${j}`} x={x(h) + 1} y={top} width={bw} height={Math.max(hh - 0.5, 0.5)} rx={1} fill={s.color} />;
-                });
-              })}
+              <FeedLayer tw={feeds} width={width} j={0} color={c.pine} />
+              <FeedLayer tw={feeds} width={width} j={1} color={c.amber} />
+              <FeedLayer tw={feeds} width={width} j={2} color={c.heather} />
               <Rect x={0} y={FEEDS_H - 1} width={width} height={1} fill={c.hairline} />
             </Svg>
           )}
@@ -159,6 +108,88 @@ export function PeriodRhythm({ log, interval, now, openDay }: { log: readonly En
       <Nights nights={r.nights} bed={r.bedtime} now={now} openDay={openDay} />
     </>
   );
+}
+
+/** The share asleep as a stepped area, one step a quarter hour; a time no day has reached yet stays empty. */
+function AsleepArea({ tw, width, color }: { tw: SharedTween; width: number; color: string }) {
+  const props = useAnimatedProps(() => {
+    const v = mixed(tw);
+    let d = '';
+    let open = false;
+    for (let k = 0; k < v.length; k++) {
+      const x0 = (k / v.length) * width;
+      const x1 = ((k + 1) / v.length) * width;
+      if (Number.isNaN(v[k])) {
+        if (open) d += ` L${x0} ${ASLEEP_H} Z`;
+        open = false;
+        continue;
+      }
+      const y = ASLEEP_H - v[k] * (ASLEEP_H - 14);
+      d += open ? ` L${x0} ${y} L${x1} ${y}` : `M${x0} ${ASLEEP_H} L${x0} ${y} L${x1} ${y}`;
+      open = true;
+    }
+    if (open) d += ` L${width} ${ASLEEP_H} Z`;
+    return { d: d || 'M0 0' };
+  }, [width]);
+  return <AnimatedPath animatedProps={props} fill={color} fillOpacity={SLEEP_OPACITY} />;
+}
+
+/** One side's (or bottles') part of the feeds by hour, stacked left, right, bottle; the last value is the busiest hour. */
+function FeedLayer({ tw, width, j, color }: { tw: SharedTween; width: number; j: number; color: string }) {
+  const props = useAnimatedProps(() => {
+    const v = mixed(tw);
+    const max = v[v.length - 1];
+    const unit = (FEEDS_H - 4) / max;
+    const w = width / 24 - 2;
+    let d = '';
+    for (let h = 0; h < 24; h++) {
+      let below = 0;
+      for (let k = 0; k < j; k++) below += v[h * 3 + k];
+      const hh = v[h * 3 + j] * unit;
+      if (!(hh > 0.25)) continue;
+      const y = FEEDS_H - 1 - below * unit - hh;
+      d += `M${(h / 24) * width + 1} ${y} h${w} v${Math.max(hh - 0.5, 0.5)} h${-w} Z `;
+    }
+    return { d: d || 'M0 0' };
+  }, [width, j]);
+  return <AnimatedPath animatedProps={props} fill={color} />;
+}
+
+/** The usual wake-up and bedtime, sliding to their new times. */
+function Marks({ wake, bed, width }: { wake: number | null; bed: number | null; width: number }) {
+  const c = usePalette();
+  const [wakeAt, bedAt] = useTween([wake ?? NaN, bed ?? NaN]);
+  const marks = [wake !== null && { key: 'up', at: wakeAt, label: `Up ${clockTime(wakeAt)}` }, bed !== null && { key: 'bed', at: bedAt, label: `Bed ${clockTime(bedAt)}` }].filter(
+    (m): m is { key: string; at: number; label: string } => !!m,
+  );
+  return marks.map((m) => {
+    const at = (((m.at / 60) % 24) / 24) * width;
+    const right = at > width * 0.6;
+    return (
+      <View key={m.key} pointerEvents="none" style={{ position: 'absolute', top: 0, left: 0, right: 0, bottom: 0 }}>
+        <View style={{ position: 'absolute', left: at - 0.75, top: 12, bottom: 0, width: 1.5, backgroundColor: c.ink }} />
+        <Text variant="caption" weight={600} figures numberOfLines={1} style={{ position: 'absolute', top: -2, ...(right ? { right: width - at + 4 } : { left: at + 4 }) }}>
+          {m.label}
+        </Text>
+      </View>
+    );
+  });
+}
+
+/** A night on its own (or every night, a week or less): a dot that moves with its line. */
+function Dot({ line, scale, i, cx }: { line: SharedTween; scale: SharedTween; i: number; cx: number }) {
+  const c = usePalette();
+  const props = useAnimatedProps(() => {
+    const v = mixed(line)[i];
+    const [l, h] = mixed(scale);
+    return { cy: Number.isNaN(v) || v === undefined ? -10 : 6 + (1 - (v - l) / (h - l)) * (NIGHT_H - 12) };
+  }, [i]);
+  return <AnimatedCircle animatedProps={props} cx={cx} r={3} fill={c.ink} stroke={c.paper} strokeWidth={1.5} />;
+}
+
+/** Text whose numbers count to their new values. */
+function Counting({ value, ...props }: { value: string } & React.ComponentProps<typeof Text>) {
+  return <Text {...props}>{useTweenText(value)}</Text>;
 }
 
 /** The nights one by one: three small line charts sharing one row of days, each night a button opening its day. */
@@ -240,7 +271,7 @@ function Line({ title, value, values, width, fmt, later, zero }: { title: string
   const known = values.filter((v): v is number => v !== null);
   const colW = width / Math.max(1, values.length);
   // The line bends to its new shape (the old one stretched over the new number of nights first), and its scale eases.
-  const eased = useTween(values.map((v) => v ?? NaN));
+  const line = useSharedTween(values.map((v) => v ?? NaN));
   let lo = known.length ? Math.min(...known) : 0;
   let hi = known.length ? Math.max(...known) : 1;
   if (zero) lo = 0;
@@ -251,15 +282,22 @@ function Line({ title, value, values, width, fmt, later, zero }: { title: string
     lo = zero ? 0 : mid - span / 2;
     hi = zero ? Math.max(hi, span) : mid + span / 2;
   }
-  [lo, hi] = useTween([lo, hi]);
+  const scale = useSharedTween([lo, hi]);
   const y = (v: number) => 6 + (1 - (v - lo) / (hi - lo)) * (NIGHT_H - 12);
-  let d = '';
-  eased.forEach((n, i) => {
-    const v = values[i] === null ? null : n;
-    if (v === null) return;
-    const px = i * colW + colW / 2;
-    d += values[i - 1] == null || i === 0 ? `M${px} ${y(v)}` : ` L${px} ${y(v)}`;
-  });
+  const top = useTweenText(fmt(hi));
+  const bottom = useTweenText(fmt(lo));
+  const path = useAnimatedProps(() => {
+    const v = mixed(line);
+    const [l, h] = mixed(scale);
+    const w = width / Math.max(1, v.length);
+    let d = '';
+    for (let i = 0; i < v.length; i++) {
+      if (Number.isNaN(v[i])) continue;
+      const py = 6 + (1 - (v[i] - l) / (h - l)) * (NIGHT_H - 12);
+      d += i === 0 || Number.isNaN(v[i - 1]) ? `M${i * w + w / 2} ${py}` : ` L${i * w + w / 2} ${py}`;
+    }
+    return { d: d || 'M0 0' };
+  }, [width]);
   const dots = values.length <= 10;
   return (
     <View style={{ paddingBottom: 12 }} importantForAccessibility="no-hide-descendants" accessibilityElementsHidden>
@@ -267,19 +305,17 @@ function Line({ title, value, values, width, fmt, later, zero }: { title: string
         <Text variant="subheadline" weight={600}>
           {title}
         </Text>
-        <Text variant="footnote" tone="secondary" figures>
-          {value ?? 'Not logged'}
-        </Text>
+        <Counting variant="footnote" tone="secondary" figures value={value ?? 'Not logged'} />
       </View>
       <View style={{ height: NIGHT_H }}>
         {width > 0 && known.length > 0 && (
           <>
             {/* The chart's top and bottom, on the right: a line needs its scale to mean anything. */}
             <Text variant="caption" tone="secondary" figures numberOfLines={1} style={{ position: 'absolute', left: width + 6, right: 0, top: y(hi) - 8 }}>
-              {fmt(hi)}
+              {top}
             </Text>
             <Text variant="caption" tone="secondary" figures numberOfLines={1} style={{ position: 'absolute', left: width + 6, right: 0, top: y(lo) - 8 }}>
-              {fmt(lo)}
+              {bottom}
             </Text>
           </>
         )}
@@ -287,10 +323,10 @@ function Line({ title, value, values, width, fmt, later, zero }: { title: string
           <Svg width={width} height={NIGHT_H} style={{ position: 'absolute' }}>
             <Rect x={0} y={y(hi) - 0.5} width={width} height={1} fill={c.hairline} fillOpacity={0.6} />
             <Rect x={0} y={y(lo) - 0.5} width={width} height={1} fill={c.hairline} />
-            <Path d={d} stroke={c.ink} strokeWidth={2} fill="none" strokeLinejoin="round" strokeLinecap="round" />
+            <AnimatedPath animatedProps={path} stroke={c.ink} strokeWidth={2} fill="none" strokeLinejoin="round" strokeLinecap="round" />
             {values.map((v, i) =>
               v === null || (!dots && !(values[i - 1] == null && values[i + 1] == null)) ? null : (
-                <Circle key={i} cx={i * colW + colW / 2} cy={y(eased[i])} r={3} fill={c.ink} stroke={c.paper} strokeWidth={1.5} />
+                <Dot key={i} line={line} scale={scale} i={i} cx={i * colW + colW / 2} />
               ),
             )}
           </Svg>

@@ -3,13 +3,15 @@
 // (gaps between feeds, the longest without poop, bottle and pumped volume), with small charts by day (by
 // week past 60 days); tap a day's bar to open that day. Everything is here: there's no separate charts
 // page for a range. Health lists its entries behind See all. A day: `DayStrip`.
-import { useMemo } from 'react';
-import { Pressable, View } from 'react-native';
+import { useMemo, useState } from 'react';
+import { Pressable, StyleSheet, View } from 'react-native';
+import Reanimated, { useAnimatedProps } from 'react-native-reanimated';
+import Svg, { Path } from 'react-native-svg';
 import { duration } from '../../data/format';
 import { inGroup, type Group } from '../../data/groups';
 import type { Entry } from '../../data/schema';
 import { addDays } from '../../data/queries';
-import { useTween, useTweenText } from '../../ui/motion';
+import { mixed, useSharedTween, useTweenText } from '../../ui/motion';
 import { volume } from '../../data/units';
 import { Hairline, SectionHead } from '../../ui/components';
 import { Icon, Text, usePalette } from '../../ui/theme';
@@ -206,15 +208,25 @@ function byWeek(bars: Bars, now: number): Bar[] {
  */
 function MiniBars({ title, fmt, bars, now, open }: { title: string; fmt: (v: number) => string; bars: Bar[]; now: number; open: (bar: Bar) => void }) {
   const c = usePalette();
+  const [width, setWidth] = useState(0);
   const totals = bars.map((b) => b.stacks.reduce((t, x) => t + x.value, 0));
   const max = Math.max(0, ...totals);
-  // Heights ease to their new values, the old bars stretched over the new count first; the scale eases too.
-  const k = bars[0]?.stacks.length ?? 1;
-  const stacks = useTween(bars.flatMap((b) => (b.day > now ? b.stacks.map(() => 0) : b.stacks.map((x) => x.value))), { stride: k });
-  const scale = useTween([max])[0];
   const most = useTweenText(fmt(max));
-  if (max === 0) return null;
+  // Two stacks a bar (the first at the bottom), eased on the UI thread: the old bars stretch over the new count and
+  // grow or shrink to their heights, and the scale eases with them.
+  const tw = useSharedTween(
+    bars.flatMap((b) => (b.day > now ? [0, 0] : [b.stacks[0]?.value ?? 0, b.stacks[1]?.value ?? 0])),
+    { stride: 2 },
+  );
+  const scale = useSharedTween([max]);
+  const lowColor = bars[0]?.stacks[0]?.color ?? c.ink;
+  const highColor = bars[0]?.stacks[1]?.color ?? c.ink;
   const gap = bars.length > 20 ? 2 : bars.length > 10 ? 4 : 6;
+  const bw = (width - gap * (bars.length - 1)) / bars.length;
+  const empty = bars.map((b, i) => (b.day <= now && totals[i] === 0 ? `M${i * (bw + gap)} ${MINI_HEIGHT - 2} h${bw} v2 h${-bw} Z` : '')).join(' ');
+  const whole = useAnimatedProps(() => ({ d: barsPath(mixed(tw), mixed(scale)[0], width, 'whole') }), [width]);
+  const low = useAnimatedProps(() => ({ d: barsPath(mixed(tw), mixed(scale)[0], width, 'low') }), [width]);
+  if (max === 0) return null;
   return (
     <View style={{ paddingBottom: 16 }}>
       <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'baseline', paddingBottom: 6 }}>
@@ -225,37 +237,66 @@ function MiniBars({ title, fmt, bars, now, open }: { title: string; fmt: (v: num
           {`Most ${most}`}
         </Text>
       </View>
-      <View style={{ height: MINI_HEIGHT, flexDirection: 'row', alignItems: 'flex-end', gap }}>
-        {bars.map((b, i) => {
-          const total = totals[i];
-          const parts = stacks.slice(i * k, i * k + k);
-          const shown = parts.reduce((t, v) => t + v, 0);
-          const date = new Date(b.day).toLocaleDateString([], { weekday: b.days === 1 ? 'long' : undefined, month: 'long', day: 'numeric' });
-          const label = b.days === 1 ? date : `The week from ${date}`;
-          return (
-            <Pressable
-              key={b.day}
-              disabled={b.day > now}
-              onPress={() => open(b)}
-              accessibilityRole="button"
-              accessibilityLabel={`${label}, ${total > 0 ? fmt(total) : 'none'}`}
-              accessibilityHint={b.days === 1 ? 'Opens the day' : 'Shows that week'}
-              style={({ pressed }) => ({ flex: 1, height: '100%', justifyContent: 'flex-end', opacity: pressed ? 0.5 : 1 })}
-            >
-              {b.day <= now &&
-                (shown <= 0.0001 ? (
-                  <View style={{ height: 2, borderRadius: 1, backgroundColor: c.hairline }} />
-                ) : (
-                  <View style={{ height: Math.max(total === 0 ? 2 : 3, Math.min(1, shown / scale) * MINI_HEIGHT), borderRadius: 3, overflow: 'hidden', flexDirection: 'column-reverse' }}>
-                    {b.stacks.map((x, j) => (parts[j] > 0 ? <View key={j} style={{ flex: parts[j], backgroundColor: x.color }} /> : null))}
-                  </View>
-                ))}
-            </Pressable>
-          );
-        })}
+      <View style={{ height: MINI_HEIGHT }} onLayout={(e) => setWidth(e.nativeEvent.layout.width)}>
+        {width > 0 && (
+          <Svg width={width} height={MINI_HEIGHT} style={StyleSheet.absoluteFill} pointerEvents="none">
+            {empty !== '' && <Path d={empty} fill={c.hairline} />}
+            <AnimatedPath animatedProps={whole} fill={highColor} />
+            <AnimatedPath animatedProps={low} fill={lowColor} />
+          </Svg>
+        )}
+        <View style={[StyleSheet.absoluteFill, { flexDirection: 'row', gap }]}>
+          {bars.map((b, i) => {
+            const total = totals[i];
+            const date = new Date(b.day).toLocaleDateString([], { weekday: b.days === 1 ? 'long' : undefined, month: 'long', day: 'numeric' });
+            const label = b.days === 1 ? date : `The week from ${date}`;
+            return (
+              <Pressable
+                key={b.day}
+                disabled={b.day > now}
+                onPress={() => open(b)}
+                accessibilityRole="button"
+                accessibilityLabel={`${label}, ${total > 0 ? fmt(total) : 'none'}`}
+                accessibilityHint={b.days === 1 ? 'Opens the day' : 'Shows that week'}
+                style={({ pressed }) => ({ flex: 1, backgroundColor: pressed ? c.paper : 'transparent', opacity: 0.5 })}
+              />
+            );
+          })}
+        </View>
       </View>
     </View>
   );
+}
+
+const AnimatedPath = Reanimated.createAnimatedComponent(Path);
+
+/**
+ * A small chart's bars as one path, from [low, high] pairs: `whole` is each bar's full height (drawn in the top
+ * stack's color), `low` the bottom stack over it. Rounded like a tile's corners, at most 3 points.
+ */
+function barsPath(v: number[], max: number, width: number, part: 'whole' | 'low') {
+  'worklet';
+  const n = Math.floor(v.length / 2);
+  if (n === 0 || !(max > 0)) return 'M0 0';
+  const gap = n > 20 ? 2 : n > 10 ? 4 : 6;
+  const w = (width - gap * (n - 1)) / n;
+  let d = '';
+  for (let i = 0; i < n; i++) {
+    const a = Math.max(0, v[i * 2]);
+    const b = Math.max(0, v[i * 2 + 1]);
+    const total = a + b;
+    if (!(total > 0)) continue;
+    const full = Math.max(Math.min(3, total * 1000), (total / max) * MINI_HEIGHT);
+    const h = part === 'whole' ? full : (a / total) * full;
+    if (h < 0.25) continue;
+    const x = i * (w + gap);
+    const y = MINI_HEIGHT - h;
+    const r = Math.min(3, w / 2, h / 2);
+    // Rounded at the top for the whole bar; the bottom stack is rounded at the bottom only when it's all there is.
+    const rt = part === 'whole' || b <= 0 ? r : 0;
+    d += `M${x} ${y + rt} Q${x} ${y} ${x + rt} ${y} H${x + w - rt} Q${x + w} ${y} ${x + w} ${y + rt} V${MINI_HEIGHT - r} Q${x + w} ${MINI_HEIGHT} ${x + w - r} ${MINI_HEIGHT} H${x + r} Q${x} ${MINI_HEIGHT} ${x} ${MINI_HEIGHT - r} Z `;
+  }
+  return d || 'M0 0';
 }
 
 /** A tile whose figure counts to its new value when the day or range changes. */

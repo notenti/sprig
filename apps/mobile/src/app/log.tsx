@@ -6,7 +6,7 @@
 // bar or a night opens that day here; the arrows step a whole day or range at a time. Opens on today.
 import * as Haptics from 'expo-haptics';
 import { router, useLocalSearchParams } from 'expo-router';
-import { useDeferredValue, useMemo, useState } from 'react';
+import { useCallback, useDeferredValue, useMemo, useState } from 'react';
 import Reanimated, { Easing, withTiming, type EntryAnimationsValues } from 'react-native-reanimated';
 import { Pressable, ScrollView, View } from 'react-native';
 import { useBabies } from '../data/babies';
@@ -79,16 +79,39 @@ export default function Log() {
     if (mode === 'day') setDayStart(S.shiftRange(day, n).start);
     else setBack(back - n);
   };
-  const openDay = (d: number) => {
+  const openDay = useCallback((d: number) => {
     Haptics.selectionAsync().catch(() => undefined);
     setMode('day');
     setDayStart(startOfDay(d));
-  };
-  const openRange = (start: number, end: number) => {
+  }, []);
+  const openRange = useCallback((start: number, end: number) => {
     Haptics.selectionAsync().catch(() => undefined);
-    choose({ start, end });
-  };
-  const openTopic = (group: Group) => router.push({ pathname: '/trends', params: { group, start: String(interval.start), end: String(interval.end) } });
+    updateSettings({ logRange: { start, end } });
+    setBack(0);
+    setMode('range');
+  }, []);
+  const openTopic = useCallback(
+    (group: Group) => router.push({ pathname: '/trends', params: { group, start: String(shown.interval.start), end: String(shown.interval.end) } }),
+    [shown.interval],
+  );
+
+  // The page itself redraws only when what it shows changes, not on the tap that asks for it (useDeferredValue's
+  // first, urgent render): the chip answers at once, and the page follows with one redraw.
+  const page = useMemo(
+    () => (
+      <Reanimated.View entering={reduce ? undefined : settle}>
+        {shown.mode === 'day' ? (
+          <DayStrip log={log} trends={trends} now={now} onOpen={openTopic} />
+        ) : (
+          <Summary log={log} trends={trends} onOpen={openTopic} openDay={openDay} openRange={openRange} />
+        )}
+        <Hairline />
+        <View style={{ height: 18 }} />
+        {shown.mode === 'day' ? <Day log={log} day={shown.interval.start} now={now} guide={rhythmOnDay} /> : <PeriodRhythm log={log} interval={shown.interval} now={now} openDay={openDay} />}
+      </Reanimated.View>
+    ),
+    [shown, log, trends, now, rhythmOnDay, reduce, openTopic, openDay, openRange],
+  );
 
   const days = S.rangeDays(range);
   const title =
@@ -132,16 +155,7 @@ export default function Log() {
         />
       )}
       <ScrollView key={shown.mode} contentContainerStyle={{ paddingHorizontal: 20, paddingBottom: 32 }}>
-        <Reanimated.View entering={reduce ? undefined : settle}>
-          {shown.mode === 'day' ? (
-            <DayStrip log={log} trends={trends} now={now} onOpen={openTopic} />
-          ) : (
-            <Summary log={log} trends={trends} onOpen={openTopic} openDay={openDay} openRange={openRange} />
-          )}
-          <Hairline />
-          <View style={{ height: 18 }} />
-          {shown.mode === 'day' ? <Day log={log} day={shown.interval.start} now={now} guide={rhythmOnDay} /> : <PeriodRhythm log={log} interval={shown.interval} now={now} openDay={openDay} />}
-        </Reanimated.View>
+        {page}
       </ScrollView>
     </View>
   );

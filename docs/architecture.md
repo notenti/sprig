@@ -25,7 +25,9 @@
 - **The Log's trends** are pure aggregation in `src/features/insights/stats.ts`. The Log's count
   tiles are `src/features/insights/Summary.tsx`, a topic in full is `Topics.tsx` (charts drawn with
   `react-native-gifted-charts`), and the time under them is `src/features/timeline/` (`DayCanvas`
-  for a day, `PeriodRhythm` for a range: a typical day and the nights, from `insights/rhythm.ts`).
+  for a day, `PeriodRhythm` for a range: a typical day and the nights, from `insights/rhythm.ts`). Changing
+  day or range moves the figures and charts to their new values (`src/ui/motion.ts`: charts on the UI thread through
+  Reanimated, text counting on the JS thread); the page redraws a step behind the tap (`useDeferredValue`).
 
 ## Sharing
 

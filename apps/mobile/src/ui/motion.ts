@@ -1,11 +1,70 @@
 // Figures and charts that move to their new values instead of jumping: when the Log changes day or range, a
-// number counts to its new value, a bar grows or shrinks, a line bends into its new shape. Plain numbers tweened on
-// the JS thread, a frame at a time, so any chart can draw from them; nothing moves with Reduce Motion.
-import { useEffect, useRef, useState } from 'react';
+// number counts to its new value, a bar grows or shrinks, a line bends into its new shape. Charts move on the UI
+// thread (`useSharedTween`, read in worklets with `mixed`), so they stay smooth while the JS thread works; text counts
+// on the JS thread (`useTweenText`), a cheap redraw. One timing for all; nothing moves with Reduce Motion.
+import { useEffect, useLayoutEffect, useRef, useState } from 'react';
+import { Easing, type SharedValue, useSharedValue, withSequence, withTiming } from 'react-native-reanimated';
 import { useReduceMotion } from './theme';
 
-const MS = 420;
-const ease = (p: number) => 1 - Math.pow(1 - p, 3);
+const MS = 600;
+/** Quick to leave, long to settle: an ease-out with a soft landing. */
+export const MOTION = { duration: MS, easing: Easing.bezier(0.22, 1, 0.36, 1) };
+const ease = (p: number) => {
+  // The same curve as MOTION's, for the JS thread: cubic-bezier(0.22, 1, 0.36, 1) solved for x.
+  let lo = 0, hi = 1, u = p;
+  for (let k = 0; k < 20; k++) {
+    u = (lo + hi) / 2;
+    const x = 3 * (1 - u) * (1 - u) * u * 0.22 + 3 * (1 - u) * u * u * 0.36 + u * u * u;
+    if (x < p) lo = u;
+    else hi = u;
+  }
+  return 3 * (1 - u) * (1 - u) * u + 3 * (1 - u) * u * u + u * u * u;
+};
+
+export type SharedTween = { from: SharedValue<number[]>; to: SharedValue<number[]>; t: SharedValue<number> };
+
+/**
+ * `useTween` for the UI thread: `target` as shared values a worklet reads with `mixed`. The values change before the
+ * next frame is drawn, so the first frame of a change is still the last frame of the old one.
+ */
+export function useSharedTween(target: readonly number[], { stride = 1 }: { stride?: number } = {}): SharedTween {
+  const reduce = useReduceMotion();
+  const from = useSharedValue<number[]>([...target]);
+  const to = useSharedValue<number[]>([...target]);
+  const t = useSharedValue(1);
+  const latest = useRef(target);
+  useLayoutEffect(() => {
+    latest.current = target;
+  });
+  const key = target.join(',');
+  useLayoutEffect(() => {
+    const next = [...latest.current];
+    const old = to.get();
+    if (old.length === next.length && old.every((v, i) => same(v, next[i])) && t.get() === 1) return;
+    const p = t.get();
+    const f = from.get();
+    const shown = old.map((v, i) => (Number.isNaN(v) || Number.isNaN(f[i]) ? v : f[i] + (v - f[i]) * p));
+    from.set(reduce ? next : [...resample(shown, next.length, stride)]);
+    to.set(next);
+    t.set(reduce ? 1 : withSequence(withTiming(0, { duration: 0 }), withTiming(1, MOTION)));
+  }, [key, reduce, stride, from, to, t]);
+  return { from, to, t };
+}
+
+/** A shared tween's values now, in a worklet. NaN stays a gap. */
+export function mixed(tw: SharedTween): number[] {
+  'worklet';
+  const f = tw.from.get();
+  const o = tw.to.get();
+  const p = tw.t.get();
+  const out: number[] = [];
+  for (let i = 0; i < o.length; i++) {
+    const a = f[i];
+    const b = o[i];
+    out.push(Number.isNaN(b) || a === undefined || Number.isNaN(a) ? b : a + (b - a) * p);
+  }
+  return out;
+}
 
 /**
  * `target`, eased from whatever was shown before. NaN is a gap (nothing to draw): it appears and disappears at once.
@@ -67,8 +126,10 @@ export function useTweenText(value: string) {
     .map((part, i) => {
       if (i % 2 === 0) return part;
       const k = (i - 1) / 2;
-      const decimals = numbers[k].split('.')[1]?.length ?? 0;
-      return shown[k].toFixed(decimals);
+      const [whole, fraction] = numbers[k].split('.');
+      const text = shown[k].toFixed(fraction?.length ?? 0);
+      // Keep a leading zero, as in the minutes of "7:03".
+      return whole.length > 1 && whole.startsWith('0') ? text.padStart(numbers[k].length, '0') : text;
     })
     .join('');
 }
