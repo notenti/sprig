@@ -7,7 +7,7 @@
 //
 // It's drawn by Today, not as a native form sheet, so its frame can fold into the slot. It stays mounted, hidden,
 // so + opens it at once and a quick tap can't land on Today underneath.
-import { MenuView } from '@expo/ui/community/menu';
+import { MenuView } from '@react-native-menu/menu';
 import * as Haptics from 'expo-haptics';
 import { router } from 'expo-router';
 import { type ComponentRef, useEffect, useMemo, useRef, useState } from 'react';

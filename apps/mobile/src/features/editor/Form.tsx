@@ -1,6 +1,6 @@
 // The editors' shared parts: a sheet with Cancel and Save, sections split by hairlines, rows,
 // native date and time pickers, number and note fields.
-import NativeDateTimePicker from '@expo/ui/community/datetime-picker';
+import NativeDateTimePicker from '@react-native-community/datetimepicker';
 import { router } from 'expo-router';
 import { useState, type ReactNode } from 'react';
 import { Alert, Platform, Pressable, ScrollView, TextInput, View, type TextInputProps } from 'react-native';
@@ -193,7 +193,7 @@ export function DateTimeField({
         <NativeDateTimePicker
           value={d}
           mode={open}
-          presentation="dialog"
+          design="material"
           accentColor={c.ink}
           minimumDate={min !== undefined ? new Date(min) : undefined}
           maximumDate={new Date(max)}

@@ -31,4 +31,11 @@ README says what each file is for).
 
 The palette and type live in `apps/mobile/src/ui/palette.ts` and `theme.tsx`. The iPhone widgets
 are SwiftUI and keep their own copy in `apps/mobile/targets/widget/Theme.swift`. Allo is bundled as
-one variable font under the SIL Open Font License.
+one variable font under the SIL Open Font License, with its roundness axis pinned at 50 (the only
+value Sprig uses), which takes the file from 2.4 MB to under 1 MB. To bundle a newer Allo, pin it
+the same way with fontTools (`pip install fonttools`) and copy the result over the three copies
+(`apps/mobile/assets/fonts`, `apps/mobile/targets/widget`, `apps/web/public/fonts`):
+
+```sh
+fonttools varLib.instancer Allo-new.ttf ROND=50 -o AlloVariable.ttf
+```
