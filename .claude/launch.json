@@ -12,6 +12,18 @@
       ],
       "cwd": "apps/mobile",
       "port": 8081
+    },
+    {
+      "name": "web",
+      "runtimeExecutable": "python3",
+      "runtimeArgs": [
+        "-m",
+        "http.server",
+        "4321",
+        "-d",
+        "apps/web/public"
+      ],
+      "port": 4321
     }
   ]
 }
