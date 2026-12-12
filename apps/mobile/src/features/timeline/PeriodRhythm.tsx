@@ -1,4 +1,4 @@
-// A week's or month's timeline, added up rather than drawn day by day. "A typical day": every day laid over one,
+// A range's timeline, added up rather than drawn day by day. "A typical day": every day laid over one,
 // how often the baby was asleep at each time of day (taller where asleep on more of the days) with the usual
 // bedtime and wake-up marked, and when feeds start, a day on average, by side. "The nights": each evening's
 // bedtime, longest sleep and feeds, so it shows which way the nights are going; tap a night to open its day.
@@ -12,6 +12,7 @@ import { Hairline, SectionHead } from '../../ui/components';
 import { Text, usePalette } from '../../ui/theme';
 import { shortHour } from '../insights/charts';
 import { type Night, rhythm, SLOTS } from '../insights/rhythm';
+import * as S from '../insights/stats';
 import type { Interval } from '../insights/stats';
 
 /** Sleep is ink, muted, as on the day timeline. */
@@ -26,7 +27,7 @@ export function PeriodRhythm({ log, interval, now, openDay }: { log: readonly En
   const c = usePalette();
   const [width, setWidth] = useState(0);
   const r = useMemo(() => rhythm(log, interval, now), [log, interval, now]);
-  const week = Math.round((interval.end - interval.start) / 86_400_000) <= 7;
+  const span = S.rangeDays(interval);
   const x = (hours: number) => (hours / 24) * width;
   const hasBottles = r.feeds.some((f) => f.bottle > 0);
   const feedMax = Math.max(0.0001, ...r.feeds.map((f) => f.left + f.right + f.bottle));
@@ -66,7 +67,7 @@ export function PeriodRhythm({ log, interval, now, openDay }: { log: readonly En
 
   return (
     <>
-      <SectionHead title="A typical day" sub={week ? `This week’s ${r.days} days laid over one` : `This month’s ${r.days} days laid over one`} />
+      <SectionHead title="A typical day" sub={r.days === span ? `All ${r.days} days laid over one` : `The ${r.days} days with anything logged, laid over one`} />
       <View onLayout={(e) => setWidth(e.nativeEvent.layout.width)}>
         <Label title="Asleep, how often" note={`Taller where asleep on more of the ${r.sleepDays} days`} />
         <View style={{ height: ASLEEP_H }} accessible accessibilityLabel={asleepSummary(r.bedtime, r.wakeUp)}>
@@ -148,13 +149,16 @@ export function PeriodRhythm({ log, interval, now, openDay }: { log: readonly En
       <View style={{ height: 20 }} />
       <Hairline />
       <View style={{ height: 18 }} />
-      <Nights nights={r.nights} bed={r.bedtime} now={now} week={week} openDay={openDay} />
+      <Nights nights={r.nights} bed={r.bedtime} now={now} openDay={openDay} />
     </>
   );
 }
 
 /** The nights one by one: three small line charts sharing one row of days, each night a button opening its day. */
-function Nights({ nights, bed, now, week, openDay }: { nights: Night[]; bed: number | null; now: number; week: boolean; openDay: (day: number) => void }) {
+function Nights({ nights, bed, now, openDay }: { nights: Night[]; bed: number | null; now: number; openDay: (day: number) => void }) {
+  const week = nights.length <= 7;
+  // About five labels along the bottom past a week, every `every` nights.
+  const every = Math.max(1, Math.ceil(nights.length / 5));
   const c = usePalette();
   const [width, setWidth] = useState(0);
   const avg = (xs: (number | null)[]) => {
@@ -179,8 +183,8 @@ function Nights({ nights, bed, now, week, openDay }: { nights: Night[]; bed: num
           {width > 0 &&
             nights.map((n, i) => {
               const date = new Date(n.day);
-              if (!week && (date.getDate() - 1) % 7 !== 0) return null;
-              const w = Math.max(colW, 32);
+              if (!week && i % every !== 0) return null;
+              const w = Math.max(colW, week ? 32 : 52);
               return (
                 <Text
                   key={n.day}
@@ -188,9 +192,9 @@ function Nights({ nights, bed, now, week, openDay }: { nights: Night[]; bed: num
                   weight={n.day === today ? 700 : 500}
                   figures
                   color={n.day === today ? c.ink : c.secondary}
-                  style={{ position: 'absolute', top: 2, left: i * colW + colW / 2 - w / 2, width: w, textAlign: 'center' }}
+                  style={{ position: 'absolute', top: 2, left: Math.min(Math.max(i * colW + colW / 2 - w / 2, 0), plotW - w), width: w, textAlign: 'center' }}
                 >
-                  {week ? date.toLocaleDateString([], { weekday: 'narrow' }) : String(date.getDate())}
+                  {week ? date.toLocaleDateString([], { weekday: 'narrow' }) : date.toLocaleDateString([], { month: 'short', day: 'numeric' })}
                 </Text>
               );
             })}
@@ -232,7 +236,7 @@ function Line({ title, value, values, width, fmt, later, zero }: { title: string
   let hi = known.length ? Math.max(...known) : 1;
   if (zero) lo = 0;
   if (hi - lo < (later ? 60 : zero ? 2 : 3600)) {
-    // A flat week shouldn't look jagged: at least an hour (or two feeds) top to bottom.
+    // A flat stretch shouldn't look jagged: at least an hour (or two feeds) top to bottom.
     const span = later ? 60 : zero ? 2 : 3600;
     const mid = (hi + lo) / 2;
     lo = zero ? 0 : mid - span / 2;

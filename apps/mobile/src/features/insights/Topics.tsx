@@ -1,17 +1,16 @@
-// The Log's figures and charts for Feeds, Diapers and Care, each figure compared with the period
-// before. A day shows only the figures (the timeline below them shows the rest); a week or month
-// adds charts by day, and tapping a day's bar offers to open that day.
-import { useMemo, useState } from 'react';
+// The Log's figures for a day, one topic at a time (Feeds, Diapers, Sleep, Care), each against the day before,
+// and `useTrends`, which works out a day's or a range's totals and the same length of time before it for the Log.
+// A range's charts are on the Log itself (Summary, PeriodRhythm).
+import { useMemo } from 'react';
 import { View } from 'react-native';
 import { duration } from '../../data/format';
 import type { Group } from '../../data/groups';
-import { addDays } from '../../data/queries';
 import type { Entry } from '../../data/schema';
 import { sleepDays, sleepTotals, type SleepDay, type SleepTotals } from '../../data/sleep';
-import { ounces, usesMetric, volume, volumeUnit } from '../../data/units';
-import { Hairline, Segmented } from '../../ui/components';
+import { usesMetric, volume } from '../../data/units';
+import { Hairline } from '../../ui/components';
 import { Icon, Text, usePalette, type Glyph } from '../../ui/theme';
-import { Card, countAxis, Heatmap, lighter, minutesAxis, number, shortHour, SideBalance, StackedBars, type Bar } from './charts';
+import { number } from './charts';
 import * as S from './stats';
 
 const DAY = 86_400_000;
@@ -24,15 +23,17 @@ export type Trends = {
   sleep: { current: SleepTotals; previous: SleepTotals; days: SleepDay[] };
 };
 
-/** The period around `anchor`, its data and the comparison with the period before. */
-export function useTrends(log: readonly Entry[], period: S.Period, anchor: number, now: number): Trends {
+/** A day or a range of days, its data, and the comparison with the same length of time before it. */
+export function useTrends(log: readonly Entry[], interval: S.Interval, now: number): Trends {
   return useMemo(() => {
-    const interval = S.periodInterval(period, anchor);
-    const previous = S.periodInterval(period, S.shiftPeriod(period, anchor, -1));
+    const days = S.rangeDays(interval);
+    const day = days === 1;
+    const previous = S.shiftRange(interval, -1);
     // Today so far is compared with yesterday up to the same time of day, not all of yesterday.
-    const partialDay = period === 'day' && S.contains(interval, now);
+    const partialDay = day && S.contains(interval, now);
     const comparison = partialDay ? { start: previous.start, end: previous.start + (now - interval.start) } : previous;
     const data = S.insightData(log, { start: previous.start - DAY, end: interval.end }, now);
+    const name = partialDay ? 'this time yesterday' : day ? 'the day before' : `the ${days} days before`;
     return {
       interval,
       data,
@@ -41,9 +42,9 @@ export function useTrends(log: readonly Entry[], period: S.Period, anchor: numbe
         previous: sleepTotals(log, comparison.start, comparison.end, now),
         days: sleepDays(log, interval.start, interval.end, now),
       },
-      compare: new Comparison(partialDay ? 'this time yesterday' : S.previousName(period), period !== 'day', S.totals(interval, data), S.totals(comparison, data)),
+      compare: new Comparison(name, !day, S.totals(interval, data), S.totals(comparison, data)),
     };
-  }, [log, period, anchor, now]);
+  }, [log, interval, now]);
 }
 
 // MARK: Comparison
@@ -89,9 +90,9 @@ export class Comparison {
 
 // MARK: Topics
 
-type TopicProps = { period: S.Period; trends: Trends; openDay: (day: number) => void };
+type TopicProps = { trends: Trends };
 
-/** Feeds, Diapers, Sleep or Care for the period. */
+/** Feeds, Diapers, Sleep or Care for the day. */
 export function Topic({ group, ...props }: TopicProps & { group: Exclude<Group, 'health'> }) {
   if (group === 'feeds') return <Feeding {...props} />;
   if (group === 'diapers') return <Diapers {...props} />;
@@ -115,40 +116,10 @@ function sleepStats(c: Comparison, t: Trends['sleep']): Stat[][] {
   ];
 }
 
-function Sleep({ period, trends, openDay }: TopicProps) {
-  const p = usePalette();
+function Sleep({ trends }: TopicProps) {
   const t = trends.sleep;
-  if (t.current.sleeps + t.previous.sleeps === 0 && t.current.totalSec === 0)
-    return period === 'day' ? null : <Nothing what="sleep" period={period} />;
-  const nap = lighter(p.ink, 0.55, p.paper);
-  return (
-    <View>
-      <StatGrid rows={sleepStats(trends.compare, t)} />
-      {period !== 'day' && t.current.totalSec > 0 && (
-        <Card title="Sleep by day" subtitle="Hours asleep: night sleep from 7 pm to 6 am, naps by day">
-          <StackedBars
-            open={(i) => openDay(t.days[i].day)}
-            bars={t.days.map((d, i) => ({ label: dayLabel(period, d.day, i), stacks: [{ value: d.nightSec / 60, color: p.ink }, { value: d.napSec / 60, color: nap }] }))}
-            axis={minutesAxis(Math.max(60, ...t.days.map((d) => (d.nightSec + d.napSec) / 60)))}
-            legend={[{ color: p.ink, title: 'Night' }, { color: nap, title: 'Naps' }]}
-            callout={(i) => {
-              const d = t.days[i];
-              return {
-                title: dayTitle(d.day),
-                lines: [
-                  { color: p.ink, text: `${duration(d.nightSec + d.napSec)} asleep` },
-                  { color: p.ink, text: `Night ${duration(d.nightSec)}` },
-                  { color: nap, text: `${plural(d.naps, 'nap', 'naps')} · ${duration(d.napSec)}` },
-                ],
-              };
-            }}
-            height={200}
-            accessibilityLabel="Sleep by day, night and naps"
-          />
-        </Card>
-      )}
-    </View>
-  );
+  if (t.current.sleeps + t.previous.sleeps === 0 && t.current.totalSec === 0) return null;
+  return <StatGrid rows={sleepStats(trends.compare, t)} />;
 }
 
 function feedingStats(c: Comparison, p: ReturnType<typeof usePalette>): Stat[][] {
@@ -227,71 +198,22 @@ function careStats(c: Comparison): Stat[][] {
   ];
 }
 
-function Feeding({ period, trends: { interval, data, compare: c }, openDay }: TopicProps) {
+function Feeding({ trends: { compare: c } }: TopicProps) {
   const p = usePalette();
   const s = c.current.summary;
-  const v = c.current.volumes;
-  const stats = (
-    <StatGrid rows={feedingStats(c, p)} footer={s.longestStretchSec !== null ? { title: 'Longest stretch between feeds', glyph: 'sleep', value: duration(s.longestStretchSec) } : undefined} />
-  );
-  if (period === 'day') return stats;
-  const inPeriod = data.feeds.filter((f) => S.contains(interval, f.start));
-  if (s.feeds === 0 && S.totalSec(s) === 0 && v.pumps === 0)
-    return (
-      <View>
-        {stats}
-        <Nothing what="feeds" period={period} />
-      </View>
-    );
-  return (
-    <View>
-      {stats}
-      <DailyFeedingCard period={period} interval={interval} data={data} openDay={openDay} />
-      {v.pumps > 0 && <DailyPumpingCard period={period} days={S.volumeDays(interval, data)} openDay={openDay} />}
-      <HeatmapCard interval={interval} data={data} metric="nursing" period={period} />
-      <HourlyCard title="A typical day" subtitle={`Average minutes nursing per hour this ${period}`} metric="nursing" buckets={S.hourProfile(interval, data)} />
-      <Card title="Left and right" subtitle="Share of nursing time">
-        <SideBalance
-          leftSec={s.leftSec}
-          rightSec={s.rightSec}
-          startedLeft={inPeriod.filter((f) => f.firstSide === 'left').length}
-          startedRight={inPeriod.filter((f) => f.firstSide === 'right').length}
-        />
-      </Card>
-    </View>
-  );
+  return <StatGrid rows={feedingStats(c, p)} footer={s.longestStretchSec !== null ? { title: 'Longest stretch between feeds', glyph: 'sleep', value: duration(s.longestStretchSec) } : undefined} />;
 }
 
-function Diapers({ period, trends: { interval, data, compare: c }, openDay }: TopicProps) {
+function Diapers({ trends: { compare: c } }: TopicProps) {
   const p = usePalette();
-  const stats = <StatGrid rows={diaperStats(c, p)} />;
-  if (period === 'day') return stats;
-  return (
-    <View>
-      {stats}
-      {c.current.summary.diapers === 0 ? (
-        <Nothing what="diapers" period={period} />
-      ) : (
-        <>
-          <DailyDiaperCard period={period} days={S.days(interval, data)} openDay={openDay} />
-          <HeatmapCard interval={interval} data={data} metric="diapers" period={period} />
-          <HourlyCard title="A typical day" subtitle={`Average diapers per hour this ${period}`} metric="diapers" buckets={S.hourProfile(interval, data)} />
-        </>
-      )}
-    </View>
-  );
+  return <StatGrid rows={diaperStats(c, p)} />;
 }
 
-function Care({ period, trends: { interval, data, compare: c }, openDay }: TopicProps) {
+function Care({ trends: { compare: c } }: TopicProps) {
   const t = c.current.care, pt = c.previous.care;
-  // Nothing either side: no grid of dashes. A day leaves it to the timeline below.
-  if (t.tummySessions + t.baths + pt.tummySessions + pt.baths === 0) return period === 'day' ? null : <Nothing what="tummy time or baths" period={period} />;
-  return (
-    <View>
-      <StatGrid rows={careStats(c)} />
-      {period !== 'day' && t.tummySessions > 0 && <DailyTummyCard period={period} days={S.careDays(interval, data)} openDay={openDay} />}
-    </View>
-  );
+  // Nothing either side: no grid of dashes; the timeline below shows the day.
+  if (t.tummySessions + t.baths + pt.tummySessions + pt.baths === 0) return null;
+  return <StatGrid rows={careStats(c)} />;
 }
 
 // MARK: Pieces
@@ -354,201 +276,5 @@ function StatGrid({ rows, footer }: { rows: Stat[][]; footer?: { title: string; 
         </View>
       )}
     </View>
-  );
-}
-
-/** No charts for a period with nothing logged: an empty chart reads as a broken one. */
-function Nothing({ what, period }: { what: string; period: S.Period }) {
-  return (
-    <Text variant="subheadline" tone="secondary" style={{ paddingVertical: 24 }}>
-      No {what} logged {period === 'day' ? 'this day' : `this ${period}`}.
-    </Text>
-  );
-}
-
-// MARK: Cards
-
-const weekday = (t: number) => new Date(t).toLocaleDateString([], { weekday: 'short' });
-const monthDay = (t: number) => new Date(t).toLocaleDateString([], { month: 'short', day: 'numeric' });
-const dayTitle = (t: number) => new Date(t).toLocaleDateString([], { weekday: 'short', month: 'short', day: 'numeric' });
-/** Week: every day. Month: one label a week, never past the 28th (it would run off the edge). */
-const dayLabel = (period: S.Period, t: number, i: number) => (period === 'week' ? weekday(t) : i % 7 === 0 && new Date(t).getDate() < 29 ? monthDay(t) : '');
-const plural = (n: number, one: string, many: string) => `${n} ${n === 1 ? one : many}`;
-const displayVolume = (mL: number) => (usesMetric() ? mL : ounces(mL));
-
-function DailyFeedingCard({ period, interval, data, openDay }: { period: S.Period; interval: S.Interval; data: S.InsightData; openDay: (day: number) => void }) {
-  const c = usePalette();
-  const days = S.days(interval, data);
-  const vols = S.volumeDays(interval, data);
-  const hasBottles = vols.some((v) => v.bottles > 0);
-  const [metric, setMetric] = useState<'feeds' | 'time' | 'volume'>('feeds');
-  const shown = metric === 'volume' && !hasBottles ? 'feeds' : metric;
-  const formula = lighter(c.heather, 0.45, c.paper);
-  const label = (i: number) => dayLabel(period, days[i].day, i);
-
-  let bars: Bar[];
-  let axis;
-  let legend;
-  let subtitle;
-  if (shown === 'feeds') {
-    bars = days.map((b, i) => ({ label: label(i), stacks: [{ value: b.feeds, color: c.ink }, { value: b.bottles, color: c.heather }] }));
-    axis = countAxis(Math.max(...days.map((b) => b.feeds + b.bottles)));
-    legend = hasBottles ? [{ color: c.ink, title: 'Nursing' }, { color: c.heather, title: 'Bottle' }] : undefined;
-    subtitle = hasBottles ? 'Nursing sessions and bottles' : 'Nursing sessions';
-  } else if (shown === 'time') {
-    bars = days.map((b, i) => ({ label: label(i), stacks: [{ value: b.leftMin, color: c.pine }, { value: b.rightMin, color: c.amber }] }));
-    axis = minutesAxis(Math.max(60, ...days.map((b) => b.leftMin + b.rightMin)));
-    legend = [{ color: c.pine, title: 'Left' }, { color: c.amber, title: 'Right' }];
-    subtitle = 'Minutes nursing on each side';
-  } else {
-    bars = vols.map((v, i) => ({ label: label(i), stacks: [{ value: displayVolume(v.breastMilkML), color: c.heather }, { value: displayVolume(v.formulaML), color: formula }] }));
-    axis = countAxis(Math.max(...vols.map((v) => displayVolume(v.breastMilkML + v.formulaML))));
-    legend = [{ color: c.heather, title: 'Breast milk' }, { color: formula, title: 'Formula' }];
-    subtitle = `Bottle ${volumeUnit()} by contents`;
-  }
-
-  const callout = (i: number) => {
-    const b = days[i], v = vols[i];
-    if (shown === 'feeds')
-      return { title: dayTitle(b.day), lines: [{ color: c.ink, text: `${b.feeds} nursing` }, ...(hasBottles ? [{ color: c.heather, text: plural(b.bottles, 'bottle', 'bottles') }] : [])] };
-    if (shown === 'time')
-      return {
-        title: dayTitle(b.day),
-        lines: [
-          { color: c.ink, text: `${duration((b.leftMin + b.rightMin) * 60)} nursing` },
-          { color: c.pine, text: `Left ${duration(b.leftMin * 60)}` },
-          { color: c.amber, text: `Right ${duration(b.rightMin * 60)}` },
-        ],
-      };
-    return {
-      title: dayTitle(v.day),
-      lines: [
-        { color: c.ink, text: `${volume(v.breastMilkML + v.formulaML)} · ${plural(v.bottles, 'bottle', 'bottles')}` },
-        { color: c.heather, text: `Breast milk ${volume(v.breastMilkML)}` },
-        { color: formula, text: `Formula ${volume(v.formulaML)}` },
-      ],
-    };
-  };
-
-  return (
-    <Card
-      title="Feeding by day"
-      subtitle={subtitle}
-      accessory={
-        <View>
-          <Segmented
-            label="Show"
-            value={shown}
-            onChange={setMetric}
-            options={[{ value: 'feeds', title: 'Feeds' }, { value: 'time', title: 'Time' }, ...(hasBottles ? [{ value: 'volume' as const, title: 'Volume' }] : [])]}
-          />
-        </View>
-      }
-    >
-      <StackedBars bars={bars} axis={axis} legend={legend} callout={callout} open={(i) => openDay(days[i].day)} height={200} accessibilityLabel={`Feeding by day, ${subtitle.toLowerCase()}`} />
-    </Card>
-  );
-}
-
-function DailyDiaperCard({ period, days, openDay }: { period: S.Period; days: S.DayBucket[]; openDay: (day: number) => void }) {
-  const c = usePalette();
-  return (
-    <Card title="Diapers by day" subtitle="A pee + poop diaper counts toward both">
-      <StackedBars
-        open={(i) => openDay(days[i].day)}
-        bars={days.map((b, i) => ({ label: dayLabel(period, b.day, i), stacks: [{ value: b.pee, color: c.rain }, { value: b.poop, color: c.bark }] }))}
-        axis={countAxis(Math.max(...days.map((b) => b.pee + b.poop)))}
-        legend={[{ color: c.rain, title: 'Pee' }, { color: c.bark, title: 'Poop' }]}
-        callout={(i) => ({ title: dayTitle(days[i].day), lines: [{ color: c.rain, text: `${days[i].pee} pee` }, { color: c.bark, text: `${days[i].poop} poop` }] })}
-        accessibilityLabel="Diapers by day, pee and poop"
-      />
-    </Card>
-  );
-}
-
-function DailyPumpingCard({ period, days, openDay }: { period: S.Period; days: S.VolumeDay[]; openDay: (day: number) => void }) {
-  const c = usePalette();
-  return (
-    <Card title="Pumping by day" subtitle={`Total ${volumeUnit()} pumped a day`}>
-      <StackedBars
-        open={(i) => openDay(days[i].day)}
-        bars={days.map((b, i) => ({ label: dayLabel(period, b.day, i), stacks: [{ value: displayVolume(b.pumpedML), color: c.ink }] }))}
-        axis={countAxis(Math.max(...days.map((b) => displayVolume(b.pumpedML))))}
-        callout={(i) => ({ title: dayTitle(days[i].day), lines: [{ color: c.ink, text: `${volume(days[i].pumpedML)} · ${plural(days[i].pumps, 'session', 'sessions')}` }] })}
-        height={180}
-        accessibilityLabel="Pumping by day"
-      />
-    </Card>
-  );
-}
-
-function DailyTummyCard({ period, days, openDay }: { period: S.Period; days: S.CareDay[]; openDay: (day: number) => void }) {
-  const c = usePalette();
-  return (
-    <Card title="Tummy time by day" subtitle="Minutes a day">
-      <StackedBars
-        open={(i) => openDay(days[i].day)}
-        bars={days.map((b, i) => ({ label: dayLabel(period, b.day, i), stacks: [{ value: b.tummySec / 60, color: c.ink }] }))}
-        axis={minutesAxis(Math.max(10, ...days.map((b) => b.tummySec / 60)))}
-        callout={(i) => {
-          const b = days[i];
-          return {
-            title: dayTitle(b.day),
-            lines: [
-              { color: c.ink, text: `${duration(b.tummySec)} · ${plural(b.tummySessions, 'time', 'times')}` },
-              ...(b.baths > 0 ? [{ color: c.tertiary, text: b.baths === 1 ? 'Bath' : `${b.baths} baths` }] : []),
-            ],
-          };
-        }}
-        height={180}
-        accessibilityLabel="Tummy time by day, minutes"
-      />
-    </Card>
-  );
-}
-
-function HourlyCard({ title, subtitle, metric, buckets }: { title: string; subtitle: string; metric: S.HeatMetric; buckets: S.HourBucket[] }) {
-  const c = usePalette();
-  const label = (h: number) => (h % 6 === 0 ? shortHour(h) : '');
-  const nursing = metric === 'nursing';
-  const bars = buckets.map((b, h) => ({
-    label: label(h),
-    stacks: nursing ? [{ value: b.leftMin, color: c.pine }, { value: b.rightMin, color: c.amber }] : [{ value: b.pee, color: c.rain }, { value: b.poop, color: c.bark }],
-  }));
-  const axis = nursing ? minutesAxis(Math.max(10, ...buckets.map((b) => b.leftMin + b.rightMin))) : countAxis(Math.max(...buckets.map((b) => b.pee + b.poop)));
-  return (
-    <Card title={title} subtitle={subtitle}>
-      <StackedBars
-        bars={bars}
-        axis={axis}
-        legend={nursing ? [{ color: c.pine, title: 'Left' }, { color: c.amber, title: 'Right' }] : [{ color: c.rain, title: 'Pee' }, { color: c.bark, title: 'Poop' }]}
-        callout={(h) => {
-          const b = buckets[h];
-          const range = `${shortHour(h)}–${shortHour(h + 1)} · avg`;
-          return nursing
-            ? {
-                title: range,
-                lines: [
-                  { color: c.pine, text: `Left ${duration(b.leftMin * 60)}` },
-                  { color: c.amber, text: `Right ${duration(b.rightMin * 60)}` },
-                  { color: c.ink, text: `${number(b.feeds)} started` },
-                ],
-              }
-            : { title: range, lines: [{ color: c.rain, text: `${number(b.pee)} pee` }, { color: c.bark, text: `${number(b.poop)} poop` }] };
-        }}
-        accessibilityLabel={`${title}, ${subtitle.toLowerCase()}`}
-      />
-    </Card>
-  );
-}
-
-function HeatmapCard({ interval, data, metric, period }: { interval: S.Interval; data: S.InsightData; metric: S.HeatMetric; period: S.Period }) {
-  const c = usePalette();
-  const days: number[] = [];
-  for (let d = interval.start; d < interval.end; d = addDays(d, 1)) days.push(d);
-  return (
-    <Card title="Time of day" subtitle={metric === 'nursing' ? 'Minutes nursing in each hour' : 'Diapers in each hour'}>
-      <Heatmap days={days} cells={S.heatmap(interval, data, metric)} base={c.ink} dayLabel={(d, i) => dayLabel(period, d, i)} />
-    </Card>
   );
 }

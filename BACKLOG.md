@@ -63,6 +63,7 @@ shown in the units picked in Settings (defaulting to the phone's region).
 - [x] Small charts by day under the Log's sections for a week or month; everything for a week or month on one page (no separate charts screen), each day's bar opening that day
 - [x] The Log's week and month timeline is added up: a typical day and the nights, in place of a column a day
 - [x] The Log's day is timeline-first: one line of figures against a usual day (the 7 days before) in place of Today's tiles
+- [x] The Log by Day or Range in place of Day, Week and Month: 7, 14 or 30 days, since birth, or dates picked on a calendar; remembered; compared with the same number of days before
 - [x] Baby page: age, growth charts, Rhythm and the baby's details (moved from Settings)
 - [x] CSV export moved to Settings
 

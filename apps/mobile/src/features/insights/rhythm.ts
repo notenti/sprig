@@ -5,7 +5,7 @@
 // days with sleep logged (a day without sleep logged isn't a day without sleep); a time of day still to come today
 // isn't counted for today; a night that isn't over yet has no longest sleep or feed count.
 import { eventIsRunning, isEvent, isFeed } from '../../data/model';
-import { addDays } from '../../data/queries';
+import { addDays, startOfDay } from '../../data/queries';
 import type { Entry } from '../../data/schema';
 import { NIGHT_FROM, NIGHT_UNTIL } from '../../data/sleep';
 import type { Interval } from './stats';
@@ -79,43 +79,61 @@ export function rhythm(log: readonly Entry[], i: Interval, now: number): Rhythm 
 
   const days: number[] = [];
   for (let d = i.start; d < i.end && d <= now; d = addDays(d, 1)) days.push(d);
-  const within = (t: number, d: number) => t >= d && t < addDays(d, 1);
-  const logged = days.filter((d) => feeds.some((f) => within(f.at, d)) || sleeps.some((s) => s.start < addDays(d, 1) && s.end > d));
-  const slept = logged.filter((d) => sleeps.some((s) => s.start < addDays(d, 1) && s.end > d));
+  const index = new Map(days.map((d, k) => [d, k]));
+  const dayOf = (t: number) => index.get(startOfDay(t));
 
-  // Asleep, how often: a quarter hour counts on a day once it's begun.
+  // Which days have anything logged, which have sleep, and each day's quarter hours asleep: one pass over the
+  // entries (a range can be months long), then one over the days.
+  const logged = new Uint8Array(days.length);
+  const slept = new Uint8Array(days.length);
+  const asleepAt = days.map(() => new Uint8Array(SLOTS));
+  for (const f of feeds) {
+    const k = dayOf(f.at);
+    if (k !== undefined) logged[k] = 1;
+  }
+  for (const sl of sleeps) {
+    for (let t = Math.max(sl.start, i.start); t < Math.min(sl.end, i.end); ) {
+      const day = startOfDay(t);
+      const k = index.get(day);
+      const next = Math.min(sl.end, addDays(day, 1));
+      if (k !== undefined) {
+        logged[k] = slept[k] = 1;
+        // A quarter hour is asleep when the sleep covers its middle.
+        const from = Math.max(0, Math.ceil((t - day - SLOT / 2) / SLOT));
+        const to = Math.min(SLOTS, Math.ceil((next - day - SLOT / 2) / SLOT));
+        for (let q = from; q < to; q++) asleepAt[k][q] = 1;
+      }
+      t = next;
+    }
+  }
+
+  // Asleep, how often: a quarter hour counts on a day with sleep logged once it's begun.
   const asleep: (number | null)[] = [];
-  for (let k = 0; k < SLOTS; k++) {
+  for (let q = 0; q < SLOTS; q++) {
     let n = 0;
     let of = 0;
-    for (const d of slept) {
-      const mid = d + k * SLOT + SLOT / 2;
-      if (mid > now) continue;
+    days.forEach((d, k) => {
+      if (!slept[k] || d + q * SLOT + SLOT / 2 > now) return;
       of++;
-      if (sleeps.some((s) => s.start <= mid && s.end > mid)) n++;
-    }
+      n += asleepAt[k][q];
+    });
     asleep.push(of ? n / of : null);
   }
 
-  // Feeds by hour, a day on average over the days whose hour has begun.
-  const byHour: HourFeeds[] = [];
-  for (let h = 0; h < 24; h++) {
-    const sum = { left: 0, right: 0, bottle: 0 };
-    let of = 0;
-    for (const d of logged) {
-      const a = d + h * HOUR;
-      if (a > now) continue;
-      of++;
-      for (const f of feeds) {
-        if (f.at >= a && f.at < a + HOUR) {
-          sum.left += f.left;
-          sum.right += f.right;
-          sum.bottle += f.bottle;
-        }
-      }
-    }
-    byHour.push(of ? { left: sum.left / of, right: sum.right / of, bottle: sum.bottle / of } : { left: 0, right: 0, bottle: 0 });
+  // Feeds by hour, a day on average over the days with anything logged whose hour has begun.
+  const sums: HourFeeds[] = Array.from({ length: 24 }, () => ({ left: 0, right: 0, bottle: 0 }));
+  for (const f of feeds) {
+    const k = dayOf(f.at);
+    if (k === undefined || !logged[k]) continue;
+    const h = new Date(f.at).getHours();
+    sums[h].left += f.left;
+    sums[h].right += f.right;
+    sums[h].bottle += f.bottle;
   }
+  const byHour = sums.map((sum, h) => {
+    const of = days.filter((d, k) => logged[k] && d + h * HOUR <= now).length;
+    return of ? { left: sum.left / of, right: sum.right / of, bottle: sum.bottle / of } : { left: 0, right: 0, bottle: 0 };
+  });
 
   // The nights: each day's evening, 7 pm to 6 am the next morning.
   const nights: Night[] = [];
@@ -148,8 +166,8 @@ export function rhythm(log: readonly Entry[], i: Interval, now: number): Rhythm 
   }
 
   return {
-    days: logged.length,
-    sleepDays: slept.length,
+    days: logged.reduce((t, x) => t + x, 0),
+    sleepDays: slept.reduce((t, x) => t + x, 0),
     asleep,
     feeds: byHour,
     bedtime: beds.length >= 3 ? median(beds) : null,

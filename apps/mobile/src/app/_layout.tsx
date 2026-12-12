@@ -57,6 +57,7 @@ export default function RootLayout() {
         <Stack.Screen name="index" />
         <Stack.Screen name="log" />
         <Stack.Screen name="trends" />
+        <Stack.Screen name="pick-dates" options={sheet} />
         <Stack.Screen name="baby" />
         <Stack.Screen name="babies" />
         <Stack.Screen name="settings/index" />
