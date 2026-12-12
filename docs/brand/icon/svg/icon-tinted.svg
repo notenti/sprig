@@ -1,0 +1,25 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1024" height="1024" viewBox="0 0 1024 1024">
+  <defs>
+    <mask id="before-b2" maskUnits="userSpaceOnUse"><rect width="1024" height="1024" fill="#fff"/><circle cx="648" cy="292" r="60"/></mask>
+    <mask id="before-b3" maskUnits="userSpaceOnUse"><rect width="1024" height="1024" fill="#fff"/><circle cx="724" cy="322" r="60"/></mask>
+    <mask id="before-b4" maskUnits="userSpaceOnUse"><rect width="1024" height="1024" fill="#fff"/><circle cx="672" cy="376" r="60"/></mask>
+  </defs>
+  
+  <path d="M332 795Q430 505 655 362" fill="none" stroke="#A6A6A6" stroke-width="26" stroke-linecap="round"/>
+  <g fill="#A6A6A6" stroke="#A6A6A6" stroke-width="10" stroke-linejoin="round">
+    <path d="M383 672Q377 566 271 558Q300 642 383 672Z"/>
+    <path d="M479 519Q488 413 384 389Q400 477 479 519Z"/>
+    <path d="M443 568Q498 653 595 622Q530 563 443 568Z"/>
+    <path d="M556 438Q619 516 711 474Q641 423 556 438Z"/>
+  </g>
+  <g fill="#FFFFFF">
+    <g mask="url(#before-b4)">
+      <g mask="url(#before-b3)">
+        <circle cx="596" cy="262" r="50" mask="url(#before-b2)"/>
+        <circle cx="648" cy="292" r="50"/>
+      </g>
+      <circle cx="724" cy="322" r="50"/>
+    </g>
+    <circle cx="672" cy="376" r="50"/>
+  </g>
+</svg>

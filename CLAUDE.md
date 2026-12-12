@@ -117,6 +117,9 @@ npm workspaces (`docs/android-and-sharing-plan.md` is the plan they were built f
   and `npm test` fails until they match. Only system UI keeps SF Symbols (the
   "Add something from earlier" menu, Control Center controls, App Intents).
 - Drawing or changing a glyph: follow the `icons` skill (`.claude/skills/icons/SKILL.md`).
+- The app icon is drawn once, in `apps/mobile/assets/source/icon.svg`; `node apps/mobile/scripts/icons.mts`
+  makes the app's icon files and the kit in `docs/brand/icon` (its README says what each is for). Never
+  edit a generated icon by hand.
 - Motion stays small and must respect Reduce Motion.
 - UI copy is short, plain and sentence case.
 

@@ -1,0 +1,19 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24">
+  <!--
+    The sprig for Android's status bar and notification icon (apps/mobile/scripts/icons.mts makes
+    the PNG). The full sprig (icon.svg) blurs at 24 dp, so this one is redrawn on the glyph grid
+    (24 with a 20 live area, 2.25 line at this size, round caps and joins): a heavier stem, two
+    leaves and three berries apart from each other. White on transparency, as Android wants; the
+    system colors it.
+  -->
+  <path d="M4.8 21.6Q7 14.2 15 10.9" fill="none" stroke="#FFFFFF" stroke-width="2.25" stroke-linecap="round"/>
+  <g fill="#FFFFFF" stroke="#FFFFFF" stroke-width="1" stroke-linejoin="round">
+    <path d="M6.3 17.4Q6.05 13.32 2 12.8Q3.11 16.08 6.3 17.4Z"/>
+    <path d="M8.8 14.4Q12.03 12.91 13.8 16Q10.9 16.46 8.8 14.4Z"/>
+  </g>
+  <g fill="#FFFFFF">
+    <circle cx="13.2" cy="4.8" r="2.4"/>
+    <circle cx="19.2" cy="5" r="2.4"/>
+    <circle cx="16.4" cy="10.4" r="2.4"/>
+  </g>
+</svg>
