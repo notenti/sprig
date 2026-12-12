@@ -5,7 +5,7 @@ import { useEffect } from 'react';
 import { View } from 'react-native';
 import Reanimated, { cancelAnimation, Easing, useAnimatedStyle, useSharedValue, withDelay, withRepeat, withSequence, withTiming } from 'react-native-reanimated';
 import { clock, since, time } from '../../data/format';
-import { diaperShortTitle, diaperTitle, elapsed, runningSide, sideName, totalSeconds, type DiaperKind } from '../../data/model';
+import { diaperShortTitle, diaperTitle, elapsed, feedingLabel, runningSide, totalSeconds, type DiaperKind } from '../../data/model';
 import type { EventEntry, FeedEntry } from '../../data/schema';
 import { DiaperGlyph, Hairline, LineButton, SectionHead, useNow } from '../../ui/components';
 import { Icon, sideColor, solid, Text, TILE, usePalette, useReduceMotion } from '../../ui/theme';
@@ -36,9 +36,7 @@ export function SinceStrip(p: {
   const side = p.activeFeed ? runningSide(p.activeFeed) : null;
   const live = side ? sideColor(c, side) : p.runningBottle ? c.heather : null;
   const label = p.activeFeed
-    ? side
-      ? `${sideName(side)} side`
-      : 'Paused'
+    ? feedingLabel(p.activeFeed)
     : p.runningBottle || bottleIsLatest
       ? 'Bottle'
       : 'Feed';

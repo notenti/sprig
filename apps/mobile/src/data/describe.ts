@@ -6,7 +6,7 @@ import {
   elapsed,
   eventIsRunning,
   isFever,
-  isPaused,
+  feedingLabel,
   pumpedML,
   runs,
   sideName,
@@ -157,7 +157,7 @@ export function eventSummary(e: EventEntry, now = Date.now()) {
 }
 
 export function feedTitle(f: FeedEntry, now = Date.now()) {
-  if (f.endAt === null) return isPaused(f) ? 'Nursing, paused' : 'Nursing, running';
+  if (f.endAt === null) return feedingLabel(f);
   return `Nursed ${duration(totalSeconds(f, now))}`;
 }
 

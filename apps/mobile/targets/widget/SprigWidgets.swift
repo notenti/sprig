@@ -246,13 +246,8 @@ struct StatusWidgetView: View {
         let side = n.runningSide ?? n.lastSide ?? .left
         return VStack(alignment: .leading, spacing: 2) {
             HStack(spacing: 5) {
-                if n.isPaused {
-                    Glyph("pause", size: 11)
-                    Text("Paused on \(side.name)")
-                } else {
-                    Circle().fill(Theme.live).frame(width: 6, height: 6)
-                    Text("On \(side.name)")
-                }
+                Glyph(n.isPaused ? "pause" : "nursing", size: 13)
+                Text(n.feedingLabel)
             }
             .font(.allo(.caption, .semibold))
             .foregroundStyle(n.isPaused ? Color.secondary : Theme.color(side))
@@ -541,8 +536,10 @@ struct QuickLogSmallView: View {
         return Button(intent: NursingTapIntent(side: side)) {
             VStack(alignment: .leading, spacing: 0) {
                 HStack(spacing: 5) {
-                    Text(n.isPaused ? "Paused on \(side.name)" : "On \(side.name)")
+                    Text(n.feedingLabel)
                         .font(.allo(.caption, .semibold))
+                        .lineLimit(1)
+                        .minimumScaleFactor(0.7)
                     Spacer(minLength: 0)
                     Glyph(n.isPaused ? "play" : "pause", size: 14)
                 }

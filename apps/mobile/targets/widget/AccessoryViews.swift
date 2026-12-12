@@ -46,6 +46,9 @@ extension NursingActivityAttributes.ContentState {
     /// The side to talk about: the running one, or the one paused on.
     var currentSide: Side { runningSide ?? lastSide ?? .left }
 
+    /// feedingTitle in src/data/model.ts: "Feeding · Left", or "Feeding · paused".
+    var feedingLabel: String { runningSide.map { "Feeding · \($0.name)" } ?? "Feeding · paused" }
+
     /// nextStartSide in src/data/model.ts: the side finished on, or the other one when only one
     /// side was fed. Read after the running turn is closed.
     var nextStartSide: Side? {
@@ -100,7 +103,7 @@ struct AccessoryRectangularView: View {
         VStack(alignment: .leading, spacing: 1) {
             if let n = snapshot.nursing {
                 HStack(spacing: 4) {
-                    Text(n.isPaused ? "Paused \(n.currentSide.name)" : "On \(n.currentSide.name)")
+                    Text(n.feedingLabel)
                     SideTimerText(side: n.currentSide, state: n)
                 }
                 .font(.allo(.headline))
@@ -162,11 +165,11 @@ struct AccessoryInlineView: View {
     var body: some View {
         if let n = snapshot.nursing {
             if n.isPaused {
-                Text("Paused on \(n.currentSide.name) · \(Fmt.clock(n.before(n.currentSide)))")
+                Text("\(n.feedingLabel) · \(Fmt.clock(n.before(n.currentSide)))")
             } else if let start = n.timerStart(n.currentSide) {
-                Text("On \(n.currentSide.name) · \(start, style: .timer)")
+                Text("\(n.feedingLabel) · \(start, style: .timer)")
             } else {
-                Text("On \(n.currentSide.name)")
+                Text(n.feedingLabel)
             }
         } else if snapshot.lastFedAt != nil {
             Text("Start \(snapshot.nextSide.name) · fed \(Fmt.ago(snapshot.lastFedAt, now: now))")

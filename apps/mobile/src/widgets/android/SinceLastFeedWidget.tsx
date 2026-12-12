@@ -1,7 +1,7 @@
 import React from 'react';
 import { FlexWidget, SvgWidget, TextWidget, type HexColor, type WidgetRepresentation } from 'react-native-android-widget';
 import { duration, time } from '../../data/format';
-import { sideName } from '../../data/model';
+import { feedingTitle, sideName } from '../../data/model';
 import { glyphSvg, type Glyph } from '../../ui/glyphs';
 import { light, solid, type Palette } from '../../ui/palette';
 import { widgetPalettes } from './palettes';
@@ -20,7 +20,10 @@ function SinceLastFeed({ s, now, c }: { s: WidgetState; now: number; c: Palette 
   const sides = { left: c.pine, right: c.amber };
   const nursing = s.nursing;
   const side = nursing?.runningSide ?? s.nextSide;
-  const title = nursing ? (nursing.runningSide ? `Feeding · ${sideName(nursing.runningSide)}` : 'Feeding · paused') : `Start ${sideName(s.nextSide).toLowerCase()} next`;
+  // A paused feed is grey with the pause glyph, as on the iPhone widget; otherwise the side's color.
+  const paused = nursing !== null && nursing.runningSide === null;
+  const lineColor = paused ? c.secondary : sides[side];
+  const title = nursing ? feedingTitle(nursing.runningSide) : `Start ${sideName(s.nextSide).toLowerCase()} next`;
   return (
     <FlexWidget
       clickAction="OPEN_APP"
@@ -41,11 +44,8 @@ function SinceLastFeed({ s, now, c }: { s: WidgetState; now: number; c: Palette 
           style={{ fontSize: 28, fontFamily: FONT, fontWeight: '600', color: hex(c.ink) }}
         />
         <FlexWidget style={{ flexDirection: 'row', alignItems: 'center' }}>
-          <SvgWidget svg={glyphSvg('nursing', sides[side], { size: 16, dark: c !== light })} style={{ width: 16, height: 16, marginRight: 6 }} />
-          <TextWidget
-            text={title}
-            style={{ fontSize: 14, fontFamily: FONT, fontWeight: '600', color: hex(side === 'left' ? c.pine : c.amber) }}
-          />
+          <SvgWidget svg={glyphSvg(paused ? 'pause' : 'nursing', lineColor, { size: 16, dark: c !== light })} style={{ width: 16, height: 16, marginRight: 6 }} />
+          <TextWidget text={title} style={{ fontSize: 14, fontFamily: FONT, fontWeight: '600', color: hex(lineColor) }} />
         </FlexWidget>
         <TextWidget
           text={fed !== null ? `Fed ${time(fed)} · ${s.todayFeeds} today` : ' '}

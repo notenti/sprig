@@ -33,7 +33,7 @@ export function FeedSection(p: Props) {
       ]);
     return (
       <View>
-        <SectionHead title="Feed" sub={`Bottle · started ${time(bottle.at)}`}>
+        <SectionHead title="Feed" sub={`Started ${time(bottle.at)}`}>
           <RunningActions
             onDone={() => router.push({ pathname: '/event', params: { id: bottle.id } })}
             doneHint="Stops the timer and asks how much was fed"
@@ -46,8 +46,9 @@ export function FeedSection(p: Props) {
     );
   }
   const latest = Math.max(p.lastFeed?.at ?? 0, p.lastBottle?.at ?? 0);
+  // While a feed runs, the since strip above names it ("Feeding · Left"): the heading says when it began.
   const sub = p.feed
-    ? `${runningSide(p.feed) ? 'Nursing' : 'Paused'} · started ${time(p.feed.at)}`
+    ? `Started ${time(p.feed.at)}`
     : latest
       ? `Last fed at ${time(latest)}`
       : 'No feeds yet';

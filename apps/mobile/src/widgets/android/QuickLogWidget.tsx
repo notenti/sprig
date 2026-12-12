@@ -16,16 +16,19 @@ export const QUICK_LOG_NAME = 'QuickLog';
 const FONT = 'AlloVariable';
 const hex = (c: string) => c as HexColor;
 
-type Look = 'solid' | 'tinted' | 'outline';
+type Look = 'solid' | 'tinted';
 
 /** A glyph as the widget draws it: the dark stroke weight on dark palettes, as in the app. */
 function G({ name, color, size, c, second, above }: { name: Glyph; color: string; size: number; c: Palette; second?: string; above?: boolean }) {
   return <SvgWidget svg={glyphSvg(name, color, { size, dark: c !== light, second })} style={{ width: size, height: size, ...(above ? { marginBottom: 3 } : { marginRight: 6 }) }} />;
 }
 
-// The `ui` skill, as on Today: Start is solid with the play glyph (a strong tint and an outline at Midnight,
-// through solid()), Resume tinted, the side that's running outlined, both with the nursing glyph.
-function Pill({ action, label, a11y, color, look: kind, c, glyph }: { action: string; label: string; a11y: string; color: string; look: Look; c: Palette; glyph: Glyph }) {
+// As Today's side tiles and the iPhone widget: Start and the side that's running are solid (a strong tint
+// and an outline at Midnight, through solid()), Resume tinted; play to start or resume, pause while running.
+// `side` stacks the glyph over the label and names the side under it, as on Done beside it, where the
+// pill shares the row: "Resume Left" on one line doesn't fit.
+function Pill({ action, label, a11y, color, look: kind, c, glyph, side }: { action: string; label: string; a11y: string; color: string; look: Look; c: Palette; glyph: Glyph; side?: string }) {
+  const above = side !== undefined;
   const look = kind === 'solid' ? solid(c, color) : { fill: tint(color), ink: color };
   return (
     <FlexWidget
@@ -36,14 +39,15 @@ function Pill({ action, label, a11y, color, look: kind, c, glyph }: { action: st
         height: 'match_parent',
         backgroundColor: hex(look.fill),
         borderRadius: 14,
-        ...(kind === 'outline' ? { borderWidth: 2, borderColor: hex(color) } : kind === 'solid' && c.night ? { borderWidth: 1.5, borderColor: hex(color) } : {}),
-        flexDirection: 'row',
+        ...(kind === 'solid' && c.night ? { borderWidth: 1.5, borderColor: hex(color) } : {}),
+        flexDirection: above ? 'column' : 'row',
         alignItems: 'center',
         justifyContent: 'center',
       }}
     >
-      <G name={glyph} color={look.ink} size={kind === 'solid' ? 17 : 16} c={c} />
+      <G name={glyph} color={look.ink} size={above ? 16 : 17} c={c} above={above} />
       <TextWidget text={label} style={{ fontSize: 15, fontFamily: FONT, fontWeight: '600', color: hex(look.ink) }} />
+      {above && <TextWidget text={side} style={{ fontSize: 12, fontFamily: FONT, color: hex(look.ink) }} />}
     </FlexWidget>
   );
 }
@@ -78,9 +82,9 @@ function QuickLog({ s, c }: { s: WidgetState; c: Palette }) {
           // A row, not a fragment: the widget renderer can't draw fragments.
           <FlexWidget style={{ flex: 1, height: 'match_parent', flexDirection: 'row' }}>
             {n.runningSide ? (
-              <Pill action={PAUSE} label="Pause" a11y={`Pause ${sideName(side).toLowerCase()} side`} color={color(side)} look="outline" c={c} glyph="nursing" />
+              <Pill action={PAUSE} label="Pause" a11y={`Pause ${sideName(side).toLowerCase()} side`} color={color(side)} look="solid" c={c} glyph="pause" side={sideName(side)} />
             ) : (
-              <Pill action={startAction(side)} label="Resume" a11y={`Resume ${sideName(side).toLowerCase()} side`} color={color(side)} look="tinted" c={c} glyph="nursing" />
+              <Pill action={startAction(side)} label="Resume" a11y={`Resume ${sideName(side).toLowerCase()} side`} color={color(side)} look="tinted" c={c} glyph="play" side={sideName(side)} />
             )}
             <FlexWidget style={{ width: 6 }} />
             <FlexWidget
