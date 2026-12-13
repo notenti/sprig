@@ -34,7 +34,7 @@ sign-in (Apple rejects listings that mention other platforms). One line per para
 Sprig is a simple baby tracker. Log feeds, diapers and sleep in a tap and see the day at a glance.
 
 ONE TAP FOR THE THINGS YOU DO ALL DAY
-Today shows how long since the last feed, pee and poop, with the next tap right under your thumb.
+Today shows how long since the last feed and the last diaper, with the next tap right under your thumb.
 • Feeds: start on the side you left off, switch with a tap, and see each side's time.
 • Bottles count as feeds too, breast milk or formula.
 • Diapers: pee, poop or both, with color and consistency when it matters.
@@ -65,7 +65,7 @@ Sprig is free. It isn't medical advice: ask your pediatrician.
 Sprig is a simple baby tracker. Log feeds, diapers and sleep in a tap and see the day at a glance.
 
 ONE TAP FOR THE THINGS YOU DO ALL DAY
-Today shows how long since the last feed, pee and poop, with the next tap right under your thumb.
+Today shows how long since the last feed and the last diaper, with the next tap right under your thumb.
 • Feeds: start on the side you left off, switch with a tap, and see each side's time.
 • Bottles count as feeds too, breast milk or formula.
 • Diapers: pee, poop or both, with color and consistency when it matters.
