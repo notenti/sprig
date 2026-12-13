@@ -217,21 +217,22 @@ footer .wrap { align-items: center; }
 footer .small { display: flex; flex-direction: column; gap: 4px; }
 footer nav { display: flex; gap: 20px; flex-wrap: wrap; align-items: center; }
 footer a.coffee {
-  white-space: nowrap;
-  flex: none;
-  gap: 8px;
-  text-decoration: none;
-  font-weight: 650;
-  color: var(--ink);
-  background: var(--wash);
-  padding: 10px 16px;
-  border-radius: 22px;
-  min-height: 44px;
   display: inline-flex;
   align-items: center;
+  gap: 8px;
+  flex: none;
+  white-space: nowrap;
+  min-height: 44px;
+  padding: 0 18px 0 14px;
+  border-radius: 22px;
+  background: var(--ink);
+  color: var(--paper);
+  font-weight: 650;
+  text-decoration: none;
+  transition: opacity .15s;
 }
-
-footer a.coffee svg { width: 20px; height: 20px; flex: none; }
+footer a.coffee:hover { opacity: .85; }
+footer a.coffee svg { width: 18px; height: 18px; flex: none; }
 
 /* Plain pages (privacy, support) */
 .page { padding-block: 32px 80px; max-width: 720px; }
