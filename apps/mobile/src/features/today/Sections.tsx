@@ -3,7 +3,7 @@ import { router } from 'expo-router';
 import { useEffect, type ReactNode } from 'react';
 import { View } from 'react-native';
 import Reanimated, { cancelAnimation, Easing, useAnimatedStyle, useSharedValue, withDelay, withRepeat, withSequence, withTiming } from 'react-native-reanimated';
-import { clock, since, time } from '../../data/format';
+import { clock, since, sinceFigure, time } from '../../data/format';
 import { diaperShortTitle, diaperTitle, elapsed, feedingLabel, nextStartSide, runningSide, sideName, totalSeconds, type DiaperKind } from '../../data/model';
 import type { EventEntry, FeedEntry } from '../../data/schema';
 import { DiaperGlyph, Hairline, LineButton, SectionHead, useNow } from '../../ui/components';
@@ -42,9 +42,6 @@ export function SinceStrip(p: {
   );
 }
 
-/** A since figure that reads before "since feed": "0m" for the first minute, not "just now". */
-const figure = (at: number, now: number) => (now - at < 60_000 ? '0m' : since(at, now));
-
 const activeColor = (c: ReturnType<typeof usePalette>, f: FeedEntry) => {
   const side = runningSide(f);
   return side ? sideColor(c, side) : null;
@@ -62,7 +59,7 @@ function FeedColumn(p: { lastFeed: FeedEntry | undefined; lastBottle: EventEntry
   const when = p.dueAt ? `${p.dueAt > p.now ? 'Due by' : 'Was due'} ${time(p.dueAt)}` : `${bottleIsLatest ? 'Bottle at' : 'At'} ${time(at)}`;
   return (
     <Column
-      value={figure(at, p.now)}
+      value={sinceFigure(at, p.now)}
       line="since feed"
       glyph={glyph}
       note={
@@ -91,7 +88,7 @@ function DiaperColumn({ pee, poop, now }: { pee: number | undefined; poop: numbe
         : pee > poop
           ? `Pee · poop ${since(poop, now)}`
           : `Poop · pee ${since(pee, now)}`;
-  return <Column value={figure(latest, now)} line="since diaper" glyph={<DiaperGlyph kind={kind} role="lead" text="subheadline" />} note={note} divided />;
+  return <Column value={sinceFigure(latest, now)} line="since diaper" glyph={<DiaperGlyph kind={kind} role="lead" text="subheadline" />} note={note} divided />;
 }
 
 /** The figure, then what it is after a small glyph of the last one (nursing or bottle; pee, poop or both), or a

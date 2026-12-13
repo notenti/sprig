@@ -342,6 +342,15 @@ enum Fmt {
         return text.hasSuffix(" ago") ? String(text.dropLast(4)) : text
     }
 
+    /// A since figure that reads before "since feed": "0m" for the first minute, not "just now".
+    /// The same as `sinceFigure` in src/data/format.ts.
+    static func sinceFigure(_ date: Date, now: Date = .now) -> String {
+        now.timeIntervalSince(date) < 60 ? "0m" : since(date, now: now)
+    }
+
+    /// "2:15 PM" in the phone's locale.
+    static func time(_ date: Date) -> String { date.formatted(date: .omitted, time: .shortened) }
+
     static func axisMinutes(_ minutes: Double) -> String {
         let m = Int(minutes.rounded())
         if m >= 60 { return m % 60 == 0 ? "\(m / 60)h" : "\(m / 60)h\(m % 60)" }

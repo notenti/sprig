@@ -1,19 +1,21 @@
 import React from 'react';
 import { FlexWidget, TextWidget, type WidgetRepresentation } from 'react-native-android-widget';
-import { since, time } from '../../data/format';
+import { since, sinceFigure, time } from '../../data/format';
 import { feedingTitle, sideName } from '../../data/model';
+import type { Glyph } from '../../ui/glyphs';
 import type { Palette } from '../../ui/palette';
 import { widgetPalettes } from './palettes';
 import { FINISH, LOG_POOP, LOG_PEE, PAUSE, startAction } from '../actions';
-import { lastFedAt, type WidgetState } from '../snapshot';
+import { lastDiaper, lastFedAt, type WidgetState } from '../snapshot';
 import { FONT, Frame, PAD, G, hex, Label, Row, sideColor, sideLook, solidLook, Space, Tile, tintedLook, type Size } from './parts';
 
 export const WIDGET_NAME = 'SinceLastFeed';
 
-// Today's since strip over a row of its buttons. Idle: start the side up next, log a pee or a poop.
-// During a feed: pause or resume the side, Done, and pee and poop when there's room. The strip's
-// times are as of the last redraw (every change, and every 30 minutes); a running feed shows the
-// time it began instead, which doesn't go stale.
+// Today's since strip over a row of its buttons: "3h 26m / since feed" and "2h 42m / since diaper",
+// each after a glyph of the last one, with the clock time under it when there's room. Idle: start the
+// side up next, log a pee or a poop. During a feed: pause or resume the side, Done, and pee and poop
+// when there's room. The strip's times are as of the last redraw (every change, and every 30 minutes);
+// a running feed shows the time it began instead, which doesn't go stale.
 function SinceLastFeed({ s, now, c, size }: { s: WidgetState; now: number; c: Palette; size: Size }) {
   const n = s.nursing;
   const fed = lastFedAt(s);
@@ -21,7 +23,8 @@ function SinceLastFeed({ s, now, c, size }: { s: WidgetState; now: number; c: Pa
   const tall = size.height >= 150;
   const wide = size.width >= 240;
   // Tiles as tall as the widget allows under the strip, up to Today's 96, at least a 48 tap.
-  const tileHeight = Math.max(48, Math.min(96, size.height - 2 * PAD - (tall ? 20 : 0) - 52 - 12));
+  const tileHeight = Math.max(48, Math.min(96, size.height - 2 * PAD - (tall ? 64 : 48) - 12));
+  const diaper = lastDiaper(s);
   const running = n?.runningSide ?? null;
   const side = n ? (n.runningSide ?? n.lastSide ?? s.nextSide) : s.nextSide;
   const pee = <Tile key="pee" action={LOG_PEE} a11y="Log pee" look={solidLook(c, c.rain)} glyph="pee" label="Pee" c={c} />;
@@ -52,27 +55,37 @@ function SinceLastFeed({ s, now, c, size }: { s: WidgetState; now: number; c: Pa
       ];
   return (
     <Frame c={c}>
-      {/* The heading names what's running, as Today's strip does under the time: "Feeding · Left". */}
-      {tall ? (
-        <FlexWidget style={{ flexDirection: 'row', alignItems: 'center' }}>
-          {n ? <G name={running ? 'nursing' : 'pause'} color={running ? sideColor(c, running) : c.secondary} size={13} c={c} /> : null}
-          {n ? <Space w={5} /> : null}
-          <Label text={n ? feedingTitle(running) : 'Since last'} color={running ? sideColor(c, running) : c.secondary} size={12} weight="600" />
-        </FlexWidget>
-      ) : null}
-      {tall ? <Space h={2} /> : null}
-      <FlexWidget style={{ flexDirection: 'row', width: 'match_parent', alignItems: 'center' }}>
+      <FlexWidget style={{ flexDirection: 'row', width: 'match_parent' }}>
+        {n ? (
+          <Column
+            value={time(s.nursingStart ?? now)}
+            glyph={running ? 'nursing' : 'pause'}
+            glyphColor={running ? sideColor(c, running) : c.secondary}
+            line={feedingTitle(running)}
+            lineColor={running ? sideColor(c, running) : c.secondary}
+            note={tall ? 'Started' : null}
+            c={c}
+          />
+        ) : (
+          <Column
+            value={fed === null ? '—' : sinceFigure(fed, now)}
+            glyph={bottleIsLatest ? 'bottle' : 'nursing'}
+            glyphColor={bottleIsLatest ? c.heather : c.ink}
+            line="since feed"
+            note={tall ? (fed === null ? 'No feed yet' : `${bottleIsLatest ? 'Bottle at' : 'At'} ${time(fed)}`) : null}
+            c={c}
+          />
+        )}
+        <Rule c={c} />
         <Column
-          value={n ? time(s.nursingStart ?? now) : fed === null ? '—' : since(fed, now)}
-          label={n ? (tall ? 'Started' : feedingTitle(running)) : bottleIsLatest ? 'Bottle' : 'Feed'}
-          mark={running && !tall ? sideColor(c, running) : undefined}
+          value={diaper ? sinceFigure(diaper.at, now) : '—'}
+          glyph={diaper?.kind === 'poop' ? 'poop' : diaper?.kind === 'pee' ? 'pee' : 'peeAndPoop'}
+          glyphColor={diaper?.kind === 'poop' ? c.bark : c.rain}
+          second={c.bark}
+          line="since diaper"
+          note={tall ? diaperNote(diaper, now) : null}
           c={c}
-          flex={4}
         />
-        <Rule c={c} />
-        <Column value={since(s.lastPee, now)} label="Pee" c={c} />
-        <Rule c={c} />
-        <Column value={since(s.lastPoop, now)} label="Poop" c={c} />
       </FlexWidget>
       <Space flex={1} />
       <Row height={tileHeight}>{tiles}</Row>
@@ -80,23 +93,50 @@ function SinceLastFeed({ s, now, c, size }: { s: WidgetState; now: number; c: Pa
   );
 }
 
-/** One of Today's since columns: the figure, then what it's for, after the running side's mark. */
-function Column({ value, label, mark, c, flex = 3 }: { value: string; label: string; mark?: string; c: Palette; flex?: number }) {
+/** "At 3:10 PM", or when the other kind was longer ago, "Poop 1d ago". */
+function diaperNote(d: ReturnType<typeof lastDiaper>, now: number) {
+  if (!d) return 'No diaper yet';
+  if (d.other === null) return `At ${time(d.at)}`;
+  return `${d.kind === 'pee' ? 'Poop' : 'Pee'} ${since(d.other, now)} ago`;
+}
+
+/** One of Today's since columns: the figure; then after a glyph of the last one, what it's since (or what's
+ * running); then, when there's room, the clock time. */
+function Column({
+  value,
+  glyph,
+  glyphColor,
+  second,
+  line,
+  lineColor,
+  note,
+  c,
+}: {
+  value: string;
+  glyph: Glyph;
+  glyphColor: string;
+  second?: string;
+  line: string;
+  lineColor?: string;
+  note: string | null;
+  c: Palette;
+}) {
   return (
-    <FlexWidget style={{ flex, width: 0, flexDirection: 'column' }}>
-      <TextWidget text={value} maxLines={1} style={{ fontSize: 24, fontFamily: FONT, fontWeight: '600', color: hex(c.ink), adjustsFontSizeToFit: true }} />
+    <FlexWidget style={{ flex: 1, width: 0, flexDirection: 'column' }}>
+      <TextWidget text={value} maxLines={1} style={{ fontSize: 26, fontFamily: FONT, fontWeight: '600', color: hex(c.ink) }} />
       <FlexWidget style={{ flexDirection: 'row', alignItems: 'center' }}>
-        {mark ? <G name="nursing" color={mark} size={13} c={c} /> : null}
-        {mark ? <Space w={4} /> : null}
-        <Label text={label} color={c.secondary} size={12} />
+        <G name={glyph} color={glyphColor} second={second} size={14} c={c} />
+        <Space w={5} />
+        <Label text={line} color={lineColor ?? c.ink} size={13} weight="600" />
       </FlexWidget>
+      {note !== null ? <Label text={note} color={c.secondary} size={12} /> : null}
     </FlexWidget>
   );
 }
 
 /** The hairline between columns, as on Today. */
 function Rule({ c }: { c: Palette }) {
-  return <FlexWidget style={{ width: 1, height: 36, backgroundColor: hex(c.hairline), marginHorizontal: 10 }} />;
+  return <FlexWidget style={{ width: 1, height: 44, backgroundColor: hex(c.hairline), marginHorizontal: 12 }} />;
 }
 
 const DEFAULT: Size = { width: 260, height: 180 };

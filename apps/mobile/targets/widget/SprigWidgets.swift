@@ -228,34 +228,44 @@ struct StatusWidgetView: View {
         .minimumScaleFactor(0.7)
     }
 
-    /// The same layout as Android's Since last widget: Today's since strip over a row of its tiles.
-    /// Idle: start the side up next, pee, poop. During a feed: pause or resume, Done, pee, poop.
+    /// The same layout as Android's Since last widget: Today's since strip, "3h 26m / since feed" and
+    /// "2h 42m / since diaper", over a row of its tiles. Idle: start the side up next, pee, poop. During a
+    /// feed: pause or resume, Done, pee, poop.
     private var medium: some View {
         VStack(alignment: .leading, spacing: 0) {
-            mediumHeading
-                .padding(.bottom, 2)
-            // Today's columns, the feed's a little wider (4 : 3 : 3), with hairlines between.
-            GeometryReader { geo in
-                let unit = (geo.size.width - 2 * StripRule.width) / 10
-                HStack(alignment: .center, spacing: 0) {
-                    Group {
-                        if let n = s.nursing {
-                            SinceColumn(label: "Total") { TotalTimerText(state: n) }
-                        } else {
-                            SinceColumn(label: s.bottleIsLatest ? "Bottle" : "Feed") { Text(Fmt.since(s.lastFedAt, now: entry.date)) }
+            HStack(alignment: .top, spacing: 0) {
+                Group {
+                    if let n = s.nursing {
+                        SinceSentence(note: s.nursingStart.map { "Started \(Fmt.time($0))" }) {
+                            TotalTimerText(state: n)
+                        } line: {
+                            FeedingHeading(state: n)
+                        }
+                    } else {
+                        SinceSentence(note: s.lastFedAt.map { "\(s.bottleIsLatest ? "Bottle at" : "At") \(Fmt.time($0))" } ?? "No feed yet") {
+                            Text(s.lastFedAt.map { Fmt.sinceFigure($0, now: entry.date) } ?? "—")
+                        } line: {
+                            HStack(spacing: 5) {
+                                Glyph(s.bottleIsLatest ? EventKind.bottle.glyph : "nursing", size: 13)
+                                    .foregroundStyle(s.bottleIsLatest ? Theme.bottle : Theme.ink)
+                                Text("since feed")
+                            }
                         }
                     }
-                    .frame(width: unit * 4, alignment: .leading)
-                    StripRule()
-                    SinceColumn(label: "Pee") { Text(Fmt.since(s.lastPee, now: entry.date)) }
-                        .frame(width: unit * 3, alignment: .leading)
-                    StripRule()
-                    SinceColumn(label: "Poop") { Text(Fmt.since(s.lastPoop, now: entry.date)) }
-                        .frame(width: unit * 3, alignment: .leading)
                 }
+                .frame(maxWidth: .infinity, alignment: .leading)
+                StripRule()
+                SinceSentence(note: diaperNote) {
+                    Text(s.lastDiaper.map { Fmt.sinceFigure($0.at, now: entry.date) } ?? "—")
+                } line: {
+                    HStack(spacing: 5) {
+                        DiaperGlyph(kind: s.lastDiaper?.kind ?? .both, size: 13)
+                        Text("since diaper")
+                    }
+                }
+                .frame(maxWidth: .infinity, alignment: .leading)
             }
-            .frame(height: 46)
-            Spacer(minLength: 8)
+            Spacer(minLength: 6)
             HStack(spacing: 8) {
                 if let n = s.nursing {
                     SideActionTile(snapshot: s, state: n)
@@ -270,15 +280,11 @@ struct StatusWidgetView: View {
         }
     }
 
-    /// "Since last", or during a feed what's running, after the side's glyph: "Feeding · Left".
-    @ViewBuilder private var mediumHeading: some View {
-        if let n = s.nursing {
-            FeedingHeading(state: n)
-        } else {
-            Text("Since last")
-                .font(.allo(.caption, .semibold))
-                .foregroundStyle(.secondary)
-        }
+    /// "At 3:10 PM", or when the other kind was longer ago, "Poop 1d ago".
+    private var diaperNote: String {
+        guard let d = s.lastDiaper else { return "No diaper yet" }
+        guard let other = d.other else { return "At \(Fmt.time(d.at))" }
+        return "\(d.kind == .pee ? "Poop" : "Pee") \(Fmt.since(other, now: entry.date)) ago"
     }
 
     private var circular: some View {
@@ -314,10 +320,12 @@ struct FeedingHeading: View {
     }
 }
 
-/// One of Today's since columns: the figure, then what it's for.
-struct SinceColumn<Value: View>: View {
-    let label: String
+/// One of Today's since columns, read as a sentence: the figure, then after a glyph what it's since
+/// (or what's running), then the clock time.
+struct SinceSentence<Value: View, Line: View>: View {
+    let note: String?
     @ViewBuilder let value: Value
+    @ViewBuilder let line: Line
 
     var body: some View {
         VStack(alignment: .leading, spacing: 1) {
@@ -325,13 +333,17 @@ struct SinceColumn<Value: View>: View {
                 .font(Theme.figure(24))
                 .foregroundStyle(Theme.ink)
                 .lineLimit(1)
-                .minimumScaleFactor(0.6)
-                // A figure shrunk to fit keeps its line's height, so the labels stay level.
                 .frame(height: 29, alignment: .leading)
-            Text(label)
-                .font(.allo(.caption))
-                .foregroundStyle(.secondary)
+            line
+                .font(.allo(.caption, .semibold))
+                .foregroundStyle(Theme.ink)
                 .lineLimit(1)
+            if let note {
+                Text(note)
+                    .font(.allo(.caption2))
+                    .foregroundStyle(.secondary)
+                    .lineLimit(1)
+            }
         }
     }
 }

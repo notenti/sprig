@@ -46,6 +46,9 @@ export function since(at: number | null | undefined, now = Date.now()) {
   return text.endsWith(' ago') ? text.slice(0, -4) : text;
 }
 
+/** A since figure that reads before "since feed" (Today's strip, the widgets): "0m" for the first minute, not "just now". */
+export const sinceFigure = (at: number, now = Date.now()) => (now - at < 60_000 ? '0m' : since(at, now));
+
 /** "2:15 PM" in the phone's locale. */
 export const time = (at: number) => new Date(at).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' });
 

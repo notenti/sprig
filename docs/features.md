@@ -136,8 +136,8 @@ The full tour of what Sprig does, screen by screen. The [README](../README.md) h
   Lock Screen one adds the time since the last pump when there was one in the last day) and
   "Quick Log" (start the side up next, or log a pee, poop or both), plus Control Center controls
   (Log Pee, Log Poop, Log Pee + Poop, Start Nursing). Android: "Since last feed" and "Quick Log".
-  Both are drawn like Today: the medium Since last feed on both phones shows the time since
-  the last feed, pee and poop over its tiles, and Quick Log is the Feed tile over Pee, Poop and Both.
+  Both are drawn like Today: the medium Since last feed on both phones is Today's since
+  strip (since feed, since diaper) over its tiles, and Quick Log is the Feed tile over Pee, Poop and Both.
   Between feeds they say which side to start on; while nursing, the buttons become a remote. Every
   button shows what it does: ▶ starts a side, ⏸ pauses, ⇄ switches, ✓ Done saves the feed.
 - **During a feed**: on iPhone, a Live Activity on the Lock Screen and in the Dynamic Island (the
