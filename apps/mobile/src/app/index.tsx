@@ -17,6 +17,7 @@ import { DiaperSection, SinceStrip } from '../features/today/Sections';
 import { GAP, Shortcuts, TILE_HEIGHT } from '../features/today/Shortcuts';
 import { ComingUp, RunningTimer, SoFar } from '../features/today/Upcoming';
 import { TodayHeader } from '../features/today/TodayHeader';
+import { WelcomeNote } from '../features/today/WelcomeNote';
 import { feedDue } from '../reminders/schedule';
 import { Hairline, success, useNow } from '../ui/components';
 import { usePalette, useReduceMotion } from '../ui/theme';
@@ -162,6 +163,7 @@ export default function Today() {
             />
           </View>,
         )}
+        <WelcomeNote />
         <SyncNote />
         <StaleTimerNote />
         {/* Each section under its heading, with a hairline above it. */}

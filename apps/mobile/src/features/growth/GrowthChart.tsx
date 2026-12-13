@@ -162,6 +162,7 @@ export function GrowthChart({ metric, title, points, profile }: { metric: Growth
 
   return (
     <Card
+      nested
       title={title}
       subtitle={subtitle}
       accessory={

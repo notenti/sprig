@@ -28,7 +28,7 @@ import { TextField } from '../editor/Form';
 
 /** The state in a word or two (the heading), and what it means (the line under it). */
 const STATUS = {
-  off: ['Not shared', 'Everything stays on this phone.'],
+  off: ['Not shared', 'Everything stays on this phone. To share, you each sign in.'],
   connecting: ['Connecting', 'Reaching the household…'],
   synced: ['Shared', 'Up to date with everyone on this log.'],
   offline: ['Offline', 'Changes sync when the connection is back.'],

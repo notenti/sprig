@@ -137,7 +137,7 @@ function Measurements({ measurements, disabled }: { measurements: Measurement[];
             {i > 0 && <Hairline inset={58} />}
             <Pressable
               disabled={disabled}
-              onPress={() => router.push({ pathname: '/event', params: { id: m.id } })}
+              onPress={() => router.push({ pathname: '/entry', params: { id: m.id } })}
               accessibilityRole="button"
               accessibilityLabel={`${lines.join(', ')}, ${date}`}
               style={({ pressed }) => ({ flexDirection: 'row', alignItems: 'center', gap: 14, paddingVertical: 11, opacity: pressed ? 0.6 : 1 })}

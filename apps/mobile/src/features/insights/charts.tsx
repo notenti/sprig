@@ -29,11 +29,37 @@ export function lighter(hex: string, by: number, toward: string) {
 // MARK: Card
 
 /** A titled section, divided from the next by a hairline: no card chrome. */
-export function Card({ title, subtitle, accessory, children }: { title: string; subtitle?: string; accessory?: ReactNode; children: ReactNode }) {
+/** `nested`: a chart inside a section (Baby › Growth's Weight, Length, Head), so its title is a sub-heading. */
+export function Card({
+  title,
+  subtitle,
+  accessory,
+  nested,
+  children,
+}: {
+  title: string;
+  subtitle?: string;
+  accessory?: ReactNode;
+  nested?: boolean;
+  children: ReactNode;
+}) {
   return (
     <View>
       <View style={{ paddingVertical: 24, gap: 4 }}>
-        <SectionHead title={title} sub={subtitle} />
+        {nested ? (
+          <View style={{ gap: 1, marginBottom: 8 }}>
+            <Text variant="title3" weight={600} accessibilityRole="header">
+              {title}
+            </Text>
+            {subtitle && (
+              <Text variant="subheadline" tone="secondary" figures>
+                {subtitle}
+              </Text>
+            )}
+          </View>
+        ) : (
+          <SectionHead title={title} sub={subtitle} />
+        )}
         {/* Under the heading, not beside it, so a long title is never cut off. */}
         {accessory && <View style={{ paddingBottom: 8 }}>{accessory}</View>}
         {children}
