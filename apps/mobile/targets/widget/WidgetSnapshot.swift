@@ -45,6 +45,14 @@ struct WidgetSnapshot: Codable, Sendable {
     /// When the baby last ate, by breast or bottle.
     var lastFedAt: Date? { bottleIsLatest ? lastBottle : lastFeedStart }
 
+    /// The last diaper, as Today's strip has it: when, which kind, and the other kind's time when it differs.
+    var lastDiaper: (at: Date, kind: DiaperKind, other: Date?)? {
+        guard lastPee != nil || lastPoop != nil else { return nil }
+        if lastPee == lastPoop { return (lastPee!, .both, nil) }
+        if let pee = lastPee, pee > (lastPoop ?? .distantPast) { return (pee, .pee, lastPoop) }
+        return (lastPoop!, .poop, lastPee)
+    }
+
     /// "Bottle 3 oz"
     var lastBottleTitle: String { lastBottleML.map { "Bottle \(Units.volume($0))" } ?? "Bottle" }
 

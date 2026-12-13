@@ -110,8 +110,8 @@ A nursing feed adds its sides bar (pine and amber segments as long as each turn)
 Everything the app draws outside itself is a small Today, with the same colors, fills, glyphs,
 words and Midnight:
 
-- Since Last (medium) and Android's Since last feed: the time since the last feed, pee and poop (with
-  hairlines) over a row of tiles. Quick Log: the Feed tile over Pee, Poop and Both.
+- Since Last (medium) and Android's Since last feed: Today's since strip (since feed and since diaper,
+  each after its glyph, with a hairline between) over a row of tiles. Quick Log: the Feed tile over Pee, Poop and Both.
 - A tile is a glyph over a short word. Between feeds the side tile says which side to start;
   during a feed the tiles become a remote (Pause or Resume, the other side, Done).
 - A running feed is named one way everywhere: "Feeding · Left", or "Feeding · paused"

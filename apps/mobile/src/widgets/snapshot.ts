@@ -81,3 +81,12 @@ export function lastFedAt(s: WidgetState) {
   if (s.lastBottle !== null && s.lastBottle > (s.lastFeedStart ?? 0)) return s.lastBottle;
   return s.lastFeedStart;
 }
+
+/** The last diaper, as Today's strip has it: when, which kind, and the other kind's time when it differs. */
+export function lastDiaper(s: WidgetState): { at: number; kind: 'pee' | 'poop' | 'both'; other: number | null } | null {
+  const { lastPee: pee, lastPoop: poop } = s;
+  if (pee === null && poop === null) return null;
+  if (pee === poop) return { at: pee!, kind: 'both', other: null };
+  if (poop === null || (pee !== null && pee > poop)) return { at: pee!, kind: 'pee', other: poop };
+  return { at: poop, kind: 'poop', other: pee };
+}
