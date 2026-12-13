@@ -98,7 +98,7 @@ export function BabyList() {
               </LineButton>
             </View>
             <Text variant="footnote" tone="secondary">
-              Every phone sharing this log needs this version of Sprig to see a second baby. An older version only shows the first.
+              Every phone you share with needs this version of Sprig to see a second baby. An older version only shows the first.
             </Text>
           </View>
         ) : (

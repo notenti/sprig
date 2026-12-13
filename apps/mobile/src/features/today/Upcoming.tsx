@@ -207,11 +207,11 @@ export function SoFar({ log, today, counts, now }: { log: Entry[]; today: Entry[
       <Pressable
         onPress={() => router.push('/log')}
         accessibilityRole="button"
-        accessibilityHint="Opens the log at today"
+        accessibilityHint="Opens History at today"
         style={({ pressed }) => ({ flexDirection: 'row', alignItems: 'center', gap: 4, minHeight: 44, opacity: pressed ? 0.6 : 1 })}
       >
         <Text variant="subheadline" weight={600} color={c.ink}>
-          Whole day in the Log
+          Whole day in History
         </Text>
         <Icon name="chevron" text="footnote" color={c.ink} />
       </Pressable>

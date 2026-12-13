@@ -13,7 +13,7 @@ import { ButtonLabel, LineButton, Segmented, Section } from '../ui/components';
 export default function Babies() {
   const { current } = useBabies();
   return (
-    <SettingsPage title="Details" intro="Shared with everyone on this log.">
+    <SettingsPage title="Details" intro="Shared with everyone you share Sprig with.">
       <Section title={current.name || 'This baby'} footer="Birth date and sex place the growth charts on the WHO curves.">
         <Details key={current.id ?? 'first'} />
       </Section>

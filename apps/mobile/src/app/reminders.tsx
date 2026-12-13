@@ -220,7 +220,7 @@ function OneOff({ reminders, now }: { reminders: readonly Reminder[]; now: numbe
         <ButtonLabel title="Add a reminder" glyph="plus" center />
       </LineButton>
       <Text variant="footnote" tone="secondary" style={{ paddingTop: 10 }}>
-        {sharing.household ? 'Shared: they show and go off on every phone in the household.' : 'Once you share the log, they show and go off on every phone in the household.'}{' '}
+        {sharing.household ? 'Shared: they show and go off on every phone in the household.' : 'Once you share with a partner, they show and go off on every phone in the household.'}{' '}
         {"The ones below are this phone's own."}
       </Text>
     </View>

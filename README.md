@@ -5,8 +5,8 @@
 <h1 align="center">Sprig</h1>
 
 <p align="center">
-  A simple baby log for iPhone and Android.<br>
-  One tap to start a feed, one tap to log a diaper. Made for one hand at 3 a.m.
+  A simple baby tracker for iPhone and Android.<br>
+  One tap to start a feed, one tap to log a diaper.
 </p>
 
 <p align="center">
@@ -18,21 +18,21 @@
 <p align="center">
   <img src="docs/img/readme/today.png" width="24%" alt="Today: time since the last feed, pee and poop, and big buttons to start a feed or log a diaper">
   <img src="docs/img/readme/feeding.png" width="24%" alt="A feed in progress, each side with its own clock">
-  <img src="docs/img/readme/log-range.png" width="24%" alt="The Log over 14 days: a day's feeds on average, and nursing time by day">
+  <img src="docs/img/readme/log-range.png" width="24%" alt="History over 14 days: a day's feeds on average, and nursing time by day">
   <img src="docs/img/readme/midnight.png" width="24%" alt="Today in Midnight, the dim theme for a dark nursery">
 </p>
 
-<p align="center"><sub>Android, with a made-up log. The iPhone app looks the same.</sub></p>
+<p align="center"><sub>Android, with made-up data. The iPhone app looks the same.</sub></p>
 
 ## Why Sprig
 
-Most baby trackers ask a lot of a parent who's had three hours of sleep. Sprig asks for one tap.
+Most baby trackers ask a lot of a tired parent. Sprig asks for one tap.
 
 - **The common things are one tap.** Start a feed on the side that's up next. Log a pee, a poop or
   both. Everything else is in one sheet.
-- **It answers the 3 a.m. questions at a glance.** How long since the last feed? Which side is next?
+- **It answers the questions that matter at a glance.** How long since the last feed? Which side is next?
   When did she last poop?
-- **The log is yours.** It lives on your phone and works with no account. There are no ads and no
+- **Your baby's data is yours.** It lives on your phone and works with no account. There are no ads and no
   analytics. Sharing with a partner is optional and syncs only to your own household.
 - **The numbers are honest.** Units and periods are labelled, weeks are compared with weeks, and
   nothing is charted that wasn't logged.
@@ -70,16 +70,16 @@ Most baby trackers ask a lot of a parent who's had three hours of sleep. Sprig a
     </td>
   </tr>
   <tr>
-    <td><img src="docs/img/readme/log-day.png" width="260" alt="A day in the Log"></td>
+    <td><img src="docs/img/readme/log-day.png" width="260" alt="A day in History"></td>
     <td>
-      <h3>The Log</h3>
+      <h3>History</h3>
       Every day is a plain list of what was logged, by night, morning, afternoon and evening: each
       entry with its time, when a sleep ended and how long after the last feed it came. Step back
       through the days, and tap any entry for its details.
     </td>
   </tr>
   <tr>
-    <td><img src="docs/img/readme/log-range.png" width="260" alt="The Log over 14 days"></td>
+    <td><img src="docs/img/readme/log-range.png" width="260" alt="History over 14 days"></td>
     <td>
       <h3>Trends</h3>
       A range of days (7, 14, 30, since birth or picked dates) shows a day on average: feeds and
@@ -120,8 +120,8 @@ Most baby trackers ask a lot of a parent who's had three hours of sleep. Sprig a
   phones log offline and sync when they can.
 - **Reminders** for the next feed, a medicine's next dose, a wind-down before a nap, and bedtime.
 - **A doctor report**: a PDF of the last 7 to 90 days for the pediatrician, and CSV or a full
-  backup of the log whenever you want it.
-- **More than one baby**, each with a log of their own.
+  backup of everything whenever you want it.
+- **More than one baby**, each tracked on their own.
 
 [docs/features.md](docs/features.md) walks through every feature in detail, and
 [docs/design.md](docs/design.md) explains the look: a palette built for color blindness where only
@@ -129,13 +129,13 @@ five things get a color, and Sprig's own set of glyphs.
 
 ## Privacy
 
-The log is a baby's health record, so it's treated like one:
+What you record is a baby's health record, so it's treated like one:
 
 - It's stored on the phone, in SQLite. No account is needed and nothing leaves the phone unless you
   turn on sharing.
 - Sharing syncs to a single Cloudflare Durable Object for your household, and nowhere else.
 - There are no analytics, no crash reporters and no ads.
-- You can export the whole log at any time as a Sprig file, CSV or PDF.
+- You can export everything at any time as a Sprig file, CSV or PDF.
 
 ## Build it yourself
 
@@ -145,7 +145,8 @@ for sharing, in one npm workspace:
 | Path | What's there |
 | --- | --- |
 | [`apps/mobile/`](apps/mobile) | The app for iPhone and Android: React Native, Expo Router, TinyBase on SQLite, SwiftUI widgets |
-| [`apps/server/`](apps/server) | The Worker and Durable Object that sync a household's log |
+| [`apps/server/`](apps/server) | The Worker and Durable Object that keep a household's phones in step |
+| [`apps/web/`](apps/web) | The website, [sprigbaby.app](https://sprigbaby.app): home, privacy, support |
 | [`packages/shared/`](packages/shared) | The entry schema and API types both use |
 | [`docs/`](docs) | Features, design, architecture, releasing |
 | [`BACKLOG.md`](BACKLOG.md) | The to-do list |
@@ -167,7 +168,7 @@ npx expo run:android            # debug build on an emulator or a phone over USB
 - Change native config in `app.json`, `app.config.js` or a config plugin (`plugins/`), never in
   `android/` or `ios/`. After a native change, prebuild again, then `pod install` in `ios/`.
 - Debug builds are `dev.local.sprig.expo` on iPhone, so they sit beside an installed release.
-- In a debug build, `sprig://demo` fills an empty log with five made-up weeks of a baby's
+- In a debug build, `sprig://demo` fills an empty phone with five made-up weeks of a baby's
   life (`apps/mobile/src/dev/demo.ts`). The screenshots above come from it.
 - Sharing needs the Worker: [apps/server/README.md](apps/server/README.md) sets it up, and
   [docs/architecture.md](docs/architecture.md) explains how the log, sync and native parts fit together.
@@ -186,12 +187,6 @@ Work happens on branches and merges into `main` as one squashed pull request.
 Push a `mobile-v*` tag: CI uploads the iPhone app to TestFlight and the Android app to Google Play's
 internal testing track. [docs/releasing.md](docs/releasing.md) has the details.
 
-## History
-
-Sprig started as a native SwiftUI app for iPhone. The Expo app replaced it in December 2026,
-installed over it under the same bundle id with the family's full history, and brought Android and
-sharing with it. The Swift code is in git history.
-
 ## Built with Claude Code
 
 Most of Sprig was built in the Code tab of the Claude desktop app. A few things that keep that loop
@@ -201,7 +196,7 @@ quick:
   panel or the Android emulator, and checks its own work with screenshots and taps.
 - **Be specific about what's yours.** If you've logged real entries on a simulator or phone, say
   so; Claude keeps to its own test entries and deletes them afterwards.
-- **Ask for a critique.** "Take a holistic look at Today and the Log" or a UX review pass is a
+- **Ask for a critique.** "Take a holistic look at Today and History" or a UX review pass is a
   good way to catch things that grew organically before building more.
 
 Its working rules are in [CLAUDE.md](CLAUDE.md), and the design system in

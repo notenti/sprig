@@ -2,9 +2,9 @@
 
 The full tour of what Sprig does, screen by screen. The [README](../README.md) has the short version with pictures.
 
-- **Welcome**, on a fresh install only: **Start a new log** or **Join my partner's log** (which opens Sharing),
-  then, for a new log, the baby's name, birth date and sex, all skippable. Asking which log first keeps details
-  typed here from overwriting a partner's when the logs merge. A phone that already has a log, a baby's details
+- **Welcome**, on a fresh install only: **Start fresh** or **Join my partner** (which opens Sharing), then,
+  when starting fresh, the baby's name, birth date and sex, all skippable. Asking which first keeps details typed
+  here from overwriting a partner's when the two phones merge. A phone that already has entries, a baby's details
   or an account never sees it. Afterwards, an empty Today has a one-line hint on how to log the first thing.
 - **Today** answers three things: how long since the last feed, pee and poop (and, while sleep is
   being logged and the baby is up, since they woke, with the likely nap under it once a few days of
@@ -25,7 +25,7 @@ The full tour of what Sprig does, screen by screen. The [README](../README.md) h
   from the + sheet or a shortcut (its timer keeps running with the app closed). A running sleep or
   tummy-time timer moves to the top of Today as an ink card with its clock and Woke up or Stop. **Today so far**
   counts feeds, pee, poop and sleep since midnight and lists the latest three entries, with the whole
-  day one tap away in the Log. A potty pee or poop counts for "since pee" and "since poop".
+  day one tap away in History. A potty pee or poop counts for "since pee" and "since poop".
 - **The + sheet** logs everything else in one tap: tummy time and sleep start their timer now;
   pumping, bath, solids (foods, how much, how it went, a possible allergic reaction), potty (pee or
   poop, in the potty or an accident), medicine, temperature (with a fever flag at 100.4 °F / 38 °C)
@@ -48,9 +48,9 @@ The full tour of what Sprig does, screen by screen. The [README](../README.md) h
 - **Timers left running**: a feed, bottle, tummy time or sleep timer that's gone on much longer than usual (90, 45
   and 30 minutes, 14 hours) gets a question on Today: Still going (asks again in half an hour) or It ended…, which
   stops it at the time picked. Nothing changes until answered.
-- **Menu**: the button at Today's top left slides a menu in from the left with Log and Baby, and
+- **Menu**: the button at Today's top left slides a menu in from the left with History and Baby, and
   Settings at the foot. Tap outside it, swipe it left or press Back to close.
-- **Log**: everything logged, looked back on, by Day or by Range (with arrows, and Today or Now to
+- **History**: everything logged, looked back on, by Day or by Range (with arrows, and Today or Now to
   come back). A **day** is a plain list of what was logged, with nothing to measure against: a line of counts
   (feeds, diapers, asleep), then every entry in order under Night, Morning, Afternoon and Evening, each
   with its time, its icon and what it was; a sleep says when it ended, and a feed how long after the
@@ -103,9 +103,9 @@ The full tour of what Sprig does, screen by screen. The [README](../README.md) h
   feeds, diapers, sleep, growth with percentiles, temperatures, medicine, notes and a line a day.
   Averages are over the days with that thing logged, and say how many.
 - **Export and import**: Settings › Export and import shares a doctor report (PDF), the baby shown as a CSV file
-  for a spreadsheet, or the **whole log as a Sprig file** (`sprig-backup-<date>.jsonl`, JSON Lines: every entry of
+  for a spreadsheet, or **Everything as a Sprig file** (`sprig-backup-<date>.jsonl`, JSON Lines: every entry of
   every baby, deleted ones included, and the baby's profile), which you keep in iCloud Drive, Drive or your
-  email so a lost phone isn't a lost log. **Import › From a Sprig file** adds what this phone is missing and never
+  email so a lost phone doesn't lose anything. **Import › From a Sprig file** adds what this phone is missing and never
   changes or removes a row that's already here (format and rules: `packages/shared/src/backup.ts`).
 - **Settings**: a short list (Sharing; Display; Export; About), each row saying what
   it is set to and opening a page of its own. About has the version, that Sprig isn't medical advice, the
@@ -114,7 +114,7 @@ The full tour of what Sprig does, screen by screen. The [README](../README.md) h
 - **Units**: Settings › Display › Units, automatic from the region or set to metric or US.
 - **Appearance**: Settings › Display › Appearance, System (follows the phone), Light, Dark or Midnight, on
   each phone.
-- **Midnight**: for a dark nursery at 3 a.m. A black background (OLED pixels off), warm parchment text
+- **Midnight**: for a dark nursery at night. A black background (OLED pixels off), warm parchment text
   at about half the light of white and with much less blue, and every woodland color dimmed and warmed
   but still itself. Solid buttons become strong tints, so no block of color lights the room; text is one
   weight heavier and glyph lines stay whole, since thin strokes fade first when dim; nothing pulses.
@@ -124,10 +124,10 @@ The full tour of what Sprig does, screen by screen. The [README](../README.md) h
   half an hour when the app is closed), and so does the Live Activity at its next update. Lock Screen
   widgets are drawn by iOS in its own tint, so they stay as they are.
 - **Sharing** (optional): sign in with Apple or Google, start a household and invite a partner with
-  a short code. Both phones log offline and sync when they can. When a shared log has been out of step for
+  a short code. Both phones log offline and sync when they can. When a shared baby has been out of step for
   over five minutes, Today says so under the clocks ("Not synced since 9:40"); Sharing shows the last sync.
-  **Delete account** leaves the household (deleting it with its shared log if no one else is in it), forgets the
-  user on the server and signs out; the log stays on the phone. An Apple account confirms with Apple once more,
+  **Delete account** leaves the household (deleting it with its shared entries if no one else is in it), forgets
+  the user on the server and signs out; everything stays on the phone. An Apple account confirms with Apple once more,
   so the server can revoke Sign in with Apple.
 - **Widgets**. iPhone: "Since last feed" (small, medium with buttons, and the Lock Screen sizes; the rectangular
   Lock Screen one adds the time since the last pump when there was one in the last day) and

@@ -22,11 +22,11 @@
   the log in its own SQLite and syncing it with each phone over a WebSocket. When one parent logs
   something, the Worker silently pushes the other phones (APNs and FCM) so their widgets catch up
   (`src/sync/wake.ts`); this is off until the push keys are set up.
-- **The Log's trends** are pure aggregation in `src/features/insights/stats.ts`. The Log's count
+- **History's trends** are pure aggregation in `src/features/insights/stats.ts`. History's count
   tiles are `src/features/insights/Summary.tsx`, their totals come from `useTrends` in `Topics.tsx`, and the time under them is `src/features/timeline/` (`DayList`
   for a day, `PeriodRhythm` for a range: a typical day and the nights, from `insights/rhythm.ts`). Day and Range
   are both kept built, one over the other, and switching is a fade on the UI thread; Range is built in the background
-  after the Log opens. A new range redraws a step behind its chip (`useDeferredValue`), its totals and typical day
+  after History opens. A new range redraws a step behind its chip (`useDeferredValue`), its totals and typical day
   worked out once per log and range (`insights/cache.ts`). Charts move to their new values on the UI thread
   (`src/ui/motion.ts`, retargeted in a worklet: reading shared values from JS blocks); numbers change at once, since
   counting them meant a React redraw a frame. Each small chart has one tap area (`insights/DayTaps.tsx`), not a
@@ -41,10 +41,10 @@ Google** uses Credential Manager (`apps/mobile/modules/google-sign-in`) with the
 the server client id (`expo.extra.googleServerClientId`). The Worker verifies the token and returns
 a session, kept in the secure store. Then:
 
-- **Start sharing this log** creates a household. **Invite a partner** shows a code like `ABC-234`
+- **Start sharing** creates a household. **Invite a partner** shows a code like `ABC-234`
   (one live code, 48 hours, works once) with **Send code**. The partner signs in and types it.
 - **Leave household** stops sharing on this phone; the log stays. The last one in is offered
-  **Delete shared log** instead, which deletes the household and its log on the server for everyone
+  **Stop sharing** (for everyone) instead, which deletes the household and its entries on the server for everyone
   (each phone keeps its own copy).
 - At launch, on resume and when the socket keeps failing, the app asks `GET /me` and follows it:
   the same household keeps syncing; none stops; a different one empties a log that synced with

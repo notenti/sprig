@@ -53,7 +53,7 @@ export default function SleepPlanScreen() {
               Naps a day
             </Text>
             <Text variant="footnote" tone="secondary">
-              {targets.naps === null ? (typical.naps !== null ? `From the log: ${typical.naps}` : 'Not enough logged yet') : 'Your target'}
+              {targets.naps === null ? (typical.naps !== null ? `From the baby’s sleep: ${typical.naps}` : 'Not enough logged yet') : 'Your target'}
             </Text>
           </View>
           <Choices<number>
@@ -65,7 +65,7 @@ export default function SleepPlanScreen() {
           />
         </View>
         <Text variant="footnote" tone="secondary">
-          Leave a target open to follow the log. Tap a chosen nap count again to clear it.
+          Leave a target open to follow the baby’s own sleep. Tap a chosen nap count again to clear it.
         </Text>
 
         <Section title="The day" />
@@ -87,7 +87,7 @@ export default function SleepPlanScreen() {
               {[
                 `Wake windows of ${duration(plan.windowMin * 60)}, even through the day.`,
                 plan.from.napMin === 'baby' ? `Naps of ${duration(plan.napMin * 60)}, ${who}’s usual.` : 'Naps of an hour until a few are logged.',
-                plan.from.wakeUp === 'baby' || plan.from.bedtime === 'baby' || plan.from.naps === 'baby' ? 'Open targets follow the log.' : '',
+                plan.from.wakeUp === 'baby' || plan.from.bedtime === 'baby' || plan.from.naps === 'baby' ? 'Open targets follow the baby’s own sleep.' : '',
               ]
                 .filter(Boolean)
                 .join(' ')}
@@ -142,7 +142,7 @@ function TimeTarget({
   onChange: (m: ClockTime | null) => void;
 }) {
   const day = startOfDay(useNow(60_000));
-  const sub = value === null ? (typical !== null ? `From the log: ${clockTime(typical)}` : 'Not enough logged yet') : 'Your target';
+  const sub = value === null ? (typical !== null ? `From the baby’s sleep: ${clockTime(typical)}` : 'Not enough logged yet') : 'Your target';
   let control: ReactNode;
   if (value === null)
     control = (

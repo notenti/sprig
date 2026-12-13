@@ -31,9 +31,9 @@ import { GoogleSignInButton } from './GoogleSignInButton';
 const STATUS = {
   off: ['Not shared', 'Everything stays on this phone. To share, you each sign in.'],
   connecting: ['Connecting', 'Reaching the household…'],
-  synced: ['Shared', 'Up to date with everyone on this log.'],
+  synced: ['Shared', 'Up to date with everyone in the household.'],
   offline: ['Offline', 'Changes sync when the connection is back.'],
-  removed: ['Not shared', 'No longer in this household. The log stays on this phone.'],
+  removed: ['Not shared', 'No longer in this household. Everything stays on this phone.'],
 } as const;
 
 const MESSAGES: Record<string, string> = {
@@ -62,7 +62,7 @@ export function Sharing() {
   const s = useSharing();
   const [title, sub] =
     s.user && !s.household
-      ? ['Signed in', 'Start sharing, or join a partner’s log.']
+      ? ['Signed in', 'Start sharing, or join your partner.']
       : s.status === 'offline' && s.syncedAt
         ? ['Offline', `Last synced ${dateTime(s.syncedAt)}. Changes sync when the connection is back.`]
         : STATUS[s.status];
@@ -76,7 +76,7 @@ export function Sharing() {
           {s.household && (
             <>
               <SettingsRow glyph="back" title="Leave household" onPress={confirmLeave} action />
-              <SettingsRow glyph="trash" title="Delete shared log" value="For everyone" onPress={() => confirmDelete()} action />
+              <SettingsRow glyph="trash" title="Stop sharing" value="For everyone" onPress={() => confirmDelete()} action />
             </>
           )}
           <SettingsRow glyph="close" title="Sign out" value={s.label ?? undefined} onPress={() => attempt(signOut)} action />
@@ -128,8 +128,8 @@ function SignIn() {
 function confirmReplace(replacesLog: boolean, then: () => void) {
   if (!replacesLog) return then();
   Alert.alert(
-    'Clear this phone’s log?',
-    'This log came from a household you’re no longer in. The new household starts from its own log. Export it from Settings first to keep a copy.',
+    'Clear this phone?',
+    'What’s on this phone came from a household you’re no longer in. The new household starts from its own entries. Export from Settings first to keep a copy.',
     [
       { text: 'Cancel', style: 'cancel' },
       { text: 'Clear and continue', style: 'destructive', onPress: then },
@@ -144,7 +144,7 @@ function NoHousehold({ replacesLog }: { replacesLog: boolean }) {
   return (
     <View style={{ gap: 8 }}>
       <LineButton look={{ kind: 'solid', color: c.ink }} onPress={() => confirmReplace(replacesLog, () => attempt(createHousehold))}>
-        <ButtonLabel title="Start sharing this log" color={solid(c, c.ink).ink} center />
+        <ButtonLabel title="Start sharing" color={solid(c, c.ink).ink} center />
       </LineButton>
       <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
         <View style={{ flex: 1 }}>
@@ -180,7 +180,7 @@ function Household() {
           </Text>
           <LineButton
             look={{ kind: 'solid', color: c.ink }}
-            onPress={() => Share.share({ message: `Join our baby log in Sprig: Settings › Sharing, code ${formatInviteCode(invite.code)}` })}
+            onPress={() => Share.share({ message: `Join me in Sprig: Settings › Sharing, code ${formatInviteCode(invite.code)}` })}
           >
             <ButtonLabel title="Send code" glyph="share" color={solid(c, c.ink).ink} center />
           </LineButton>
@@ -195,7 +195,7 @@ function Household() {
 }
 
 function confirmLeave() {
-  Alert.alert('Leave this household?', 'This phone stops sharing. Its log stays here.', [
+  Alert.alert('Leave this household?', 'This phone stops sharing. Everything on it stays.', [
     { text: 'Cancel', style: 'cancel' },
     {
       text: 'Leave',
@@ -212,7 +212,7 @@ function confirmLeave() {
 function confirmDeleteAccount(inHousehold: boolean) {
   Alert.alert(
     'Delete your account?',
-    `${inHousehold ? 'You leave the household. If no one else is in it, its shared log is deleted from the server too. ' : ''}Sprig forgets your account and signs you out. It can’t be undone. The log on this phone stays.`,
+    `${inHousehold ? 'You leave the household. If no one else is in it, its shared copy is deleted from the server too. ' : ''}Sprig forgets your account and signs you out. It can’t be undone. Everything on this phone stays.`,
     [
       { text: 'Cancel', style: 'cancel' },
       { text: 'Delete account', style: 'destructive', onPress: () => attempt(deleteAccount) },
@@ -222,11 +222,11 @@ function confirmDeleteAccount(inHousehold: boolean) {
 
 function confirmDelete(lead = '') {
   Alert.alert(
-    'Delete the shared log?',
-    `${lead}This deletes the household and its log from the server, for everyone in it. It can’t be undone. Each phone keeps its own copy until it’s deleted there.`,
+    'Stop sharing for everyone?',
+    `${lead}This deletes the household and its shared copy from the server, for everyone in it. It can’t be undone. Each phone keeps everything logged so far.`,
     [
       { text: 'Cancel', style: 'cancel' },
-      { text: 'Delete for everyone', style: 'destructive', onPress: () => attempt(deleteHousehold) },
+      { text: 'Stop for everyone', style: 'destructive', onPress: () => attempt(deleteHousehold) },
     ],
   );
 }
