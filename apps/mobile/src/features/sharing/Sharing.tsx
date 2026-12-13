@@ -25,6 +25,7 @@ import { ButtonLabel, Hairline, LineButton, SectionHead } from '../../ui/compone
 import { SettingsRow } from '../settings/Page';
 import { CORNER, solid, Text, usePalette } from '../../ui/theme';
 import { TextField } from '../editor/Form';
+import { GoogleSignInButton } from './GoogleSignInButton';
 
 /** The state in a word or two (the heading), and what it means (the line under it). */
 const STATUS = {
@@ -103,9 +104,7 @@ function SignIn() {
         />
       )}
       {canSignInWithGoogle && (
-        <LineButton onPress={() => attempt(() => signInGoogle())}>
-          <ButtonLabel title="Sign in with Google" center />
-        </LineButton>
+        <GoogleSignInButton onPress={() => attempt(() => signInGoogle())} />
       )}
       {__DEV__ && (
         // Debug builds: a session signed by a local Worker (README › The Expo app).

@@ -49,6 +49,8 @@ The cost that grows fastest is SQLite rows read: each time a `Household` wakes, 
 - [ ] **Share with a partner** replaces the bare sign-in: say why to sign in first, then the sign-in buttons as one
       step of it. The two buttons look like one set: Apple's native button on iPhone, Google's branded button
       (its "G" mark, per Google's guidelines) on Android.
+  - [x] Google's branded button on Android (`src/features/sharing/GoogleSignInButton.tsx`); Sharing says why to sign
+        in before the buttons.
 - [ ] **Invite links**: Send code shares a link (`https://<site>/join/ABC-234`) that opens Sprig on the join step
       (Universal Links and App Links, files served by the website), and still shows the code to type.
 
