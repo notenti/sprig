@@ -1,12 +1,14 @@
-// Settings › Sharing: sign in, start or join a household, invite a partner, leave or delete it, delete the account.
-// Sharing is optional: every step here can be skipped and the log works the same on its own.
+// Settings › Sharing: share with a partner (how it works, sign in, start or join a household, invite), leave or
+// delete it, delete the account. Sharing is optional: every step here can be skipped and the log works the same.
+// An invite link (`/join/ABC-234`, src/app/join/[code].tsx) arrives here with its code; Welcome's Join with `join`.
 import { formatInviteCode, parseInviteCode, type InviteCode } from '@sprig/shared';
 import * as AppleAuthentication from 'expo-apple-authentication';
-import { useState } from 'react';
+import { useState, type ReactNode } from 'react';
 import { Alert, Platform, Share, useColorScheme, View } from 'react-native';
 import { canSignInWithGoogle } from '../../../modules/google-sign-in';
 import { dateTime } from '../../data/format';
 import { SERVER_URL } from '../../sync/config';
+import { SITE_URL } from '../settings/about';
 import {
   createHousehold,
   createInvite,
@@ -58,18 +60,30 @@ async function attempt(step: () => Promise<unknown>) {
   }
 }
 
-export function Sharing() {
+type Invite = { code: InviteCode; expiresAt: number };
+
+/** `code`: from an invite link, ready to join with. `join`: the person came to join, not to start. */
+export function Sharing({ code, join }: { code?: InviteCode; join?: boolean }) {
   const s = useSharing();
-  const [title, sub] =
-    s.user && !s.household
-      ? ['Signed in', 'Start sharing, or join your partner.']
-      : s.status === 'offline' && s.syncedAt
-        ? ['Offline', `Last synced ${dateTime(s.syncedAt)}. Changes sync when the connection is back.`]
-        : STATUS[s.status];
+  // Held here, so starting to share can go straight on to the invite.
+  const [invite, setInvite] = useState<Invite | null>(null);
+  // A link's code is only in the way if the phone was already sharing when it arrived, not once it has joined.
+  const [sharingBefore] = useState(() => !!s.household);
+  const joining = join || !!code;
+  if (!s.user) return <SignIn code={code} joining={joining} />;
+  const [title, sub] = !s.household
+    ? ['Signed in', code ? 'Join your partner with their code.' : joining ? 'Enter the code your partner sent you.' : 'Start sharing, or join your partner.']
+    : s.status === 'offline' && s.syncedAt
+      ? ['Offline', `Last synced ${dateTime(s.syncedAt)}. Changes sync when the connection is back.`]
+      : STATUS[s.status];
   return (
     <View style={{ paddingTop: 10 }}>
       <SectionHead title={title} sub={sub} />
-      {!s.user ? <SignIn /> : s.household ? <Household /> : <NoHousehold replacesLog={s.logFromAnotherHousehold} />}
+      {s.household ? (
+        <Household invite={invite} setInvite={setInvite} linkIgnored={!!code && sharingBefore} />
+      ) : (
+        <NoHousehold replacesLog={s.logFromAnotherHousehold} code={code} joining={joining} onStarted={setInvite} />
+      )}
       {s.user && (
         <View style={{ paddingTop: 12 }}>
           <Hairline />
@@ -87,10 +101,47 @@ export function Sharing() {
   );
 }
 
-function SignIn() {
+/** One numbered line of How it works. */
+function Step({ n, children }: { n: number; children: ReactNode }) {
+  return (
+    <View style={{ flexDirection: 'row', gap: 12 }}>
+      <Text weight={600} tone="tertiary" figures style={{ width: 14 }}>
+        {n}
+      </Text>
+      <Text style={{ flex: 1 }}>{children}</Text>
+    </View>
+  );
+}
+
+/** Signed out: why and how to share first, then signing in as its first step. */
+function SignIn({ code, joining }: { code?: InviteCode; joining: boolean }) {
+  return (
+    <View style={{ paddingTop: 10, gap: 16 }}>
+      {code ? (
+        <View style={{ marginBottom: -12 }}>
+          <SectionHead title="Join your partner" sub={`Sign in to join with code ${formatInviteCode(code)}.`} />
+        </View>
+      ) : (
+        <View>
+          <SectionHead title="How it works" />
+          <View style={{ gap: 10 }}>
+            <Step n={1}>You each sign in with Apple or Google. Sprig doesn’t keep your name or email.</Step>
+            <Step n={2}>{joining ? 'Your partner starts sharing and sends you an invite.' : 'One of you starts sharing and sends the other an invite.'}</Step>
+            <Step n={3}>Open the invite or enter its code, and you both see the same baby.</Step>
+          </View>
+        </View>
+      )}
+      <SignInButtons />
+      <Text variant="footnote" tone="secondary">
+        Everything stays on this phone too, and you can stop sharing at any time.
+      </Text>
+      <DebugSignIn />
+    </View>
+  );
+}
+
+function SignInButtons() {
   const dark = useColorScheme() === 'dark';
-  const [url, setUrl] = useState(SERVER_URL);
-  const [token, setToken] = useState('');
   return (
     <View style={{ gap: 8 }}>
       {Platform.OS === 'ios' && (
@@ -106,8 +157,16 @@ function SignIn() {
       {canSignInWithGoogle && (
         <GoogleSignInButton onPress={() => attempt(() => signInGoogle())} />
       )}
-      {__DEV__ && (
-        // Debug builds: a session signed by a local Worker (README › The Expo app).
+    </View>
+  );
+}
+
+/** Debug builds: a session signed by a local Worker (README › The Expo app). */
+function DebugSignIn() {
+  const [url, setUrl] = useState(SERVER_URL);
+  const [token, setToken] = useState('');
+  if (!__DEV__) return null;
+  return (
         <View style={{ gap: 4, paddingTop: 16 }}>
           <Hairline />
           <Text variant="footnote" weight={600} tone="secondary" style={{ paddingTop: 12 }}>
@@ -119,8 +178,6 @@ function SignIn() {
             <ButtonLabel title="Sign in with a session (debug)" center />
           </LineButton>
         </View>
-      )}
-    </View>
   );
 }
 
@@ -137,27 +194,63 @@ function confirmReplace(replacesLog: boolean, then: () => void) {
   );
 }
 
-function NoHousehold({ replacesLog }: { replacesLog: boolean }) {
+function NoHousehold({
+  replacesLog,
+  code: linkCode,
+  joining,
+  onStarted,
+}: {
+  replacesLog: boolean;
+  code?: InviteCode;
+  joining: boolean;
+  onStarted: (invite: Invite) => void;
+}) {
   const c = usePalette();
-  const [code, setCode] = useState('');
+  const [code, setCode] = useState(linkCode ? formatInviteCode(linkCode) : '');
   const parsed = parseInviteCode(code);
+  const start = () =>
+    confirmReplace(replacesLog, () =>
+      attempt(async () => {
+        await createHousehold();
+        onStarted(await createInvite());
+      }),
+    );
+  const joinNow = () => confirmReplace(replacesLog, () => attempt(() => joinHousehold(code)));
+  const solidInk = { kind: 'solid', color: c.ink } as const;
+  const codeField = (
+    <TextField
+      value={code}
+      onChangeText={setCode}
+      placeholder="Partner’s code, like ABC-234"
+      autoCapitalize="characters"
+      autoCorrect={false}
+      accessibilityLabel="Invite code"
+    />
+  );
+  // Came to join: the code and Join lead, and starting a household of one's own is the quiet way out.
+  if (joining)
+    return (
+      <View style={{ gap: 8 }}>
+        {codeField}
+        <LineButton look={solidInk} disabled={!parsed} onPress={joinNow}>
+          <ButtonLabel title="Join" color={solid(c, c.ink).ink} center />
+        </LineButton>
+        <LineButton onPress={start} style={{ marginTop: 8 }}>
+          <ButtonLabel title="Start sharing instead" center />
+        </LineButton>
+      </View>
+    );
   return (
     <View style={{ gap: 8 }}>
-      <LineButton look={{ kind: 'solid', color: c.ink }} onPress={() => confirmReplace(replacesLog, () => attempt(createHousehold))}>
+      <LineButton look={solidInk} onPress={start} accessibilityHint="Then sends your partner an invite">
         <ButtonLabel title="Start sharing" color={solid(c, c.ink).ink} center />
       </LineButton>
+      <Text variant="footnote" tone="secondary" style={{ paddingTop: 8 }}>
+        Or join with your partner’s code:
+      </Text>
       <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
-        <View style={{ flex: 1 }}>
-          <TextField
-            value={code}
-            onChangeText={setCode}
-            placeholder="Partner’s code, like ABC-234"
-            autoCapitalize="characters"
-            autoCorrect={false}
-            accessibilityLabel="Invite code"
-          />
-        </View>
-        <LineButton compact disabled={!parsed} onPress={() => confirmReplace(replacesLog, () => attempt(() => joinHousehold(code)))}>
+        <View style={{ flex: 1 }}>{codeField}</View>
+        <LineButton compact disabled={!parsed} onPress={joinNow}>
           <ButtonLabel title="Join" />
         </LineButton>
       </View>
@@ -165,24 +258,33 @@ function NoHousehold({ replacesLog }: { replacesLog: boolean }) {
   );
 }
 
-function Household() {
+/** The link a partner opens to join (the website hands it to Sprig), with the code to type as well. */
+function inviteMessage(code: InviteCode) {
+  const typed = formatInviteCode(code);
+  return SITE_URL
+    ? `Join me in Sprig: ${SITE_URL}/join/${typed}\nOr enter ${typed} in Sprig › Settings › Sharing.`
+    : `Join me in Sprig: enter ${typed} in Settings › Sharing.`;
+}
+
+function Household({ invite, setInvite, linkIgnored }: { invite: Invite | null; setInvite: (i: Invite) => void; linkIgnored: boolean }) {
   const c = usePalette();
-  const [invite, setInvite] = useState<{ code: InviteCode; expiresAt: number } | null>(null);
   return (
     <View style={{ gap: 8 }}>
+      {linkIgnored && !invite && (
+        <Text variant="footnote" tone="secondary">
+          This phone is already sharing. To join another household, leave this one first.
+        </Text>
+      )}
       {invite ? (
         <View style={{ gap: 6, paddingVertical: 8 }}>
           <Text variant="largeTitle" weight={600} figures selectable accessibilityLabel={`Invite code ${[...invite.code].join(' ')}`}>
             {formatInviteCode(invite.code)}
           </Text>
           <Text variant="footnote" tone="secondary">
-            Your partner enters this in Sprig › Settings › Sharing. It works once, for 48 hours.
+            Your partner opens the link, or enters the code in Settings › Sharing. It works once, for 48 hours.
           </Text>
-          <LineButton
-            look={{ kind: 'solid', color: c.ink }}
-            onPress={() => Share.share({ message: `Join me in Sprig: Settings › Sharing, code ${formatInviteCode(invite.code)}` })}
-          >
-            <ButtonLabel title="Send code" glyph="share" color={solid(c, c.ink).ink} center />
+          <LineButton look={{ kind: 'solid', color: c.ink }} onPress={() => Share.share({ message: inviteMessage(invite.code) })}>
+            <ButtonLabel title="Send invite" glyph="share" color={solid(c, c.ink).ink} center />
           </LineButton>
         </View>
       ) : (

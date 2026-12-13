@@ -123,8 +123,10 @@ The full tour of what Sprig does, screen by screen. The [README](../README.md) h
   when chosen. The home screen widgets switch with it (the iPhone's within a minute, Android's within
   half an hour when the app is closed), and so does the Live Activity at its next update. Lock Screen
   widgets are drawn by iOS in its own tint, so they stay as they are.
-- **Sharing** (optional): sign in with Apple or Google, start a household and invite a partner with
-  a short code. Both phones log offline and sync when they can. When a shared baby has been out of step for
+- **Sharing** (optional): Settings › Sharing says how it works in three steps, then signs in with Apple or
+  Google. **Start sharing** makes a household and goes straight on to the invite: a short code and **Send invite**,
+  which shares a link (`sprigbaby.app/join/ABC-234`) with the code beside it. Opening the link (or Welcome's
+  **Join my partner**) lands on the join step, the code already filled in after sign-in. Both phones log offline and sync when they can. When a shared baby has been out of step for
   over five minutes, Today says so under the clocks ("Not synced since 9:40"); Sharing shows the last sync.
   **Delete account** leaves the household (deleting it with its shared entries if no one else is in it), forgets
   the user on the server and signs out; everything stays on the phone. An Apple account confirms with Apple once more,

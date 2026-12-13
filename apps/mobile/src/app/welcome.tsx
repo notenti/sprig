@@ -49,7 +49,7 @@ function Choose({ onNew }: { onNew: () => void }) {
   const join = () => {
     updateSettings({ welcomed: true });
     router.replace('/');
-    router.push('/settings/sharing');
+    router.push({ pathname: '/settings/sharing', params: { join: '1' } });
   };
   return (
     <>
