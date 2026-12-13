@@ -74,7 +74,7 @@
               "name": "SinceLastFeed",
               "previewImage": "./assets/widgets/sincelastfeed-preview.png",
               "label": "Since last feed",
-              "description": "Time since the last feed, the next side, and pee and poop buttons",
+              "description": "Time since the last feed and diaper, with buttons to start a feed or log pee and poop",
               "minWidth": "180dp",
               "minHeight": "110dp",
               "targetCellWidth": 3,
