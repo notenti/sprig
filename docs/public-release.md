@@ -70,7 +70,7 @@ Tips to the developer are digital purchases, so inside the app they go through e
 
 - [ ] A consumable tip or two ("Buy me a coffee", "A bigger coffee") with StoreKit and Play Billing, from About. No
       perks, nothing unlocked, no nagging.
-- [ ] A Buy Me a Coffee (or similar) link on the website, where store rules don't apply. A link in the app to it is
+- [x] A Buy Me a Coffee link on the website (https://buymeacoffee.com/notenti), where store rules don't apply. A link in the app to it is
       allowed only on some storefronts (the US App Store since 2025); check the current rules before adding one.
 
 ## 5. Website
@@ -81,7 +81,7 @@ A few static pages, on Cloudflare (Workers static assets), at a domain of its ow
 - [ ] Privacy policy: the log lives on the phone; sharing is opt-in and syncs only to the household's own server
       object; the server keeps the provider's user id, no names or emails; no analytics; how to delete.
 - [ ] Support and account deletion.
-- [ ] The tip link.
+- [x] The tip link.
 - [ ] `/.well-known/apple-app-site-association` and `/.well-known/assetlinks.json`, and `/join/<code>` for invite links.
 
 ## 6. Launch

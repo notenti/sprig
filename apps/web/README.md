@@ -30,7 +30,7 @@ cf deploy public
 
 ## Before launch
 
-- The Buy Me a Coffee link (`index.html`, commented out until the page exists) and the store badges. Support
+- The store badges. Support
   points at GitHub Issues until there's a support address.
 - Read the privacy policy against the app, and add the Delete account steps once that ships.
 - For invite links: `/.well-known/apple-app-site-association` (Team ID and bundle id) and
