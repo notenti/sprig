@@ -6,14 +6,14 @@ import { Pressable, useWindowDimensions, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Line, Rect } from 'react-native-svg';
 import { time } from '../../data/format';
-import { glyphSize, Icon, solid, Text, usePalette, type Glyph } from '../../ui/theme';
+import { glyphSize, Icon, scaleFor, SIZES, solid, Text, usePalette, type Glyph } from '../../ui/theme';
 import { CLOCK, hourLabel, railX } from './model';
 
 /** The clock's sizes, grown with the text size like @ScaledMetric. */
 export function useClockSizes() {
   const { fontScale } = useWindowDimensions();
   return useMemo(() => {
-    const k = Math.max(1, fontScale);
+    const k = Math.max(1, scaleFor(SIZES.body, fontScale));
     return {
       hourHeight: CLOCK.hourHeight * k,
       shortRow: CLOCK.shortRow * k,
