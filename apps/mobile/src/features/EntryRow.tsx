@@ -23,11 +23,13 @@ export function showEntry(e: Entry) {
   router.push({ pathname: '/entry', params: { id: e.id } });
 }
 
-/** An entry's glyph: nursing for a feed, pee and poop for a diaper. Sized like an `Icon`. */
+/** An entry's glyph: nursing for a feed, pee and poop for a diaper, the wet floor sign for an accident. Sized like an `Icon`. */
 export function EntryGlyph({ e, ...fit }: GlyphFit & { e: Entry }) {
   const c = usePalette();
   if (e.kind === 'feed') return <Icon name="nursing" {...fit} color={c.ink} />;
   if (e.kind === 'diaper') return <DiaperGlyph kind={diaperKind(e)} {...fit} />;
+  // An accident is a potty entry, but it's drawn as one, not as a sit on the potty.
+  if (e.kind === 'potty' && e.outcome === 'accident') return <Icon name="accident" {...fit} color={c.ink} />;
   const alert = (e.kind === 'temperature' && isFever(e)) || eventIsRunning(e);
   return <Icon name={e.kind} {...fit} color={alert ? c.ink : kindColor(c, e.kind)} />;
 }

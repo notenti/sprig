@@ -77,10 +77,11 @@ The full tour of what Sprig does, screen by screen. The [README](../README.md) h
   everything on one page, with no separate charts screen. It opens on Today's sections as count tiles, each a day's average
   over the days so far: **Feed** (feeds, left and right nursing time, the
   gap between feeds and the longest stretch, and bottles, volume in bottles, pumped, solids and foods
-  when there were any), **Diaper** (pee, poop, diapers, the longest without poop, and potty when
-  there's potty training), **Sleep** (asleep, naps, the longest sleep), and **Care** (tummy time,
+  when there were any), **Diaper** (pee and poop, counted wherever they happened as on Today, diapers, the longest without
+  poop, and, headed **Diaper and potty** while there's potty training, sits that came to something in the
+  potty and accidents), **Sleep** (asleep, naps, the longest sleep), and **Care** (tummy time,
   baths) and **Health** when there were any. Each section has small charts by day (by week past 60 days, as a day's average) (nursing time by
-  side, bottle volume, pumped, pee and poop, night sleep and naps, tummy time), each naming its
+  side, bottle volume, pumped, pee and poop, in the potty and accidents, night sleep and naps, tummy time), each naming its
   busiest day; tap a day's bar to open that day. Health's **See all** lists its entries.
   **A range** is added up rather than
   drawn day by day. **A typical day** lays all its days over one: how often the baby was asleep at

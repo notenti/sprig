@@ -79,7 +79,8 @@ export type DiaperRecord = { at: number; pee: boolean; poop: boolean };
 export type VolumeRecord = { at: number; kind: 'bottle' | 'pump'; contents: BottleContents | null; ml: number };
 export type CareRecord = { at: number; kind: 'tummyTime' | 'bath'; seconds: number };
 export type SolidsRecord = { at: number; foods: string[] };
-export type PottyRecord = { at: number; accident: boolean };
+/** A sit on the potty or an accident, and what came of it. */
+export type PottyRecord = { at: number; accident: boolean; pee: boolean; poop: boolean };
 
 /** The entries near the shown periods, reduced to what the charts need. */
 export type InsightData = {
@@ -116,7 +117,7 @@ export function insightData(log: readonly Entry[], window: Interval, now: number
       else if (e.kind === 'tummyTime') data.care.push({ at: e.at, kind: 'tummyTime', seconds: elapsed(e, now) });
       else if (e.kind === 'bath') data.care.push({ at: e.at, kind: 'bath', seconds: 0 });
       else if (e.kind === 'solids') data.solids.push({ at: e.at, foods: splitFoods(e.foods) });
-      else if (e.kind === 'potty') data.potty.push({ at: e.at, accident: e.outcome === 'accident' });
+      else if (e.kind === 'potty') data.potty.push({ at: e.at, accident: e.outcome === 'accident', pee: e.pee, poop: e.poop });
     }
   }
   return data;
@@ -157,7 +158,7 @@ export type Summary = {
   avgFeedSec: number | null;
   avgIntervalSec: number | null;
   longestStretchSec: number | null;
-  /** Longest run without a poop diaper that ends in the period (the current run counts too). */
+  /** Longest run without a poop (in a diaper, the potty or an accident) that ends in the period (the current run counts too). */
   longestPoopGapSec: number | null;
 };
 
@@ -190,8 +191,10 @@ export function summary(i: Interval, d: InsightData): Summary {
     }
   const ds = d.diapers.filter((x) => contains(i, x.at));
   s.diapers = ds.length;
-  s.pee = ds.filter((x) => x.pee).length;
-  s.poop = ds.filter((x) => x.poop).length;
+  // Pee and poop count every one, in a diaper, the potty or an accident, as Today does; Diapers counts diapers.
+  const all = wetsAndDirties(d).filter((x) => contains(i, x.at));
+  s.pee = all.filter((x) => x.pee).length;
+  s.poop = all.filter((x) => x.poop).length;
   if (inPeriod.length) s.avgFeedSec = inPeriod.reduce((t, f) => t + f.totalSeconds, 0) / inPeriod.length;
   // Every feed as a span; a bottle is an instant.
   const spans = [...inPeriod.map((f) => [f.start, f.end] as const), ...bottlesIn.map((t) => [t, t] as const)].sort((a, b) => a[0] - b[0]);
@@ -206,7 +209,7 @@ export function summary(i: Interval, d: InsightData): Summary {
     s.longestStretchSec = longest / 1000;
   }
   // Gaps that end in the period, starting from the last poop before it, plus the one still open.
-  const poops = d.diapers.filter((x) => x.poop).map((x) => x.at).sort((a, b) => a - b);
+  const poops = wetsAndDirties(d).filter((x) => x.poop).map((x) => x.at).sort((a, b) => a - b);
   const gaps: number[] = [];
   for (let k = 1; k < poops.length; k++) if (contains(i, poops[k])) gaps.push(poops[k] - poops[k - 1]);
   const openEnd = Math.min(i.end, now);
@@ -218,7 +221,22 @@ export function summary(i: Interval, d: InsightData): Summary {
 
 // MARK: Buckets
 
-export type DayBucket = { day: number; leftMin: number; rightMin: number; feeds: number; bottles: number; pee: number; poop: number };
+/** Every pee and poop: diapers, potty sits and accidents. */
+const wetsAndDirties = (d: InsightData): { at: number; pee: boolean; poop: boolean }[] => [...d.diapers, ...d.potty];
+/** A sit counts as in the potty when something came of it; a sit with nothing isn't one. */
+const inThePotty = (r: PottyRecord) => !r.accident && (r.pee || r.poop);
+
+export type DayBucket = {
+  day: number;
+  leftMin: number;
+  rightMin: number;
+  feeds: number;
+  bottles: number;
+  pee: number;
+  poop: number;
+  inPotty: number;
+  accidents: number;
+};
 
 function dayKeys(i: Interval) {
   const keys: number[] = [];
@@ -227,7 +245,7 @@ function dayKeys(i: Interval) {
 }
 
 export function days(i: Interval, d: InsightData): DayBucket[] {
-  const map = new Map(dayKeys(i).map((day) => [day, { day, leftMin: 0, rightMin: 0, feeds: 0, bottles: 0, pee: 0, poop: 0 }]));
+  const map = new Map(dayKeys(i).map((day) => [day, { day, leftMin: 0, rightMin: 0, feeds: 0, bottles: 0, pee: 0, poop: 0, inPotty: 0, accidents: 0 }]));
   for (const f of d.feeds) {
     if (contains(i, f.start)) map.get(startOfDay(f.start))!.feeds++;
     for (const seg of f.segments)
@@ -239,11 +257,17 @@ export function days(i: Interval, d: InsightData): DayBucket[] {
       }
   }
   for (const t of bottleTimes(d)) if (contains(i, t)) map.get(startOfDay(t))!.bottles++;
-  for (const x of d.diapers)
+  for (const x of wetsAndDirties(d))
     if (contains(i, x.at)) {
       const b = map.get(startOfDay(x.at))!;
       if (x.pee) b.pee++;
       if (x.poop) b.poop++;
+    }
+  for (const r of d.potty)
+    if (contains(i, r.at)) {
+      const b = map.get(startOfDay(r.at))!;
+      if (r.accident) b.accidents++;
+      else if (inThePotty(r)) b.inPotty++;
     }
   return [...map.values()];
 }
@@ -324,11 +348,12 @@ export function solids(i: Interval, d: InsightData): SolidsTotals {
   return { meals: inside.length, foods: new Set(inside.flatMap((r) => r.foods.map((f) => f.toLowerCase()))).size };
 }
 
+/** Sits and accidents: `inPotty` only counts the sits that came to something, as Today does. */
 export type PottyTotals = { tries: number; inPotty: number; accidents: number };
 export function potty(i: Interval, d: InsightData): PottyTotals {
   const inside = d.potty.filter((r) => contains(i, r.at));
   const accidents = inside.filter((r) => r.accident).length;
-  return { tries: inside.length, inPotty: inside.length - accidents, accidents };
+  return { tries: inside.length, inPotty: inside.filter(inThePotty).length, accidents };
 }
 
 // MARK: Comparison

@@ -113,11 +113,11 @@ export const GLYPH_PATHS = {
     { d: 'M6.5 9.5V5a1 1 0 0 1 1-1h2a1 1 0 0 1 1 1v4.5' },
     { d: 'M8.5 18l-1 2.5M15.5 18l1 2.5' },
   ],
-  // An accident while potty training: a drop over a puddle on the floor. Ink, like the potty: it's an act, and the
-  // pee or poop it was gets its own color.
+  // An accident while potty training: a wet floor sign with a drop on it. Not a drop alone, which would read as
+  // Pee beside it. Ink, like the potty: it's an act, and the pee or poop it was gets its own color.
   accident: [
-    { d: 'M12 2.5c-.75.92-5 5.3-5 8.75a5 5 0 0 0 10 0c0-3.45-4.25-7.83-5-8.75Z', fill: 'state' },
-    { d: 'M4.75 18.25h14.5a1.63 1.63 0 0 1 0 3.25H4.75a1.63 1.63 0 0 1 0-3.25Z', fill: 'state' },
+    { d: 'M10.5 3.5h3a1.5 1.5 0 0 1 1.45 1.1L19.2 18.1a1.5 1.5 0 0 1-1.45 1.9H6.25a1.5 1.5 0 0 1-1.45-1.9L9.05 4.6A1.5 1.5 0 0 1 10.5 3.5Z', fill: 'state' },
+    { d: 'M12 9c-.5.6-2.5 2.9-2.5 4.5a2.5 2.5 0 0 0 5 0c0-1.6-2-3.9-2.5-4.5Z' },
   ],
   // A reminder: a bell and its clapper.
   bell: [

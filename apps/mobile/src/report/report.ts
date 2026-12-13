@@ -160,7 +160,10 @@ export function reportHTML(log: readonly Entry[], baby: ReportBaby, days: number
   const potty = of('potty');
   if (potty.length) {
     const accidents = potty.filter((e) => e.outcome === 'accident').length;
-    sections.push(section('Potty', fact('Tries', String(potty.length), `${potty.length - accidents} in the potty, ${plural(accidents, 'accident')}`)));
+    // In the potty only when something came of the sit; a sit with nothing is counted on its own.
+    const inPotty = potty.filter((e) => e.outcome !== 'accident' && (e.pee || e.poop)).length;
+    const nothing = potty.length - accidents - inPotty;
+    sections.push(section('Potty', fact('Tries', String(potty.length), `${inPotty} in the potty, ${nothing} with nothing, ${plural(accidents, 'accident')}`)));
   }
 
   // Sleep
