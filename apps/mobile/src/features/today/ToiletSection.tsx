@@ -98,7 +98,8 @@ export function ToiletSection(p: { log: Entry[]; lead: 'diaper' | 'potty'; train
 
   const { layout, heightStyle, run } = useBelt(!!move);
 
-  // A result waiting for the belt to stop. If the row goes away first (a tap elsewhere), it's saved then.
+  // A result tapped, saved once the belt is moving (so the counts change with the tap, and the save's redraw of Today
+  // doesn't hold up the belt's start). If the row goes away first (a tap elsewhere), it's saved then.
   const unsaved = useRef<Save | null>(null);
   useEffect(
     () => () => {
@@ -146,6 +147,7 @@ export function ToiletSection(p: { log: Entry[]; lead: 'diaper' | 'potty'; train
       row: next,
       save,
     });
+    if (save) requestAnimationFrame(() => requestAnimationFrame(flush));
     // The belt has stopped: draw the new row at rest, with nothing moved or scaled.
     run(spec, () => {
       flush();
