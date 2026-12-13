@@ -14,6 +14,7 @@ import * as Tracker from '../../data/tracker';
 import { ButtonLabel, LineButton, SectionHead, tap, useNow } from '../../ui/components';
 import { tint } from '../../ui/palette';
 import { Icon, sideColor, solid, Text, TILE, usePalette, useReduceMotion } from '../../ui/theme';
+import { TimerFace } from './TimerFace';
 
 type Props = {
   feed: FeedEntry | undefined;
@@ -669,23 +670,7 @@ function TileFace({ side, seconds, ink, glyph }: { side: Side; seconds: number; 
         paddingVertical: 12,
       }}
     >
-      <View style={{ flex: 1, gap: 2 }}>
-        <View
-          style={{
-            flexDirection: 'row',
-            alignItems: 'center',
-            gap: 6,
-          }}
-        >
-          <Icon name="nursing" role="lead" text="subheadline" color={ink} />
-          <Text variant="subheadline" weight={600} color={ink}>
-            {sideName(side)}
-          </Text>
-        </View>
-        <Text size={32} weight={600} figures color={ink} numberOfLines={1} adjustsFontSizeToFit>
-          {clock(seconds)}
-        </Text>
-      </View>
+      <TimerFace glyph="nursing" title={sideName(side)} seconds={seconds} ink={ink} />
       <View style={{ opacity: 0.8 }}>
         <Icon name={glyph} role="solo" text="footnote" color={ink} />
       </View>
@@ -702,7 +687,8 @@ function BottleTile({ bottle }: { bottle: EventEntry }) {
   const now = useNow(1000);
   const { fill, ink } = solid(c, c.heather);
   const title = `Bottle${bottle.contents ? ` of ${contentsTitle(bottle.contents).toLowerCase()}` : ''}`;
-  const clockText = clock(elapsed(bottle, now));
+  const seconds = elapsed(bottle, now);
+  const clockText = clock(seconds);
   return (
     <Pressable
       onPress={() => router.push({ pathname: '/event', params: { id: bottle.id } })}
@@ -720,17 +706,7 @@ function BottleTile({ bottle }: { bottle: EventEntry }) {
         paddingVertical: 12,
       })}
     >
-      <View style={{ flex: 1, gap: 2 }}>
-        <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
-          <Icon name="bottle" role="lead" text="subheadline" color={ink} />
-          <Text variant="subheadline" weight={600} color={ink} numberOfLines={1}>
-            {title}
-          </Text>
-        </View>
-        <Text size={32} weight={600} figures color={ink} numberOfLines={1} adjustsFontSizeToFit>
-          {clockText}
-        </Text>
-      </View>
+      <TimerFace glyph="bottle" title={title} seconds={seconds} ink={ink} />
       <TippingBottle color={ink} />
     </Pressable>
   );
