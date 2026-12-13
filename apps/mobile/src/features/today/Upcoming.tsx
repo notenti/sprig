@@ -2,7 +2,7 @@
 // allows, the household's one-off reminders), and today so far. Everything else is logged from the + sheet.
 import { router } from 'expo-router';
 import { Pressable, View } from 'react-native';
-import { ago, clock, duration, time } from '../../data/format';
+import { ago, duration, time } from '../../data/format';
 import { elapsed } from '../../data/model';
 import { useReminders } from '../../data/reminders';
 import { addDays, startOfDay, type DayCounts } from '../../data/queries';
@@ -13,6 +13,7 @@ import { medicineGap, nextDoses } from '../../reminders/medicine';
 import { Hairline, LineButton, SectionHead, tap, useNow } from '../../ui/components';
 import { tint } from '../../ui/palette';
 import { Icon, solid, Text, TILE, usePalette, type Glyph } from '../../ui/theme';
+import { TimerFace } from './TimerFace';
 import { showEntry } from '../EntryRow';
 import { TodayRow } from './TodayRow';
 
@@ -28,18 +29,9 @@ export function RunningTimer({ running }: { running: EventEntry }) {
   // At Midnight `solid` is a strong tint, so the card doesn't light the room.
   const card = solid(c, c.ink);
   return (
-    <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12, paddingVertical: 14, paddingLeft: 16, paddingRight: 14, borderRadius: 20, backgroundColor: card.fill }}>
-      <Icon name={kind} role="lead" text="title3" color={card.ink} />
-      <View style={{ flex: 1, gap: 2 }} accessible accessibilityLabel={`${title}, ${duration(seconds)}`}>
-        <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
-          <View style={{ width: 7, height: 7, borderRadius: 4, backgroundColor: c.ink }} />
-          <Text variant="footnote" color={card.ink} style={{ opacity: 0.85 }} numberOfLines={1}>
-            {title}
-          </Text>
-        </View>
-        <Text size={30} weight={700} figures color={card.ink} numberOfLines={1}>
-          {clock(seconds)}
-        </Text>
+    <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12, paddingVertical: 12, paddingHorizontal: 14, borderRadius: TILE, backgroundColor: card.fill }}>
+      <View style={{ flex: 1 }} accessible accessibilityLabel={`${title}, ${duration(seconds)}`}>
+        <TimerFace glyph={kind} title={title} seconds={seconds} ink={card.ink} />
       </View>
       <Pressable
         onPress={() => {
