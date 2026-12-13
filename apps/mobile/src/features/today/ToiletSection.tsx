@@ -48,6 +48,15 @@ const widths = (tiles: Tile[], width: number) => beltWidths(tiles.map((t) => t.w
 
 type Move = { spec: BeltSpec; tiles: (Tile & { act0: ToiletAct | null })[]; to: Shown; row: Row };
 
+/**
+ * Logs a result a frame after the tap, stamped with the time of the tap. Saving redraws all of Today; done before the
+ * belt starts, it holds the row still for that long, so the tap seems not to have landed.
+ */
+function saveSoon(act: ToiletAct, result: DiaperKind, saved: (id: string) => void) {
+  const at = Date.now();
+  requestAnimationFrame(() => saved(Tracker.logToilet(act, result, at)));
+}
+
 export function ToiletSection(p: { log: Entry[]; lead: 'diaper' | 'potty'; training: boolean; last: DiaperEntry | EventEntry | undefined }) {
   const reduce = useReduceMotion();
   const [width, setWidth] = useState(0);
@@ -103,14 +112,11 @@ export function ToiletSection(p: { log: Entry[]; lead: 'diaper' | 'potty'; train
   const cancel = () => go({ kind: 'acts' }, true, row);
   const pick = (act: ToiletAct, result: DiaperKind) => {
     if (shown.kind !== 'results' || move) return;
-    const at = Date.now();
     success();
     // The row the log now makes: the act just done is the big one (an accident leaves it as it was), and a sit on
     // the potty or an accident starts training.
     go({ kind: 'acts' }, true, { lead: act === 'accident' ? row.lead : act, training: row.training || act !== 'diaper' });
-    // Saved a frame later, at the time of the tap: the save redraws all of Today, and done first it holds the belt
-    // still for that long, so the tap seems not to have landed.
-    requestAnimationFrame(() => setLogged({ id: Tracker.logToilet(act, result, at) }));
+    saveSoon(act, result, (id) => setLogged({ id }));
   };
 
   const sub = shown.kind === 'results' && !move ? 'What happened?' : move?.to.kind === 'results' ? 'What happened?' : lastLine(p.last);

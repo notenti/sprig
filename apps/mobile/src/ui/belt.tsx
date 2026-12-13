@@ -8,9 +8,11 @@ import Reanimated, { type SharedValue, useAnimatedStyle, useDerivedValue, useSha
 import { scheduleOnRN } from 'react-native-worklets';
 
 export const BELT_GAP = 8;
-/** The spring every arriving tile rides: about 6% over, settled in about 420 ms. */
-// Done once a tile is within about half a point of rest, not the spring's default hair's breadth: the row takes taps
-// again only when the belt is done, and the last quarter second of a default spring moves nothing you can see.
+/**
+ * The spring every arriving tile rides: about 6% over, settled in about 420 ms. It counts as done once a tile is within
+ * about half a point of rest, not the default hair's breadth: the row takes taps again only when the belt is done, and
+ * the default's last fraction of a second moves nothing you can see.
+ */
 const SPRING = { stiffness: 800, damping: 38, mass: 1, energyThreshold: 2e-6 };
 /** Each arriving tile starts this many ms after the one ahead of it, per point of belt between them. */
 const LAG_PER_PT = 0.2;
