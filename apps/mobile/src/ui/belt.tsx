@@ -3,7 +3,7 @@
 // tiles grow from nothing on a spring, each a little after the one ahead of it on the belt; leaving tiles give up
 // their room from the end the belt runs toward, shrinking evenly so each keeps its shape. Feed and Diaper both ride
 // it. Each row keeps its own sides: the tiles a tap brings come in from the left, the resting row from the right.
-import type { ReactNode } from 'react';
+import { type ReactNode, useEffect } from 'react';
 import Reanimated, { type SharedValue, useAnimatedStyle, useDerivedValue, useSharedValue, withDelay, withSpring } from 'react-native-reanimated';
 import { scheduleOnRN } from 'react-native-worklets';
 
@@ -33,8 +33,13 @@ export function beltWidths(weights: number[], width: number) {
   return weights.map((w) => w * unit);
 }
 
-/** The springs and layout of one row's belt. `run` starts a move and calls `onDone` once every tile has settled. */
-export function useBelt() {
+/**
+ * The springs and layout of one row's belt. `run` starts a move and calls `onDone` once every tile has settled.
+ * `moving` is whether the row is drawing its tiles on the belt: the belt keeps them where they stopped until the row
+ * has drawn itself at rest, so nothing jumps back to where the move began in between (the save's redraw can hold
+ * that commit up for a few frames).
+ */
+export function useBelt(moving: boolean) {
   const s0 = useSharedValue(1);
   const s1 = useSharedValue(1);
   const s2 = useSharedValue(1);
@@ -72,10 +77,11 @@ export function useBelt() {
     });
   }
 
-  /** The belt has stopped: the row draws itself at rest again. */
-  const stop = () => spec.set(null);
+  useEffect(() => {
+    if (!moving) spec.set(null);
+  }, [moving, spec]);
 
-  return { layout, heightStyle, run, stop };
+  return { layout, heightStyle, run };
 }
 
 /**

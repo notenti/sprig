@@ -148,7 +148,7 @@ function FeedBlock({ feed, lastFeed }: { feed: FeedEntry | undefined; lastFeed: 
   const [width, setWidth] = useState(0);
   const [shown, setShown] = useState<Mode>(mode);
   const [move, setMove] = useState<Move | null>(null);
-  const { layout, heightStyle, run, stop } = useBelt();
+  const { layout, heightStyle, run } = useBelt(!!move);
   // The feed on the tiles, kept so they can still show it while they go out after Done or Discard.
   const [held, setHeld] = useState<{ feed: FeedEntry; now: number } | null>(feed ? { feed, now } : null);
   if (feed && (held?.feed !== feed || held.now !== now)) setHeld({ feed, now });
@@ -174,7 +174,6 @@ function FeedBlock({ feed, lastFeed }: { feed: FeedEntry | undefined; lastFeed: 
     run(spec, () => {
       setShown(to);
       setMove(null);
-      stop();
     });
     // The belt's functions keep their identity across renders, and the tiles are read as they are when it starts.
     // eslint-disable-next-line react-hooks/exhaustive-deps

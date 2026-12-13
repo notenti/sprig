@@ -96,7 +96,7 @@ export function ToiletSection(p: { log: Entry[]; lead: 'diaper' | 'potty'; train
     return () => clearTimeout(t);
   }, [logged]);
 
-  const { layout, heightStyle, run, stop } = useBelt();
+  const { layout, heightStyle, run } = useBelt(!!move);
 
   // A result waiting for the belt to stop. If the row goes away first (a tap elsewhere), it's saved then.
   const unsaved = useRef<Save | null>(null);
@@ -151,7 +151,6 @@ export function ToiletSection(p: { log: Entry[]; lead: 'diaper' | 'potty'; train
       flush();
       setShown(to);
       setMove(null);
-      stop();
     });
   }
 
@@ -166,6 +165,8 @@ export function ToiletSection(p: { log: Entry[]; lead: 'diaper' | 'potty'; train
   };
   // A tap felt now; done now, or once the belt stops if it's moving.
   const press = (q: Queued) => {
+    // One tap waits at a time: the first wins, so a second tap in the same slide can't undo it.
+    if (move && queued) return;
     if (q.kind === 'open') tap();
     else success();
     if (move) setQueued(q);
