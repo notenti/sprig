@@ -4,7 +4,7 @@
 // it comes to the front, and when a LiveActivityIntent runs in the app (modules/live-activity).
 //
 // Taps are taken off the queue before they're written, so a replay never toggles a side twice.
-// A diaper also carries the id its entry gets, so one written twice is still one entry.
+// A diaper or potty trip also carries the id its entry gets, so one written twice is still one entry.
 import { Alert, AppState, Platform } from 'react-native';
 import { entries } from '../data/log';
 import { DIAPER_KINDS, other, sideName, type DiaperKind } from '../data/model';
@@ -17,7 +17,7 @@ import { storage } from './ios';
 const KEY = 'pendingActions';
 
 type Action =
-  | { id: string; type: 'diaper'; kind: DiaperKind; at: number }
+  | { id: string; type: 'diaper' | 'potty'; kind: DiaperKind; at: number }
   | { id: string; type: 'tap' | 'start' | 'otherSide'; side: Side; at: number }
   | { id: string; type: 'finish' | 'sleepStart' | 'sleepStop'; at: number };
 
@@ -38,6 +38,7 @@ function valid(a: unknown): a is Action {
   if (typeof id !== 'string' || typeof at !== 'number') return false;
   switch (type) {
     case 'diaper':
+    case 'potty':
       return DIAPER_KINDS.includes(kind as DiaperKind);
     case 'tap':
     case 'start':
@@ -69,6 +70,8 @@ function apply(a: Action) {
   switch (a.type) {
     case 'diaper':
       return Tracker.logDiaper(a.kind, a.at, a.id);
+    case 'potty':
+      return Tracker.logPotty(a.kind, 'potty', a.at, a.id);
     case 'tap':
       return Tracker.tap(a.side, a.at);
     case 'start':

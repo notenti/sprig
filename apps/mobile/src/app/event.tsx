@@ -97,7 +97,8 @@ const mlFrom = (text: string) => {
   return Units.usesMetric() ? v : Units.ml(v);
 };
 
-type Params = { id?: string; kind?: string; name?: string };
+/** A new potty entry from Today's Potty buttons: `type` pee, poop or both, `outcome` potty or accident. */
+type Params = { id?: string; kind?: string; name?: string; type?: string; outcome?: string };
 
 export default function EventEditor() {
   // `name` starts a new medicine dose from the last dose of that medicine (Today's Coming up).
@@ -120,7 +121,13 @@ function EventForm({ params, existing, kind }: { params: Params; existing: Event
   const initial = useMemo(() => {
     if (!existing) {
       const named = kind === 'medicine' && params.name ? recentMedicines(entries(), 50).find((m) => m.name.toLowerCase() === params.name!.toLowerCase()) : undefined;
-      return newDraft(kind, named ?? lastEvent(entries(), kind));
+      const fresh = newDraft(kind, named ?? lastEvent(entries(), kind));
+      if (kind === 'potty') {
+        const type = params.type === 'pee' || params.type === 'poop' || params.type === 'both' ? params.type : null;
+        if (type) fresh.d = { ...fresh.d, pee: type !== 'poop', poop: type !== 'pee' };
+        if (params.outcome === 'potty' || params.outcome === 'accident') fresh.d = { ...fresh.d, outcome: params.outcome };
+      }
+      return fresh;
     }
     // A running timer opens at its length so far; saving stops it.
     const seconds = running ? Math.max(60, elapsed(existing)) : (existing.durationSeconds ?? 0);
@@ -147,7 +154,7 @@ function EventForm({ params, existing, kind }: { params: Params; existing: Event
       left: existing.leftML ?? 0,
       right: existing.rightML ?? 0,
     };
-  }, [existing, kind, running, params.name]);
+  }, [existing, kind, running, params.name, params.type, params.outcome]);
 
   const now = useNow(30_000);
   const [d, setD] = useState<Draft>(initial.d);

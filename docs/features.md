@@ -16,17 +16,30 @@ The full tour of what Sprig does, screen by screen. The [README](../README.md) h
   and a smaller ▶ for the other, which asks before starting off-turn; each side keeps its place, Left
   always left of Right), and a Bottle button whose
   sheet picks breast milk or formula and the amount. While nursing, each side keeps its own clock
-  (tap a side to switch, the running side to pause) and **Done** saves the feed. Bottles count as a
+  (tap a side to switch, the running side to pause) and **Done** saves the feed. Starting and finishing a
+  feed move the row on the same belt as Diaper's: the side clocks come in from the left as the Start row
+  leaves to the right, and the other way after Done. Bottles count as a
   feed but don't change which breast is next. A bottle can be logged afterwards or timed with the
-  bottle timer. **Diaper** buttons log a pee, poop or both, and the sheet sets the time, amount and
-  a poop's color and consistency (red, white or black show a note to call the pediatrician).
+  bottle timer. **Diaper** (headed **Diaper and potty** while potty training) is a row of what you did:
+  a diaper change, a sit on the potty, or (while training) an accident, each in its own place, with the one
+  done last big and solid with when it was. Tap one and the same row becomes what happened: Pee and Poop big
+  in their colors, then Both, and Dry for a diaper or Nothing for the potty (an accident is pee, poop or
+  both). Tapping one logs it now, and the row turns back; Cancel on the heading goes back without logging.
+  For half a minute after, Edit on the heading opens the entry for the time, amounts, poop color and
+  consistency (red, white or black show a note to call the pediatrician), or to delete it. The tiles move as
+  one belt: they never stretch, fade or turn, and the row is always full. Potty training starts with the
+  first sit on the potty (the small Potty tile is always there) and ends 30 days after the last; there's no
+  switch. While training, the since strip's second column is **since pee** (in the potty, an accident or a
+  diaper: when to offer the potty next) instead of since diaper.
   **Coming up** holds only what's due at a time, each with its one action: the next dose of each
   medicine given lately with the hours between doses set (Gave it opens the medicine at its last
   dose) and the household's one-off reminders (Done); it's hidden when nothing is due. Sleep starts
   from the + sheet or a shortcut (its timer keeps running with the app closed). A running sleep or
   tummy-time timer moves to the top of Today as an ink card with its clock and Woke up or Stop. **Today so far**
-  counts feeds, pee, poop and sleep since midnight and lists the latest three entries, with the whole
-  day one tap away in History. A potty pee or poop counts for "since pee" and "since poop".
+  counts feeds, pee, poop (in a diaper or the potty) and sleep since midnight, and while potty training
+  (or on a day with a potty entry) the trips that came to something in the potty and the accidents; it
+  lists the latest three entries, with the whole day one tap away in History. A potty pee or poop counts
+  for "since pee" and "since poop".
 - **The + sheet** logs everything else in one tap: tummy time and sleep start their timer now;
   pumping, bath, solids (foods, how much, how it went, a possible allergic reaction), potty (pee or
   poop, in the potty or an accident), medicine, temperature (with a fever flag at 100.4 °F / 38 °C)
@@ -138,6 +151,9 @@ The full tour of what Sprig does, screen by screen. The [README](../README.md) h
   (Log Pee, Log Poop, Log Pee + Poop, Start Nursing). Android: "Since last feed" and "Quick Log".
   Both are drawn like Today: the medium Since last feed on both phones is Today's since
   strip (since feed, since diaper) over its tiles, and Quick Log is the Feed tile over Pee, Poop and Both.
+  While the potty is Today's big tile, the widgets follow: since pee instead of since diaper, and Pee,
+  Poop and Both log a trip to the potty (dry, nothing and accidents are logged in the app). Control
+  Center's controls always log a diaper.
   Between feeds they say which side to start on; while nursing, the buttons become a remote. Every
   button shows what it does: ▶ starts a side, ⏸ pauses, ⇄ switches, ✓ Done saves the feed.
 - **During a feed**: on iPhone, a Live Activity on the Lock Screen and in the Dynamic Island (the

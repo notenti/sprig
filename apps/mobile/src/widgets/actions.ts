@@ -8,6 +8,10 @@ import * as Tracker from '../data/tracker';
 export const LOG_PEE = 'LOG_PEE';
 export const LOG_POOP = 'LOG_POOP';
 export const LOG_BOTH = 'LOG_BOTH';
+/** While potty training: in the potty. Their own ids, so a tap on a widget drawn before a switch does what it said. */
+export const POTTY_PEE = 'POTTY_PEE';
+export const POTTY_POOP = 'POTTY_POOP';
+export const POTTY_BOTH = 'POTTY_BOTH';
 export const START_LEFT = 'START_LEFT';
 export const START_RIGHT = 'START_RIGHT';
 export const PAUSE = 'PAUSE';
@@ -19,6 +23,9 @@ const ACTIONS: Record<string, () => void> = {
   [LOG_PEE]: () => Tracker.logDiaper('pee'),
   [LOG_POOP]: () => Tracker.logDiaper('poop'),
   [LOG_BOTH]: () => Tracker.logDiaper('both'),
+  [POTTY_PEE]: () => Tracker.logPotty('pee'),
+  [POTTY_POOP]: () => Tracker.logPotty('poop'),
+  [POTTY_BOTH]: () => Tracker.logPotty('both'),
   [START_LEFT]: () => Tracker.start('left'),
   [START_RIGHT]: () => Tracker.start('right'),
   // Pauses the running side (the same tap as on Today).

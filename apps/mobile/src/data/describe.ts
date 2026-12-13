@@ -184,7 +184,7 @@ export function diaperDetail(d: DiaperEntry) {
 
 export function entryTitle(e: Entry, now = Date.now()) {
   if (e.kind === 'feed') return feedTitle(e, now);
-  if (e.kind === 'diaper') return diaperTitle(diaperKind(e));
+  if (e.kind === 'diaper') return diaperKind(e) === 'dry' ? 'Dry diaper' : diaperTitle(diaperKind(e));
   return eventTitle(e, now);
 }
 

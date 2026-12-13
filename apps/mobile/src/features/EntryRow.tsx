@@ -35,7 +35,9 @@ export function EntryGlyph({ e, ...fit }: GlyphFit & { e: Entry }) {
 /** An entry's glyph in a 44 pt round badge: tinted in the entry's color (pee, poop, bottle), else on wash. */
 export function EntryBadge({ e, size = 44 }: { e: Entry; size?: number }) {
   const c = usePalette();
-  const color = e.kind === 'diaper' ? (diaperKind(e) === 'poop' ? c.bark : c.rain) : e.kind === 'bottle' ? c.heather : null;
+  const kind = e.kind === 'diaper' ? diaperKind(e) : null;
+  // A dry diaper has no pee or poop to color: it sits on wash, like an ink kind.
+  const color = kind === 'poop' ? c.bark : kind === 'pee' || kind === 'both' ? c.rain : e.kind === 'bottle' ? c.heather : null;
   return (
     <View style={{ width: size, height: size, borderRadius: size / 2, alignItems: 'center', justifyContent: 'center', backgroundColor: color ? tint(color) : c.wash }}>
       <EntryGlyph e={e} role="lead" text={size < 44 ? 'subheadline' : 'body'} />

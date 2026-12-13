@@ -4,7 +4,7 @@ import { ago, time } from '../../data/format';
 import { feedingTitle, other, sideName } from '../../data/model';
 import type { Palette } from '../../ui/palette';
 import { widgetPalettes } from './palettes';
-import { FINISH, LOG_BOTH, LOG_PEE, LOG_POOP, PAUSE, startAction } from '../actions';
+import { FINISH, LOG_BOTH, LOG_PEE, LOG_POOP, PAUSE, POTTY_BOTH, POTTY_PEE, POTTY_POOP, startAction } from '../actions';
 import { lastFedAt, type WidgetState } from '../snapshot';
 import { G, GAP, TILE_GLYPH, Label, Row, sideColor, sideLook, solidLook, Space, Frame, Tile, TILE_RADIUS, tintedLook, washLook, hex, type Look } from './parts';
 import type { Glyph } from '../../ui/glyphs';
@@ -66,9 +66,19 @@ function QuickLog({ s, c }: { s: WidgetState; c: Palette }) {
       <Space h={GAP} />
       <Row flex={4}>
         {[
-          <Tile key="pee" action={LOG_PEE} a11y="Log pee" look={solidLook(c, c.rain)} glyph="pee" label="Pee" c={c} />,
-          <Tile key="poop" action={LOG_POOP} a11y="Log poop" look={solidLook(c, c.bark)} glyph="poop" label="Poop" c={c} />,
-          <Tile key="both" action={LOG_BOTH} a11y="Log pee and poop" look={washLook(c)} glyphColor={c.rain} second={c.bark} glyph="peeAndPoop" label="Both" c={c} />,
+          <Tile key="pee" action={s.potty ? POTTY_PEE : LOG_PEE} a11y={s.potty ? 'Log pee in the potty' : 'Log pee'} look={solidLook(c, c.rain)} glyph="pee" label="Pee" c={c} />,
+          <Tile key="poop" action={s.potty ? POTTY_POOP : LOG_POOP} a11y={s.potty ? 'Log poop in the potty' : 'Log poop'} look={solidLook(c, c.bark)} glyph="poop" label="Poop" c={c} />,
+          <Tile
+            key="both"
+            action={s.potty ? POTTY_BOTH : LOG_BOTH}
+            a11y={s.potty ? 'Log pee and poop in the potty' : 'Log pee and poop'}
+            look={washLook(c)}
+            glyphColor={c.rain}
+            second={c.bark}
+            glyph="peeAndPoop"
+            label="Both"
+            c={c}
+          />,
         ]}
       </Row>
     </Frame>

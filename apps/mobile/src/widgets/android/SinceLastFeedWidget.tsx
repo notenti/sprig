@@ -5,13 +5,14 @@ import { feedingTitle, sideName } from '../../data/model';
 import type { Glyph } from '../../ui/glyphs';
 import type { Palette } from '../../ui/palette';
 import { widgetPalettes } from './palettes';
-import { FINISH, LOG_POOP, LOG_PEE, PAUSE, startAction } from '../actions';
-import { lastDiaper, lastFedAt, type WidgetState } from '../snapshot';
+import { FINISH, LOG_POOP, LOG_PEE, PAUSE, POTTY_PEE, POTTY_POOP, startAction } from '../actions';
+import { lastDiaper, lastFedAt, peeNote, type WidgetState } from '../snapshot';
 import { FONT, Frame, PAD, G, hex, Label, Row, sideColor, sideLook, solidLook, Space, Tile, tintedLook, type Size } from './parts';
 
 export const WIDGET_NAME = 'SinceLastFeed';
 
-// Today's since strip over a row of its buttons: "3h 26m / since feed" and "2h 42m / since diaper",
+// Today's since strip over a row of its buttons: "3h 26m / since feed" and "2h 42m / since diaper" (or, while
+// potty training, "since pee", and the pee and poop buttons log a trip to the potty),
 // each after a glyph of the last one, with the clock time under it when there's room. Idle: start the
 // side up next, log a pee or a poop. During a feed: pause or resume the side, Done, and pee and poop
 // when there's room. The strip's times are as of the last redraw (every change, and every 30 minutes);
@@ -27,8 +28,8 @@ function SinceLastFeed({ s, now, c, size }: { s: WidgetState; now: number; c: Pa
   const diaper = lastDiaper(s);
   const running = n?.runningSide ?? null;
   const side = n ? (n.runningSide ?? n.lastSide ?? s.nextSide) : s.nextSide;
-  const pee = <Tile key="pee" action={LOG_PEE} a11y="Log pee" look={solidLook(c, c.rain)} glyph="pee" label="Pee" c={c} />;
-  const poop = <Tile key="poop" action={LOG_POOP} a11y="Log poop" look={solidLook(c, c.bark)} glyph="poop" label="Poop" c={c} />;
+  const pee = <Tile key="pee" action={s.potty ? POTTY_PEE : LOG_PEE} a11y={s.potty ? 'Log pee in the potty' : 'Log pee'} look={solidLook(c, c.rain)} glyph="pee" label="Pee" c={c} />;
+  const poop = <Tile key="poop" action={s.potty ? POTTY_POOP : LOG_POOP} a11y={s.potty ? 'Log poop in the potty' : 'Log poop'} look={solidLook(c, c.bark)} glyph="poop" label="Poop" c={c} />;
   const tiles = n
     ? [
         running ? (
@@ -77,15 +78,19 @@ function SinceLastFeed({ s, now, c, size }: { s: WidgetState; now: number; c: Pa
           />
         )}
         <Rule c={c} />
-        <Column
-          value={diaper ? sinceFigure(diaper.at, now) : '—'}
-          glyph={diaper?.kind === 'poop' ? 'poop' : diaper?.kind === 'pee' ? 'pee' : 'peeAndPoop'}
-          glyphColor={diaper?.kind === 'poop' ? c.bark : c.rain}
-          second={c.bark}
-          line="since diaper"
-          note={tall ? diaperNote(diaper, now) : null}
-          c={c}
-        />
+        {s.potty ? (
+          <Column value={s.lastPee === null ? '—' : sinceFigure(s.lastPee, now)} glyph="pee" glyphColor={c.rain} line="since pee" note={tall ? peeNote(s, time) : null} c={c} />
+        ) : (
+          <Column
+            value={diaper ? sinceFigure(diaper.at, now) : '—'}
+            glyph={diaper?.kind === 'poop' ? 'poop' : diaper?.kind === 'pee' ? 'pee' : 'peeAndPoop'}
+            glyphColor={diaper?.kind === 'poop' ? c.bark : c.rain}
+            second={c.bark}
+            line="since diaper"
+            note={tall ? diaperNote(diaper, now) : null}
+            c={c}
+          />
+        )}
       </FlexWidget>
       <Space flex={1} />
       <Row height={tileHeight}>{tiles}</Row>

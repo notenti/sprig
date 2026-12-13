@@ -255,15 +255,27 @@ struct StatusWidgetView: View {
                 }
                 .frame(maxWidth: .infinity, alignment: .leading)
                 StripRule()
-                SinceSentence(note: diaperNote) {
-                    Text(s.lastDiaper.map { Fmt.sinceFigure($0.at, now: entry.date) } ?? "—")
-                } line: {
-                    HStack(spacing: 5) {
-                        DiaperGlyph(kind: s.lastDiaper?.kind ?? .both, size: 13)
-                        Text("since diaper")
+                if s.isPotty {
+                    SinceSentence(note: s.peeNote) {
+                        Text(s.lastPee.map { Fmt.sinceFigure($0, now: entry.date) } ?? "—")
+                    } line: {
+                        HStack(spacing: 5) {
+                            Glyph("pee", size: 13).foregroundStyle(Theme.pee)
+                            Text("since pee")
+                        }
                     }
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                } else {
+                    SinceSentence(note: diaperNote) {
+                        Text(s.lastDiaper.map { Fmt.sinceFigure($0.at, now: entry.date) } ?? "—")
+                    } line: {
+                        HStack(spacing: 5) {
+                            DiaperGlyph(kind: s.lastDiaper?.kind ?? .both, size: 13)
+                            Text("since diaper")
+                        }
+                    }
+                    .frame(maxWidth: .infinity, alignment: .leading)
                 }
-                .frame(maxWidth: .infinity, alignment: .leading)
             }
             Spacer(minLength: 6)
             HStack(spacing: 8) {
@@ -548,7 +560,7 @@ struct QuickLogSmallView: View {
 
 /// A diaper button, as on Today: pee and poop solid in their colors, both on wash with its glyph in
 /// both colors. Its glyph sits above the word, as on Today's small tiles. Shows a check for a few
-/// seconds after a tap.
+/// seconds after a tap. While potty training it logs a trip to the potty instead.
 struct DiaperTileButton: View {
     let kind: DiaperKind
     let title: String
@@ -560,20 +572,27 @@ struct DiaperTileButton: View {
     var body: some View {
         let logged = snapshot.quickLog.map { $0.kind == kind && $0.isShowing(at: now) } ?? false
         let look = tint.map { Theme.tile($0, filled: true, midnight: midnight) } ?? (Theme.wash, Theme.ink, .clear)
-        Button(intent: QuickLogDiaperIntent(kind: kind)) {
-            ActionTile(title: logged ? "Logged" : title, look: look) {
-                if logged {
-                    Glyph("check", size: Theme.tileGlyph)
-                } else if tint != nil {
-                    Glyph(kind == .pee ? "pee" : "poop", size: Theme.tileGlyph)
-                } else {
-                    DiaperGlyph(kind: kind, size: Theme.tileGlyph)
-                }
+        let tile = ActionTile(title: logged ? "Logged" : title, look: look) {
+            if logged {
+                Glyph("check", size: Theme.tileGlyph)
+            } else if tint != nil {
+                Glyph(kind == .pee ? "pee" : "poop", size: Theme.tileGlyph)
+            } else {
+                DiaperGlyph(kind: kind, size: Theme.tileGlyph)
             }
-            .invalidatableContent()
+        }
+        .invalidatableContent()
+        let what = kind == .both ? "pee and poop" : title.lowercased()
+        Group {
+            if snapshot.isPotty {
+                Button(intent: QuickLogPottyIntent(kind: kind)) { tile }
+                    .accessibilityLabel(logged ? "\(title) logged" : "Log \(what) in the potty")
+            } else {
+                Button(intent: QuickLogDiaperIntent(kind: kind)) { tile }
+                    .accessibilityLabel(logged ? "\(title) logged" : "Log \(title.lowercased())")
+            }
         }
         .buttonStyle(.plain)
-        .accessibilityLabel(logged ? "\(title) logged" : "Log \(title.lowercased())")
     }
 }
 

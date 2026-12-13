@@ -176,7 +176,7 @@ export function ComingUp({ log, now }: { log: Entry[]; now: number }) {
 }
 
 /** Today so far: the day's counts since midnight and its latest few entries, then the whole day in the Log. */
-export function SoFar({ log, today, counts, now }: { log: Entry[]; today: Entry[]; counts: DayCounts; now: number }) {
+export function SoFar({ log, today, counts, now, potty }: { log: Entry[]; today: Entry[]; counts: DayCounts; now: number; potty: boolean }) {
   const c = usePalette();
   const day = startOfDay(now);
   const slept = sleepTotals(log, day, addDays(day, 1), now).totalSec;
@@ -192,6 +192,13 @@ export function SoFar({ log, today, counts, now }: { log: Entry[]; today: Entry[
         <Stat value={String(counts.poop)} label="Poop" color={c.bark} />
         <Stat value={slept > 0 ? duration(slept) : '–'} label="Sleep" wide />
       </View>
+      {/* While potty training (or on a day with a potty entry): how the trips went. Pee and Poop above count them too. */}
+      {potty && (
+        <View style={{ flexDirection: 'row', gap: 8, paddingBottom: 6 }}>
+          <Stat value={String(counts.inPotty)} label="In the potty" />
+          <Stat value={String(counts.accidents)} label={counts.accidents === 1 ? 'Accident' : 'Accidents'} />
+        </View>
+      )}
       {latest.length === 0 ? (
         <Text variant="footnote" tone="secondary" style={{ paddingVertical: 12 }}>
           Nothing logged yet today.

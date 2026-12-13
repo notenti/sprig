@@ -42,7 +42,18 @@ enum PendingActions {
         append(["id": UUID().uuidString.lowercased(), "type": "diaper", "kind": kind.rawValue, "at": ms(now)])
 
         var s = WidgetSnapshot.read(now: now)
-        if kind.hasPee { s.todayPee += 1; s.lastPee = now }
+        if kind.hasPee { s.todayPee += 1; s.lastPee = now; s.lastPeeWhere = "diaper" }
+        if kind.hasPoop { s.todayPoop += 1; s.lastPoop = now }
+        s.quickLog = QuickLog(kind: kind, date: now)
+        save(s)
+    }
+
+    /// While potty training: a pee, poop or both in the potty.
+    static func logPotty(_ kind: DiaperKind, at now: Date = .now) {
+        append(["id": UUID().uuidString.lowercased(), "type": "potty", "kind": kind.rawValue, "at": ms(now)])
+
+        var s = WidgetSnapshot.read(now: now)
+        if kind.hasPee { s.todayPee += 1; s.lastPee = now; s.lastPeeWhere = "potty" }
         if kind.hasPoop { s.todayPoop += 1; s.lastPoop = now }
         s.quickLog = QuickLog(kind: kind, date: now)
         save(s)

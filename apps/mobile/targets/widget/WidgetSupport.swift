@@ -93,6 +93,19 @@ struct QuickLogDiaperIntent: AppIntent {
     }
 }
 
+/// While potty training, the widgets' pee and poop buttons: in the potty. Not offered to Shortcuts.
+struct QuickLogPottyIntent: AppIntent {
+    static let title: LocalizedStringResource = "Quick Log Potty"
+    static let isDiscoverable = false
+    @Parameter(title: "Type") var kind: DiaperKind
+    init() {}
+    init(kind: DiaperKind) { self.kind = kind }
+    func perform() async throws -> some IntentResult {
+        PendingActions.logPotty(kind)
+        return .result()
+    }
+}
+
 /// Same as tapping a side in the app: start, switch sides, or pause the running side. A
 /// LiveActivityIntent, so iOS runs the app's copy (plugins/app-intents), which also updates the
 /// Live Activity; this one queues the tap if the app's can't run.

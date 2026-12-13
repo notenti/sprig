@@ -6,7 +6,7 @@
 import { randomUUID as uuid } from 'expo-crypto';
 import { entries, entriesTable, entry } from './log';
 import { other, runningSegment, totalSeconds, type DiaperKind, hasPee, hasPoop } from './model';
-import { activeFeed, runningEvent, suggestedSide } from './queries';
+import { activeFeed, lastEvent, runningEvent, suggestedSide } from './queries';
 import { REMINDERS, reminderToRow, type EntryId } from '@sprig/shared';
 import {
   dateKey,
@@ -21,6 +21,7 @@ import {
   type EventEntry,
   type EventKind,
   type FeedEntry,
+  type PottyOutcome,
   type Segment,
   type Side,
 } from './schema';
@@ -236,6 +237,26 @@ export function addBaby(name: string, birthDate: number | null = null) {
 /** Soft delete, like entries: the baby's log stays in the store, out of sight. The first baby can't be removed. */
 export function removeBaby(id: string) {
   if (store.hasRow(BABIES, id)) store.setCell(BABIES, id, 'deleted', true);
+}
+
+/** A pee, poop or both in the potty (or an accident), or a sit with nothing (`dry`), with one tap. Never twice for
+ *  one id. `prompted` carries over from the last potty entry: whoever is training keeps their habit. */
+export function logPotty(type: DiaperKind, outcome: PottyOutcome = 'potty', at = Date.now(), id?: string) {
+  if (id && (!isEntryId(id) || store.hasRow(entriesTable(), id))) return;
+  const e = blankEvent('potty', at);
+  write({ ...e, id: (id ?? e.id) as typeof e.id, pee: hasPee(type), poop: hasPoop(type), outcome, prompted: lastEvent(entries(), 'potty')?.prompted ?? null });
+}
+
+/** What Today's toilet row logs: a diaper change, a sit on the potty or an accident. */
+export type ToiletAct = 'diaper' | 'potty' | 'accident';
+
+/** Today's toilet row: the act, then what happened, logged now. `dry` is a dry diaper, or a sit with nothing.
+ *  Returns the new entry's id, for the row's Edit. */
+export function logToilet(act: ToiletAct, result: DiaperKind, at = Date.now()): string {
+  const id = newId();
+  if (act === 'diaper') logDiaper(result, at, id);
+  else logPotty(result, act === 'accident' ? 'accident' : 'potty', at, id);
+  return id;
 }
 
 // MARK: Reminders

@@ -56,13 +56,14 @@ export function runs(f: FeedEntry, now = Date.now()): SideRun[] {
 
 // MARK: Diapers
 
-export type DiaperKind = 'pee' | 'poop' | 'both';
-export const DIAPER_KINDS: DiaperKind[] = ['pee', 'poop', 'both'];
+/** A dry diaper is neither pee nor poop (both cells false): a change with nothing in it. */
+export type DiaperKind = 'pee' | 'poop' | 'both' | 'dry';
+export const DIAPER_KINDS: DiaperKind[] = ['pee', 'poop', 'both', 'dry'];
 export const diaperKind = (d: { pee: boolean; poop: boolean }): DiaperKind =>
-  d.pee && d.poop ? 'both' : d.poop ? 'poop' : 'pee';
-export const hasPee = (k: DiaperKind) => k !== 'poop';
-export const hasPoop = (k: DiaperKind) => k !== 'pee';
-export const diaperTitle = (k: DiaperKind) => (k === 'both' ? 'Pee + poop' : k === 'pee' ? 'Pee' : 'Poop');
+  d.pee && d.poop ? 'both' : d.poop ? 'poop' : d.pee ? 'pee' : 'dry';
+export const hasPee = (k: DiaperKind) => k === 'pee' || k === 'both';
+export const hasPoop = (k: DiaperKind) => k === 'poop' || k === 'both';
+export const diaperTitle = (k: DiaperKind) => (k === 'both' ? 'Pee + poop' : k === 'pee' ? 'Pee' : k === 'poop' ? 'Poop' : 'Dry');
 export const diaperShortTitle = (k: DiaperKind) => (k === 'both' ? 'Both' : diaperTitle(k));
 
 // MARK: Events
