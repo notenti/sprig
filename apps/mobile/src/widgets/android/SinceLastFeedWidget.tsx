@@ -55,9 +55,9 @@ function SinceLastFeed({ s, now, c, size }: { s: WidgetState; now: number; c: Pa
       {/* The heading names what's running, as Today's strip does under the time: "Feeding · Left". */}
       {tall ? (
         <FlexWidget style={{ flexDirection: 'row', alignItems: 'center' }}>
-          {n ? <G name={running ? 'nursing' : 'pause'} color={running ? sideColor(c, running) : c.secondary} size={14} c={c} /> : null}
+          {n ? <G name={running ? 'nursing' : 'pause'} color={running ? sideColor(c, running) : c.secondary} size={13} c={c} /> : null}
           {n ? <Space w={5} /> : null}
-          <Label text={n ? feedingTitle(running) : 'Since last'} color={running ? sideColor(c, running) : c.secondary} size={13} weight="600" />
+          <Label text={n ? feedingTitle(running) : 'Since last'} color={running ? sideColor(c, running) : c.secondary} size={12} weight="600" />
         </FlexWidget>
       ) : null}
       {tall ? <Space h={2} /> : null}

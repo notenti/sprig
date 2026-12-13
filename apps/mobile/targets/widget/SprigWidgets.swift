@@ -68,48 +68,6 @@ struct SideDot: View {
     }
 }
 
-struct TileButtonLabel<Icon: View>: View {
-    let title: String
-    var filled = false
-    let icon: Icon
-    var tint: Color? = nil
-    /// Two or more colors blend left to right, as for Both (pee and poop).
-    var blend: [Color] = []
-    @Environment(\.midnight) private var midnight
-
-    init(title: String, filled: Bool = false, tint: Color? = nil, blend: [Color] = [],
-         @ViewBuilder icon: () -> Icon) {
-        self.title = title
-        self.filled = filled
-        self.tint = tint
-        self.blend = blend
-        self.icon = icon()
-    }
-
-    var body: some View {
-        VStack(spacing: 4) {
-            icon.font(.allo(size: 18))
-            if !title.isEmpty {
-                Text(title).font(.allo(.caption2)).lineLimit(1).minimumScaleFactor(0.7)
-            }
-        }
-        .foregroundStyle(filled ? Theme.tile(tint ?? Theme.moss, filled: true, midnight: midnight).ink : Theme.ink)
-        .frame(maxWidth: .infinity, maxHeight: .infinity)
-        .background {
-            let shape = RoundedRectangle(cornerRadius: Theme.corner, style: .continuous)
-            if blend.count > 1 && !filled {
-                shape.fill(LinearGradient(colors: blend.map { Theme.tint($0) },
-                                          startPoint: .leading, endPoint: .trailing))
-            } else if filled {
-                let look = Theme.tile(tint ?? Theme.moss, filled: true, midnight: midnight)
-                shape.fill(look.fill).overlay(shape.strokeBorder(look.outline, lineWidth: 1.5))
-            } else {
-                shape.fill(tint.map { Theme.tint($0) } ?? Theme.wash)
-            }
-        }
-    }
-}
-
 /// A side button: what tapping does as a symbol on top, then the side's name and a caption.
 struct SideTile<Caption: View>: View {
     let side: Side
@@ -120,13 +78,13 @@ struct SideTile<Caption: View>: View {
 
     var body: some View {
         let look = Theme.tile(Theme.color(side), filled: filled, midnight: midnight, outlined: true)
-        VStack(spacing: 4) {
-            Glyph(symbol, size: 20)
+        VStack(spacing: 3) {
+            Glyph(symbol, size: Theme.tileGlyph)
             HStack(spacing: 4) {
                 Text(side.name).fontWeight(.semibold)
                 caption
             }
-            .font(.allo(.caption2))
+            .font(.allo(.caption))
             .lineLimit(1)
             .minimumScaleFactor(0.7)
         }
@@ -137,29 +95,19 @@ struct SideTile<Caption: View>: View {
 }
 
 /// A side button during a feed, shared by the widget and the Live Activity.
-/// The running side pauses, the other side switches, and when paused either side resumes.
+/// The running side pauses; the other side starts (play, as on Today), which switches to it.
 struct NursingSideButton: View {
     let side: Side
     let state: NursingActivityAttributes.ContentState
 
     var body: some View {
         let running = state.runningSide == side
-        let symbol = running ? "pause" : state.isPaused ? "play" : "switchSides"
+        let symbol = running ? "pause" : "play"
         Button(intent: NursingTapIntent(side: side)) {
             SideTile(side: side, symbol: symbol, filled: running) {
                 // A live timer takes all the width it can, so pin it to stay beside its heart.
                 SideTimerText(side: side, state: state).frame(width: 40, alignment: .leading)
             }
-        }
-        .buttonStyle(.plain)
-    }
-}
-
-/// The finish button during a feed.
-struct NursingDoneButton: View {
-    var body: some View {
-        Button(intent: FinishNursingIntent()) {
-            TileButtonLabel(title: "Done", filled: true, tint: Theme.ink) { Glyph("check", size: 20) }
         }
         .buttonStyle(.plain)
     }
@@ -245,12 +193,7 @@ struct StatusWidgetView: View {
     private func nursingNow(_ n: NursingActivityAttributes.ContentState) -> some View {
         let side = n.runningSide ?? n.lastSide ?? .left
         return VStack(alignment: .leading, spacing: 2) {
-            HStack(spacing: 5) {
-                Glyph(n.isPaused ? "pause" : "nursing", size: 13)
-                Text(n.feedingLabel)
-            }
-            .font(.allo(.caption, .semibold))
-            .foregroundStyle(n.isPaused ? Color.secondary : Theme.color(side))
+            FeedingHeading(state: n)
             SideTimerText(side: side, state: n)
                 .font(Theme.figure(28))
                 .foregroundStyle(Theme.ink)
@@ -330,13 +273,7 @@ struct StatusWidgetView: View {
     /// "Since last", or during a feed what's running, after the side's glyph: "Feeding · Left".
     @ViewBuilder private var mediumHeading: some View {
         if let n = s.nursing {
-            let tint = n.runningSide.map { Theme.color($0) } ?? Color.secondary
-            HStack(spacing: 5) {
-                Glyph(n.isPaused ? "pause" : "nursing", size: 13)
-                Text(n.feedingLabel)
-            }
-            .font(.allo(.caption, .semibold))
-            .foregroundStyle(tint)
+            FeedingHeading(state: n)
         } else {
             Text("Since last")
                 .font(.allo(.caption, .semibold))
@@ -361,6 +298,22 @@ struct StatusWidgetView: View {
     }
 }
 
+/// What's running, after its mark: "Feeding · Left" in the side's color after the nursing glyph, or
+/// "Paused" in gray after pause. The heading of every feeding view (small, medium, Live Activity).
+struct FeedingHeading: View {
+    let state: NursingActivityAttributes.ContentState
+
+    var body: some View {
+        HStack(spacing: 5) {
+            Glyph(state.isPaused ? "pause" : "nursing", size: 13)
+            Text(state.feedingLabel)
+        }
+        .font(.allo(.caption, .semibold))
+        .foregroundStyle(state.runningSide.map { Theme.color($0) } ?? Color.secondary)
+        .lineLimit(1)
+    }
+}
+
 /// One of Today's since columns: the figure, then what it's for.
 struct SinceColumn<Value: View>: View {
     let label: String
@@ -369,7 +322,7 @@ struct SinceColumn<Value: View>: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 1) {
             value
-                .font(Theme.figure(24, .semibold))
+                .font(Theme.figure(24))
                 .foregroundStyle(Theme.ink)
                 .lineLimit(1)
                 .minimumScaleFactor(0.6)
@@ -404,7 +357,7 @@ struct SideActionTile: View {
         let verb = state == nil ? "Start" : paused ? "Resume" : "Pause"
         Button(intent: NursingTapIntent(side: side)) {
             ActionTile(title: "\(verb) \(side.name)", look: Theme.tile(Theme.color(side), filled: !paused, midnight: midnight, outlined: true)) {
-                Glyph(state == nil || paused ? "play" : "pause", size: 18)
+                Glyph(state == nil || paused ? "play" : "pause", size: Theme.tileGlyph)
             }
         }
         .buttonStyle(.plain)
@@ -527,8 +480,8 @@ struct QuickLogSmallView: View {
         let look = Theme.tile(Theme.color(side), filled: true, midnight: midnight, outlined: true)
         return Button(intent: NursingTapIntent(side: side)) {
             VStack(alignment: .leading, spacing: 2) {
-                HStack(spacing: 5) {
-                    Glyph("play", size: 14)
+                HStack(spacing: 6) {
+                    Glyph("play", size: Theme.tileGlyph)
                     Text("Start \(side.name)").font(.allo(.headline))
                 }
                 Text(lastFed)
@@ -557,13 +510,14 @@ struct QuickLogSmallView: View {
         let look = Theme.tile(Theme.color(side), filled: !n.isPaused, midnight: midnight, outlined: true)
         return Button(intent: NursingTapIntent(side: side)) {
             VStack(alignment: .leading, spacing: 0) {
-                HStack(spacing: 5) {
+                HStack(spacing: 6) {
+                    Glyph("nursing", size: Theme.tileGlyph)
                     Text(n.feedingLabel)
                         .font(.allo(.caption, .semibold))
                         .lineLimit(1)
                         .minimumScaleFactor(0.7)
                     Spacer(minLength: 0)
-                    Glyph(n.isPaused ? "play" : "pause", size: 14)
+                    Glyph(n.isPaused ? "play" : "pause", size: Theme.tileGlyph)
                 }
                 SideTimerText(side: side, state: n)
                     .font(Theme.figure(28))
@@ -596,11 +550,11 @@ struct DiaperTileButton: View {
         Button(intent: QuickLogDiaperIntent(kind: kind)) {
             ActionTile(title: logged ? "Logged" : title, look: look) {
                 if logged {
-                    Glyph("check", size: 18)
+                    Glyph("check", size: Theme.tileGlyph)
                 } else if tint != nil {
-                    Glyph(kind == .pee ? "pee" : "poop", size: 18)
+                    Glyph(kind == .pee ? "pee" : "poop", size: Theme.tileGlyph)
                 } else {
-                    DiaperGlyph(kind: kind, size: 18)
+                    DiaperGlyph(kind: kind, size: Theme.tileGlyph)
                 }
             }
             .invalidatableContent()
@@ -610,8 +564,8 @@ struct DiaperTileButton: View {
     }
 }
 
-/// During a feed: switches to the other side, or resumes on it when paused. Tinted in its side's
-/// color, as Today's other-side tile.
+/// During a feed: starts the other side (play, as Today's other-side tile), which switches to it, or
+/// resumes on it when paused. Tinted in its side's color.
 struct OtherSideTileButton: View {
     let snapshot: WidgetSnapshot
     let state: NursingActivityAttributes.ContentState
@@ -621,7 +575,7 @@ struct OtherSideTileButton: View {
         let side = (state.runningSide ?? state.lastSide ?? snapshot.nextSide).other
         Button(intent: NursingTapIntent(side: side)) {
             ActionTile(title: side.name, look: Theme.tile(Theme.color(side), filled: false, midnight: midnight)) {
-                Glyph(state.isPaused ? "play" : "switchSides", size: 18)
+                Glyph("play", size: Theme.tileGlyph)
             }
         }
         .buttonStyle(.plain)
@@ -636,7 +590,7 @@ struct DoneTileButton: View {
     var body: some View {
         Button(intent: FinishNursingIntent()) {
             ActionTile(title: "Done", look: Theme.tile(Theme.ink, filled: true, midnight: midnight)) {
-                Glyph("check", size: 18)
+                Glyph("check", size: Theme.tileGlyph)
             }
         }
         .buttonStyle(.plain)
@@ -644,7 +598,8 @@ struct DoneTileButton: View {
     }
 }
 
-/// A small tile: its glyph over its name, in the look's ink, as Today's small tiles.
+/// A small tile: its glyph over its name, in the look's ink, as Today's small tiles. Every widget
+/// tile (Quick Log, medium, Live Activity) is this one: Theme.tileGlyph over a 12 pt word.
 struct ActionTile<Icon: View>: View {
     let title: String
     let look: (fill: Color, ink: Color, outline: Color)

@@ -29,6 +29,9 @@ enum Theme {
 
     /// Soft corner for controls. Content sections stay flat.
     static let corner: CGFloat = 10
+    /// A tile's glyph: solo over its 12 pt word (1.5 ×, the spec in src/ui/glyphs.ts), and the glyphs
+    /// in a big tile's title row, so every widget button draws its glyph at one size.
+    static let tileGlyph: CGFloat = 18
 
     // Semantic roles
     static let left = pine
@@ -69,8 +72,9 @@ enum Theme {
         .allo(style, weight)
     }
 
-    /// Big numbers: Allo with tabular digits so timers don't jitter.
-    static func figure(_ size: CGFloat, _ weight: Font.Weight = .medium) -> Font {
+    /// Big numbers: Allo semibold (as Today's clocks and Android's figures) with tabular digits so
+    /// timers don't jitter.
+    static func figure(_ size: CGFloat, _ weight: Font.Weight = .semibold) -> Font {
         .allo(size: size, weight).monospacedDigit()
     }
 
