@@ -78,11 +78,17 @@ export function useBelt() {
   return { layout, heightStyle, run, stop };
 }
 
-/** A tile riding the belt: drawn at its full size and moved and scaled as one piece from its top-left corner. */
-export function Moving({ index, layout, w, h, children }: { index: number; layout: SharedValue<Layout | null>; w: number; h: number; children: ReactNode }) {
+/**
+ * A tile riding the belt: drawn at its full size and moved and scaled as one piece from its top-left corner. It
+ * mounts in the same commit that starts the move, often before the UI thread has the belt's first layout, so it
+ * starts where the belt starts (every arriving tile at nothing) rather than at the row's left edge for a frame.
+ */
+export function Moving({ index, layout, spec, children }: { index: number; layout: SharedValue<Layout | null>; spec: BeltSpec; children: ReactNode }) {
+  const start = belt(spec, [0, 0, 0, 0])?.tiles[index] ?? { x: 0, y: 0, s: 0 };
+  const { w, h } = spec.slots[index];
   const style = useAnimatedStyle(() => {
-    const s = layout.get()?.tiles[index];
-    return s ? { transform: [{ translateX: s.x }, { translateY: s.y }, { scale: s.s }] } : {};
+    const s = layout.get()?.tiles[index] ?? start;
+    return { transform: [{ translateX: s.x }, { translateY: s.y }, { scale: s.s }] };
   });
   return (
     <Reanimated.View

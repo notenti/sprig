@@ -246,7 +246,7 @@ function FeedBlock({ feed, lastFeed }: { feed: FeedEntry | undefined; lastFeed: 
         </Pressable>
       ))}
       {move?.tiles.map((t, i) => (
-        <Moving key={t.key} index={i} layout={layout} w={move.spec.slots[i].w} h={move.spec.slots[i].h}>
+        <Moving key={t.key} index={i} layout={layout} spec={move.spec}>
           <FeedFace tile={t} height={move.spec.slots[i].h} night={c.night} />
         </Moving>
       ))}

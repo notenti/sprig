@@ -6,7 +6,7 @@
 // The row rides the belt (src/ui/belt.tsx). The results come in from the left and go back out to the left, the acts
 // go out to the right and come back from the right. So opening runs the belt right, and logging or Cancel runs it
 // left. Under Reduce Motion the row just changes.
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Pressable, View } from 'react-native';
 import Reanimated from 'react-native-reanimated';
 import { time } from '../../data/format';
@@ -46,15 +46,23 @@ const heightOf = (_s: Shown) => ROW_H;
 
 const widths = (tiles: Tile[], width: number) => beltWidths(tiles.map((t) => t.weight), width);
 
-type Move = { spec: BeltSpec; tiles: (Tile & { act0: ToiletAct | null })[]; to: Shown; row: Row };
+type Move = { spec: BeltSpec; tiles: (Tile & { act0: ToiletAct | null })[]; to: Shown; row: Row; save: Save | null };
 
 /**
- * Logs a result a frame after the tap, stamped with the time of the tap. Saving redraws all of Today; done before the
- * belt starts, it holds the row still for that long, so the tap seems not to have landed.
+ * A result tapped but not saved yet. Saving redraws all of Today: done at the tap it holds the belt still for that
+ * long, and done while the belt runs it makes the belt stutter. So it's saved once the belt stops (or at once, if the
+ * row goes away first), stamped with the time of the tap.
  */
-function saveSoon(act: ToiletAct, result: DiaperKind, saved: (id: string) => void) {
-  const at = Date.now();
-  requestAnimationFrame(() => saved(Tracker.logToilet(act, result, at)));
+type Save = { act: ToiletAct; result: DiaperKind; at: number };
+const tapped = (act: ToiletAct, result: DiaperKind): Save => ({ act, result, at: Date.now() });
+const write = (s: Save) => Tracker.logToilet(s.act, s.result, s.at);
+
+/** What a save will be, shaped like the entry for the heading's line while the belt runs. */
+function asEntry(s: Save) {
+  const pee = s.result === 'pee' || s.result === 'both';
+  const poop = s.result === 'poop' || s.result === 'both';
+  if (s.act === 'diaper') return { kind: 'diaper', at: s.at, pee, poop } as DiaperEntry;
+  return { kind: 'potty', at: s.at, pee, poop, outcome: s.act === 'accident' ? 'accident' : 'potty' } as EventEntry;
 }
 
 export function ToiletSection(p: { log: Entry[]; lead: 'diaper' | 'potty'; training: boolean; last: DiaperEntry | EventEntry | undefined }) {
@@ -74,9 +82,26 @@ export function ToiletSection(p: { log: Entry[]; lead: 'diaper' | 'potty'; train
 
   const { layout, heightStyle, run, stop } = useBelt();
 
-  function go(to: Shown, forward: boolean, next: Row) {
-    if (move || !width) return;
-    if (reduce) {
+  // A result waiting for the belt to stop. If the row goes away first (a tap elsewhere), it's saved then.
+  const unsaved = useRef<Save | null>(null);
+  useEffect(
+    () => () => {
+      if (unsaved.current) write(unsaved.current);
+    },
+    [],
+  );
+  function flush() {
+    const s = unsaved.current;
+    if (!s) return;
+    unsaved.current = null;
+    setLogged({ id: write(s) });
+  }
+
+  function go(to: Shown, forward: boolean, next: Row, save: Save | null = null) {
+    if (move) return;
+    unsaved.current = save;
+    if (reduce || !width) {
+      flush();
       setShown(to);
       return;
     }
@@ -96,9 +121,11 @@ export function ToiletSection(p: { log: Entry[]; lead: 'diaper' | 'potty'; train
       }),
       to,
       row: next,
+      save,
     });
     // The belt has stopped: draw the new row at rest, with nothing moved or scaled.
     run(spec, () => {
+      flush();
       setShown(to);
       setMove(null);
       stop();
@@ -115,11 +142,10 @@ export function ToiletSection(p: { log: Entry[]; lead: 'diaper' | 'potty'; train
     success();
     // The row the log now makes: the act just done is the big one (an accident leaves it as it was), and a sit on
     // the potty or an accident starts training.
-    go({ kind: 'acts' }, true, { lead: act === 'accident' ? row.lead : act, training: row.training || act !== 'diaper' });
-    saveSoon(act, result, (id) => setLogged({ id }));
+    go({ kind: 'acts' }, true, { lead: act === 'accident' ? row.lead : act, training: row.training || act !== 'diaper' }, tapped(act, result));
   };
 
-  const sub = shown.kind === 'results' && !move ? 'What happened?' : move?.to.kind === 'results' ? 'What happened?' : lastLine(p.last);
+  const sub = shown.kind === 'results' && !move ? 'What happened?' : move?.to.kind === 'results' ? 'What happened?' : lastLine(move?.save ? asEntry(move.save) : p.last);
   const title = (move?.to ?? shown).kind === 'results' ? ACT_TITLES[((move?.to ?? shown) as { act: ToiletAct }).act] : row.training ? 'Diaper and potty' : 'Diaper';
   const justLogged = logged && !move && shown.kind === 'acts' ? p.log.find((e) => e.id === logged.id) : undefined;
 
@@ -159,8 +185,8 @@ export function ToiletSection(p: { log: Entry[]; lead: 'diaper' | 'potty'; train
           })}
         {move &&
           move.tiles.map((t, i) => (
-            <Moving key={t.key} index={i} layout={layout} w={move.spec.slots[i].w} h={move.spec.slots[i].h}>
-              <Face tile={t} act={t.act0} row={row} log={p.log} height={move.spec.slots[i].h} />
+            <Moving key={t.key} index={i} layout={layout} spec={move.spec}>
+              <Face tile={t} act={t.act0} row={row} log={p.log} height={move.spec.slots[i].h} save={move.save} />
             </Moving>
           ))}
       </Reanimated.View>
@@ -169,14 +195,15 @@ export function ToiletSection(p: { log: Entry[]; lead: 'diaper' | 'potty'; train
 }
 
 /** A tile's face, the same at rest and on the belt. */
-function Face({ tile, act, row, log, height }: { tile: Tile; act: ToiletAct | null; row: Row; log: Entry[]; height: number }) {
+function Face({ tile, act, row, log, height, save }: { tile: Tile; act: ToiletAct | null; row: Row; log: Entry[]; height: number; save?: Save | null }) {
   const c = usePalette();
   const box = { flex: 1, height, borderRadius: TILE, alignItems: 'center' as const, justifyContent: 'center' as const, gap: 4 };
   if (tile.act) {
     const a = tile.act;
     if (a === row.lead) {
       const ink = solid(c, c.ink).ink;
-      const last = lastOf(log, a);
+      // On the belt, the save still to come is the last one.
+      const last = save?.act === a ? { at: save.at } : lastOf(log, a);
       return (
         <View style={[box, { backgroundColor: solid(c, c.ink).fill, flexDirection: 'row', justifyContent: 'flex-start', gap: 10, paddingHorizontal: 16 }]}>
           <Icon name={ACT_GLYPHS[a]} role="lead" color={ink} />
