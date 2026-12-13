@@ -46,6 +46,21 @@ const heightOf = (_s: Shown) => ROW_H;
 
 const widths = (tiles: Tile[], width: number) => beltWidths(tiles.map((t) => t.weight), width);
 
+/** The tile that will rest at `x` once a move ends (a tap in a gap goes to the nearer tile). */
+function restingAt(to: Shown, r: Row, width: number, x: number) {
+  const tiles = tilesOf(to, r);
+  const ws = widths(tiles, width);
+  let left = 0;
+  for (let i = 0; i < tiles.length; i++) {
+    if (x < left + ws[i] + GAP / 2) return tiles[i];
+    left += ws[i] + GAP;
+  }
+  return tiles[tiles.length - 1];
+}
+
+/** A tap that came while the belt was moving. */
+type Queued = { kind: 'open'; act: ToiletAct } | { kind: 'pick'; act: ToiletAct; result: DiaperKind; at: number };
+
 type Move = { spec: BeltSpec; tiles: (Tile & { act0: ToiletAct | null })[]; to: Shown; row: Row; save: Save | null };
 
 /**
@@ -70,7 +85,8 @@ export function ToiletSection(p: { log: Entry[]; lead: 'diaper' | 'potty'; train
   const [width, setWidth] = useState(0);
   const [shown, setShown] = useState<Shown>({ kind: 'acts' });
   const [move, setMove] = useState<Move | null>(null);
-  const [logged, setLogged] = useState<{ id: string } | null>(null);
+  // What was just logged, shown at once (Edit, the heading) though it's saved only when the belt stops.
+  const [logged, setLogged] = useState<{ id: string | null; save: Save } | null>(null);
   const row: Row = move?.row ?? { lead: p.lead, training: p.training };
 
   // Edit goes away on its own a little after logging.
@@ -90,16 +106,23 @@ export function ToiletSection(p: { log: Entry[]; lead: 'diaper' | 'potty'; train
     },
     [],
   );
+  /** Saves the waiting result, if any, and returns its id. */
   function flush() {
     const s = unsaved.current;
-    if (!s) return;
+    if (!s) return null;
     unsaved.current = null;
-    setLogged({ id: write(s) });
+    const id = write(s);
+    setLogged({ id, save: s });
+    return id;
   }
+
+  // A tap on a tile still arriving (a quick Diaper, then Pee) is felt at once and acted on when the belt stops.
+  const [queued, setQueued] = useState<Queued | null>(null);
 
   function go(to: Shown, forward: boolean, next: Row, save: Save | null = null) {
     if (move) return;
     unsaved.current = save;
+    if (save) setLogged({ id: null, save });
     if (reduce || !width) {
       flush();
       setShown(to);
@@ -132,22 +155,44 @@ export function ToiletSection(p: { log: Entry[]; lead: 'diaper' | 'potty'; train
     });
   }
 
-  const open = (act: ToiletAct) => {
-    tap();
-    go({ kind: 'results', act }, false, row);
-  };
+  const open = (act: ToiletAct) => go({ kind: 'results', act }, false, row);
   const cancel = () => go({ kind: 'acts' }, true, row);
-  const pick = (act: ToiletAct, result: DiaperKind) => {
+  const pick = (act: ToiletAct, result: DiaperKind, at?: number) => {
     if (shown.kind !== 'results' || move) return;
-    success();
     // The row the log now makes: the act just done is the big one (an accident leaves it as it was), and a sit on
     // the potty or an accident starts training.
-    go({ kind: 'acts' }, true, { lead: act === 'accident' ? row.lead : act, training: row.training || act !== 'diaper' }, tapped(act, result));
+    const save = tapped(act, result);
+    go({ kind: 'acts' }, true, { lead: act === 'accident' ? row.lead : act, training: row.training || act !== 'diaper' }, at ? { ...save, at } : save);
   };
+  // A tap felt now; done now, or once the belt stops if it's moving.
+  const press = (q: Queued) => {
+    if (q.kind === 'open') tap();
+    else success();
+    if (move) setQueued(q);
+    else if (q.kind === 'open') open(q.act);
+    else pick(q.act, q.result);
+  };
+  // The belt has stopped: do what was tapped while it moved.
+  useEffect(() => {
+    if (move || !queued) return;
+    // eslint-disable-next-line react-hooks/set-state-in-effect
+    setQueued(null);
+    if (queued.kind === 'open') open(queued.act);
+    else pick(queued.act, queued.result, queued.at);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [move, queued]);
 
-  const sub = shown.kind === 'results' && !move ? 'What happened?' : move?.to.kind === 'results' ? 'What happened?' : lastLine(move?.save ? asEntry(move.save) : p.last);
+  const sub = (move?.to ?? shown).kind === 'results' ? 'What happened?' : lastLine(logged && !logged.id ? asEntry(logged.save) : p.last);
   const title = (move?.to ?? shown).kind === 'results' ? ACT_TITLES[((move?.to ?? shown) as { act: ToiletAct }).act] : row.training ? 'Diaper and potty' : 'Diaper';
-  const justLogged = logged && !move && shown.kind === 'acts' ? p.log.find((e) => e.id === logged.id) : undefined;
+  // Edit shows from the tap; pressed before the belt stops, it saves first.
+  const canEdit = !!logged && (move?.to ?? shown).kind === 'acts';
+  const edit = () => {
+    if (!logged) return;
+    const id = logged.id ?? flush();
+    if (id) editEntry({ ...asEntry(logged.save), id } as Entry);
+  };
+  // The result tapped: drawn picked as it leaves (or, tapped while arriving, as it lands).
+  const picked = queued?.kind === 'pick' ? queued.result : move?.save?.result;
 
   const static_ = !move && width > 0;
   const tiles = static_ ? tilesOf(shown, row) : [];
@@ -160,8 +205,8 @@ export function ToiletSection(p: { log: Entry[]; lead: 'diaper' | 'potty'; train
           <LineButton style={{ minHeight: 44, paddingHorizontal: 16, borderRadius: 10 }} onPress={cancel} accessibilityHint="Goes back without logging anything">
             <ButtonLabel title="Cancel" />
           </LineButton>
-        ) : justLogged ? (
-          <LineButton style={{ minHeight: 44, paddingHorizontal: 16, borderRadius: 10 }} onPress={() => editEntry(justLogged)} accessibilityHint="Opens what you just logged, to change the time or add details">
+        ) : canEdit ? (
+          <LineButton style={{ minHeight: 44, paddingHorizontal: 16, borderRadius: 10 }} onPress={edit} accessibilityHint="Opens what you just logged, to change the time or add details">
             <ButtonLabel title="Edit" glyph="edit" />
           </LineButton>
         ) : null}
@@ -176,26 +221,61 @@ export function ToiletSection(p: { log: Entry[]; lead: 'diaper' | 'potty'; train
                 key={t.key}
                 accessibilityRole="button"
                 {...a11y(t, act, row, p.log)}
-                onPress={() => (t.act ? open(t.act) : act && t.result && pick(act, t.result))}
+                onPress={() => (t.act ? press({ kind: 'open', act: t.act }) : act && t.result && press({ kind: 'pick', act, result: t.result, at: Date.now() }))}
                 style={({ pressed }) => ({ position: 'absolute', left: x, top: 0, width: ws[i], height: heightOf(shown), transform: [{ scale: pressed ? 0.96 : 1 }] })}
               >
-                <Face tile={t} act={act} row={row} log={p.log} height={heightOf(shown)} />
+                <Face tile={t} act={act} row={row} log={p.log} height={heightOf(shown)} picked={queued?.kind === 'pick' && t.result === queued.result} />
               </Pressable>
             );
           })}
         {move &&
-          move.tiles.map((t, i) => (
-            <Moving key={t.key} index={i} layout={layout} spec={move.spec}>
-              <Face tile={t} act={t.act0} row={row} log={p.log} height={move.spec.slots[i].h} save={move.save} />
-            </Moving>
-          ))}
+          move.tiles.map((t, i) => {
+            const arriving = move.spec.slots[i].arriving >= 0;
+            const act = t.act0;
+            return (
+              <Moving key={t.key} index={i} layout={layout} spec={move.spec}>
+                <Face tile={t} act={act} row={row} log={p.log} height={move.spec.slots[i].h} save={move.save} picked={!!t.result && t.result === picked && (arriving === (queued != null))} />
+              </Moving>
+            );
+          })}
+        {move && (
+          // A tap while the belt moves goes to the tile that will rest under the finger, not whatever is passing
+          // there: a quick thumb aims where Pee will be.
+          <Pressable
+            accessible={false}
+            style={{ position: 'absolute', left: 0, top: 0, right: 0, bottom: 0 }}
+            onPress={(e) => {
+              const t = restingAt(move.to, move.row, width, e.nativeEvent.locationX);
+              const act = move.to.kind === 'results' ? move.to.act : null;
+              if (t.act) press({ kind: 'open', act: t.act });
+              else if (act && t.result) press({ kind: 'pick', act, result: t.result, at: Date.now() });
+            }}
+          />
+        )}
       </Reanimated.View>
     </View>
   );
 }
 
 /** A tile's face, the same at rest and on the belt. */
-function Face({ tile, act, row, log, height, save }: { tile: Tile; act: ToiletAct | null; row: Row; log: Entry[]; height: number; save?: Save | null }) {
+function Face({
+  tile,
+  act,
+  row,
+  log,
+  height,
+  save,
+  picked = false,
+}: {
+  tile: Tile;
+  act: ToiletAct | null;
+  row: Row;
+  log: Entry[];
+  height: number;
+  save?: Save | null;
+  /** The result just tapped: it fills, so a quiet tile (Both, Dry, Nothing) shows the tap as plainly as Pee does. */
+  picked?: boolean;
+}) {
   const c = usePalette();
   const box = { flex: 1, height, borderRadius: TILE, alignItems: 'center' as const, justifyContent: 'center' as const, gap: 4 };
   if (tile.act) {
@@ -236,6 +316,19 @@ function Face({ tile, act, row, log, height, save }: { tile: Tile; act: ToiletAc
         <Icon name={r} role="solo" text="title3" color={ink} />
         <Text variant="title3" weight={600} color={ink}>
           {r === 'pee' ? 'Pee' : 'Poop'}
+        </Text>
+      </View>
+    );
+  }
+  if (picked) {
+    // Both fills with both its colors, pee then poop; Dry and Nothing are ink.
+    const ink = solid(c, r === 'both' ? c.rain : c.ink).ink;
+    return (
+      <View style={[box, { backgroundColor: solid(c, r === 'both' ? c.bark : c.ink).fill, overflow: 'hidden' }]}>
+        {r === 'both' && <View style={{ position: 'absolute', left: 0, top: 0, bottom: 0, width: '50%', backgroundColor: solid(c, c.rain).fill }} />}
+        <Icon name={r === 'both' ? 'peeAndPoop' : act === 'potty' ? 'potty' : 'diaper'} role="solo" text="subheadline" color={ink} second={ink} />
+        <Text variant="subheadline" weight={600} color={ink} numberOfLines={1}>
+          {resultTitle(act, r)}
         </Text>
       </View>
     );
