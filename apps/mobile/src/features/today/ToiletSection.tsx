@@ -103,12 +103,14 @@ export function ToiletSection(p: { log: Entry[]; lead: 'diaper' | 'potty'; train
   const cancel = () => go({ kind: 'acts' }, true, row);
   const pick = (act: ToiletAct, result: DiaperKind) => {
     if (shown.kind !== 'results' || move) return;
-    const id = Tracker.logToilet(act, result);
+    const at = Date.now();
     success();
-    setLogged({ id });
     // The row the log now makes: the act just done is the big one (an accident leaves it as it was), and a sit on
     // the potty or an accident starts training.
     go({ kind: 'acts' }, true, { lead: act === 'accident' ? row.lead : act, training: row.training || act !== 'diaper' });
+    // Saved a frame later, at the time of the tap: the save redraws all of Today, and done first it holds the belt
+    // still for that long, so the tap seems not to have landed.
+    requestAnimationFrame(() => setLogged({ id: Tracker.logToilet(act, result, at) }));
   };
 
   const sub = shown.kind === 'results' && !move ? 'What happened?' : move?.to.kind === 'results' ? 'What happened?' : lastLine(p.last);
