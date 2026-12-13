@@ -7,8 +7,8 @@ import { type BabySex } from '../data/schema';
 import * as Tracker from '../data/tracker';
 import { BabyList } from '../features/babies/BabyList';
 import { DateTimeField, Row, TextField } from '../features/editor/Form';
-import { Section, SettingsPage } from '../features/settings/Page';
-import { ButtonLabel, LineButton, Segmented } from '../ui/components';
+import { SettingsPage } from '../features/settings/Page';
+import { ButtonLabel, LineButton, Segmented, Section } from '../ui/components';
 
 export default function Babies() {
   const { current } = useBabies();

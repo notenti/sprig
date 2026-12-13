@@ -1,9 +1,9 @@
-// The pieces Settings and its pages share: a page with a short intro, sections between hairlines,
+// The pieces Settings and its pages share: a page with a short intro (its sections are ui/components' Section),
 // and the rows on Settings that open a page (a glyph, a title, what it's set to now, a chevron).
 import { type ReactNode } from 'react';
 import { Pressable, ScrollView, useWindowDimensions, View } from 'react-native';
 import { ScreenHeader } from '../timeline/Clock';
-import { Hairline, SectionHead } from '../../ui/components';
+import { Hairline } from '../../ui/components';
 import { type Glyph } from '../../ui/glyphs';
 import { Icon, Text, usePalette } from '../../ui/theme';
 
@@ -24,23 +24,6 @@ export function SettingsPage({ title, intro, children }: { title: string; intro?
         )}
         {children}
       </ScrollView>
-    </View>
-  );
-}
-
-/** A part of a page, as on Today (the `ui` skill): hairline, then a heading with an optional status line, then rows. */
-export function Section({ title, sub, footer, children }: { title?: string; sub?: string; footer?: string; children: ReactNode }) {
-  return (
-    <View style={{ paddingTop: 16, paddingBottom: 12 }}>
-      <Hairline />
-      <View style={{ height: title ? 18 : 8 }} />
-      {title && <SectionHead title={title} sub={sub} />}
-      {children}
-      {footer && (
-        <Text variant="footnote" tone="secondary" style={{ marginTop: 8 }}>
-          {footer}
-        </Text>
-      )}
     </View>
   );
 }

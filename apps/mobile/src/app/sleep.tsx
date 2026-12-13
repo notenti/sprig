@@ -13,7 +13,7 @@ import { clockTime, LOOK_BACK_DAYS, nextNap, sleepPlan, typicalDay, wakeWindows,
 import { DateTimeField, Row } from '../features/editor/Form';
 import { LinkRow } from '../features/insights/charts';
 import { ScreenHeader } from '../features/timeline/Clock';
-import { ButtonLabel, Choices, Hairline, LineButton, SectionHead, useNow } from '../ui/components';
+import { ButtonLabel, Choices, Hairline, LineButton, Section, useNow } from '../ui/components';
 import { Icon, Text, usePalette } from '../ui/theme';
 
 const MIN = 60_000;
@@ -44,7 +44,7 @@ export default function SleepPlanScreen() {
           not a rule: check sleep questions with your pediatrician.
         </Text>
 
-        <Heading title="Targets" />
+        <Section title="Targets" />
         <TimeTarget label="Wake-up" value={targets.wakeUp} typical={typical.wakeUp} fallback={7 * 60} onChange={(wakeUp) => set({ wakeUp })} />
         <TimeTarget label="Bedtime" value={targets.bedtime} typical={typical.bedtime} fallback={19 * 60 + 30} onChange={(bedtime) => set({ bedtime })} />
         <View style={{ paddingVertical: 12, gap: 8 }}>
@@ -68,7 +68,7 @@ export default function SleepPlanScreen() {
           Leave a target open to follow the log. Tap a chosen nap count again to clear it.
         </Text>
 
-        <Heading title="The day" />
+        <Section title="The day" />
         {plan ? (
           <View>
             {plan.blocks.map((b, i) => (
@@ -99,7 +99,7 @@ export default function SleepPlanScreen() {
           </Text>
         )}
 
-        <Heading title="Today" />
+        <Section title="Today" />
         {nap ? (
           <Text variant="body">
             Next nap around {time(nap.from)}–{time(nap.to)}.{' '}
@@ -115,7 +115,7 @@ export default function SleepPlanScreen() {
           </Text>
         )}
 
-        <Heading title="Reminders" />
+        <Section title="Reminders" />
         <LinkRow
           title={reminders.windDown.on ? `Wind-down reminder on, ${reminders.windDown.minutes} min before` : 'Wind-down reminder'}
           subtitle="Before the next nap and before bedtime, on this phone"
@@ -126,15 +126,6 @@ export default function SleepPlanScreen() {
   );
 }
 
-function Heading({ title }: { title: string }) {
-  return (
-    <View style={{ paddingTop: 16 }}>
-      <Hairline />
-      <View style={{ height: 18 }} />
-      <SectionHead title={title} />
-    </View>
-  );
-}
 
 /** A time target: the parent's time, or the log's with a button to set one. */
 function TimeTarget({

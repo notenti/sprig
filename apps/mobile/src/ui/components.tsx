@@ -102,17 +102,91 @@ export function SectionHead({ title, sub, children }: { title: string; sub?: str
   );
 }
 
-/** A section: hairline, space, heading, then what's in it. */
-export function Section({ title, sub, head, children }: { title: string; sub?: string; head?: ReactNode; children?: ReactNode }) {
+/**
+ * A section of a page (the `ui` skill): a hairline, then its heading (title, status line, and its own control on
+ * the right, such as a switch or a `PillButton`), then what's in it and a footnote. Every page draws its sections
+ * with this. With no children it's the heading alone, for a page whose content follows it as siblings. No title:
+ * a hairline and a little space, for a run of rows. `top` is the space above the hairline.
+ */
+export function Section({
+  title,
+  sub,
+  action,
+  footer,
+  top = 16,
+  children,
+}: {
+  title?: string;
+  sub?: string;
+  action?: ReactNode;
+  footer?: string;
+  top?: number;
+  children?: ReactNode;
+}) {
   return (
-    <View>
+    <View style={{ paddingTop: top, paddingBottom: children ? 12 : 0 }}>
       <Hairline />
-      <View style={{ height: 18 }} />
-      <SectionHead title={title} sub={sub}>
-        {head}
-      </SectionHead>
+      <View style={{ height: title ? 18 : 8 }} />
+      {title && (
+        <SectionHead title={title} sub={sub}>
+          {action}
+        </SectionHead>
+      )}
       {children}
+      {footer && (
+        <Text variant="footnote" tone="secondary" style={{ marginTop: 8 }}>
+          {footer}
+        </Text>
+      )}
     </View>
+  );
+}
+
+/**
+ * A pill-shaped button beside a heading (Shortcuts' Edit, Health's See all): wash at rest, solid ink while
+ * `selected` (Done), 44 pt tall. `chevron` when it opens somewhere else.
+ */
+export function PillButton({
+  title,
+  onPress,
+  selected,
+  chevron,
+  label,
+  hint,
+}: {
+  title: string;
+  onPress: () => void;
+  selected?: boolean;
+  chevron?: boolean;
+  label?: string;
+  hint?: string;
+}) {
+  const c = usePalette();
+  const on = solid(c, c.ink);
+  return (
+    <Pressable
+      onPress={onPress}
+      accessibilityRole="button"
+      accessibilityLabel={label ?? title}
+      accessibilityHint={hint}
+      hitSlop={6}
+      style={({ pressed }) => ({
+        minHeight: 44,
+        paddingLeft: 16,
+        paddingRight: chevron ? 12 : 16,
+        borderRadius: 22,
+        flexDirection: 'row',
+        alignItems: 'center',
+        gap: 4,
+        backgroundColor: selected ? on.fill : pressed ? c.hairline : c.wash,
+        opacity: selected && pressed ? 0.8 : 1,
+      })}
+    >
+      <Text variant="subheadline" weight={600} color={selected ? on.ink : c.ink}>
+        {title}
+      </Text>
+      {chevron && <Icon name="chevron" text="footnote" color={selected ? on.ink : c.ink} />}
+    </Pressable>
   );
 }
 
