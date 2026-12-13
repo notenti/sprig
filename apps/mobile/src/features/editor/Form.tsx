@@ -1,5 +1,6 @@
 // The editors' shared parts: a sheet with Cancel and Save, sections split by hairlines, rows,
 // native date and time pickers, number and note fields.
+import { MAX_TEXT } from '@sprig/shared';
 import NativeDateTimePicker from '@react-native-community/datetimepicker';
 import { router } from 'expo-router';
 import { useState, type ReactNode } from 'react';
@@ -235,11 +236,13 @@ export function NumberInput({ value, onChangeText, unit, width = 96, ...rest }: 
   );
 }
 
+/** A text field. It stops at MAX_TEXT: the server refuses longer text, and a refused write is undone on the phone. */
 export function TextField(props: TextInputProps) {
   const c = usePalette();
   return (
     <TextInput
-        maxFontSizeMultiplier={1.6}
+      maxFontSizeMultiplier={1.6}
+      maxLength={MAX_TEXT}
       placeholderTextColor={c.tertiary}
       {...props}
       style={[font(SIZES.body), { color: c.ink, paddingVertical: 12, paddingHorizontal: 12, backgroundColor: c.wash, borderRadius: CORNER, marginVertical: 4 }, props.style]}

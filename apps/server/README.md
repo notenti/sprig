@@ -15,6 +15,21 @@ A user id is the sign-in provider's stable subject id, such as `google:1234`. Th
 profile photos. Deleting a household wipes its log for every member. The `Household` object then keeps one row with
 the time of the delete, so that no phone can upload its copy of the log again.
 
+### Limits
+
+So a stranger can't fill the server's storage or keep it busy. Each is far past what a family does.
+
+| Limit | Where | Past it |
+| --- | --- | --- |
+| 120 requests a minute per user, sync connects included | `Directory.admit` (in memory) | 429 `too_many_requests` |
+| 10 households made a day per user | `Directory.createHousehold` | 429 `too_many_requests` |
+| 5 wrong invite codes an hour per user | `Directory.join` | 429 `too_many_attempts` |
+| 100,000 rows and 25 tables per household | `Household.canWriteCell` | the write is refused |
+| 4,000 characters in a text cell or value (`MAX_TEXT`) | `Household.canWriteCell`, `canWriteValue` | the write is refused |
+
+A refused write is undone on the phone that made it, like any other the server refuses, so the app's text fields stop
+at `MAX_TEXT` (`packages/shared/src/entries.ts`); the row and table limits are out of a family's reach.
+
 ## Set up once
 
 1. Create a Cloudflare account.

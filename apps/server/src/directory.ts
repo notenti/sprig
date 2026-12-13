@@ -9,6 +9,14 @@ const HOUR = 60 * 60 * 1000;
 const INVITE_MS = 48 * HOUR;
 /** Wrong or expired codes a user may try per hour. With 31^6 codes, guessing a live one is hopeless. */
 const MAX_FAILED_JOINS = 5;
+/**
+ * Households one user may make a day. Each one made leaves a Household object behind, even deleted (its tombstone),
+ * so this keeps a stranger from making them by the thousand. A family makes one, or a few while trying things out.
+ */
+export const MAX_HOUSEHOLDS_PER_DAY = 10;
+/** Requests one user may make a minute, sync connects included. A phone makes a handful when it opens. */
+export const MAX_REQUESTS_PER_MINUTE = 120;
+const MINUTE = 60 * 1000;
 
 type Membership = { household_id: string };
 type Invite = { household_id: string; expires_at: number };
@@ -62,7 +70,30 @@ export class Directory extends DurableObject<Env> {
 				updated_at INTEGER NOT NULL
 			);
 			CREATE INDEX IF NOT EXISTS devices_by_user ON devices (user_id);
+			CREATE TABLE IF NOT EXISTS created_households (user_id TEXT NOT NULL, at INTEGER NOT NULL);
+			CREATE INDEX IF NOT EXISTS created_households_by_user ON created_households (user_id, at);
 		`);
+	}
+
+	/**
+	 * Requests this minute, per user. In memory only: it costs no storage writes, and an evicted Directory starting
+	 * afresh only lets someone through a minute early.
+	 */
+	private requests = new Map<UserId, { minute: number; count: number }>();
+
+	/** Counts a request; false once the user has made MAX_REQUESTS_PER_MINUTE this minute. */
+	admit(user: UserId, now = Date.now()): boolean {
+		const minute = Math.floor(now / MINUTE);
+		if (this.requests.size > 10_000) {
+			for (const [key, seen] of this.requests) if (seen.minute < minute) this.requests.delete(key);
+		}
+		const seen = this.requests.get(user);
+		if (!seen || seen.minute !== minute) {
+			this.requests.set(user, { minute, count: 1 });
+			return true;
+		}
+		seen.count += 1;
+		return seen.count <= MAX_REQUESTS_PER_MINUTE;
 	}
 
 	householdOf(user: UserId): HouseholdId | null {
@@ -70,12 +101,19 @@ export class Directory extends DurableObject<Env> {
 		return row ? (row.household_id as HouseholdId) : null;
 	}
 
-	/** The caller's household, made if they have none. Retrying returns the same one. */
-	createHousehold(user: UserId): { household: HouseholdId; created: boolean } {
+	/** The caller's household, made if they have none (MAX_HOUSEHOLDS_PER_DAY). Retrying returns the same one. */
+	createHousehold(user: UserId): { household: HouseholdId; created: boolean } | { error: "too_many_requests" } {
 		const existing = this.householdOf(user);
 		if (existing) return { household: existing, created: false };
+		const now = Date.now();
+		this.sql.exec("DELETE FROM created_households WHERE at <= ?", now - 24 * HOUR);
+		const made = this.sql.exec("SELECT 1 FROM created_households WHERE user_id = ?", user).toArray().length;
+		if (made >= MAX_HOUSEHOLDS_PER_DAY) return { error: "too_many_requests" };
 		const household = crypto.randomUUID() as HouseholdId;
-		this.sql.exec("INSERT INTO members VALUES (?, ?, ?)", user, household, Date.now());
+		this.ctx.storage.transactionSync(() => {
+			this.sql.exec("INSERT INTO members VALUES (?, ?, ?)", user, household, now);
+			this.sql.exec("INSERT INTO created_households VALUES (?, ?)", user, now);
+		});
 		return { household, created: true };
 	}
 
@@ -177,7 +215,7 @@ export class Directory extends DurableObject<Env> {
 
 	/**
 	 * Forgets a user who deleted their account: out of their household (deleting it if they were the last one in), and
-	 * their devices and failed join attempts gone. A retry after a failure finishes the job.
+	 * their devices, failed join attempts and households-made count gone. A retry after a failure finishes the job.
 	 */
 	async deleteAccount(user: UserId): Promise<void> {
 		const left = await this.leave(user);
@@ -185,6 +223,7 @@ export class Directory extends DurableObject<Env> {
 		this.ctx.storage.transactionSync(() => {
 			this.sql.exec("DELETE FROM devices WHERE user_id = ?", user);
 			this.sql.exec("DELETE FROM failed_joins WHERE user_id = ?", user);
+			this.sql.exec("DELETE FROM created_households WHERE user_id = ?", user);
 		});
 	}
 

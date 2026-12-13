@@ -1,5 +1,6 @@
 // One entry in full: what it was, how it sits among the feeds and diapers around it, and the last
 // seven days of the same thing. Opened from Today's log, the Log's timeline and its Health list.
+import { MAX_TEXT } from '@sprig/shared';
 import { router, useLocalSearchParams } from 'expo-router';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { Pressable, ScrollView, TextInput, View } from 'react-native';
@@ -300,6 +301,7 @@ function Note({ e }: { e: Entry }) {
         }}
         placeholder="Add a note"
         placeholderTextColor={c.tertiary}
+        maxLength={MAX_TEXT}
         multiline
         accessibilityLabel="Note"
         style={{ ...font(SIZES.body), color: c.ink, backgroundColor: c.wash, borderRadius: CORNER, padding: 12, minHeight: 46, maxHeight: 120 }}

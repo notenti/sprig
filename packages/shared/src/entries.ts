@@ -56,6 +56,12 @@ export type BabySex = (typeof BABY_SEXES)[number];
 /** A row id: a lowercase UUID. Always lowercase. */
 export type EntryId = string & { readonly __brand: "EntryId" };
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
+/**
+ * The most characters a text cell or profile value may hold (a note, a medicine, a name). The server refuses longer,
+ * and a refused write is undone on the phone, so the app's text fields stop at it.
+ */
+export const MAX_TEXT = 4_000;
+
 export const isEntryId = (id: string): id is EntryId => UUID.test(id);
 
 /** One turn on a side within a feed. `end` is absent while that side is running. */
