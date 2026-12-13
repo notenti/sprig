@@ -1,0 +1,3 @@
+# Invite links (sprigbaby.app/join/ABC-234): one page reads the code from the address. A phone with Sprig opens
+# the app instead (Universal Links and App Links, from the files in .well-known).
+/join/* /join 200

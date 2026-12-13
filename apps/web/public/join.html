@@ -1,0 +1,54 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Join your partner · Sprig</title>
+<meta name="description" content="Your partner invited you to share Sprig, a simple baby tracker.">
+<meta name="robots" content="noindex">
+<link rel="icon" href="/favicon.png">
+<link rel="stylesheet" href="/site.css">
+</head>
+<body>
+<header class="top wrap">
+  <a class="brand" href="/"><img src="/img/icon.png" alt="" width="40" height="40">Sprig</a>
+  <nav aria-label="Site"><a href="/support.html">Support</a></nav>
+</header>
+
+<main class="wrap page">
+  <h1>Join your partner</h1>
+  <p>Your partner invited you to share Sprig, so you both see and add to the same baby, each on your own phone.</p>
+  <p class="invite-code" id="code" hidden></p>
+  <a class="button solid" id="open" href="sprig://settings/sharing" hidden><span>Open in Sprig</span></a>
+
+  <h2>Don’t have Sprig yet?</h2>
+  <ol>
+    <li>Install Sprig on your phone.</li>
+    <li>Open this link again, or go to Settings › Sharing in Sprig.</li>
+    <li>Sign in with Apple or Google and enter the code above. It works once, for 48 hours.</li>
+  </ol>
+  <p>Everything stays on each phone too, and either of you can stop sharing at any time. <a href="/support.html">Help with sharing</a></p>
+</main>
+
+<footer>
+  <div class="wrap">
+    <span>© 2026 Sprig</span>
+    <nav aria-label="Footer"><a href="/">Home</a><a href="/privacy.html">Privacy</a></nav>
+  </div>
+</footer>
+<script>
+  // The code is the last part of the address: /join/ABC-234. Six letters and digits, shown as ABC-234.
+  const raw = decodeURIComponent(location.pathname.split('/').filter(Boolean).pop() || '');
+  const code = raw.toUpperCase().replace(/[\s-]/g, '');
+  if (/^[A-Z0-9]{6}$/.test(code)) {
+    const shown = code.slice(0, 3) + '-' + code.slice(3);
+    const el = document.getElementById('code');
+    el.textContent = shown;
+    el.hidden = false;
+    const open = document.getElementById('open');
+    open.href = 'sprig://join/' + shown;
+    open.hidden = false;
+  }
+</script>
+</body>
+</html>

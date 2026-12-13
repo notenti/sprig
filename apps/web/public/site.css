@@ -247,3 +247,7 @@ footer a.coffee svg { width: 18px; height: 18px; flex: none; }
   .three { gap: 32px; }
   .top nav a.hide-sm { display: none; }
 }
+
+/* The invite page (join.html): the partner's code, big enough to read off and type. */
+.page .invite-code { margin: 24px 0 16px; font-size: 44px; font-weight: 650; letter-spacing: .02em; font-variant-numeric: tabular-nums; color: var(--ink); }
+[hidden] { display: none !important; }
