@@ -1,11 +1,12 @@
 // Settings: one row per group, each opening its own page (Sharing, Display, Export, About). Reminders are in the menu.
 // and showing what it's set to now so most visits don't need to open anything.
+import { Section } from '../../ui/components';
 import { router } from 'expo-router';
 import { Platform } from 'react-native';
 import { requestPinWidget } from 'react-native-android-widget';
 import { useSettings } from '../../data/settings';
 import { APPEARANCE_TITLES, UNIT_SUMMARY } from '../../features/settings/display';
-import { Section, SettingsPage, SettingsRow } from '../../features/settings/Page';
+import { SettingsPage, SettingsRow } from '../../features/settings/Page';
 import { useSharing, type SharingState } from '../../sync/session';
 import { VERSION } from '../../features/settings/about';
 import { WIDGET_NAME } from '../../widgets/android/SinceLastFeedWidget';

@@ -1,8 +1,9 @@
 // Settings › About: the version, the privacy policy and support pages, the credits, and that Sprig isn't medical
 // advice. The links show once the website's address is set (`expo.extra.siteUrl` in app.json).
+import { Section } from '../../ui/components';
 import { Linking } from 'react-native';
 import { SITE_URL, VERSION } from '../../features/settings/about';
-import { Section, SettingsPage, SettingsRow } from '../../features/settings/Page';
+import { SettingsPage, SettingsRow } from '../../features/settings/Page';
 import { Text } from '../../ui/theme';
 
 const open = (page: string) => Linking.openURL(`${SITE_URL}/${page}`).catch(() => undefined);

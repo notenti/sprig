@@ -15,7 +15,7 @@ import { ScreenHeader } from '../features/timeline/Clock';
 import { nextDoses } from '../reminders/medicine';
 import { allowReminders, useNotificationsDenied } from '../reminders/permission';
 import { plannedReminders } from '../reminders/schedule';
-import { ButtonLabel, Choices, Hairline, LineButton, SectionHead, useNow } from '../ui/components';
+import { ButtonLabel, Choices, Hairline, LineButton, Section, SectionHead, useNow } from '../ui/components';
 import { Icon, solid, Text, usePalette } from '../ui/theme';
 
 export default function RemindersScreen() {
@@ -157,9 +157,11 @@ function Caption({ children }: { children: string }) {
 function Group({ title, on, onToggle, footer, children }: { title: string; on: boolean; onToggle: (on: boolean) => void; footer: string; children: ReactNode }) {
   const c = usePalette();
   return (
-    <View style={{ paddingTop: 24, gap: 10 }}>
-      <Hairline />
-      <SectionHead title={title} sub={on ? undefined : 'Off'}>
+    <Section
+      title={title}
+      sub={on ? undefined : 'Off'}
+      footer={footer}
+      action={
         <Switch
           accessibilityLabel={`${title} reminder`}
           value={on}
@@ -167,12 +169,10 @@ function Group({ title, on, onToggle, footer, children }: { title: string; on: b
           trackColor={{ true: solid(c, c.ink).fill, false: c.hairline }}
           thumbColor={on ? solid(c, c.ink).ink : c.stone}
         />
-      </SectionHead>
-      {on && children}
-      <Text variant="footnote" tone="secondary">
-        {footer}
-      </Text>
-    </View>
+      }
+    >
+      {on && <View style={{ gap: 10 }}>{children}</View>}
+    </Section>
   );
 }
 

@@ -1,5 +1,6 @@
 // Settings › Export and import: a PDF report for the pediatrician, the shown baby's entries as a CSV file, or the
 // whole log as a Sprig file; and restoring from a Sprig file.
+import { Section } from '../../ui/components';
 import { File, Paths } from 'expo-file-system';
 import { router } from 'expo-router';
 import * as Share from 'expo-sharing';
@@ -8,7 +9,7 @@ import { currentBaby } from '../../data/babies';
 import { makeBackup, restoreBackup } from '../../data/backup';
 import { toCSV } from '../../data/csv';
 import { entries } from '../../data/log';
-import { Section, SettingsPage, SettingsRow } from '../../features/settings/Page';
+import { SettingsPage, SettingsRow } from '../../features/settings/Page';
 
 export default function ExportSettings() {
   return (

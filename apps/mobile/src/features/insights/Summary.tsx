@@ -4,7 +4,7 @@
 // week past 60 days); tap a day's bar to open that day. Everything is here: there's no separate charts
 // page for a range. Health lists its entries behind See all.
 import { useState } from 'react';
-import { Pressable, StyleSheet, View } from 'react-native';
+import { StyleSheet, View } from 'react-native';
 import Reanimated, { useAnimatedProps } from 'react-native-reanimated';
 import Svg, { Path } from 'react-native-svg';
 import { duration } from '../../data/format';
@@ -13,8 +13,8 @@ import type { Entry } from '../../data/schema';
 import { addDays } from '../../data/queries';
 import { mixed, useSharedTween } from '../../ui/motion';
 import { volume } from '../../data/units';
-import { Hairline, SectionHead } from '../../ui/components';
-import { Icon, Text, usePalette } from '../../ui/theme';
+import { PillButton, Section } from '../../ui/components';
+import { Text, usePalette } from '../../ui/theme';
 import { Stat } from '../today/Upcoming';
 import { lighter, number } from './charts';
 import { DayTaps } from './DayTaps';
@@ -54,7 +54,7 @@ export function Summary({ log, trends, onOpen, openDay, openRange }: { log: read
 
   return (
     <View>
-      <Head title="Feed" sub={status} />
+      <Section top={0} title="Feed" sub={status} />
       <Tiles>
         <Stat value={number(per(s.feeds))} label="Feeds" />
         <Stat value={s.leftSec > 0 ? duration(per(s.leftSec)) : '–'} label="Left" color={p.pine} wide />
@@ -83,7 +83,7 @@ export function Summary({ log, trends, onOpen, openDay, openRange }: { log: read
         </Tiles>
       )}
 
-      <Head title="Diaper" sub={status} />
+      <Section top={0} title="Diaper" sub={status} />
       <Tiles>
         <Stat value={number(per(s.pee))} label="Pee" color={p.rain} />
         <Stat value={number(per(s.poop))} label="Poop" color={p.bark} />
@@ -102,7 +102,7 @@ export function Summary({ log, trends, onOpen, openDay, openRange }: { log: read
       )}
       {mini('Pee and poop', (n) => String(Math.round(n)), days.map((d) => ({ day: d.day, stacks: [{ value: d.pee, color: p.rain }, { value: d.poop, color: p.bark }] })))}
 
-      <Head title="Sleep" sub={slept ? status : 'Not logged'} />
+      <Section top={0} title="Sleep" sub={slept ? status : 'Not logged'} />
       <Tiles>
         <Stat value={slept ? duration(per(sleep.totalSec)) : '–'} label="Asleep" wide />
         <Stat value={slept ? number(per(sleep.naps)) : '–'} label="Naps" />
@@ -112,7 +112,7 @@ export function Summary({ log, trends, onOpen, openDay, openRange }: { log: read
 
       {care.tummySessions + care.baths > 0 && (
         <>
-          <Head title="Care" sub={status} />
+          <Section top={0} title="Care" sub={status} />
           <Tiles>
             <Stat value={care.tummySec > 0 ? duration(per(care.tummySec)) : '–'} label="Tummy time" wide />
             {/* A count for the whole range: "0.3 baths a day" reads oddly. */}
@@ -122,7 +122,7 @@ export function Summary({ log, trends, onOpen, openDay, openRange }: { log: read
         </>
       )}
 
-      {health.length > 0 && <Head title="Health" sub={healthLine(health)} action="See all" onPress={() => onOpen('health')} />}
+      {health.length > 0 && <Section top={0} title="Health" sub={healthLine(health)} action={<PillButton title="See all" label="Health, see all" chevron onPress={() => onOpen('health')} />} />}
     </View>
   );
 }
@@ -141,41 +141,6 @@ function healthLine(entries: Entry[]) {
     .join(' · ');
 }
 
-/** A section heading; Health's has a See all button on the right, a pill like Shortcuts' Edit so it reads as a button. */
-function Head({ title, sub, action, onPress }: { title: string; sub?: string; action?: string; onPress?: () => void }) {
-  const c = usePalette();
-  return (
-    <View>
-      <Hairline />
-      <View style={{ height: 18 }} />
-      <SectionHead title={title} sub={sub}>
-        {action && onPress && (
-          <Pressable
-            onPress={onPress}
-            accessibilityRole="button"
-            accessibilityLabel={`${title} ${action.toLowerCase()}`}
-            hitSlop={6}
-            style={({ pressed }) => ({
-              minHeight: 44,
-              paddingLeft: 16,
-              paddingRight: 12,
-              borderRadius: 22,
-              flexDirection: 'row',
-              alignItems: 'center',
-              gap: 4,
-              backgroundColor: pressed ? c.hairline : c.wash,
-            })}
-          >
-            <Text variant="subheadline" weight={600} color={c.ink}>
-              {action}
-            </Text>
-            <Icon name="chevron" text="footnote" color={c.ink} />
-          </Pressable>
-        )}
-      </SectionHead>
-    </View>
-  );
-}
 
 const MINI_HEIGHT = 56;
 const WEEKLY_AFTER = 60;

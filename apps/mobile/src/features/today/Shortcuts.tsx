@@ -11,7 +11,7 @@ import { elapsed } from '../../data/model';
 import { lastEvent, runningEvent } from '../../data/queries';
 import type { Entry, EventEntry } from '../../data/schema';
 import { isTimerKind, removeShortcut, tapShortcut, setShortcutOrder, type ShortcutKind } from '../../data/shortcuts';
-import { Hairline, SectionHead, useNow } from '../../ui/components';
+import { Hairline, PillButton, SectionHead, useNow } from '../../ui/components';
 import { Icon, kindColor, solid, Text, TILE, usePalette } from '../../ui/theme';
 import { lastCaption } from './Upcoming';
 
@@ -117,7 +117,6 @@ export function Shortcuts(p: {
     [list[i], list[j]] = [list[j], list[i]];
     setShortcutOrder(list);
   };
-  const done = solid(c, c.ink);
 
   return (
     <View style={{ paddingBottom: 18 }}>
@@ -125,25 +124,13 @@ export function Shortcuts(p: {
       <View style={{ height: 18 }} />
       <SectionHead title={SHORTCUTS_TITLE}>
         {(order.length > 0 || editing) && (
-          <Pressable
+          <PillButton
+            title={editing ? 'Done' : 'Edit'}
+            selected={editing}
             onPress={() => setEditing(!editing)}
-            accessibilityRole="button"
-            accessibilityLabel={editing ? 'Done editing shortcuts' : 'Edit shortcuts'}
-            accessibilityHint={editing ? undefined : 'Move or remove them'}
-            hitSlop={6}
-            style={({ pressed }) => ({
-              minHeight: 44,
-              paddingHorizontal: 16,
-              borderRadius: 22,
-              justifyContent: 'center',
-              backgroundColor: editing ? done.fill : pressed ? c.hairline : c.wash,
-              opacity: editing && pressed ? 0.8 : 1,
-            })}
-          >
-            <Text variant="subheadline" weight={600} color={editing ? done.ink : c.ink}>
-              {editing ? 'Done' : 'Edit'}
-            </Text>
-          </Pressable>
+            label={editing ? 'Done editing shortcuts' : 'Edit shortcuts'}
+            hint={editing ? undefined : 'Move or remove them'}
+          />
         )}
       </SectionHead>
       <Reanimated.View ref={gridRef} style={gridStyle} onLayout={(e) => setTileW((e.nativeEvent.layout.width - GAP) / 2)}>

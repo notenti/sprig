@@ -13,7 +13,7 @@ import { type EventEntry } from '../data/schema';
 import { GrowthChart, METRICS, format, type Point, type Profile } from '../features/growth/GrowthChart';
 import { LinkRow } from '../features/insights/charts';
 import { HeaderPill, ScreenHeader } from '../features/timeline/Clock';
-import { ButtonLabel, Hairline, LineButton, SectionHead } from '../ui/components';
+import { ButtonLabel, Hairline, LineButton, Section } from '../ui/components';
 import { Icon, solid, Text, usePalette } from '../ui/theme';
 
 type Measurement = { id: string; at: number; weightKG: number | null; lengthCM: number | null; headCM: number | null; note: string };
@@ -68,7 +68,7 @@ export default function Baby() {
             <ButtonLabel title="Details" glyph="edit" />
           </LineButton>
         </View>
-        <Heading title="Growth" sub={measurements.length ? `Last measured ${shortDay(measurements.at(-1)!.at)}` : 'Not measured yet'} />
+        <Section title="Growth" sub={measurements.length ? `Last measured ${shortDay(measurements.at(-1)!.at)}` : 'Not measured yet'} />
         {measurements.length === 0 ? (
           <View style={{ gap: 12, paddingBottom: 8 }}>
             <Text variant="subheadline" tone="secondary">
@@ -92,14 +92,14 @@ export default function Baby() {
             <Measurements measurements={measurements} disabled={isPreview} />
           </>
         )}
-        <Heading title="Sleep" />
+        <Section title="Sleep" />
         <View style={{ gap: 14 }}>
           <LinkRow title="Sleep plan" subtitle="Wake-up, naps and bedtime from your targets and the baby’s own sleep" onPress={() => router.push('/sleep')} />
           <LinkRow title="A newborn’s day" subtitle="Feeds, naps and bedtime on a clock: a general guide, not a plan" onPress={() => router.push('/rhythm')} />
         </View>
         {foods.length > 0 && (
           <>
-            <Heading title="Foods" sub={foods.length === 1 ? '1 food so far' : `${foods.length} foods so far`} />
+            <Section title="Foods" sub={foods.length === 1 ? '1 food so far' : `${foods.length} foods so far`} />
             <Foods foods={foods} />
           </>
         )}
@@ -108,15 +108,6 @@ export default function Baby() {
   );
 }
 
-function Heading({ title, sub }: { title: string; sub?: string }) {
-  return (
-    <View style={{ paddingTop: 16 }}>
-      <Hairline />
-      <View style={{ height: 18 }} />
-      <SectionHead title={title} sub={sub} />
-    </View>
-  );
-}
 
 /** Newest first: weight on top, length and head below, then the date. Tap one to edit it. */
 function Measurements({ measurements, disabled }: { measurements: Measurement[]; disabled: boolean }) {

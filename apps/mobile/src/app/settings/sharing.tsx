@@ -1,6 +1,7 @@
 // Settings › Sharing: the account and household (src/features/sharing/Sharing.tsx does the work).
+import { Section } from '../../ui/components';
 import { Sharing } from '../../features/sharing/Sharing';
-import { Section, SettingsPage } from '../../features/settings/Page';
+import { SettingsPage } from '../../features/settings/Page';
 
 export default function SharingSettings() {
   return (

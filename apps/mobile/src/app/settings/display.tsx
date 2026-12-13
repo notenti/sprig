@@ -3,9 +3,9 @@ import { Switch, View } from 'react-native';
 import { updateSettings, useSettings, type Appearance, type UnitSystem } from '../../data/settings';
 import { APPEARANCE_TITLES, UNIT_TITLES } from '../../features/settings/display';
 import { DateTimeField, Row } from '../../features/editor/Form';
-import { Section, SettingsPage } from '../../features/settings/Page';
+import { SettingsPage } from '../../features/settings/Page';
 import { startOfDay } from '../../data/queries';
-import { Hairline, Segmented, useNow } from '../../ui/components';
+import { Hairline, Segmented, useNow, Section } from '../../ui/components';
 import { solid, Text, usePalette } from '../../ui/theme';
 
 export default function DisplaySettings() {
