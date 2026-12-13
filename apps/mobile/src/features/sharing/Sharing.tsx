@@ -45,6 +45,7 @@ const MESSAGES: Record<string, string> = {
   invite_not_found: 'That code doesn’t work. Check it, or ask for a new one.',
   invite_expired: 'That code has expired. Ask for a new one.',
   too_many_attempts: 'Too many tries. Wait an hour, then try again.',
+  too_many_requests: 'Too many tries. Wait a few minutes, then try again.',
   already_in_household: 'Leave this household first.',
   NO_ACCOUNT: 'Add a Google account to this phone first, in the phone’s Settings.',
 };

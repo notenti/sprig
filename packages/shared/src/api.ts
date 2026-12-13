@@ -87,6 +87,8 @@ export const ERROR_STATUS = {
 	upgrade_required: 426,
 	/** Five wrong codes in the past hour. */
 	too_many_attempts: 429,
+	/** Too many requests a minute, or households made a day, for one user. Wait, then try again. */
+	too_many_requests: 429,
 	server_error: 500,
 } as const satisfies Record<string, number>;
 

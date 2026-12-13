@@ -42,8 +42,9 @@ const ROUTES: Record<string, (call: Call) => Promise<Response>> = {
 	"GET /me": async ({ user, directory }) => json<MeResponse>({ user, household: await directory.householdOf(user) }),
 
 	"POST /household": async ({ user, directory }) => {
-		const { household, created } = await directory.createHousehold(user);
-		return json<HouseholdResponse>({ household }, created ? 201 : 200);
+		const result = await directory.createHousehold(user);
+		if ("error" in result) return fail(result.error);
+		return json<HouseholdResponse>({ household: result.household }, result.created ? 201 : 200);
 	},
 
 	"DELETE /household": async ({ user, directory }) => {
@@ -136,10 +137,12 @@ async function handle(request: Request, env: Env, exports: Cloudflare.Exports): 
 	const session = request.headers.get("Authorization")?.match(/^Bearer (\S+)$/)?.[1];
 	const user = session && (await verifySession(session, config));
 	if (!user) return fail("unauthorized");
+	const directory = exports.Directory.getByName(DIRECTORY);
+	if (!(await directory.admit(user))) return fail("too_many_requests");
 	return route({
 		request,
 		user,
-		directory: exports.Directory.getByName(DIRECTORY),
+		directory,
 		households: exports.Household,
 		auth: config,
 		apple: parseAppleSignInConfig(env),

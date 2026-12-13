@@ -1,4 +1,4 @@
-import { CLOSE_NOT_A_MEMBER, isInstallId, isUserId, isValidCell, isValidValue, type HouseholdId, type UserId } from "@sprig/shared";
+import { CLOSE_NOT_A_MEMBER, isInstallId, MAX_TEXT, isUserId, isValidCell, isValidValue, type HouseholdId, type UserId } from "@sprig/shared";
 import { createMergeableStore, type MergeableStore } from "tinybase";
 import { createDurableObjectSqlStoragePersister } from "tinybase/persisters/persister-durable-object-sql-storage";
 import { WsServerDurableObject } from "tinybase/synchronizers/synchronizer-ws-server-durable-object";
@@ -14,6 +14,20 @@ type Access = { context: Context };
 
 /** How long after a change the other phones are woken, so a burst of taps is one push. */
 export const PUSH_DELAY_MS = 2_000;
+
+/**
+ * How big a household may grow, so a stranger can't fill the server's storage. Far past any family: a heavy year is
+ * about 9,000 entries. Like any refused write, one past a limit is undone on the phone that made it, so the app never
+ * lets text grow past MAX_TEXT, and the others are out of a family's reach.
+ */
+export const LIMITS = {
+	/** Rows across every table: entries (soft-deleted ones too), babies and reminders. */
+	rows: 100_000,
+	/** Tables: one of entries per baby, plus babies and reminders. */
+	tables: 25,
+	/** Characters in one text cell or value: a note, a medicine, a name. */
+	text: MAX_TEXT,
+};
 /** What a dropped write returns: a cursor with no rows. */
 const MUTED = { toArray: () => [], [Symbol.iterator]: () => [][Symbol.iterator]() } as unknown as SqlStorageCursor<never>;
 const userOf = (socket: WebSocket) => (socket.deserializeAttachment() as Access | null)?.context.user;
@@ -31,6 +45,10 @@ export class Household extends WsServerDurableObject<Env> {
 	/** Since the last push: whether anything changed, and which installs changed it. */
 	private changed = false;
 	private changedBy = new Set<string>();
+	/** LIMITS, here so a test can lower them for one household. */
+	limits = { ...LIMITS };
+	/** Rows let in by the message being checked, which the store holds only once it's applied. */
+	private newRows = new Map<string, Set<string>>();
 
 	constructor(ctx: DurableObjectState, env: Env) {
 		super(ctx, env);
@@ -94,7 +112,8 @@ export class Household extends WsServerDurableObject<Env> {
 	/** Only valid cells of a baby's entries, of `babies` or of `reminders`. No removals, so deletes stay soft, and an entry's kind
 	 * never changes. */
 	canWriteCell(_pathId: string, tableId: string, rowId: string, cellId: string, cell: unknown, context?: Context) {
-		if (this.deleted || !isValidCell(tableId, rowId, cellId, cell)) return false;
+		if (this.deleted || !isValidCell(tableId, rowId, cellId, cell) || this.tooLong(cell)) return false;
+		if (!this.roomFor(tableId, rowId)) return false;
 		if (cellId === "kind") {
 			const kind = this.store.getCell(tableId, rowId, "kind");
 			if (kind !== undefined && kind !== cell) return false;
@@ -105,8 +124,27 @@ export class Household extends WsServerDurableObject<Env> {
 
 	/** The baby's profile values. Clearing one writes null; removing it is refused. */
 	canWriteValue(_pathId: string, valueId: string, value: unknown, context?: Context) {
-		if (this.deleted || !isValidValue(valueId, value)) return false;
+		if (this.deleted || !isValidValue(valueId, value) || this.tooLong(value)) return false;
 		this.changedFrom(context);
+		return true;
+	}
+
+	private tooLong(cell: unknown) {
+		return typeof cell === "string" && cell.length > this.limits.text;
+	}
+
+	/** Whether a cell of this row fits: the row exists, or a new one stays within the row and table limits. */
+	private roomFor(tableId: string, rowId: string): boolean {
+		if (this.store.hasRow(tableId, rowId) || this.newRows.get(tableId)?.has(rowId)) return true;
+		const tables = new Set([...this.store.getTableIds(), ...this.newRows.keys()]);
+		if (!tables.has(tableId) && tables.size >= this.limits.tables) return false;
+		let rows = 0;
+		for (const table of this.store.getTableIds()) rows += this.store.getRowCount(table);
+		for (const pending of this.newRows.values()) rows += pending.size;
+		if (rows >= this.limits.rows) return false;
+		// The message's checks all run before it's applied; by the next task its rows are in the store.
+		if (this.newRows.size === 0) setTimeout(() => this.newRows.clear(), 0);
+		this.newRows.set(tableId, (this.newRows.get(tableId) ?? new Set()).add(rowId));
 		return true;
 	}
 

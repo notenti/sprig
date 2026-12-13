@@ -57,7 +57,8 @@ The cost that grows fastest is SQLite rows read: each time a `Household` wakes, 
 
 ## 3. Server hardening
 
-- [ ] Limits per household (size) and per user (households created, requests), so strangers can't fill storage.
+- [x] Limits per household (size) and per user (households created, requests), so strangers can't fill storage
+      (`apps/server/README.md` › Limits).
 - [ ] The single `Directory` object handles every membership check and sync connect: fine for thousands of families,
       the first bottleneck after that. Note it; don't split it yet.
 - [ ] Partner pushes: the keys are on the Worker; check a change on one phone refreshes the other's widgets. The APNs key and Firebase (`apps/server/README.md`, step 8).
