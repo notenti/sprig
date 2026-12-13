@@ -8,13 +8,18 @@
 //   its small version (heavier line, no inner detail) for 14 pt and under, `Image("glyph.pee.small")`.
 //   A two-color glyph (pee and poop) is two template images, one per color, layered in Swift:
 //   `glyph.peeAndPoop` and `glyph.peeAndPoop.second`, each with its small version.
+// - targets/widget/Assets.xcassets: the glyphs in SYMBOLS as custom SF Symbols, `symbol.pee`, for
+//   Control Center's controls, which draw only symbol images (scripts/symbol.mts outlines the lines).
 // - modules/feed-notification: the nursing glyph as the Android feed notification's small icon, a white
 //   vector drawable (the status bar and the notification draw it as a mask), with the small line.
 import fs from 'node:fs';
 import path from 'node:path';
-import { GLYPH_NAMES, SMALL, glyphSvg, hasSecond, strokeFor } from '../src/ui/glyphs.ts';
+import { GLYPH_NAMES, SMALL, glyphSvg, hasSecond, strokeFor, type Glyph } from '../src/ui/glyphs.ts';
+import { symbolSvg } from './symbol.mts';
 
 const ROOT = path.resolve(import.meta.dirname, '..');
+/** The glyphs Control Center's controls show: Log Pee, Log Poop, Log Pee + Poop, Start Nursing. */
+const SYMBOLS: Glyph[] = ['pee', 'poop', 'peeAndPoop', 'nursing'];
 const NOTIFICATION = 'modules/feed-notification/android/src/main/res/drawable';
 
 const json = (v: unknown) => JSON.stringify(v, null, 2) + '\n';
@@ -41,6 +46,11 @@ function files(): Map<string, string> {
       out.set(`${widget}/glyph.${name}.small.imageset/${name}.small.svg`, glyphSvg(glyph, '#000000', { size: SMALL, only }) + '\n');
       out.set(`${widget}/glyph.${name}.small.imageset/Contents.json`, imageset(`${name}.small.svg`));
     }
+  }
+
+  for (const glyph of SYMBOLS) {
+    out.set(`${widget}/symbol.${glyph}.symbolset/${glyph}.svg`, symbolSvg(glyph));
+    out.set(`${widget}/symbol.${glyph}.symbolset/Contents.json`, json({ info: { author: 'xcode', version: 1 }, symbols: [{ filename: `${glyph}.svg`, idiom: 'universal' }] }));
   }
 
   // The status bar draws a notification's small icon at 24 dp, as a mask: white lines, the small weight.
