@@ -30,7 +30,7 @@ The cost that grows fastest is SQLite rows read: each time a `Household` wakes, 
 - [x] **Delete account in the app** (App Store 5.1.1(v)): leaves or deletes the household, removes the user and their
       devices from the `Directory`, and revokes the Sign in with Apple token (Apple's REST revoke endpoint).
   - [ ] Create a Sign in with Apple key, add its secrets (`apps/server/README.md`, step 9) and deploy the Worker.
-  - [ ] Play also needs a web page explaining how to delete an account.
+  - [x] Play's account deletion page: https://sprigbaby.app/delete-account (`apps/web/public/delete-account.html`).
 - [x] **Website** with the privacy policy and support page, live at https://sprigbaby.app (`apps/web`). Link it
       from both store listings.
 - [ ] **Google OAuth consent screen to production**: basic scopes only, so verification is the brand check (home
