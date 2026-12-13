@@ -107,11 +107,12 @@ export const GLYPH_PATHS = {
     { d: 'M3 11.5h18a9 7.5 0 0 1-18 0Z', fill: 'state' },
     { d: 'M12.5 9.5l5.5-5.5' },
   ],
-  // A potty chair: the bowl, its backrest, and its feet.
+  // On the potty: a toilet from the side, the tank behind, the bowl and its pedestal, as on a restroom sign. (A potty
+  // chair's tall back read as a bath's tap.)
   potty: [
-    { d: 'M4 11.5h16v.5a6 6 0 0 1-6 6h-4a6 6 0 0 1-6-6Z', fill: 'state' },
-    { d: 'M6.5 9.5V5a1 1 0 0 1 1-1h2a1 1 0 0 1 1 1v4.5' },
-    { d: 'M8.5 18l-1 2.5M15.5 18l1 2.5' },
+    { d: 'M4 11.5h16a6 6 0 0 1-6 6H6.5A2.5 2.5 0 0 1 4 15Z', fill: 'state' },
+    { d: 'M5 3h4a1 1 0 0 1 1 1v7.5H4V4a1 1 0 0 1 1-1Z', fill: 'state' },
+    { d: 'M8.5 17.5 7.75 21h7.5l-.75-3.5' },
   ],
   // An accident while potty training: a wet floor sign with a drop on it. Not a drop alone, which would read as
   // Pee beside it. Ink, like the potty: it's an act, and the pee or poop it was gets its own color.
