@@ -356,7 +356,7 @@ struct SideActionTile: View {
         let paused = state?.isPaused ?? false
         let verb = state == nil ? "Start" : paused ? "Resume" : "Pause"
         Button(intent: NursingTapIntent(side: side)) {
-            ActionTile(title: "\(verb) \(side.name)", look: Theme.tile(Theme.color(side), filled: !paused, midnight: midnight, outlined: true)) {
+            ActionTile(title: verb, look: Theme.tile(Theme.color(side), filled: !paused, midnight: midnight, outlined: true), sub: side.name) {
                 Glyph(state == nil || paused ? "play" : "pause", size: Theme.tileGlyph)
             }
         }
@@ -499,7 +499,7 @@ struct QuickLogSmallView: View {
     }
 
     private var lastFed: String {
-        guard let date = snapshot.lastFedAt else { return "No feeds yet" }
+        guard let date = snapshot.lastFedAt else { return "First feed" }
         return "Fed \(Fmt.ago(date, now: now))"
     }
 
@@ -603,15 +603,23 @@ struct DoneTileButton: View {
 struct ActionTile<Icon: View>: View {
     let title: String
     let look: (fill: Color, ink: Color, outline: Color)
+    /// Under the word, smaller: which side, for the side tiles ("Pause" over "Left"), so the word
+    /// never has to shrink to fit a narrow tile.
+    var sub: String? = nil
     @ViewBuilder let icon: Icon
 
     var body: some View {
         VStack(spacing: 3) {
             icon
-            Text(title)
-                .font(.allo(.caption, .semibold))
-                .lineLimit(1)
-                .minimumScaleFactor(0.7)
+            VStack(spacing: 0) {
+                Text(title)
+                    .font(.allo(.caption, .semibold))
+                if let sub {
+                    Text(sub).font(.allo(.caption2, .medium))
+                }
+            }
+            .lineLimit(1)
+            .minimumScaleFactor(0.7)
         }
         .foregroundStyle(look.ink)
         .frame(maxWidth: .infinity, maxHeight: .infinity)

@@ -329,7 +329,7 @@ enum Fmt {
         if s < 60 { return "just now" }
         let total = Int(s) / 60
         let d = total / 1440, h = total / 60, m = total % 60
-        if d >= 2 { return "\(d)d+ ago" }
+        if d >= 2 { return "\(d) days ago" }
         if d == 1 { return h % 24 == 0 ? "1d ago" : "1d \(h % 24)h ago" }
         if h == 0 { return "\(m)m ago" }
         return m == 0 ? "\(h)h ago" : "\(h)h \(m)m ago"
@@ -337,6 +337,7 @@ enum Fmt {
 
     /// "just now", "25m", "1h 20m", "1d 6h", "2d+": elapsed time without the word "ago", for labelled columns.
     static func since(_ date: Date?, now: Date = .now) -> String {
+        if let date, now.timeIntervalSince(date) >= 2 * 86_400 { return "\(Int(now.timeIntervalSince(date)) / 86_400)d" }
         let text = ago(date, now: now)
         return text.hasSuffix(" ago") ? String(text.dropLast(4)) : text
     }

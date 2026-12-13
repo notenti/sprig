@@ -1,6 +1,6 @@
 import React from 'react';
 import { FlexWidget, type WidgetRepresentation } from 'react-native-android-widget';
-import { time } from '../../data/format';
+import { ago, time } from '../../data/format';
 import { feedingTitle, other, sideName } from '../../data/model';
 import type { Palette } from '../../ui/palette';
 import { widgetPalettes } from './palettes';
@@ -60,7 +60,7 @@ function QuickLog({ s, c }: { s: WidgetState; c: Palette }) {
         look={sideLook(c, sideColor(c, s.nextSide))}
         lead="play"
         title={`Start ${sideName(s.nextSide)}`}
-        caption={fed === null ? 'First feed' : `Fed ${time(fed)}`}
+        caption={fed === null ? 'First feed' : `Fed ${ago(fed)}`}
         c={c}
       />
       <Space h={GAP} />
