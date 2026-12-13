@@ -27,9 +27,10 @@ The cost that grows fastest is SQLite rows read: each time a `Household` wakes, 
 
 ## 1. Store blockers
 
-- [ ] **Delete account in the app** (App Store 5.1.1(v)): leaves or deletes the household, removes the user and their
-      devices from the `Directory`, and revokes the Sign in with Apple token (Apple's REST revoke endpoint). Play
-      also needs a web page explaining how to delete an account.
+- [x] **Delete account in the app** (App Store 5.1.1(v)): leaves or deletes the household, removes the user and their
+      devices from the `Directory`, and revokes the Sign in with Apple token (Apple's REST revoke endpoint).
+  - [ ] Create a Sign in with Apple key, add its secrets (`apps/server/README.md`, step 9) and deploy the Worker.
+  - [ ] Play also needs a web page explaining how to delete an account.
 - [ ] **Website** (below) with the privacy policy and support page, linked from both store listings.
 - [ ] **Google OAuth consent screen to production**: basic scopes only, so verification is the brand check (home
       page, privacy policy, domain ownership). Until then only listed test users can sign in.
@@ -37,8 +38,9 @@ The cost that grows fastest is SQLite rows read: each time a `Household` wakes, 
       content rating.
 - [ ] **Play closed test**: a personal account made after November 2023 needs 12+ testers opted in for 14 days in a
       row before production. The longest wait here: start it early, with any build.
-- [ ] **About** in Settings: version, support contact, privacy policy, licenses (Allo, open-source packages), the WHO
-      growth standards' credit, and "Sprig isn't medical advice".
+- [x] **About** in Settings: version, credits (Allo, Inter, the WHO growth standards, the main open-source projects),
+      and "Sprig isn't medical advice".
+  - [ ] Set `expo.extra.siteUrl` once the website has a domain: About then links its privacy policy and support pages.
 
 ## 2. First run and sharing
 

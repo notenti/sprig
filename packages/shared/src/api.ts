@@ -11,6 +11,7 @@
 //   GET    /household/sync?household= WebSocket to the caller's household's TinyBase MergeableStore (syncPath)
 //   PUT    /device                    DeviceRequest -> 204 (this install's push token; replaces its previous one)
 //   DELETE /device                    DeviceRemoval -> 204 (before signing out)
+//   DELETE /account                   AccountDeletion -> 204 (leaves or deletes the household, forgets the user)
 //
 // A failed request answers `ErrorResponse` with the status in ERROR_STATUS.
 
@@ -50,6 +51,11 @@ export type HouseholdResponse = { household: HouseholdId };
 export type InviteResponse = { code: InviteCode; expiresAt: number };
 /** `code` as the person typed it: parseInviteCode accepts lowercase, spaces and the dash. */
 export type JoinRequest = { code: string };
+/**
+ * The body is optional. An Apple account sends a fresh Sign in with Apple credential, so the server can revoke the
+ * app's Apple tokens (Apple requires it): its ID token must name the caller.
+ */
+export type AccountDeletion = { apple?: { idToken: string; authorizationCode: string } };
 
 export const ERROR_STATUS = {
 	/** The body or a parameter isn't what the endpoint takes. */
@@ -121,6 +127,18 @@ const fieldsOf = (body: unknown): Record<string, unknown> | undefined =>
 export function parseSignInRequest(body: unknown): SignInRequest | undefined {
 	const idToken = fieldsOf(body)?.idToken;
 	return typeof idToken === "string" && idToken.length > 0 ? { idToken } : undefined;
+}
+
+/** No body is a deletion with nothing to revoke. */
+export function parseAccountDeletion(body: unknown): AccountDeletion | undefined {
+	if (body === undefined) return {};
+	const fields = fieldsOf(body);
+	if (!fields) return undefined;
+	if (fields.apple === undefined) return {};
+	const apple = fieldsOf(fields.apple);
+	const { idToken, authorizationCode } = apple ?? {};
+	if (typeof idToken !== "string" || !idToken || typeof authorizationCode !== "string" || !authorizationCode) return undefined;
+	return { apple: { idToken, authorizationCode } };
 }
 
 /** Returns the parsed code, ready to look up. */

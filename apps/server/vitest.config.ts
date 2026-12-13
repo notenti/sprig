@@ -15,6 +15,8 @@ const apple = await signingKey("test-apple-key");
 // Push senders' keys: requests to APNs and FCM are stubbed in test/push.test.ts, so these only need to sign.
 const apnsKey = await exportPKCS8((await generateKeyPair("ES256", { extractable: true })).privateKey);
 const fcmKey = await exportPKCS8((await generateKeyPair("RS256", { extractable: true })).privateKey);
+// Sign in with Apple's revocation key: test/account.test.ts stubs Apple's token endpoints.
+const appleSignInKey = await exportPKCS8((await generateKeyPair("ES256", { extractable: true })).privateKey);
 
 export default defineConfig({
 	plugins: [
@@ -33,6 +35,9 @@ export default defineConfig({
 					APNS_KEY_ID: "TESTKEY123",
 					APNS_TEAM_ID: "TESTTEAM12",
 					APNS_TOPIC: "app.sprig.test",
+					APPLE_SIGNIN_KEY: appleSignInKey,
+					APPLE_SIGNIN_KEY_ID: "TESTSIWA12",
+					APPLE_TEAM_ID: "TESTTEAM12",
 					FCM_SERVICE_ACCOUNT: JSON.stringify({ project_id: "sprig-test", client_email: "push@sprig-test.iam.gserviceaccount.com", private_key: fcmKey }),
 				},
 			},

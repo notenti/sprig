@@ -1,4 +1,4 @@
-// Settings: one row per group, each opening its own page (Sharing, Display, Export). Reminders are in the menu.
+// Settings: one row per group, each opening its own page (Sharing, Display, Export, About). Reminders are in the menu.
 // and showing what it's set to now so most visits don't need to open anything.
 import { router } from 'expo-router';
 import { Platform } from 'react-native';
@@ -7,6 +7,7 @@ import { useSettings } from '../../data/settings';
 import { APPEARANCE_TITLES, UNIT_SUMMARY } from '../../features/settings/display';
 import { Section, SettingsPage, SettingsRow } from '../../features/settings/Page';
 import { useSharing, type SharingState } from '../../sync/session';
+import { VERSION } from '../../features/settings/about';
 import { WIDGET_NAME } from '../../widgets/android/SinceLastFeedWidget';
 
 export default function Settings() {
@@ -34,6 +35,10 @@ export default function Settings() {
         {Platform.OS === 'android' && (
           <SettingsRow glyph="plus" title="Add widget to home screen" action onPress={() => requestPinWidget({ widgetName: WIDGET_NAME }).catch(() => undefined)} last />
         )}
+      </Section>
+
+      <Section>
+        <SettingsRow glyph="more" title="About" value={`Version ${VERSION}`} onPress={() => router.push('/settings/about')} last />
       </Section>
     </SettingsPage>
   );
