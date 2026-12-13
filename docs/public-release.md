@@ -29,7 +29,8 @@ The cost that grows fastest is SQLite rows read: each time a `Household` wakes, 
 
 - [x] **Delete account in the app** (App Store 5.1.1(v)): leaves or deletes the household, removes the user and their
       devices from the `Directory`, and revokes the Sign in with Apple token (Apple's REST revoke endpoint).
-  - [ ] Create a Sign in with Apple key, add its secrets (`apps/server/README.md`, step 9) and deploy the Worker.
+  - [x] Create a Sign in with Apple key, add its secrets (`apps/server/README.md`, step 9) and deploy the Worker.
+        One key, `Sprig` (459H35Q4RR), does Sign in with Apple and APNs (sandbox and production).
   - [x] Play's account deletion page: https://sprigbaby.app/delete-account (`apps/web/public/delete-account.html`).
 - [x] **Website** with the privacy policy and support page, live at https://sprigbaby.app (`apps/web`). Link it
       from both store listings.
@@ -84,9 +85,8 @@ A few static pages, on Cloudflare (Workers static assets), at a domain of its ow
 - [x] Support (support@sprigbaby.app, forwarded) and account deletion.
 - [x] The tip link.
 - [x] `/.well-known/apple-app-site-association` and `/.well-known/assetlinks.json`, and `/join/<code>` for invite links.
-  - [ ] Add the Play **app signing key** SHA-256 (Play Console › Test and release › App integrity) to
-        `assetlinks.json`, so links open Sprig on phones that installed from Play. Until then they open the page,
-        whose Open in Sprig button still works.
+  - [x] Add the Play **app signing key** SHA-256 (Play Console › Test and release › App integrity) to
+        `assetlinks.json`, so links open Sprig on phones that installed from Play.
 
 ## 6. Launch
 
