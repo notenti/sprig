@@ -4,16 +4,15 @@ How the app (`apps/mobile/`) gets to phones, and where each part of the set-up s
 
 ## Where things stand
 
-As of 2026-12-11.
+As of 2026-12-13.
 
 | | State |
 | --- | --- |
-| iPhone → TestFlight | **Working.** CI uploads on `mobile-v*` tags; build 2.0.0 (20261210.2008) is in the OT group. |
-| The iPhone switch | **Done.** The family iPhone runs the Expo app under the Swift app's identity, in the household, with its full history. |
-| Android → Play internal testing | **Working.** CI uploads on `mobile-v*` tags; 2.0.0 is on the internal track. The only tester is the Pixel's owner. The Pixel still runs a sideloaded build (step 4 below). |
-| Partner pushes | **Off.** Needs the APNs key and Firebase (apps/server/README.md, step 8). Widgets still update when their app syncs. |
-| Apple sign-in on the Worker | **On** for the release id. The dev id (`dev.local.sprig.expo`) isn't in `APPLE_CLIENT_IDS`. |
-| The Swift app | **Gone.** Replaced on the iPhone, and its code removed from the repository on 2026-12-10. |
+| iPhone → TestFlight | **Working.** CI uploads on `mobile-v*` tags to the OT testing group. The family iPhone runs it. |
+| Android → Play internal testing | **Working.** CI uploads on `mobile-v*` tags. The Pixel still runs a sideloaded build (Android, step 4). |
+| The sync Worker | **Deployed** from main. The Sign in with Apple key is still empty (`apps/server/README.md`, step 9). |
+| Partner pushes | **Keys set** on the Worker (APNs and FCM); not yet checked on two phones. |
+| The website | **Live** at https://sprigbaby.app (`apps/web`). |
 
 ## Shipping a build
 
@@ -136,12 +135,8 @@ itself (`libreactnative`, Hermes). Three things keep it there, so check them bef
 To measure: `./gradlew :app:assembleRelease` in `apps/mobile/android`, then `unzip -l` the APK and
 add up `lib/arm64-v8a/`, the `.dex` files, `res/` and `assets/`.
 
-## How the iPhone moved off the Swift app
+## The SwiftUI app
 
-For the record (2026-12-10). The Swift app exported its full log as JSON (History › More › Export
-for the new app); the Expo app on the Pixel checked and imported it (329 entries) and synced it to
-the household. The TestFlight build then installed over the Swift app on the iPhone, which signed
-in and joined the household. The Swift app's SwiftData store was never opened and stays in the App
-Group container; the export is backed up in `~/Documents/sprig-backup-20261210-1431`. The importer
-and the Swift code were then removed; both are in git history (before the commit that removed
-`App/`).
+Sprig began as a SwiftUI app; the release build replaced it in place on 2026-12-10, keeping its bundle id and
+Home Screen widgets. Its export from that day is backed up in `~/Documents/sprig-backup-20261210-1431`, and its
+code is in git history (before the commit that removed `App/`).

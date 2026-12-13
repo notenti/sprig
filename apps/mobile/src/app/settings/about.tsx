@@ -13,7 +13,7 @@ export default function About() {
     <SettingsPage title="About" intro={`Sprig, a simple baby tracker. Version ${VERSION}.`}>
       <Section title="Not medical advice">
         <Text variant="subheadline" tone="secondary">
-          Sprig keeps a log. It doesn’t diagnose anything or give medical advice. If you’re worried about your baby, call
+          Sprig keeps track of what you record. It doesn’t diagnose anything or give medical advice. If you’re worried about your baby, call
           your doctor.
         </Text>
       </Section>

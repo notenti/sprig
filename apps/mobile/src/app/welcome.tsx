@@ -59,15 +59,15 @@ function Choose({ onNew }: { onNew: () => void }) {
           Welcome to Sprig
         </Text>
         <Text variant="body" tone="secondary">
-          A simple baby tracker. Your log stays on this phone, and you don’t need an account.
+          A simple baby tracker. Everything stays on this phone, and you don’t need an account.
         </Text>
       </View>
       <View style={{ gap: 10 }}>
         <LineButton look={{ kind: 'solid', color: c.ink }} onPress={onNew} style={{ minHeight: 52 }}>
-          <Big title="Start a new log" color={solid(c, c.ink).ink} />
+          <Big title="Start fresh" color={solid(c, c.ink).ink} />
         </LineButton>
         <LineButton onPress={join} style={{ minHeight: 52 }} accessibilityHint="Opens Sharing, to sign in and enter your partner’s code">
-          <Big title="Join my partner’s log" glyph="sync" />
+          <Big title="Join my partner" glyph="sync" />
         </LineButton>
         <Text variant="footnote" tone="secondary" style={{ textAlign: 'center', paddingTop: 4 }}>
           To join, your partner sends you a code from their phone.

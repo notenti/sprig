@@ -69,7 +69,7 @@ export function MissingEntry() {
       </View>
       <View style={{ paddingHorizontal: 20, paddingTop: 24, gap: 6 }}>
         <Text variant="title3" weight={600} accessibilityRole="header">
-          This entry isn’t in the log
+          This entry is gone
         </Text>
         <Text variant="body" tone="secondary">
           It may have been deleted, here or on another phone.

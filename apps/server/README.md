@@ -1,8 +1,7 @@
 # Sprig sync server
 
 The Cloudflare Worker that signs parents in and keeps one baby's log in step across their phones. The phones call it
-through the contract in [`packages/shared/src/api.ts`](../../packages/shared/src/api.ts). The plan's
-[phase 1](../../docs/android-and-sharing-plan.md#1-backend) says why it is built this way.
+through the contract in [`packages/shared/src/api.ts`](../../packages/shared/src/api.ts).
 
 ## What runs
 

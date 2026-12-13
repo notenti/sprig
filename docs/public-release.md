@@ -46,7 +46,7 @@ The cost that grows fastest is SQLite rows read: each time a `Household` wakes, 
 ## 2. First run and sharing
 
 - [x] **Welcome**, two or three screens on a fresh install: the baby's name and birth date (age and percentiles need
-      them; both skippable), then **Start a new log** or **Join my partner's log**. Nothing more: no tour.
+      them; both skippable), then **Start fresh** or **Join my partner**. Nothing more: no tour.
 - [ ] **Share with a partner** replaces the bare sign-in: say why to sign in first, then the sign-in buttons as one
       step of it. The two buttons look like one set: Apple's native button on iPhone, Google's branded button
       (its "G" mark, per Google's guidelines) on Android.
@@ -60,7 +60,7 @@ The cost that grows fastest is SQLite rows read: each time a `Household` wakes, 
 - [ ] Limits per household (size) and per user (households created, requests), so strangers can't fill storage.
 - [ ] The single `Directory` object handles every membership check and sync connect: fine for thousands of families,
       the first bottleneck after that. Note it; don't split it yet.
-- [ ] Partner pushes on: the APNs key and Firebase (`apps/server/README.md`, step 8).
+- [ ] Partner pushes: the keys are on the Worker; check a change on one phone refreshes the other's widgets. The APNs key and Firebase (`apps/server/README.md`, step 8).
 - [ ] Crash reports from App Store Connect and Play Console (built in, no SDK).
 - [ ] Workers Paid plan and a billing alert.
 
@@ -77,8 +77,8 @@ Tips to the developer are digital purchases, so inside the app they go through e
 
 A few static pages, on Cloudflare (Workers static assets), at a domain of its own:
 
-- [ ] Home: what Sprig is, screenshots, store badges.
-- [ ] Privacy policy: the log lives on the phone; sharing is opt-in and syncs only to the household's own server
+- [ ] Home: what Sprig is and screenshots are live; store badges once the listings exist.
+- [x] Privacy policy: the log lives on the phone; sharing is opt-in and syncs only to the household's own server
       object; the server keeps the provider's user id, no names or emails; no analytics; how to delete.
 - [x] Support (support@sprigbaby.app, forwarded) and account deletion.
 - [x] The tip link.
@@ -86,7 +86,7 @@ A few static pages, on Cloudflare (Workers static assets), at a domain of its ow
 
 ## 6. Launch
 
-- [ ] Name: check "Sprig" is free on both stores and not a trademark problem; "Sprig – Baby Log" if needed.
+- [ ] Name: check "Sprig" is free on both stores and not a trademark problem; "Sprig – Baby Tracker" if needed.
 - [ ] Store pages: screenshots (`sprig://demo`), description, keywords, age rating.
 - [ ] VoiceOver and TalkBack pass on Today, the + sheet and the editors.
 - [ ] Public TestFlight beta, then App Store; closed test, then Play production.

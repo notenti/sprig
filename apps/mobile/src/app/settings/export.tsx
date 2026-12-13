@@ -20,7 +20,7 @@ export default function ExportSettings() {
       >
         <SettingsRow glyph="report" title="Doctor report (PDF)" value="7 to 90 days" onPress={() => router.push('/report')} />
         <SettingsRow glyph="share" title="Spreadsheet (CSV)" action onPress={exportCSV} />
-        <SettingsRow glyph="share" title="Whole log (Sprig file)" action onPress={backUp} last />
+        <SettingsRow glyph="share" title="Everything (Sprig file)" action onPress={backUp} last />
       </Section>
       <Section title="Import" footer="Adds what this phone is missing from a Sprig file. Nothing already here is changed or removed.">
         <SettingsRow glyph="import" title="From a Sprig file" action onPress={restore} last />
@@ -50,7 +50,7 @@ async function restore() {
     const picked = await File.pickFileAsync({ mimeTypes: '*/*' });
     if (picked.canceled) return;
     const text = await picked.result.text();
-    Alert.alert('Import this Sprig file?', "Adds the entries this phone doesn’t have. Nothing already here is changed or deleted. If you share your log, your partner gets them too.", [
+    Alert.alert('Import this Sprig file?', "Adds the entries this phone doesn’t have. Nothing already here is changed or deleted. If you share with a partner, they get them too.", [
       { text: 'Cancel', style: 'cancel' },
       { text: 'Import', onPress: () => finish(restoreBackup(text)) },
     ]);
@@ -63,7 +63,7 @@ function finish(r: ReturnType<typeof restoreBackup>) {
   if (!r.ok) {
     return Alert.alert(
       r.problem === 'newer_version' ? 'Made by a newer Sprig' : 'That isn’t a Sprig backup',
-      r.problem === 'newer_version' ? 'Update Sprig, then try again.' : 'Pick a file made by Export › Whole log.',
+      r.problem === 'newer_version' ? 'Update Sprig, then try again.' : 'Pick a file made by Export › Everything.',
     );
   }
   const parts = [
