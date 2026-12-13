@@ -65,7 +65,7 @@ struct AccessoryCircularView: View {
         if let n = snapshot.nursing {
             VStack(spacing: 0) {
                 HStack(spacing: 2) {
-                    if n.isPaused { Glyph("pause", size: 10) }
+                    Glyph(n.isPaused ? "pause" : "nursing", size: 10)
                     Text(n.currentSide.name).font(.allo(size: 10, .semibold))
                 }
                 SideTimerText(side: n.currentSide, state: n)
@@ -103,6 +103,7 @@ struct AccessoryRectangularView: View {
         VStack(alignment: .leading, spacing: 1) {
             if let n = snapshot.nursing {
                 HStack(spacing: 4) {
+                    Glyph(n.isPaused ? "pause" : "nursing", size: 14)
                     Text(n.feedingLabel)
                     SideTimerText(side: n.currentSide, state: n)
                 }

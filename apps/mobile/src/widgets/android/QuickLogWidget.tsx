@@ -1,17 +1,17 @@
 import React from 'react';
 import { FlexWidget, type WidgetRepresentation } from 'react-native-android-widget';
-import { time } from '../../data/format';
+import { ago, time } from '../../data/format';
 import { feedingTitle, other, sideName } from '../../data/model';
 import type { Palette } from '../../ui/palette';
 import { widgetPalettes } from './palettes';
 import { FINISH, LOG_BOTH, LOG_PEE, LOG_POOP, PAUSE, startAction } from '../actions';
 import { lastFedAt, type WidgetState } from '../snapshot';
-import { G, GAP, Label, Row, sideColor, sideLook, solidLook, Space, Frame, Tile, TILE_RADIUS, tintedLook, washLook, hex, type Look } from './parts';
+import { G, GAP, TILE_GLYPH, Label, Row, sideColor, sideLook, solidLook, Space, Frame, Tile, TILE_RADIUS, tintedLook, washLook, hex, type Look } from './parts';
 import type { Glyph } from '../../ui/glyphs';
 
 // Today's Feed and Diaper blocks in a 2 × 2, like the iPhone's small Quick Log. Idle: start the side
 // up next, then pee, poop and both. During a feed: the side in use (tap to pause or resume), then
-// switch to the other side, and Done.
+// the other side (play, as Today's other-side tile: starting it switches to it), and Done.
 
 export const QUICK_LOG_NAME = 'QuickLog';
 
@@ -28,7 +28,7 @@ function QuickLog({ s, c }: { s: WidgetState; c: Palette }) {
           a11y={running ? `Pause ${sideName(side).toLowerCase()} side` : `Resume ${sideName(side).toLowerCase()} side`}
           look={running ? sideLook(c, sideColor(c, side)) : tintedLook(sideColor(c, side))}
           lead="nursing"
-          title={feedingTitle(n.runningSide)}
+          title={running ? feedingTitle(n.runningSide) : 'Paused'}
           caption={started}
           trail={running ? 'pause' : 'play'}
           c={c}
@@ -41,7 +41,7 @@ function QuickLog({ s, c }: { s: WidgetState; c: Palette }) {
               action={startAction(other(side))}
               a11y={`Switch to the ${sideName(other(side)).toLowerCase()} side`}
               look={tintedLook(sideColor(c, other(side)))}
-              glyph={running ? 'switchSides' : 'play'}
+              glyph="play"
               label={sideName(other(side))}
               c={c}
             />,
@@ -60,7 +60,7 @@ function QuickLog({ s, c }: { s: WidgetState; c: Palette }) {
         look={sideLook(c, sideColor(c, s.nextSide))}
         lead="play"
         title={`Start ${sideName(s.nextSide)}`}
-        caption={fed === null ? 'First feed' : `Fed ${time(fed)}`}
+        caption={fed === null ? 'First feed' : `Fed ${ago(fed)}`}
         c={c}
       />
       <Space h={GAP} />
@@ -75,8 +75,8 @@ function QuickLog({ s, c }: { s: WidgetState; c: Palette }) {
   );
 }
 
-/** The big tile: what a tap does, its glyph leading, a line under it, and the action's glyph at the right
- * while a feed runs (pause, or play to resume), as on Today's side tiles. */
+/** The big tile, as Today's: its glyph leading the title (play to start, nursing while feeding), the
+ * action's glyph at the right while a feed runs (pause, or play to resume), and a line under it. */
 function Big({ action, a11y, look, lead, title, caption, trail, c }: { action: string; a11y: string; look: Look; lead: Glyph; title: string; caption: string; trail?: Glyph; c: Palette }) {
   return (
     <FlexWidget
@@ -94,13 +94,14 @@ function Big({ action, a11y, look, lead, title, caption, trail, c }: { action: s
         justifyContent: 'center',
       }}
     >
-      <FlexWidget style={{ width: 'match_parent', flexDirection: 'row' }}>
-        <G name={lead} color={look.ink} size={20} c={c} />
-        <FlexWidget style={{ flex: 1, width: 0, height: 1 }} />
-        {trail ? <G name={trail} color={look.ink} size={20} c={c} /> : null}
+      <FlexWidget style={{ width: 'match_parent', flexDirection: 'row', alignItems: 'center' }}>
+        <G name={lead} color={look.ink} size={TILE_GLYPH} c={c} />
+        <Space w={6} />
+        <FlexWidget style={{ flex: 1, width: 0 }}>
+          <Label text={title} color={look.ink} size={16} weight="600" fit />
+        </FlexWidget>
+        {trail ? <G name={trail} color={look.ink} size={TILE_GLYPH} c={c} /> : null}
       </FlexWidget>
-      <Space h={6} />
-      <Label text={title} color={look.ink} size={16} weight="600" fit />
       <Label text={caption} color={look.ink} size={12} weight="500" />
     </FlexWidget>
   );

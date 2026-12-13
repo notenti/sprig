@@ -31,12 +31,12 @@ struct NursingLiveActivity: Widget {
                 }
                 DynamicIslandExpandedRegion(.center) {
                     VStack(spacing: 0) {
-                        Text(state.feedingLabel).font(.allo(.caption)).foregroundStyle(.secondary)
+                        FeedingHeading(state: state).midnight(midnight)
                         TotalTimerText(state: state).font(.allo(.title3, .semibold)).multilineTextAlignment(.center)
                     }
                 }
                 DynamicIslandExpandedRegion(.bottom) {
-                    NursingDoneButton().frame(height: 44).padding(.top, 6).midnight(midnight)
+                    DoneTileButton().frame(height: 44).padding(.top, 6).midnight(midnight)
                 }
             } compactLeading: {
                 // The side in use, by name and color; its own time sits across the island.
@@ -76,9 +76,7 @@ struct NursingLockScreenView: View {
         VStack(spacing: 12) {
             HStack(alignment: .center) {
                 VStack(alignment: .leading, spacing: 2) {
-                    Text(state.feedingLabel)
-                        .font(.allo(.subheadline))
-                        .foregroundStyle(.secondary)
+                    FeedingHeading(state: state)
                     TotalTimerText(state: state)
                         .font(Theme.figure(34))
                 }
@@ -87,7 +85,7 @@ struct NursingLockScreenView: View {
             HStack(spacing: 6) {
                 NursingSideButton(side: .left, state: state)
                 NursingSideButton(side: .right, state: state)
-                NursingDoneButton()
+                DoneTileButton()
             }
             .frame(height: 58)
         }

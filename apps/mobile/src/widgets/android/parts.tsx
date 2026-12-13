@@ -19,6 +19,9 @@ export const RADIUS = 24;
 export const PAD = 10;
 export const GAP = 8;
 export const TILE_RADIUS = RADIUS - PAD;
+/** A tile's glyph, solo over its 14 dp word (1.5 ×, the spec in glyphs.ts), and the glyphs in a big
+ * tile's title row: every widget button draws its glyph at this one size. */
+export const TILE_GLYPH = 20;
 
 /** Size in dp, from the widget's info; the default is a 2 × 2 or 3 × 2 widget on a phone. */
 export type Size = { width: number; height: number };
@@ -91,7 +94,7 @@ export function Tile({
         justifyContent: 'center',
       }}
     >
-      <G name={glyph} color={glyphColor ?? look.ink} second={second} size={20} c={c} />
+      <G name={glyph} color={glyphColor ?? look.ink} second={second} size={TILE_GLYPH} c={c} />
       <FlexWidget style={{ height: 4 }} />
       <Label text={label} color={look.ink} size={14} weight="600" />
       {sub !== undefined && <Label text={sub} color={look.ink} size={11} weight="500" />}
