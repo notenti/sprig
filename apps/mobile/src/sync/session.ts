@@ -371,6 +371,8 @@ export async function deleteHousehold() {
   await follow(null);
 }
 
+export const sharingState = (): SharingState => snapshot;
+
 export function useSharing(): SharingState {
   return useSyncExternalStore(
     (l) => {

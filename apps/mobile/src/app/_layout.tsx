@@ -3,11 +3,13 @@ import * as SplashScreen from 'expo-splash-screen';
 import { StatusBar } from 'expo-status-bar';
 import { useEffect, useState } from 'react';
 import { Appearance, useColorScheme } from 'react-native';
-import { useSettings } from '../data/settings';
+import { currentBaby } from '../data/babies';
+import { entries } from '../data/log';
+import { getSettings, updateSettings, useSettings } from '../data/settings';
 import { moveLocalReminders } from '../data/reminders';
 import { whenReady } from '../data/store';
 import { DrawerProvider } from '../features/drawer/Drawer';
-import { startSharing } from '../sync/session';
+import { sharingState, startSharing } from '../sync/session';
 import { useMidnight, usePalette } from '../ui/theme';
 import { startDrainingPending } from '../widgets/pending';
 import { startPublishing } from '../widgets/publish';
@@ -32,9 +34,16 @@ export default function RootLayout() {
       moveLocalReminders();
       startPublishing();
       startDrainingPending();
-      startSharing();
-      setReady(true);
-      SplashScreen.hideAsync().catch(() => undefined);
+      // Only a fresh install sees the Welcome: a phone that has a log, a baby's details or an account (read once the
+      // saved session is loaded) skips it for good, even if its log is emptied later.
+      // Waits at most two seconds, so a stuck keychain read can't hold the app on its splash.
+      Promise.race([startSharing(), new Promise((r) => setTimeout(r, 2000))]).then(() => {
+        const baby = currentBaby();
+        const fresh = entries().length === 0 && !baby.name && baby.birth == null && !sharingState().user;
+        if (!fresh && !getSettings().welcomed) updateSettings({ welcomed: true });
+        setReady(true);
+        SplashScreen.hideAsync().catch(() => undefined);
+      });
     });
   }, []);
 
@@ -55,6 +64,7 @@ export default function RootLayout() {
       <StatusBar style={bar} />
       <Stack screenOptions={{ headerShown: false, contentStyle: { backgroundColor: c.paper }, statusBarStyle: bar }}>
         <Stack.Screen name="index" />
+        <Stack.Screen name="welcome" options={{ gestureEnabled: false, animation: 'fade' }} />
         <Stack.Screen name="log" />
         <Stack.Screen name="trends" />
         <Stack.Screen name="pick-dates" options={sheet} />

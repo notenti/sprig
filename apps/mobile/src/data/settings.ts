@@ -49,6 +49,8 @@ export type Settings = {
   babySleepTargets: Record<string, SleepTargets>;
   /** Kinds from the + sheet this phone keeps on Today, in order (data/shortcuts.ts). */
   shortcuts: string[];
+  /** The first-launch Welcome is done (app/welcome.tsx), or this phone had a log before it existed. */
+  welcomed: boolean;
 };
 
 const DEFAULTS: Settings = {
@@ -65,6 +67,7 @@ const DEFAULTS: Settings = {
   sleepTargets: { wakeUp: null, bedtime: null, naps: null },
   babySleepTargets: {},
   shortcuts: [],
+  welcomed: false,
 };
 
 const NO_TARGETS: SleepTargets = { wakeUp: null, bedtime: null, naps: null };

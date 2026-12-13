@@ -4,6 +4,7 @@ import Reanimated, { type EntryAnimationsValues, useAnimatedRef, useAnimatedScro
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import * as Haptics from 'expo-haptics';
 import { useEntries } from '../data/log';
+import { Redirect } from 'expo-router';
 import { useSettings } from '../data/settings';
 import { activeFeed, dayCounts, lastEvent, lastFinishedFeed, lastPee, lastPoop, onDay, runningEvent, startOfDay } from '../data/queries';
 import { addShortcut, useShortcuts, type ShortcutKind } from '../data/shortcuts';
@@ -27,7 +28,8 @@ export default function Today() {
   const insets = useSafeAreaInsets();
   const drawer = useDrawer();
   const log = useEntries();
-  const feedReminder = useSettings().reminders.feed;
+  const settings = useSettings();
+  const feedReminder = settings.reminders.feed;
   const now = useNow(60_000);
   const day = startOfDay(now);
 
@@ -122,6 +124,9 @@ export default function Today() {
       {child}
     </Settle>
   );
+
+  // A fresh install starts on the Welcome (app/welcome.tsx); it sets `welcomed` before coming back.
+  if (!settings.welcomed) return <Redirect href="/welcome" />;
 
   // The header stays put; the page scrolls under it, never under the status bar. iOS adds the home
   // indicator's inset itself (contentInsetAdjustmentBehavior); Android draws edge to edge, so the
