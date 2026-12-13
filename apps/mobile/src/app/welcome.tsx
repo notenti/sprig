@@ -1,0 +1,151 @@
+// First launch on a fresh install: start a new log or join a partner's, then (new log only) the baby's name, birth
+// date and sex, all skippable. Asking which log first matters: details typed before joining would merge into the
+// partner's log and overwrite theirs. Today sends a phone here only until `welcomed` is set, and the root layout sets
+// it at launch on any phone that already has a log, a baby's details or an account, so nobody updating sees it.
+import { router } from 'expo-router';
+import { useEffect, useState } from 'react';
+import { BackHandler, Image, KeyboardAvoidingView, Platform, ScrollView, useColorScheme, View } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { currentBaby } from '../data/babies';
+import { type BabySex } from '../data/schema';
+import { updateSettings } from '../data/settings';
+import * as Tracker from '../data/tracker';
+import { DateTimeField, Row, TextField } from '../features/editor/Form';
+import { HeaderIcon } from '../features/timeline/Clock';
+import { ButtonLabel, LineButton, Segmented } from '../ui/components';
+import { type Glyph } from '../ui/glyphs';
+import { Icon, solid, Text, usePalette } from '../ui/theme';
+
+const MARK = { light: require('../../assets/splash-icon.png'), dark: require('../../assets/splash-icon-dark.png') };
+
+const finish = () => {
+  updateSettings({ welcomed: true });
+  router.replace('/');
+};
+
+export default function Welcome() {
+  const c = usePalette();
+  const insets = useSafeAreaInsets();
+  const [step, setStep] = useState<'choose' | 'baby'>('choose');
+
+  useEffect(() => {
+    if (step !== 'baby') return;
+    const sub = BackHandler.addEventListener('hardwareBackPress', () => (setStep('choose'), true));
+    return () => sub.remove();
+  }, [step]);
+
+  return (
+    <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : undefined} style={{ flex: 1, backgroundColor: c.paper }}>
+      <View style={{ flex: 1, paddingTop: insets.top + 8, paddingBottom: insets.bottom + 16, paddingHorizontal: 20 }}>
+        {step === 'choose' ? <Choose onNew={() => setStep('baby')} /> : <Baby onBack={() => setStep('choose')} />}
+      </View>
+    </KeyboardAvoidingView>
+  );
+}
+
+function Choose({ onNew }: { onNew: () => void }) {
+  const c = usePalette();
+  const scheme = useColorScheme();
+  const join = () => {
+    updateSettings({ welcomed: true });
+    router.replace('/');
+    router.push('/settings/sharing');
+  };
+  return (
+    <>
+      <View style={{ flex: 1, justifyContent: 'center', gap: 12 }}>
+        <Image source={scheme === 'dark' ? MARK.dark : MARK.light} style={{ width: 88, height: 88, marginLeft: -12 }} resizeMode="contain" accessibilityIgnoresInvertColors />
+        <Text variant="largeTitle" weight={700} accessibilityRole="header">
+          Welcome to Sprig
+        </Text>
+        <Text variant="body" tone="secondary">
+          A simple baby tracker. Your log stays on this phone, and you don’t need an account.
+        </Text>
+      </View>
+      <View style={{ gap: 10 }}>
+        <LineButton look={{ kind: 'solid', color: c.ink }} onPress={onNew} style={{ minHeight: 52 }}>
+          <Big title="Start a new log" color={solid(c, c.ink).ink} />
+        </LineButton>
+        <LineButton onPress={join} style={{ minHeight: 52 }} accessibilityHint="Opens Sharing, to sign in and enter your partner’s code">
+          <Big title="Join my partner’s log" glyph="sync" />
+        </LineButton>
+        <Text variant="footnote" tone="secondary" style={{ textAlign: 'center', paddingTop: 4 }}>
+          To join, your partner sends you a code from their phone.
+        </Text>
+      </View>
+    </>
+  );
+}
+
+function Baby({ onBack }: { onBack: () => void }) {
+  const c = usePalette();
+  const [name, setName] = useState('');
+  const [birth, setBirth] = useState<number | null>(null);
+  const [sex, setSex] = useState<BabySex | null>(null);
+  const filled = name.trim() !== '' || birth != null || sex != null;
+
+  const save = () => {
+    if (filled) {
+      const id = currentBaby().id;
+      Tracker.setBaby({ ...(name.trim() && { name: name.trim() }), ...(birth != null && { birthDate: birth }), ...(sex && { sex }) }, id);
+    }
+    finish();
+  };
+
+  return (
+    <>
+      <View style={{ flexDirection: 'row' }}>
+        <HeaderIcon glyph="back" label="Back" onPress={onBack} />
+      </View>
+      <ScrollView keyboardShouldPersistTaps="handled" style={{ flex: 1 }} contentContainerStyle={{ paddingTop: 16, paddingBottom: 24 }}>
+        <Text variant="largeTitle" weight={700} accessibilityRole="header">
+          Your baby
+        </Text>
+        <Text variant="body" tone="secondary" style={{ paddingTop: 8, paddingBottom: 20 }}>
+          For their age and the growth charts. You can skip this and add it later in Baby › Details.
+        </Text>
+        <TextField value={name} onChangeText={setName} placeholder="Name" accessibilityLabel="Baby's name" autoCapitalize="words" returnKeyType="done" />
+        <Row label="Born">
+          {birth != null ? (
+            <DateTimeField value={birth} onChange={setBirth} />
+          ) : (
+            <LineButton compact onPress={() => setBirth(new Date(new Date().setHours(0, 0, 0, 0)).getTime())}>
+              <ButtonLabel title="Set birth date" />
+            </LineButton>
+          )}
+        </Row>
+        <View style={{ paddingTop: 10 }}>
+          <Segmented<BabySex>
+            label="Sex, for the growth charts"
+            value={sex}
+            onChange={setSex}
+            options={[
+              { value: 'girl', title: 'Girl' },
+              { value: 'boy', title: 'Boy' },
+            ]}
+          />
+        </View>
+      </ScrollView>
+      <View style={{ gap: 10 }}>
+        {/* Quiet until something is filled in: skipping is fine, so it shouldn't look like the main step. */}
+        <LineButton look={filled ? { kind: 'solid', color: c.ink } : undefined} onPress={save} style={{ minHeight: 52 }}>
+          <Big title={filled ? 'Done' : 'Skip for now'} color={filled ? solid(c, c.ink).ink : undefined} />
+        </LineButton>
+      </View>
+    </>
+  );
+}
+
+/** A main button's label: body size and semibold, like Today's tiles, so it holds its own under a large title. */
+function Big({ title, glyph, color }: { title: string; glyph?: Glyph; color?: string }) {
+  const c = usePalette();
+  const ink = color ?? c.ink;
+  return (
+    <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8 }}>
+      {glyph && <Icon name={glyph} text="body" color={ink} />}
+      <Text variant="body" weight={600} color={ink}>
+        {title}
+      </Text>
+    </View>
+  );
+}

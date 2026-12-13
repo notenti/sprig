@@ -2,6 +2,10 @@
 
 The full tour of what Sprig does, screen by screen. The [README](../README.md) has the short version with pictures.
 
+- **Welcome**, on a fresh install only: **Start a new log** or **Join my partner's log** (which opens Sharing),
+  then, for a new log, the baby's name, birth date and sex, all skippable. Asking which log first keeps details
+  typed here from overwriting a partner's when the logs merge. A phone that already has a log, a baby's details
+  or an account never sees it. Afterwards, an empty Today has a one-line hint on how to log the first thing.
 - **Today** answers three things: how long since the last feed, pee and poop (and, while sleep is
   being logged and the baby is up, since they woke, with the likely nap under it once a few days of
   naps give the baby's own wake windows); what to tap now (Feed and
