@@ -4,7 +4,7 @@
 // by straight lines), and the bands are opaque areas stacked from the top: 97th, 85th, 15th, then
 // paper under the 3rd.
 import { useState } from 'react';
-import { StyleSheet, View } from 'react-native';
+import { StyleSheet, useWindowDimensions, View } from 'react-native';
 import { LineChart } from 'react-native-gifted-charts';
 import type { BabySex } from '../../data/schema';
 import { inches, length, lengthChange, pounds, usesMetric, weight, weightChange } from '../../data/units';
@@ -57,6 +57,8 @@ const STEPS = 120;
 /** The date axis spans at least two weeks, so a first measurement still has distinct labels. */
 const MIN_DAYS = 14;
 const Y_AXIS = 60;
+/** The most the axis labels grow with the phone's text size. */
+const AXIS_SCALE = 1.2;
 
 export function GrowthChart({ metric, title, points, profile }: { metric: GrowthMetric; title: string; points: Point[]; profile: Profile | null }) {
   const c = usePalette();
@@ -157,7 +159,10 @@ export function GrowthChart({ metric, title, points, profile }: { metric: Growth
   const spacing = plot / STEPS;
   const p = percentileOf(metric, profile, latest);
   const subtitle = previous ? `${shortDate(latest.at)} · ${formatChange(metric, latest.value - previous.value)} since ${shortDate(previous.at)}` : `Measured ${shortDate(latest.at)}`;
-  const axisText = { ...font(SIZES.caption), color: c.secondary };
+  // The chart library's labels can't take a cap, so their size is divided back down: they grow to 1.2× at most,
+  // which still fits the axis column.
+  const { fontScale } = useWindowDimensions();
+  const axisText = { ...font((SIZES.caption * Math.min(fontScale, AXIS_SCALE)) / fontScale), color: c.secondary };
   const unit = axisUnit(metric);
 
   return (
@@ -216,7 +221,7 @@ export function GrowthChart({ metric, title, points, profile }: { metric: Growth
               {[0, 1, 2, 3].map((k) => {
                 const i = Math.round((STEPS * (k + 0.5)) / 4);
                 return (
-                  <Text key={k} variant="caption" tone="secondary" style={{ position: 'absolute', left: i * spacing - 30, width: 60, textAlign: 'center' }}>
+                  <Text key={k} variant="caption" tone="secondary" maxFontSizeMultiplier={AXIS_SCALE} numberOfLines={1} style={{ position: 'absolute', left: i * spacing - 30, width: 60, textAlign: 'center' }}>
                     {shortDate(dateAt(i))}
                   </Text>
                 );

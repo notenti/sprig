@@ -121,6 +121,17 @@ export const SIZES = {
 } as const;
 export type TextVariant = keyof typeof SIZES;
 
+/**
+ * How far the phone's text size may grow a style. Body text goes to 1.6× (about Accessibility Large); titles
+ * less, as they start big: past that the tiles, the since strip and the rows can't hold a word on a line.
+ */
+export function maxScale(size: number): number {
+  return size >= 28 ? 1.3 : size >= 20 ? 1.45 : 1.6;
+}
+
+/** The phone's text size, held to `maxScale` for text of this size. */
+export const scaleFor = (size: number, fontScale: number) => Math.min(fontScale, maxScale(size));
+
 export function font(size: number, weight: Weight = 400, figures = false): TextStyle {
   return {
     fontFamily: FONT_FAMILY,
@@ -148,6 +159,7 @@ export function Text({ variant = 'body', size, weight = 400, color, figures, ton
   const c = usePalette();
   return (
     <RNText
+      maxFontSizeMultiplier={maxScale(size ?? SIZES[variant])}
       {...rest}
       style={[font(size ?? SIZES[variant], c.night ? HEAVIER[weight] : weight, figures), { color: color ?? c[tone] }, style]}
     />
@@ -180,7 +192,7 @@ export type GlyphFit = { role?: GlyphRole; text?: TextVariant | number };
  */
 export function glyphSize({ role = 'inline', text = 'body' }: GlyphFit, fontScale: number): number {
   const base = typeof text === 'number' ? text : SIZES[text];
-  return Math.round(base * GLYPH_SCALE[role] * fontScale * 2) / 2;
+  return Math.round(base * GLYPH_SCALE[role] * scaleFor(base, fontScale) * 2) / 2;
 }
 
 export const useGlyphSize = (fit: GlyphFit) => glyphSize(fit, useWindowDimensions().fontScale);

@@ -1,7 +1,7 @@
 // The pieces Settings and its pages share: a page with a short intro, sections between hairlines,
 // and the rows on Settings that open a page (a glyph, a title, what it's set to now, a chevron).
 import { type ReactNode } from 'react';
-import { Pressable, ScrollView, View } from 'react-native';
+import { Pressable, ScrollView, useWindowDimensions, View } from 'react-native';
 import { ScreenHeader } from '../timeline/Clock';
 import { Hairline, SectionHead } from '../../ui/components';
 import { type Glyph } from '../../ui/glyphs';
@@ -62,22 +62,39 @@ export function SettingsRow({
   last?: boolean;
 }) {
   const c = usePalette();
+  // At the largest text sizes the value goes under the title, so neither is squeezed to a letter a line.
+  const stacked = useWindowDimensions().fontScale > 1.35;
   return (
     <>
       <Pressable
         onPress={onPress}
         accessibilityRole="button"
         accessibilityLabel={value ? `${title}, ${value}` : title}
-        style={({ pressed }) => ({ flexDirection: 'row', alignItems: 'center', gap: 14, minHeight: 56, paddingVertical: 8, opacity: pressed ? 0.6 : 1 })}
+        style={({ pressed }) => ({ flexDirection: 'row', alignItems: 'center', gap: 14, minHeight: 56, paddingVertical: stacked ? 12 : 8, opacity: pressed ? 0.6 : 1 })}
       >
         <Icon name={glyph} role="lead" color={c.ink} />
-        <Text variant="body" weight={500} color={c.ink} style={{ flex: 1 }}>
-          {title}
-        </Text>
-        {value && (
-          <Text variant="subheadline" tone="secondary" numberOfLines={1} style={{ flexShrink: 1, textAlign: 'right' }}>
-            {value}
-          </Text>
+        {stacked ? (
+          <View style={{ flex: 1, gap: 2 }}>
+            <Text variant="body" weight={500} color={c.ink}>
+              {title}
+            </Text>
+            {value && (
+              <Text variant="subheadline" tone="secondary">
+                {value}
+              </Text>
+            )}
+          </View>
+        ) : (
+          <>
+            <Text variant="body" weight={500} color={c.ink} style={{ flex: 1 }}>
+              {title}
+            </Text>
+            {value && (
+              <Text variant="subheadline" tone="secondary" numberOfLines={1} style={{ flexShrink: 1, textAlign: 'right' }}>
+                {value}
+              </Text>
+            )}
+          </>
         )}
         {!action && <Icon name="chevron" color={c.tertiary} />}
       </Pressable>

@@ -291,6 +291,7 @@ function Note({ e }: { e: Entry }) {
         Note
       </Text>
       <TextInput
+        maxFontSizeMultiplier={1.6}
         value={note}
         onChangeText={setNote}
         onBlur={() => {

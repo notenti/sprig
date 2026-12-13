@@ -218,6 +218,7 @@ export function NumberInput({ value, onChangeText, unit, width = 96, ...rest }: 
   return (
     <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
       <TextInput
+        maxFontSizeMultiplier={1.6}
         value={value}
         onChangeText={onChangeText}
         keyboardType="decimal-pad"
@@ -238,6 +239,7 @@ export function TextField(props: TextInputProps) {
   const c = usePalette();
   return (
     <TextInput
+        maxFontSizeMultiplier={1.6}
       placeholderTextColor={c.tertiary}
       {...props}
       style={[font(SIZES.body), { color: c.ink, paddingVertical: 12, paddingHorizontal: 12, backgroundColor: c.wash, borderRadius: CORNER, marginVertical: 4 }, props.style]}
