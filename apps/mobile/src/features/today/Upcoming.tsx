@@ -202,7 +202,7 @@ export function SoFar({ log, today, counts, now }: { log: Entry[]; today: Entry[
       </View>
       {latest.length === 0 ? (
         <Text variant="footnote" tone="secondary" style={{ paddingVertical: 12 }}>
-          Nothing logged today yet.
+          Nothing logged yet today.
         </Text>
       ) : (
         latest.map((e, i) => (

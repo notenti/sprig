@@ -107,7 +107,7 @@
           "image": "./assets/splash-icon.png",
           "imageWidth": 150,
           "dark": {
-            "backgroundColor": "#000000",
+            "backgroundColor": "#111316",
             "image": "./assets/splash-icon-dark.png"
           }
         }

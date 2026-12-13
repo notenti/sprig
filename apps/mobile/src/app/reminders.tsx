@@ -3,7 +3,7 @@
 // the shared log. All of them are local notifications (src/reminders/schedule.ts).
 import { router } from 'expo-router';
 import { useMemo, type ReactNode } from 'react';
-import { Pressable, ScrollView, Switch, View } from 'react-native';
+import { Alert, Linking, Pressable, ScrollView, Switch, View } from 'react-native';
 import { useBabies } from '../data/babies';
 import { dateTime, duration } from '../data/format';
 import { useEntries } from '../data/log';
@@ -13,7 +13,7 @@ import { updateSettings, useSettings, type Reminders } from '../data/settings';
 import { useSharing } from '../sync/session';
 import { ScreenHeader } from '../features/timeline/Clock';
 import { nextDoses } from '../reminders/medicine';
-import { allowReminders } from '../reminders/permission';
+import { allowReminders, useNotificationsDenied } from '../reminders/permission';
 import { plannedReminders } from '../reminders/schedule';
 import { ButtonLabel, Choices, Hairline, LineButton, SectionHead, useNow } from '../ui/components';
 import { Icon, solid, Text, usePalette } from '../ui/theme';
@@ -29,6 +29,7 @@ export default function RemindersScreen() {
   const medicines = useMemo(() => nextDoses(log), [log, medicineGaps]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const set = (change: Partial<Reminders>) => updateSettings({ reminders: { ...r, ...change } });
+  const denied = useNotificationsDenied();
 
   /** Asks for permission the first time one is turned on; a no leaves it off and says where to change that. */
   async function turnOn(change: Partial<Reminders>) {
@@ -39,6 +40,14 @@ export default function RemindersScreen() {
     <View style={{ flex: 1, backgroundColor: c.paper }}>
       <ScreenHeader title="Reminders" />
       <ScrollView contentContainerStyle={{ paddingHorizontal: 20, paddingBottom: 40 }}>
+        {denied && (
+          <View style={{ paddingTop: 12, gap: 10 }}>
+            <SectionHead title="Notifications are off" sub="Reminders here won’t go off until notifications for Sprig are allowed." />
+            <LineButton onPress={() => Linking.openSettings()}>
+              <ButtonLabel title="Open Settings" glyph="settings" center />
+            </LineButton>
+          </View>
+        )}
         <OneOff reminders={custom} now={now} />
 
         <Group
@@ -192,7 +201,12 @@ function OneOff({ reminders, now }: { reminders: readonly Reminder[]; now: numbe
               </Text>
             </View>
             <Pressable
-              onPress={() => Tracker.removeReminder(x.id)}
+              onPress={() =>
+                Alert.alert(`Delete ${x.title ? `“${x.title}”` : 'this reminder'}?`, 'It’s deleted on every phone in the household.', [
+                  { text: 'Cancel', style: 'cancel' },
+                  { text: 'Delete', style: 'destructive', onPress: () => Tracker.removeReminder(x.id) },
+                ])
+              }
               accessibilityRole="button"
               accessibilityLabel={`Delete ${x.title || 'reminder'}`}
               style={({ pressed }) => ({ width: 44, height: 44, alignItems: 'center', justifyContent: 'center', opacity: pressed ? 0.6 : 1 })}

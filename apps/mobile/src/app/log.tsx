@@ -126,7 +126,7 @@ export default function Log() {
 
   const days = S.rangeDays(range);
   const title =
-    mode === 'day' ? S.dayTitle(day, now) : back === 0 && 'last' in logRange ? `Last ${logRange.last} days` : since ? (baby?.birth && startOfDay(baby.birth) === range.start ? 'Since birth' : `Since ${new Date(range.start).toLocaleDateString([], { month: 'short', day: 'numeric' })}`) : S.rangeTitle(range, now);
+    mode === 'day' ? S.logDayTitle(day) : back === 0 && 'last' in logRange ? `Last ${logRange.last} days` : since ? (baby?.birth && startOfDay(baby.birth) === range.start ? 'Since birth' : `Since ${new Date(range.start).toLocaleDateString([], { month: 'short', day: 'numeric' })}`) : S.rangeTitle(range, now);
   const unit = mode === 'day' ? 'day' : `${days} days`;
 
   return (
@@ -205,9 +205,9 @@ function RangeChips({ choice, birth, dates, onChoose, onPick }: { choice: S.Rang
           hitSlop={4}
           style={({ pressed }) => ({
             minWidth: 44,
-            minHeight: 36,
+            minHeight: 44,
             paddingHorizontal: 10,
-            borderRadius: 18,
+            borderRadius: 22,
             alignItems: 'center',
             justifyContent: 'center',
             backgroundColor: picked ? on.fill : pressed ? c.hairline : c.wash,
@@ -234,9 +234,9 @@ function Chip({ title, label, selected, onPress }: { title: string; label: strin
       accessibilityLabel={label}
       accessibilityState={{ selected }}
       style={({ pressed }) => ({
-        minHeight: 36,
+        minHeight: 44,
         paddingHorizontal: 14,
-        borderRadius: 18,
+        borderRadius: 22,
         justifyContent: 'center',
         backgroundColor: selected ? on.fill : pressed ? c.hairline : c.wash,
         opacity: pressed && selected ? 0.8 : 1,

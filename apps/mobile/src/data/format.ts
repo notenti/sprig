@@ -22,8 +22,8 @@ export function clock(seconds: number) {
 }
 
 /**
- * "just now", "25m ago", "1h 20m ago", "1d 6h ago", "2d+ ago", "—". Past a day minutes stop mattering, so it's days
- * and hours; from two days on, whole days and a plus ("3d+": at least three days).
+ * "just now", "25m ago", "1h 20m ago", "1d 6h ago", "3 days ago", "—". Past a day minutes stop mattering, so it's days
+ * and hours; from two days on, whole days.
  */
 export function ago(at: number | null | undefined, now = Date.now()) {
   if (at == null) return '—';
@@ -33,14 +33,15 @@ export function ago(at: number | null | undefined, now = Date.now()) {
   const d = Math.floor(total / 1440);
   const h = Math.floor(total / 60);
   const m = total % 60;
-  if (d >= 2) return `${d}d+ ago`;
+  if (d >= 2) return `${d} days ago`;
   if (d === 1) return h % 24 === 0 ? '1d ago' : `1d ${h % 24}h ago`;
   if (h === 0) return `${m}m ago`;
   return m === 0 ? `${h}h ago` : `${h}h ${m}m ago`;
 }
 
-/** Elapsed time without "ago", for labelled columns: "just now", "25m", "1h 20m", "1d 6h", "2d+". */
+/** Elapsed time without "ago", for labelled columns: "just now", "25m", "1h 20m", "1d 6h", "3d". */
 export function since(at: number | null | undefined, now = Date.now()) {
+  if (at != null && now - at >= 2 * 86_400_000) return `${Math.floor((now - at) / 86_400_000)}d`;
   const text = ago(at, now);
   return text.endsWith(' ago') ? text.slice(0, -4) : text;
 }

@@ -65,6 +65,9 @@ export function dayTitle(i: Interval, now = Date.now()) {
   return new Date(i.start).toLocaleDateString([], { weekday: 'long', month: 'short', day: 'numeric' });
 }
 
+/** The Log's title for one day: its date, so the Log never reads "Today", the home screen's name. */
+export const logDayTitle = (i: Interval) => new Date(i.start).toLocaleDateString([], { weekday: 'short', month: 'short', day: 'numeric' });
+
 /** Days covered so far: a period still in progress only counts the time elapsed. */
 export const elapsedDays = (i: Interval, now: number) => Math.max(1, (Math.min(i.end, now) - i.start) / DAY);
 

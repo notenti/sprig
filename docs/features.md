@@ -125,11 +125,11 @@ The full tour of what Sprig does, screen by screen. The [README](../README.md) h
   **Delete account** leaves the household (deleting it with its shared log if no one else is in it), forgets the
   user on the server and signs out; the log stays on the phone. An Apple account confirms with Apple once more,
   so the server can revoke Sign in with Apple.
-- **Widgets**. iPhone: "Since Last" (small, medium with buttons, and the Lock Screen sizes; the rectangular
+- **Widgets**. iPhone: "Since last feed" (small, medium with buttons, and the Lock Screen sizes; the rectangular
   Lock Screen one adds the time since the last pump when there was one in the last day) and
   "Quick Log" (start the side up next, or log a pee, poop or both), plus Control Center controls
   (Log Pee, Log Poop, Log Pee + Poop, Start Nursing). Android: "Since last feed" and "Quick Log".
-  Both are drawn like Today: the medium Since Last and Android's Since last feed are Today's since
+  Both are drawn like Today: the medium Since last feed on both phones is Today's since
   strip (feed, pee, poop) over its tiles, and Quick Log is the Feed tile over Pee, Poop and Both.
   Between feeds they say which side to start on; while nursing, the buttons become a remote. Every
   button shows what it does: ▶ starts a side, ⏸ pauses, ⇄ switches, ✓ Done saves the feed.

@@ -72,7 +72,12 @@ export function BabyList() {
                 </View>
               </Pressable>
               {b.id !== null && babies.length > 1 && (
-                <Pressable onPress={() => remove(b.id!, title)} accessibilityRole="button" accessibilityLabel={`Remove ${title}`} hitSlop={8}>
+                <Pressable
+                  onPress={() => remove(b.id!, title)}
+                  accessibilityRole="button"
+                  accessibilityLabel={`Remove ${title}`}
+                  style={({ pressed }) => ({ width: 44, height: 44, alignItems: 'center', justifyContent: 'center', opacity: pressed ? 0.6 : 1 })}
+                >
                   <Icon name="trash" role="solo" text="subheadline" color={c.secondary} />
                 </Pressable>
               )}

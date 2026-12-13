@@ -156,10 +156,10 @@ function Head({ title, sub, action, onPress }: { title: string; sub?: string; ac
             accessibilityLabel={`${title} ${action.toLowerCase()}`}
             hitSlop={6}
             style={({ pressed }) => ({
-              minHeight: 36,
+              minHeight: 44,
               paddingLeft: 16,
               paddingRight: 12,
-              borderRadius: 18,
+              borderRadius: 22,
               flexDirection: 'row',
               alignItems: 'center',
               gap: 4,
