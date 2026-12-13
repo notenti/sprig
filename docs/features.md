@@ -6,9 +6,10 @@ The full tour of what Sprig does, screen by screen. The [README](../README.md) h
   when starting fresh, the baby's name, birth date and sex, all skippable. Asking which first keeps details typed
   here from overwriting a partner's when the two phones merge. A phone that already has entries, a baby's details
   or an account never sees it. Afterwards, an empty Today has a one-line hint on how to log the first thing.
-- **Today** answers three things: how long since the last feed, pee and poop (and, while sleep is
-  being logged and the baby is up, since they woke, with the likely nap under it once a few days of
-  naps give the baby's own wake windows); what to tap now (Feed and
+- **Today** answers three things: how long since the last feed and the last diaper, each with when it
+  was (or, with the feed reminder on, when the next is due), the side to start next, and which kind the
+  diaper was (sleep isn't there: it's logged as it happens or not at all, and a running sleep has its timer
+  at the top); what to tap now (Feed and
   Diaper, one block of big buttons with no headings); and what's coming up. **Feed** holds both kinds of feeding: nursing, where each feed starts
   on the side the last one finished on, or on the other side when the last feed used only one
   (a big Start button for that side, "Where you left off" or "Only left last time",
@@ -135,8 +136,8 @@ The full tour of what Sprig does, screen by screen. The [README](../README.md) h
   Lock Screen one adds the time since the last pump when there was one in the last day) and
   "Quick Log" (start the side up next, or log a pee, poop or both), plus Control Center controls
   (Log Pee, Log Poop, Log Pee + Poop, Start Nursing). Android: "Since last feed" and "Quick Log".
-  Both are drawn like Today: the medium Since last feed on both phones is Today's since
-  strip (feed, pee, poop) over its tiles, and Quick Log is the Feed tile over Pee, Poop and Both.
+  Both are drawn like Today: the medium Since last feed on both phones shows the time since
+  the last feed, pee and poop over its tiles, and Quick Log is the Feed tile over Pee, Poop and Both.
   Between feeds they say which side to start on; while nursing, the buttons become a remote. Every
   button shows what it does: ▶ starts a side, ⏸ pauses, ⇄ switches, ✓ Done saves the feed.
 - **During a feed**: on iPhone, a Live Activity on the Lock Screen and in the Dynamic Island (the

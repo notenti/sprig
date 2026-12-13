@@ -1,19 +1,18 @@
 // Today's since strip and Diaper buttons.
 import { router } from 'expo-router';
-import { Label } from './Upcoming';
-import { useEffect } from 'react';
+import { useEffect, type ReactNode } from 'react';
 import { View } from 'react-native';
 import Reanimated, { cancelAnimation, Easing, useAnimatedStyle, useSharedValue, withDelay, withRepeat, withSequence, withTiming } from 'react-native-reanimated';
 import { clock, since, time } from '../../data/format';
-import { diaperShortTitle, diaperTitle, elapsed, runningSide, sideName, totalSeconds, type DiaperKind } from '../../data/model';
+import { diaperShortTitle, diaperTitle, elapsed, feedingLabel, nextStartSide, runningSide, sideName, totalSeconds, type DiaperKind } from '../../data/model';
 import type { EventEntry, FeedEntry } from '../../data/schema';
-import type { NapGuess } from '../../data/sleep';
 import { DiaperGlyph, Hairline, LineButton, SectionHead, useNow } from '../../ui/components';
 import { Icon, sideColor, solid, Text, TILE, usePalette, useReduceMotion } from '../../ui/theme';
 
-/** Time since the last feed, pee and poop, under one quiet label. While feeding, the first column is the feed's clock.
- * When sleep is being logged and the baby is up, a Sleep column says how long since they woke, with the likely nap
- * (from their own wake windows) under it. No glyphs: the Diaper buttons right below carry pee and poop's colors. */
+/** Two columns that read as sentences: "3h 26m / since feed / At 2:26 PM · left next", and the same for the
+ * diaper (pee and poop as one: the Diaper buttons right below tell them apart). While feeding, the first column
+ * is the feed's clock. Sleep isn't here: it's logged as it happens or not at all, so a "since sleep" figure is
+ * often wrong, and a running sleep already has its timer at the top of Today. No glyphs. */
 export function SinceStrip(p: {
   lastFeed: FeedEntry | undefined;
   lastBottle: EventEntry | undefined;
@@ -23,81 +22,96 @@ export function SinceStrip(p: {
   lastPoop: number | undefined;
   /** When the next feed is due, while this phone's feed reminder is on. */
   dueAt: number | null;
-  /** When the baby last woke, while they're up and sleep is being logged; else no Sleep column. */
-  woke: number | null;
-  nap: NapGuess | null;
 }) {
   const c = usePalette();
   const feeding = !!(p.activeFeed || p.runningBottle);
   const now = useNow(feeding ? 1000 : 30_000);
-  // A bottle counts as a feed for "since", but doesn't change which breast is next.
-  const bottleIsLatest = !p.activeFeed && !!p.lastBottle && p.lastBottle.at > (p.lastFeed?.at ?? 0);
-  const lastFedAt = bottleIsLatest ? p.lastBottle!.at : p.lastFeed?.at;
-  const value = p.activeFeed
-    ? clock(totalSeconds(p.activeFeed, now))
-    : p.runningBottle
-      ? clock(elapsed(p.runningBottle, now))
-      : since(lastFedAt, now);
-  // While feeding, the caption says so after the Suckle mark in its own color (pine left, amber right,
-  // heather bottle), and the side goes on a line of its own: "Feeding · Right" didn't fit beside a Sleep
-  // column. A paused feed has no mark.
-  const side = p.activeFeed ? runningSide(p.activeFeed) : null;
-  const live = side ? sideColor(c, side) : p.runningBottle ? c.heather : null;
-  const label = p.activeFeed
-    ? 'Feeding'
-    : p.runningBottle || bottleIsLatest
-      ? 'Bottle'
-      : 'Feed';
   return (
-    <View>
-      <Label title="Since last" />
-      <View style={{ flexDirection: 'row' }}>
-        <Column
-          value={value}
-          label={label}
-          live={live}
-          wide
-          note={p.activeFeed ? (side ? sideName(side) : 'Paused') : !feeding && p.dueAt ? `${p.dueAt > now ? 'Due by' : 'Was due'} ${time(p.dueAt)}` : null}
-        />
-        <Hairline vertical />
-        <Column value={since(p.lastPee, now)} label="Pee" />
-        <Hairline vertical />
-        <Column value={since(p.lastPoop, now)} label="Poop" />
-        {p.woke !== null && (
-          <>
-            <Hairline vertical />
-            <Column value={since(p.woke, now)} label="Sleep" note={p.nap ? napNote(p.nap, now) : null} />
-          </>
-        )}
-      </View>
+    <View style={{ flexDirection: 'row' }}>
+      {p.activeFeed ? (
+        // A paused feed has no mark.
+        <Column value={clock(totalSeconds(p.activeFeed, now))} line={feedingLabel(p.activeFeed)} live={activeColor(c, p.activeFeed)} note={`Started ${time(p.activeFeed.at)}`} />
+      ) : p.runningBottle ? (
+        <Column value={clock(elapsed(p.runningBottle, now))} line="Bottle" live={c.heather} note={`Started ${time(p.runningBottle.at)}`} />
+      ) : (
+        <FeedColumn {...p} now={now} />
+      )}
+      <Hairline vertical />
+      <DiaperColumn pee={p.lastPee} poop={p.lastPoop} now={now} />
     </View>
   );
 }
 
-/** The likely nap, short enough for a column: before the window, in it, or past it. */
-const napNote = (nap: NapGuess, now: number) => (now < nap.from ? `Nap ${time(nap.from)}` : now <= nap.to ? 'Nap time' : 'Past nap time');
+/** A since figure that reads before "since feed": "0m" for the first minute, not "just now". */
+const figure = (at: number, now: number) => (now - at < 60_000 ? '0m' : since(at, now));
 
-function Column({ value, label, live, wide, note }: { value: string; label: string; live?: string | null; wide?: boolean; note?: string | null }) {
+const activeColor = (c: ReturnType<typeof usePalette>, f: FeedEntry) => {
+  const side = runningSide(f);
+  return side ? sideColor(c, side) : null;
+};
+
+/** Between feeds: since the last feed or bottle (a bottle counts as a feed but doesn't change which breast is
+ * next), when it was or when the next is due, and the side to start on. */
+function FeedColumn(p: { lastFeed: FeedEntry | undefined; lastBottle: EventEntry | undefined; dueAt: number | null; now: number }) {
+  const c = usePalette();
+  const bottleIsLatest = !!p.lastBottle && p.lastBottle.at > (p.lastFeed?.at ?? 0);
+  const at = bottleIsLatest ? p.lastBottle!.at : p.lastFeed?.at;
+  if (at === undefined) return <Column value="—" line="since feed" note="No feed yet" />;
+  const glyph = bottleIsLatest ? <Icon name="bottle" role="lead" text="subheadline" color={c.heather} /> : <Icon name="nursing" role="lead" text="subheadline" />;
+  const next = nextStartSide(p.lastFeed);
+  const when = p.dueAt ? `${p.dueAt > p.now ? 'Due by' : 'Was due'} ${time(p.dueAt)}` : `${bottleIsLatest ? 'Bottle at' : 'At'} ${time(at)}`;
   return (
-    <View
-      style={{ flex: wide ? 1.35 : 1, gap: 2, paddingLeft: wide ? 0 : 14 }}
-      accessible
-      accessibilityLabel={value === '—' ? `No ${label.toLowerCase()} yet` : `${label}, ${value}${note ? `. ${note}` : ''}`}
-    >
-      <Text size={26} weight={600} figures numberOfLines={1} adjustsFontSizeToFit>
+    <Column
+      value={figure(at, p.now)}
+      line="since feed"
+      glyph={glyph}
+      note={
+        <>
+          {when} ·{' '}
+          <Text variant="footnote" weight={600} color={sideColor(c, next)}>
+            {sideName(next).toLowerCase()} next
+          </Text>
+        </>
+      }
+      spoken={`${when}, ${sideName(next).toLowerCase()} next`}
+    />
+  );
+}
+
+/** Since the last change, pee or poop: "At 3:10 PM · pee and poop", or the latest kind and how long since the other. */
+function DiaperColumn({ pee, poop, now }: { pee: number | undefined; poop: number | undefined; now: number }) {
+  if (pee === undefined && poop === undefined) return <Column value="—" line="since diaper" note="No diaper yet" divided />;
+  const latest = Math.max(pee ?? 0, poop ?? 0);
+  const kind: DiaperKind = pee === poop ? 'both' : latest === pee ? 'pee' : 'poop';
+  const note =
+    pee === poop
+      ? `At ${time(latest)} · pee and poop`
+      : pee === undefined || poop === undefined
+        ? `At ${time(latest)} · ${pee === undefined ? 'poop' : 'pee'}`
+        : pee > poop
+          ? `Pee · poop ${since(poop, now)}`
+          : `Poop · pee ${since(pee, now)}`;
+  return <Column value={figure(latest, now)} line="since diaper" glyph={<DiaperGlyph kind={kind} role="lead" text="subheadline" />} note={note} divided />;
+}
+
+/** The figure, then what it is after a small glyph of the last one (nursing or bottle; pee, poop or both), or a
+ * running feed's name after its Suckle mark, then one secondary line. Fixed
+ * sizes: nothing shrinks to fit, so both columns always match. */
+function Column({ value, line, live, glyph, note, spoken, divided }: { value: string; line: string; live?: string | null; glyph?: ReactNode; note: ReactNode; spoken?: string; divided?: boolean }) {
+  return (
+    <View style={{ flex: 1, minWidth: 0, gap: 2, paddingLeft: divided ? 16 : 0 }} accessible accessibilityLabel={`${value === '—' ? 'Nothing' : value} ${line}. ${spoken ?? note}`}>
+      <Text size={34} weight={600} figures numberOfLines={1}>
         {value}
       </Text>
       <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
-        {live && <Suckle color={live} />}
-        <Text variant="footnote" tone="secondary" numberOfLines={1} style={{ flexShrink: 1 }}>
-          {label}
+        {live ? <Suckle color={live} /> : glyph}
+        <Text variant="subheadline" weight={600} numberOfLines={1} style={{ flexShrink: 1 }}>
+          {line}
         </Text>
       </View>
-      {note && (
-        <Text variant="footnote" tone="secondary" figures numberOfLines={1} adjustsFontSizeToFit>
-          {note}
-        </Text>
-      )}
+      <Text variant="footnote" tone="secondary" figures numberOfLines={2}>
+        {note}
+      </Text>
     </View>
   );
 }
