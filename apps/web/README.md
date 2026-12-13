@@ -13,10 +13,13 @@ A few static pages: home, privacy policy, support and account deletion. No build
 - The hero's drifting tiles are `public/site.js`: Today's buttons in the five colors, with the app's own
   glyphs (paths copied from `apps/mobile/src/ui/glyphs.ts`). They hold still under Reduce Motion.
 - The icon is a copy from `docs/brand/icon`. The screenshots (`public/img`) come from the iPhone
-  Simulator with the demo log (`sprig://demo` in a debug build), the status bar set with
-  `xcrun simctl status_bar <device> override --time 9:41 …`, in light and dark (the page picks by the
-  visitor's setting). `widget.png` is still the Android widget from `docs/img/readme`. Take them again
-  when a screen they show changes.
+  Simulator with a debug build of `main` and the demo log (`sprig://demo`), the status bar set with
+  `xcrun simctl status_bar <device> override` (the real time, a full battery, not charging), in light and
+  dark (the page picks by the visitor's setting), resized to 720 wide. `widget-light.png` and
+  `widget-dark.png` are the medium "Since last feed" widget, cut from the home screen with clear corners.
+  Take them again when a screen they show changes, and check the debug build loads `main`'s JavaScript:
+  `RCT_jsLocation` in the app's defaults (`xcrun simctl spawn <device> defaults read dev.local.sprig.expo`)
+  can point at another worktree's Metro.
 
 Run it locally (the Browser pane's `web` configuration in `.claude/launch.json` does the same):
 
