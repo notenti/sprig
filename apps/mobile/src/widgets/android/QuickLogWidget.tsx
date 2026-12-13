@@ -28,7 +28,7 @@ function QuickLog({ s, c }: { s: WidgetState; c: Palette }) {
           a11y={running ? `Pause ${sideName(side).toLowerCase()} side` : `Resume ${sideName(side).toLowerCase()} side`}
           look={running ? sideLook(c, sideColor(c, side)) : tintedLook(sideColor(c, side))}
           lead="nursing"
-          title={feedingTitle(n.runningSide)}
+          title={running ? feedingTitle(n.runningSide) : 'Paused'}
           caption={started}
           trail={running ? 'pause' : 'play'}
           c={c}

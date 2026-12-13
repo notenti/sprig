@@ -512,7 +512,8 @@ struct QuickLogSmallView: View {
             VStack(alignment: .leading, spacing: 0) {
                 HStack(spacing: 6) {
                     Glyph("nursing", size: Theme.tileGlyph)
-                    Text(n.feedingLabel)
+                    // "Paused": short enough to sit between the two glyphs at full size, as Android's.
+                    Text(n.isPaused ? "Paused" : n.feedingLabel)
                         .font(.allo(.caption, .semibold))
                         .lineLimit(1)
                         .minimumScaleFactor(0.7)
