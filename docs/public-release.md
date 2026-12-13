@@ -5,7 +5,8 @@ How Sprig gets from the family's phones to anyone's, for free. Written 2026-12-1
 
 ## Decisions
 
-- **Free, with a tip jar.** No paywall, no ads, no analytics. A "Buy me a coffee" tip covers hosting.
+- **Free.** No paywall, no ads, no analytics. A "Buy me a coffee" link on the website helps cover hosting; no tip
+  jar in the app (dropped 2026-12-13).
 - **Accounts stay.** Sharing keeps Sign in with Apple and Google; code-only sharing was considered and dropped.
   Sign-in moves inside a "Share with a partner" flow instead of leading Settings › Sharing.
 - **A simple website** for the privacy policy, support, the tip link and invite links.
@@ -35,9 +36,11 @@ The cost that grows fastest is SQLite rows read: each time a `Household` wakes, 
 - [x] **Website** with the privacy policy and support page, live at https://sprigbaby.app (`apps/web`). Link it
       from both store listings.
 - [ ] **Google OAuth consent screen to production**: basic scopes only, so verification is the brand check (home
-      page, privacy policy, domain ownership). Until then only listed test users can sign in.
-- [ ] **Store forms**: App Store privacy labels; Play Data safety, Health apps declaration, target audience (adults),
-      content rating.
+      page, privacy policy, domain ownership). In production since 2026-12-13, and sprigbaby.app is verified in
+      Search Console (a DNS TXT record: leave it). Still to do: retry brand verification from 2026-12-14.
+- [ ] **Store forms**: App Store privacy labels (published), Play Health apps declaration (saved). Still to do: Play
+      sign-in details for reviewers (a test Google account), target audience (adults), content rating (IARC), then
+      Data safety (a draft is saved; it can't be submitted before target audience); App Store age rating.
 - [ ] **Play closed test**: a personal account made after November 2023 needs 12+ testers opted in for 14 days in a
       row before production. The longest wait here: start it early, with any build.
 - [x] **About** in Settings: version, credits (Allo, Inter, the WHO growth standards, the main open-source projects),
@@ -63,23 +66,26 @@ The cost that grows fastest is SQLite rows read: each time a `Household` wakes, 
 - [ ] The single `Directory` object handles every membership check and sync connect: fine for thousands of families,
       the first bottleneck after that. Note it; don't split it yet.
 - [ ] Partner pushes: the keys are on the Worker; check a change on one phone refreshes the other's widgets. The APNs key and Firebase (`apps/server/README.md`, step 8).
-- [ ] Crash reports from App Store Connect and Play Console (built in, no SDK).
-- [ ] Workers Paid plan and a billing alert.
+- [x] Crash reports from App Store Connect and Play Console (built in, no SDK). Checked 2026-12-13: none in
+      TestFlight (Feedback › Crashes) or Play (Android vitals › Crashes and ANRs). Look again during the betas.
+- [x] Workers Paid plan ($5/month).
+- [ ] A billing alert on the Cloudflare account.
 
 ## 4. Tip jar
 
-Tips to the developer are digital purchases, so inside the app they go through each store's in-app purchase:
+Dropped (2026-12-13): no in-app purchases.
 
-- [ ] A consumable tip or two ("Buy me a coffee", "A bigger coffee") with StoreKit and Play Billing, from About. No
-      perks, nothing unlocked, no nagging.
-- [x] A Buy Me a Coffee link on the website (https://buymeacoffee.com/notenti), where store rules don't apply. A link in the app to it is
-      allowed only on some storefronts (the US App Store since 2025); check the current rules before adding one.
+- [x] A Buy Me a Coffee link on the website (https://buymeacoffee.com/notenti), where store rules don't apply. A link in
+      the app to it is allowed only on some storefronts (the US App Store since 2025); check the current rules before
+      adding one.
 
 ## 5. Website
 
 A few static pages, on Cloudflare (Workers static assets), at a domain of its own:
 
-- [ ] Home: what Sprig is and screenshots are live; store badges once the listings exist.
+- [x] Home: what Sprig is, and screenshots from the demo data (Today, the + sheet, growth, History, Midnight, the
+      widget).
+- [ ] Store badges and links on Home once the listings are live (replacing "Coming soon").
 - [x] Privacy policy: the log lives on the phone; sharing is opt-in and syncs only to the household's own server
       object; the server keeps the provider's user id, no names or emails; no analytics; how to delete.
 - [x] Support (support@sprigbaby.app, forwarded) and account deletion.
