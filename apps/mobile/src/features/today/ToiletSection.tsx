@@ -6,7 +6,7 @@
 // The row rides the belt (src/ui/belt.tsx). The results come in from the left and go back out to the left, the acts
 // go out to the right and come back from the right. So opening runs the belt right, and logging or Cancel runs it
 // left. Under Reduce Motion the row just changes.
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useState } from 'react';
 import { Pressable, View } from 'react-native';
 import Reanimated from 'react-native-reanimated';
 import { time } from '../../data/format';
@@ -63,30 +63,17 @@ type Queued = { kind: 'open'; act: ToiletAct } | { kind: 'pick'; act: ToiletAct;
 
 type Move = { spec: BeltSpec; tiles: (Tile & { act0: ToiletAct | null })[]; to: Shown; row: Row; save: Save | null };
 
-/**
- * A result tapped but not saved yet. Saving redraws all of Today: done at the tap it holds the belt still for that
- * long, and done while the belt runs it makes the belt stutter. So it's saved once the belt stops (or at once, if the
- * row goes away first), stamped with the time of the tap.
- */
+/** A result tapped, saved at the tap (stamped with the tap's time, even if it waited for a moving belt). */
 type Save = { act: ToiletAct; result: DiaperKind; at: number };
 const tapped = (act: ToiletAct, result: DiaperKind): Save => ({ act, result, at: Date.now() });
 const write = (s: Save) => Tracker.logToilet(s.act, s.result, s.at);
-
-/** What a save will be, shaped like the entry for the heading's line while the belt runs. */
-function asEntry(s: Save) {
-  const pee = s.result === 'pee' || s.result === 'both';
-  const poop = s.result === 'poop' || s.result === 'both';
-  if (s.act === 'diaper') return { kind: 'diaper', at: s.at, pee, poop } as DiaperEntry;
-  return { kind: 'potty', at: s.at, pee, poop, outcome: s.act === 'accident' ? 'accident' : 'potty' } as EventEntry;
-}
 
 export function ToiletSection(p: { log: Entry[]; lead: 'diaper' | 'potty'; training: boolean; last: DiaperEntry | EventEntry | undefined }) {
   const reduce = useReduceMotion();
   const [width, setWidth] = useState(0);
   const [shown, setShown] = useState<Shown>({ kind: 'acts' });
   const [move, setMove] = useState<Move | null>(null);
-  // What was just logged, shown at once (Edit, the heading) though it's saved only when the belt stops.
-  const [logged, setLogged] = useState<{ id: string | null; save: Save } | null>(null);
+  const [logged, setLogged] = useState<{ id: string } | null>(null);
   const row: Row = move?.row ?? { lead: p.lead, training: p.training };
 
   // Edit goes away on its own a little after logging.
@@ -98,34 +85,13 @@ export function ToiletSection(p: { log: Entry[]; lead: 'diaper' | 'potty'; train
 
   const { layout, heightStyle, run } = useBelt(!!move);
 
-  // A result tapped, saved once the belt is moving (so the counts change with the tap, and the save's redraw of Today
-  // doesn't hold up the belt's start). If the row goes away first (a tap elsewhere), it's saved then.
-  const unsaved = useRef<Save | null>(null);
-  useEffect(
-    () => () => {
-      if (unsaved.current) write(unsaved.current);
-    },
-    [],
-  );
-  /** Saves the waiting result, if any, and returns its id. */
-  function flush() {
-    const s = unsaved.current;
-    if (!s) return null;
-    unsaved.current = null;
-    const id = write(s);
-    setLogged({ id, save: s });
-    return id;
-  }
-
   // A tap on a tile still arriving (a quick Diaper, then Pee) is felt at once and acted on when the belt stops.
   const [queued, setQueued] = useState<Queued | null>(null);
 
   function go(to: Shown, forward: boolean, next: Row, save: Save | null = null) {
     if (move) return;
-    unsaved.current = save;
-    if (save) setLogged({ id: null, save });
+    if (save) setLogged({ id: write(save) });
     if (reduce || !width) {
-      flush();
       setShown(to);
       return;
     }
@@ -147,10 +113,8 @@ export function ToiletSection(p: { log: Entry[]; lead: 'diaper' | 'potty'; train
       row: next,
       save,
     });
-    if (save) requestAnimationFrame(() => requestAnimationFrame(flush));
     // The belt has stopped: draw the new row at rest, with nothing moved or scaled.
     run(spec, () => {
-      flush();
       setShown(to);
       setMove(null);
     });
@@ -185,15 +149,9 @@ export function ToiletSection(p: { log: Entry[]; lead: 'diaper' | 'potty'; train
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [move, queued]);
 
-  const sub = (move?.to ?? shown).kind === 'results' ? 'What happened?' : lastLine(logged && !logged.id ? asEntry(logged.save) : p.last);
+  const sub = (move?.to ?? shown).kind === 'results' ? 'What happened?' : lastLine(p.last);
   const title = (move?.to ?? shown).kind === 'results' ? ACT_TITLES[((move?.to ?? shown) as { act: ToiletAct }).act] : row.training ? 'Diaper and potty' : 'Diaper';
-  // Edit shows from the tap; pressed before the belt stops, it saves first.
-  const canEdit = !!logged && (move?.to ?? shown).kind === 'acts';
-  const edit = () => {
-    if (!logged) return;
-    const id = logged.id ?? flush();
-    if (id) editEntry({ ...asEntry(logged.save), id } as Entry);
-  };
+  const justLogged = logged && (move?.to ?? shown).kind === 'acts' ? p.log.find((e) => e.id === logged.id) : undefined;
   // The result tapped: drawn picked as it leaves (or, tapped while arriving, as it lands).
   const picked = queued?.kind === 'pick' ? queued.result : move?.save?.result;
 
@@ -208,8 +166,8 @@ export function ToiletSection(p: { log: Entry[]; lead: 'diaper' | 'potty'; train
           <LineButton style={{ minHeight: 44, paddingHorizontal: 16, borderRadius: 10 }} onPress={cancel} accessibilityHint="Goes back without logging anything">
             <ButtonLabel title="Cancel" />
           </LineButton>
-        ) : canEdit ? (
-          <LineButton style={{ minHeight: 44, paddingHorizontal: 16, borderRadius: 10 }} onPress={edit} accessibilityHint="Opens what you just logged, to change the time or add details">
+        ) : justLogged ? (
+          <LineButton style={{ minHeight: 44, paddingHorizontal: 16, borderRadius: 10 }} onPress={() => editEntry(justLogged)} accessibilityHint="Opens what you just logged, to change the time or add details">
             <ButtonLabel title="Edit" glyph="edit" />
           </LineButton>
         ) : null}
@@ -237,7 +195,7 @@ export function ToiletSection(p: { log: Entry[]; lead: 'diaper' | 'potty'; train
             const act = t.act0;
             return (
               <Moving key={t.key} index={i} layout={layout} spec={move.spec}>
-                <Face tile={t} act={act} row={row} log={p.log} height={move.spec.slots[i].h} save={move.save} picked={!!t.result && t.result === picked && (arriving === (queued != null))} />
+                <Face tile={t} act={act} row={row} log={p.log} height={move.spec.slots[i].h} picked={!!t.result && t.result === picked && (arriving === (queued != null))} />
               </Moving>
             );
           })}
@@ -267,7 +225,6 @@ function Face({
   row,
   log,
   height,
-  save,
   picked = false,
 }: {
   tile: Tile;
@@ -275,7 +232,6 @@ function Face({
   row: Row;
   log: Entry[];
   height: number;
-  save?: Save | null;
   /** The result just tapped: it fills, so a quiet tile (Both, Dry, Nothing) shows the tap as plainly as Pee does. */
   picked?: boolean;
 }) {
@@ -285,8 +241,7 @@ function Face({
     const a = tile.act;
     if (a === row.lead) {
       const ink = solid(c, c.ink).ink;
-      // On the belt, the save still to come is the last one.
-      const last = save?.act === a ? { at: save.at } : lastOf(log, a);
+      const last = lastOf(log, a);
       return (
         <View style={[box, { backgroundColor: solid(c, c.ink).fill, flexDirection: 'row', justifyContent: 'flex-start', gap: 10, paddingHorizontal: 16 }]}>
           <Icon name={ACT_GLYPHS[a]} role="lead" color={ink} />
