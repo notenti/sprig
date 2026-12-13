@@ -221,7 +221,7 @@ export function NumberInput({ value, onChangeText, unit, width = 96, ...rest }: 
         value={value}
         onChangeText={onChangeText}
         keyboardType="decimal-pad"
-        placeholder="0"
+        placeholder="—"
         placeholderTextColor={c.tertiary}
         selectTextOnFocus
         style={[font(SIZES.body, 400, true), { color: c.ink, textAlign: 'right', minWidth: width, paddingVertical: 8, paddingHorizontal: 10, backgroundColor: c.wash, borderRadius: CORNER }]}

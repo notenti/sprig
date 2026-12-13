@@ -22,7 +22,7 @@ export default function Rhythm() {
 
   return (
     <View style={{ flex: 1, backgroundColor: c.paper }}>
-      <ScreenHeader title="Rhythm" />
+      <ScreenHeader title="A newborn’s day" />
       <ScrollView
         ref={scroll}
         style={{ marginTop: 12 }}

@@ -15,7 +15,7 @@ export default function NewReminder() {
   const [at, setAt] = useState(() => Math.ceil((Date.now() + HOUR) / (15 * 60_000)) * 15 * 60_000);
   return (
     <Sheet
-      title="New reminder"
+      title="Add reminder"
       canSave={at > now}
       onSave={async () => {
         if (!(await allowReminders())) return;

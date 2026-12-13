@@ -26,15 +26,15 @@ export default function Settings() {
           title="Display"
           value={`${APPEARANCE_TITLES[settings.appearance]} · ${UNIT_SUMMARY[settings.unitSystem]}`}
           onPress={() => router.push('/settings/display')}
-          last
+          last={Platform.OS !== 'android'}
         />
-      </Section>
-
-      <Section>
-        <SettingsRow glyph="share" title="Export and import" value="PDF, CSV, Sprig file" onPress={() => router.push('/settings/export')} last={Platform.OS !== 'android'} />
         {Platform.OS === 'android' && (
           <SettingsRow glyph="plus" title="Add widget to home screen" action onPress={() => requestPinWidget({ widgetName: WIDGET_NAME }).catch(() => undefined)} last />
         )}
+      </Section>
+
+      <Section>
+        <SettingsRow glyph="share" title="Export and import" value="PDF, CSV, Sprig file" onPress={() => router.push('/settings/export')} last />
       </Section>
 
       <Section>

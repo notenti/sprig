@@ -25,28 +25,30 @@ export default function DisplaySettings() {
           onChange={(appearance) => updateSettings({ appearance })}
           options={(['system', 'light', 'dark', 'midnight'] as const).map((value) => ({ value, title: APPEARANCE_TITLES[value] }))}
         />
-        {canSchedule && (
-          <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12, paddingVertical: 12, marginTop: 4 }}>
+      </Section>
+      {canSchedule && (
+        <Section footer="Switches to Midnight between these times, whatever the phone's own mode.">
+          <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12, paddingVertical: 12 }}>
             <Text variant="body" weight={500} style={{ flex: 1 }}>
-              Midnight mode
+              Midnight at night
             </Text>
             <Switch
-              accessibilityLabel="Midnight mode"
+              accessibilityLabel="Midnight at night"
               value={settings.midnightAtNight}
               onValueChange={(midnightAtNight) => updateSettings({ midnightAtNight })}
               trackColor={{ true: solid(c, c.ink).fill, false: c.hairline }}
               thumbColor={settings.midnightAtNight ? solid(c, c.ink).ink : c.stone}
             />
           </View>
-        )}
-        {canSchedule && settings.midnightAtNight && (
-          <>
-            <Hairline />
-            <ClockRow label="Starts" minutes={settings.midnightFrom} onChange={(midnightFrom) => updateSettings({ midnightFrom })} />
-            <ClockRow label="Ends" minutes={settings.midnightTo} onChange={(midnightTo) => updateSettings({ midnightTo })} last />
-          </>
-        )}
-      </Section>
+          {settings.midnightAtNight && (
+            <>
+              <Hairline />
+              <ClockRow label="Starts" minutes={settings.midnightFrom} onChange={(midnightFrom) => updateSettings({ midnightFrom })} />
+              <ClockRow label="Ends" minutes={settings.midnightTo} onChange={(midnightTo) => updateSettings({ midnightTo })} last />
+            </>
+          )}
+        </Section>
+      )}
       <Section title="Units" footer="Automatic follows the phone's region. Entries are always stored in metric.">
         <Segmented<UnitSystem>
           label="Units"

@@ -62,9 +62,9 @@ export function facts(e: Entry, now: number): Fact[] {
     const out: Fact[] = [];
     if (e.pee && e.peeAmount !== null) out.push({ label: e.poop ? 'Pee' : 'Amount', value: DIAPER_AMOUNTS[e.peeAmount] });
     if (e.poop) {
+      if (e.poopAmount !== null) out.push({ label: e.pee ? 'Poop' : 'Amount', value: DIAPER_AMOUNTS[e.poopAmount] });
       if (e.poopColor) out.push({ label: 'Color', value: capitalize(e.poopColor), swatch: e.poopColor });
       if (e.poopConsistency) out.push({ label: 'Consistency', value: capitalize(e.poopConsistency) });
-      if (e.poopAmount !== null) out.push({ label: e.pee ? 'Poop' : 'Amount', value: DIAPER_AMOUNTS[e.poopAmount] });
     }
     return out;
   }

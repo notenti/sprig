@@ -176,7 +176,7 @@ struct StatusWidget: Widget {
                 // iOS draws the background outside the view's traits, so Midnight's black is named.
                 .containerBackground(entry.midnight ? Theme.midnightPaper : Theme.paper, for: .widget)
         }
-        .configurationDisplayName("Since Last")
+        .configurationDisplayName("Since last feed")
         .description("Which side to start on, how the last feed went, and time since the last pee and poop.")
         .supportedFamilies([.systemSmall, .systemMedium, .accessoryRectangular, .accessoryCircular, .accessoryInline])
     }

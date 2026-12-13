@@ -132,9 +132,9 @@ export function Shortcuts(p: {
             accessibilityHint={editing ? undefined : 'Move or remove them'}
             hitSlop={6}
             style={({ pressed }) => ({
-              minHeight: 36,
+              minHeight: 44,
               paddingHorizontal: 16,
-              borderRadius: 18,
+              borderRadius: 22,
               justifyContent: 'center',
               backgroundColor: editing ? done.fill : pressed ? c.hairline : c.wash,
               opacity: editing && pressed ? 0.8 : 1,
