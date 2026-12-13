@@ -52,7 +52,7 @@ The cost that grows fastest is SQLite rows read: each time a `Household` wakes, 
       (its "G" mark, per Google's guidelines) on Android.
   - [x] Google's branded button on Android (`src/features/sharing/GoogleSignInButton.tsx`); Sharing says why to sign
         in before the buttons.
-- [ ] **Invite links**: Send code shares a link (`https://<site>/join/ABC-234`) that opens Sprig on the join step
+- [x] **Invite links**: Send code shares a link (`https://<site>/join/ABC-234`) that opens Sprig on the join step
       (Universal Links and App Links, files served by the website), and still shows the code to type.
 
 ## 3. Server hardening
@@ -82,7 +82,10 @@ A few static pages, on Cloudflare (Workers static assets), at a domain of its ow
       object; the server keeps the provider's user id, no names or emails; no analytics; how to delete.
 - [x] Support (support@sprigbaby.app, forwarded) and account deletion.
 - [x] The tip link.
-- [ ] `/.well-known/apple-app-site-association` and `/.well-known/assetlinks.json`, and `/join/<code>` for invite links.
+- [x] `/.well-known/apple-app-site-association` and `/.well-known/assetlinks.json`, and `/join/<code>` for invite links.
+  - [ ] Add the Play **app signing key** SHA-256 (Play Console › Test and release › App integrity) to
+        `assetlinks.json`, so links open Sprig on phones that installed from Play. Until then they open the page,
+        whose Open in Sprig button still works.
 
 ## 6. Launch
 

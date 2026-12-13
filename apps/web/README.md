@@ -1,6 +1,12 @@
 # Sprig's website
 
-A few static pages: home, privacy policy and support. No build step: `public/` is the site.
+A few static pages: home, privacy policy, support and account deletion. No build step: `public/` is the site.
+
+- **Invite links**: `/join/ABC-234` is `join.html` (a 200 rewrite in `public/_redirects`), which reads the code from
+  the address and offers Open in Sprig (`sprig://join/…`). A phone with Sprig opens the app instead:
+  `.well-known/apple-app-site-association` (served as JSON by `public/_headers`) names the release app id, and
+  `.well-known/assetlinks.json` the Android signing keys (debug and upload; Play's app signing key still to add).
+  The app's side is `associatedDomains` and `intentFilters` in `apps/mobile/app.json`.
 
 - Colors and type are the app's: the palette from `apps/mobile/src/ui/palette.ts` (light and dark,
   following the visitor's setting) and Allo (`public/fonts`, SIL Open Font License).

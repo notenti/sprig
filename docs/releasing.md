@@ -75,6 +75,9 @@ Set up once (done):
 4. Repository secrets: `SPRIG_ID_PREFIX`, `DEVELOPMENT_TEAM`, and the API key `ASC_KEY_ID`,
    `ASC_ISSUER_ID`, `ASC_KEY_P8` (Admin role, so the runner can make its signing certificate). The
    key file is in `~/.appstoreconnect/private_keys/`.
+5. Associated Domains, for invite links (`applinks:sprigbaby.app`, in `app.json`). Automatic signing adds it to
+   the App ID on the first archive that has it; the website's `apple-app-site-association` names
+   `<team>.<prefix>.sprig`. Debug builds (`dev.local.sprig.expo`) aren't in it, so links open the web page there.
 
 ## Android
 

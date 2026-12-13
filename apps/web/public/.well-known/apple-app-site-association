@@ -1,0 +1,10 @@
+{
+  "applinks": {
+    "details": [
+      {
+        "appIDs": ["7F9U2WFT9N.com.notenti.sprig"],
+        "components": [{ "/": "/join/*", "comment": "Invite links: Sprig opens on the join step" }]
+      }
+    ]
+  }
+}
