@@ -217,6 +217,7 @@ footer .wrap { align-items: center; }
 footer .small { display: flex; flex-direction: column; gap: 4px; }
 footer nav { display: flex; gap: 20px; flex-wrap: wrap; align-items: center; }
 footer a.coffee {
+  gap: 8px;
   text-decoration: none;
   font-weight: 650;
   color: var(--ink);
@@ -227,6 +228,8 @@ footer a.coffee {
   display: inline-flex;
   align-items: center;
 }
+
+footer a.coffee svg { width: 20px; height: 20px; flex: none; }
 
 /* Plain pages (privacy, support) */
 .page { padding-block: 32px 80px; max-width: 720px; }
