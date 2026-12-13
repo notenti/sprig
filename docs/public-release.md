@@ -80,7 +80,7 @@ A few static pages, on Cloudflare (Workers static assets), at a domain of its ow
 - [ ] Home: what Sprig is, screenshots, store badges.
 - [ ] Privacy policy: the log lives on the phone; sharing is opt-in and syncs only to the household's own server
       object; the server keeps the provider's user id, no names or emails; no analytics; how to delete.
-- [ ] Support and account deletion.
+- [x] Support (support@sprigbaby.app, forwarded) and account deletion.
 - [x] The tip link.
 - [ ] `/.well-known/apple-app-site-association` and `/.well-known/assetlinks.json`, and `/join/<code>` for invite links.
 
