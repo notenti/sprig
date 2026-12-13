@@ -28,10 +28,12 @@ live site:
 cf deploy public
 ```
 
+Mail to support@sprigbaby.app goes through Cloudflare Email Routing (a rule on the zone) to the maintainer's
+inbox.
+
 ## Before launch
 
-- The store badges. Support
-  points at GitHub Issues until there's a support address.
-- Read the privacy policy against the app, and add the Delete account steps once that ships.
+- The store badges.
+- Read the privacy policy against the app.
 - For invite links: `/.well-known/apple-app-site-association` (Team ID and bundle id) and
   `/.well-known/assetlinks.json` (the Play app signing key's SHA-256), and a `/join/<code>` page.
