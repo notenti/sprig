@@ -390,7 +390,7 @@ struct LogPeeControl: ControlWidget {
     var body: some ControlWidgetConfiguration {
         StaticControlConfiguration(kind: "dev.local.sprig.control.pee") {
             ControlWidgetButton(action: QuickLogDiaperIntent(kind: .pee)) {
-                Label("Log Pee", systemImage: "drop.fill")
+                Label("Log Pee", image: "symbol.pee")
             }
         }
         .displayName("Log Pee")
@@ -402,7 +402,7 @@ struct LogPoopControl: ControlWidget {
     var body: some ControlWidgetConfiguration {
         StaticControlConfiguration(kind: "dev.local.sprig.control.poop") {
             ControlWidgetButton(action: QuickLogDiaperIntent(kind: .poop)) {
-                Label("Log Poop", systemImage: "circle.fill")
+                Label("Log Poop", image: "symbol.poop")
             }
         }
         .displayName("Log Poop")
@@ -414,7 +414,7 @@ struct LogPeeAndPoopControl: ControlWidget {
     var body: some ControlWidgetConfiguration {
         StaticControlConfiguration(kind: "dev.local.sprig.control.both") {
             ControlWidgetButton(action: QuickLogDiaperIntent(kind: .both)) {
-                Label("Log Pee + Poop", systemImage: "drop.circle.fill")
+                Label("Log Pee + Poop", image: "symbol.peeAndPoop")
             }
         }
         .displayName("Log Pee + Poop")
@@ -426,7 +426,7 @@ struct StartNursingControl: ControlWidget {
     var body: some ControlWidgetConfiguration {
         StaticControlConfiguration(kind: "dev.local.sprig.control.nursing") {
             ControlWidgetButton(action: StartSuggestedNursingIntent()) {
-                Label("Start Nursing", systemImage: "timer")
+                Label("Start Nursing", image: "symbol.nursing")
             }
         }
         .displayName("Start Nursing")
