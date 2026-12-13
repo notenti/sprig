@@ -31,7 +31,8 @@ The cost that grows fastest is SQLite rows read: each time a `Household` wakes, 
       devices from the `Directory`, and revokes the Sign in with Apple token (Apple's REST revoke endpoint).
   - [ ] Create a Sign in with Apple key, add its secrets (`apps/server/README.md`, step 9) and deploy the Worker.
   - [ ] Play also needs a web page explaining how to delete an account.
-- [ ] **Website** (below) with the privacy policy and support page, linked from both store listings.
+- [x] **Website** with the privacy policy and support page, live at https://sprigbaby.app (`apps/web`). Link it
+      from both store listings.
 - [ ] **Google OAuth consent screen to production**: basic scopes only, so verification is the brand check (home
       page, privacy policy, domain ownership). Until then only listed test users can sign in.
 - [ ] **Store forms**: App Store privacy labels; Play Data safety, Health apps declaration, target audience (adults),
@@ -40,7 +41,7 @@ The cost that grows fastest is SQLite rows read: each time a `Household` wakes, 
       row before production. The longest wait here: start it early, with any build.
 - [x] **About** in Settings: version, credits (Allo, Inter, the WHO growth standards, the main open-source projects),
       and "Sprig isn't medical advice".
-  - [ ] Set `expo.extra.siteUrl` once the website has a domain: About then links its privacy policy and support pages.
+  - [x] `expo.extra.siteUrl` is https://sprigbaby.app: About links its privacy policy and support pages.
 
 ## 2. First run and sharing
 

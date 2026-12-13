@@ -20,8 +20,8 @@ export default function About() {
 
       {SITE_URL && (
         <Section>
-          <SettingsRow glyph="report" title="Privacy policy" onPress={() => open('privacy.html')} action />
-          <SettingsRow glyph="edit" title="Support" onPress={() => open('support.html')} action last />
+          <SettingsRow glyph="report" title="Privacy policy" onPress={() => open('privacy')} action />
+          <SettingsRow glyph="edit" title="Support" onPress={() => open('support')} action last />
         </Section>
       )}
 

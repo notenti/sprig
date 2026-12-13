@@ -158,6 +158,7 @@
     },
     "extra": {
       "serverUrl": "https://sprig-sync.otenti-nate.workers.dev",
+      "siteUrl": "https://sprigbaby.app",
       "googleServerClientId": "667127667767-rgn4pbah3gun2kulsbg96ruvmp0sucdd.apps.googleusercontent.com"
     }
   }
