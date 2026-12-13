@@ -11,6 +11,7 @@
 // - 401: the session is gone. Sign out quietly; the log stays.
 import {
   ERROR_STATUS,
+  type AccountDeletion,
   type ErrorCode,
   type HouseholdResponse,
   type InviteResponse,
@@ -21,7 +22,7 @@ import * as AppleAuthentication from 'expo-apple-authentication';
 import { randomUUID } from 'expo-crypto';
 import * as SecureStore from 'expo-secure-store';
 import { useSyncExternalStore } from 'react';
-import { AppState } from 'react-native';
+import { AppState, Platform } from 'react-native';
 import { signInWithGoogle, signOutOfGoogle } from '../../modules/google-sign-in';
 import { resetLog, store } from '../data/store';
 import { startSync, type SyncClient, type SyncStatus } from './client';
@@ -320,6 +321,29 @@ export async function signOut() {
   await save();
   await signOutOfGoogle();
   emit();
+}
+
+/**
+ * Deletes the account on the server: out of the household (deleted with its shared log if no one else is in it), and
+ * forgotten. An Apple account signs in with Apple once more, so the server can revoke Sign in with Apple. Rejects with
+ * code CANCELLED, or a SharingError. The log stays on this phone.
+ */
+export async function deleteAccount() {
+  let body: AccountDeletion = {};
+  if (account?.user.startsWith('apple:') && Platform.OS === 'ios') {
+    let credential: AppleAuthentication.AppleAuthenticationCredential;
+    try {
+      credential = await AppleAuthentication.signInAsync({ requestedScopes: [] });
+    } catch (e) {
+      if ((e as { code?: string }).code === 'ERR_REQUEST_CANCELED') throw Object.assign(new Error('Cancelled'), { code: 'CANCELLED' });
+      throw e;
+    }
+    if (!credential.identityToken || !credential.authorizationCode) throw new SharingError('sign_in_failed');
+    body = { apple: { idToken: credential.identityToken, authorizationCode: credential.authorizationCode } };
+  }
+  await call<void>('/account', { method: 'DELETE', body: JSON.stringify(body) });
+  // The server forgot this phone's push token with the account; signing out sends a harmless second removal.
+  await signOut();
 }
 
 export async function createHousehold() {

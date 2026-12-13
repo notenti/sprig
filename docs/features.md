@@ -103,8 +103,10 @@ The full tour of what Sprig does, screen by screen. The [README](../README.md) h
   every baby, deleted ones included, and the baby's profile), which you keep in iCloud Drive, Drive or your
   email so a lost phone isn't a lost log. **Import › From a Sprig file** adds what this phone is missing and never
   changes or removes a row that's already here (format and rules: `packages/shared/src/backup.ts`).
-- **Settings**: a short list (Sharing; Display; Export), each row saying what
-  it is set to and opening a page of its own.
+- **Settings**: a short list (Sharing; Display; Export; About), each row saying what
+  it is set to and opening a page of its own. About has the version, that Sprig isn't medical advice, the
+  credits, and links to the privacy policy and support pages once the website's address is set
+  (`expo.extra.siteUrl`).
 - **Units**: Settings › Display › Units, automatic from the region or set to metric or US.
 - **Appearance**: Settings › Display › Appearance, System (follows the phone), Light, Dark or Midnight, on
   each phone.
@@ -120,6 +122,9 @@ The full tour of what Sprig does, screen by screen. The [README](../README.md) h
 - **Sharing** (optional): sign in with Apple or Google, start a household and invite a partner with
   a short code. Both phones log offline and sync when they can. When a shared log has been out of step for
   over five minutes, Today says so under the clocks ("Not synced since 9:40"); Sharing shows the last sync.
+  **Delete account** leaves the household (deleting it with its shared log if no one else is in it), forgets the
+  user on the server and signs out; the log stays on the phone. An Apple account confirms with Apple once more,
+  so the server can revoke Sign in with Apple.
 - **Widgets**. iPhone: "Since Last" (small, medium with buttons, and the Lock Screen sizes; the rectangular
   Lock Screen one adds the time since the last pump when there was one in the last day) and
   "Quick Log" (start the side up next, or log a pee, poop or both), plus Control Center controls

@@ -22,6 +22,11 @@ export default defineConfig({
 			APNS_TOPIC: bindings.secret(),
 			// FCM: the Firebase service account's JSON key.
 			FCM_SERVICE_ACCOUNT: bindings.secret(),
+			// Revoking Sign in with Apple when an account is deleted (src/apple.ts). Unset: accounts are still deleted,
+			// Apple's tokens aren't revoked. A key with Sign in with Apple enabled (.p8 contents), its key id, the team id.
+			APPLE_SIGNIN_KEY: bindings.secret(),
+			APPLE_SIGNIN_KEY_ID: bindings.secret(),
+			APPLE_TEAM_ID: bindings.secret(),
 		},
 		exports: {
 			// One instance: who is in which household, and the invite codes.

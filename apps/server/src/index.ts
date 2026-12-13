@@ -1,6 +1,7 @@
 import {
 	ERROR_STATUS,
 	isHouseholdId,
+	parseAccountDeletion,
 	parseDeviceRemoval,
 	parseDeviceRequest,
 	parseJoinRequest,
@@ -13,6 +14,7 @@ import {
 	type SignInResponse,
 	type UserId,
 } from "@sprig/shared";
+import { parseAppleSignInConfig, revokeAppleTokens, type AppleSignInConfig } from "./apple.ts";
 import { issueSession, parseAuthConfig, verifyIdToken, verifySession, type AuthConfig } from "./auth.ts";
 import { Directory, DIRECTORY } from "./directory.ts";
 import { Household, USER_HEADER } from "./household.ts";
@@ -26,7 +28,14 @@ const reply = <T extends object>(result: T | { error: ErrorCode }, status = 200)
 	"error" in result ? fail(result.error) : json(result, status);
 const readJson = (request: Request): Promise<unknown> => request.json().catch(() => undefined);
 
-type Call = { request: Request; user: UserId; directory: DurableObjectStub<Directory>; households: DurableObjectNamespace<Household> };
+type Call = {
+	request: Request;
+	user: UserId;
+	directory: DurableObjectStub<Directory>;
+	households: DurableObjectNamespace<Household>;
+	auth: AuthConfig;
+	apple: AppleSignInConfig | undefined;
+};
 
 /** Every endpoint but sign-in, by method and path. Each acts on the caller's own household, which it never names. */
 const ROUTES: Record<string, (call: Call) => Promise<Response>> = {
@@ -65,6 +74,22 @@ const ROUTES: Record<string, (call: Call) => Promise<Response>> = {
 		const removal = parseDeviceRemoval(await readJson(request));
 		if (!removal) return fail("bad_request");
 		await directory.removeDevice(user, removal.install);
+		return noContent();
+	},
+
+	// Store guidelines: an account can be deleted in the app. The user leaves their household, or deletes it if no one else
+	// is in it, and their devices and join attempts are forgotten; nothing else on the server names them. Revoking Apple's
+	// tokens is best effort, so a hiccup at Apple doesn't keep someone's data here.
+	"DELETE /account": async ({ request, user, directory, auth, apple }) => {
+		const deletion = parseAccountDeletion(await readJson(request));
+		if (!deletion) return fail("bad_request");
+		if (deletion.apple) {
+			const verified = await verifyIdToken("apple", deletion.apple.idToken, auth);
+			if ("error" in verified) return fail(verified.error);
+			if (verified.user !== user) return fail("sign_in_failed");
+			if (apple) await revokeAppleTokens(deletion.apple.authorizationCode, verified.audience, apple).catch(console.error);
+		}
+		await directory.deleteAccount(user);
 		return noContent();
 	},
 
@@ -111,7 +136,14 @@ async function handle(request: Request, env: Env, exports: Cloudflare.Exports): 
 	const session = request.headers.get("Authorization")?.match(/^Bearer (\S+)$/)?.[1];
 	const user = session && (await verifySession(session, config));
 	if (!user) return fail("unauthorized");
-	return route({ request, user, directory: exports.Directory.getByName(DIRECTORY), households: exports.Household });
+	return route({
+		request,
+		user,
+		directory: exports.Directory.getByName(DIRECTORY),
+		households: exports.Household,
+		auth: config,
+		apple: parseAppleSignInConfig(env),
+	});
 }
 
 export default {

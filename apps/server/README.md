@@ -59,6 +59,10 @@ the time of the delete, so that no phone can upload its copy of the log again.
 
    APNs only speaks HTTP/2. The local runtime's `fetch` can't, so pushes to iPhone only work deployed; check one after
    the first deploy with these secrets.
+9. Optional but needed for the App Store: revoking Sign in with Apple when someone deletes their account
+   (`src/apple.ts`). In the Apple Developer account, Keys › create a key with Sign in with Apple, configured for the
+   app's App ID. Add `APPLE_SIGNIN_KEY` (the `.p8` contents, newlines as `\n`), `APPLE_SIGNIN_KEY_ID` and
+   `APPLE_TEAM_ID`. Without them, accounts are still deleted; Apple's tokens just aren't revoked.
 
 ## Deploy
 

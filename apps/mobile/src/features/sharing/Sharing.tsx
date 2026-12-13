@@ -1,4 +1,4 @@
-// Settings › Sharing: sign in, start or join a household, invite a partner, leave or delete it.
+// Settings › Sharing: sign in, start or join a household, invite a partner, leave or delete it, delete the account.
 // Sharing is optional: every step here can be skipped and the log works the same on its own.
 import { formatInviteCode, parseInviteCode, type InviteCode } from '@sprig/shared';
 import * as AppleAuthentication from 'expo-apple-authentication';
@@ -10,6 +10,7 @@ import { SERVER_URL } from '../../sync/config';
 import {
   createHousehold,
   createInvite,
+  deleteAccount,
   deleteHousehold,
   joinHousehold,
   leaveHousehold,
@@ -77,7 +78,8 @@ export function Sharing() {
               <SettingsRow glyph="trash" title="Delete shared log" value="For everyone" onPress={() => confirmDelete()} action />
             </>
           )}
-          <SettingsRow glyph="close" title="Sign out" value={s.label ?? undefined} onPress={() => attempt(signOut)} action last />
+          <SettingsRow glyph="close" title="Sign out" value={s.label ?? undefined} onPress={() => attempt(signOut)} action />
+          <SettingsRow glyph="trash" title="Delete account" onPress={() => confirmDeleteAccount(!!s.household)} action last />
         </View>
       )}
     </View>
@@ -206,6 +208,17 @@ function confirmLeave() {
         }),
     },
   ]);
+}
+
+function confirmDeleteAccount(inHousehold: boolean) {
+  Alert.alert(
+    'Delete your account?',
+    `${inHousehold ? 'You leave the household. If no one else is in it, its shared log is deleted from the server too. ' : ''}Sprig forgets your account and signs you out. It can’t be undone. The log on this phone stays.`,
+    [
+      { text: 'Cancel', style: 'cancel' },
+      { text: 'Delete account', style: 'destructive', onPress: () => attempt(deleteAccount) },
+    ],
+  );
 }
 
 function confirmDelete(lead = '') {

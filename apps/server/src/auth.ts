@@ -59,7 +59,7 @@ export async function verifyIdToken(
 	provider: Provider,
 	idToken: string,
 	config: AuthConfig,
-): Promise<{ user: UserId } | { error: "provider_disabled" | "sign_in_failed" }> {
+): Promise<{ user: UserId; audience: string } | { error: "provider_disabled" | "sign_in_failed" }> {
 	const audience = config.clientIds[provider];
 	if (audience.length === 0) return { error: "provider_disabled" };
 	try {
@@ -69,7 +69,8 @@ export async function verifyIdToken(
 			algorithms: ["RS256"],
 			requiredClaims: ["sub", "exp"],
 		});
-		return { user: `${provider}:${payload.sub}` as UserId };
+		const aud = [payload.aud ?? []].flat().find((a) => audience.includes(a))!;
+		return { user: `${provider}:${payload.sub}` as UserId, audience: aud };
 	} catch {
 		return { error: "sign_in_failed" };
 	}

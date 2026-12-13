@@ -176,6 +176,19 @@ export class Directory extends DurableObject<Env> {
 	}
 
 	/**
+	 * Forgets a user who deleted their account: out of their household (deleting it if they were the last one in), and
+	 * their devices and failed join attempts gone. A retry after a failure finishes the job.
+	 */
+	async deleteAccount(user: UserId): Promise<void> {
+		const left = await this.leave(user);
+		if ("error" in left) await this.deleteHousehold(user);
+		this.ctx.storage.transactionSync(() => {
+			this.sql.exec("DELETE FROM devices WHERE user_id = ?", user);
+			this.sql.exec("DELETE FROM failed_joins WHERE user_id = ?", user);
+		});
+	}
+
+	/**
 	 * Deletes the caller's household for every member. The Household wipes its log first; only then do the members and
 	 * invite go, so a retry after a failure finds the household and finishes the job.
 	 */
