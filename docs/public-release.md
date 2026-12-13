@@ -90,7 +90,10 @@ A few static pages, on Cloudflare (Workers static assets), at a domain of its ow
 
 ## 6. Launch
 
-- [ ] Name: check "Sprig" is free on both stores and not a trademark problem; "Sprig – Baby Tracker" if needed.
-- [ ] Store pages: screenshots (`sprig://demo`), description, keywords, age rating.
+- [ ] Name: **Sprig – Baby Tracker** on both stores ('Sprig' alone was taken on the App Store). Still to do: a
+      trademark check.
+- [ ] Store pages: screenshots, descriptions and keywords are on both stores (`docs/store-listing.md`). Still to do:
+      the age rating (App Store) and content rating (Play's IARC questionnaire), the copyright line and App Review
+      contact on App Store Connect.
 - [ ] VoiceOver and TalkBack pass on Today, the + sheet and the editors.
 - [ ] Public TestFlight beta, then App Store; closed test, then Play production.
