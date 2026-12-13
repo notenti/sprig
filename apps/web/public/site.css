@@ -217,6 +217,8 @@ footer .wrap { align-items: center; }
 footer .small { display: flex; flex-direction: column; gap: 4px; }
 footer nav { display: flex; gap: 20px; flex-wrap: wrap; align-items: center; }
 footer a.coffee {
+  white-space: nowrap;
+  flex: none;
   gap: 8px;
   text-decoration: none;
   font-weight: 650;
