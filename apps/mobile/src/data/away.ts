@@ -39,8 +39,10 @@ let watching = false;
 export function watchForeground() {
   if (watching) return;
   watching = true;
-  arrive();
-  let tick: ReturnType<typeof setInterval> | null = setInterval(() => stamp(), 60_000);
+  // A partner's change can wake the app in the background (sync/wake.ts): that isn't the person looking at it.
+  const foreground = AppState.currentState !== 'background';
+  if (foreground) arrive();
+  let tick: ReturnType<typeof setInterval> | null = foreground ? setInterval(() => stamp(), 60_000) : null;
   AppState.addEventListener('change', (state) => {
     if (state === 'active') {
       arrive();
