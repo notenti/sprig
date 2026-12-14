@@ -101,7 +101,7 @@ const mlFrom = (text: string) => {
 type Params = { id?: string; kind?: string; name?: string; type?: string; outcome?: string };
 
 export default function EventEditor() {
-  // `name` starts a new medicine dose from the last dose of that medicine (Today's Coming up).
+  // `name` starts a new medicine dose from the last dose of that medicine (Today's To do).
   const params = useLocalSearchParams<Params>();
   // Which entry this sheet edits is settled when it opens, so a change elsewhere can't turn it into another form.
   const [opened] = useState(() => {

@@ -1,5 +1,5 @@
-// Today's lower half: a sleep or tummy-time timer that's running, what's coming up (the next dose a medicine
-// allows, the household's one-off reminders), and today so far. Everything else is logged from the + sheet.
+// Today's lower half: a sleep or tummy-time timer that's running, To do (medicine doses, checked off once given,
+// and the household's one-off reminders), and today so far. Everything else is logged from the + sheet.
 import { router } from 'expo-router';
 import { Pressable, View } from 'react-native';
 import { ago, duration, time, timeOnDay } from '../../data/format';
@@ -84,57 +84,60 @@ type Item = {
   glyph: Glyph;
   title: string;
   caption: string;
-  /** Its one action; none when it's already taken care of, and the row opens what took care of it. */
+  /** Checked off: no action, listed after what's still to do, and the row opens what took care of it. */
+  done?: boolean;
   button?: string;
   label: string;
   hint?: string;
   onPress: () => void;
   onLongPress?: () => void;
+  at: number;
 };
 
+/** A medicine given about once a day reads by the day ("Not yet today"); a shorter gap reads by the clock. */
+const DAILY_GAP = 20;
+
 /**
- * Coming up: only what's due at a time, each with its one action: the next dose of each medicine given lately that
- * has a gap set, and the household's one-off reminders from an hour ago to 12 hours ahead. Hidden when there's nothing.
- * A medicine given within its gap reads as done (who gave it, on either phone, doesn't matter: it's been given) until
- * its next dose is allowed, so nobody gives it twice.
+ * To do: the day's jobs, each with its one action, checked off once done: each medicine given lately that has a gap
+ * set, and the household's one-off reminders from an hour ago to 12 hours ahead. Hidden when there's nothing. A dose
+ * given on either phone checks its medicine off (a daily one until midnight, others until the next dose is allowed),
+ * so nobody gives it twice.
  * (Sleep isn't here: it starts from the + sheet or a shortcut, and how long the baby's been awake is in Since last.)
  */
-export function ComingUp({ log, now }: { log: Entry[]; now: number }) {
+export function ToDo({ log, now }: { log: Entry[]; now: number }) {
   const c = usePalette();
   const reminders = useReminders();
   const items: Item[] = [];
+  const today = startOfDay(now);
 
-  // A dose stays here until 6 hours after its next one was allowed, then drops off.
-  const doses = nextDoses(log)
-    .filter((d) => d.at >= now - 6 * HOUR)
-    .sort((a, b) => a.at - b.at);
-  for (const d of doses) {
+  for (const d of nextDoses(log)) {
     const gap = medicineGap(d.name) ?? 0;
-    const key = `medicine:${d.name.toLowerCase()}`;
-    if (d.at > now) {
-      const given = `${d.name} given ${timeOnDay(d.last.at, now)}`;
-      const next = `Next from ${timeOnDay(d.at, now)}`;
+    const last = d.last.at;
+    const allowed = d.at <= now;
+    const base = { key: `medicine:${d.name.toLowerCase()}`, title: d.name, at: d.at };
+    const give = (caption: string) =>
       items.push({
-        key,
-        glyph: 'done',
-        title: given,
-        caption: next,
-        label: `${given}. ${next}.`,
-        hint: 'Opens the dose',
-        onPress: () => showEntry(d.last),
+        ...base,
+        glyph: 'medicine',
+        caption,
+        button: 'Gave it',
+        label: `Log a dose of ${d.name}`,
+        hint: 'Opens the medicine at its last dose',
+        onPress: () => router.push({ pathname: '/event', params: { kind: 'medicine', name: d.name } }),
       });
-      continue;
+    const given = (caption: string) =>
+      items.push({ ...base, glyph: 'done', done: true, caption, label: `${d.name}, ${caption}`, hint: 'Opens the dose', onPress: () => showEntry(d.last) });
+
+    if (gap >= DAILY_GAP) {
+      // By the day: checked off from the dose until midnight, then "Not yet today" until the day after; then it drops off.
+      if (last >= today) given(`Given at ${time(last)} · again tomorrow`);
+      else if (last >= addDays(today, -1)) give(allowed ? `Not yet today · last ${time(last)}` : `Not yet today · okay after ${time(d.at)}`);
+    } else if (!allowed) {
+      // By the clock: checked off until the next dose is allowed, then it can be given until 6 hours past that.
+      given(`Given at ${time(last)} · again after ${time(d.at)}`);
+    } else if (d.at >= now - 6 * HOUR) {
+      give(`Okay to give now · last ${time(last)}`);
     }
-    items.push({
-      key,
-      glyph: 'medicine',
-      title: `${d.name} allowed now`,
-      caption: `Last dose ${timeOnDay(d.last.at, now)} · ${gap}h apart`,
-      button: 'Gave it',
-      label: `Log a dose of ${d.name}`,
-      hint: 'Opens the medicine at its last dose',
-      onPress: () => router.push({ pathname: '/event', params: { kind: 'medicine', name: d.name } }),
-    });
   }
 
   // A one-off reminder, set on either phone, until it's done or an hour after it went off.
@@ -144,7 +147,7 @@ export function ComingUp({ log, now }: { log: Entry[]; now: number }) {
       key: `reminder:${r.id}`,
       glyph: 'bell',
       title,
-      caption: r.at > now ? `Reminder at ${time(r.at)}` : `Reminder went off ${ago(r.at, now)}`,
+      caption: r.at > now ? `At ${timeOnDay(r.at, now)}` : `Went off ${ago(r.at, now)}`,
       button: 'Done',
       label: `${title} done`,
       hint: r.at > now ? "Removes the reminder from every phone, so it won't go off" : 'Removes the reminder from every phone',
@@ -152,15 +155,19 @@ export function ComingUp({ log, now }: { log: Entry[]; now: number }) {
         Tracker.removeReminder(r.id);
         tap();
       },
+      at: r.at,
     });
   }
+
+  // What's still to do first, soonest first; what's checked off after it.
+  items.sort((a, b) => Number(!!a.done) - Number(!!b.done) || a.at - b.at);
 
   if (!items.length) return null;
   return (
     <View>
       <Hairline />
       <View style={{ height: 18 }} />
-      <SectionHead title="Coming up" />
+      <SectionHead title="To do" />
       {items.map((it, i) => {
         const body = (
           <>
@@ -194,7 +201,7 @@ export function ComingUp({ log, now }: { log: Entry[]; now: number }) {
                 </LineButton>
               </View>
             ) : (
-              // Taken care of: a check and no action; the row opens what took care of it.
+              // Checked off: no action; the row opens what took care of it.
               <Pressable
                 onPress={it.onPress}
                 accessibilityRole="button"

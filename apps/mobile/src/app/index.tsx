@@ -16,7 +16,7 @@ import { StaleTimerNote } from '../features/today/StaleTimerNote';
 import { SinceStrip } from '../features/today/Sections';
 import { ToiletSection } from '../features/today/ToiletSection';
 import { GAP, Shortcuts, TILE_HEIGHT } from '../features/today/Shortcuts';
-import { ComingUp, RunningTimer, SoFar } from '../features/today/Upcoming';
+import { RunningTimer, SoFar, ToDo } from '../features/today/Upcoming';
 import { TodayHeader } from '../features/today/TodayHeader';
 import { WelcomeNote } from '../features/today/WelcomeNote';
 import { feedDue } from '../reminders/schedule';
@@ -197,7 +197,7 @@ export default function Today() {
             />
           </View>,
         )}
-        {part(<ComingUp log={log} now={now} />)}
+        {part(<ToDo log={log} now={now} />)}
         {part(<SoFar log={log} today={t.today} counts={t.counts} now={now} potty={t.toilet.training || t.counts.inPotty + t.counts.accidents > 0} />)}
       </Reanimated.ScrollView>
       <LogNowSheet
