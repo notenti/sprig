@@ -29,7 +29,7 @@ The full tour of what Sprig does, screen by screen. The [README](../README.md) h
   amount, poop color, each its own switch) gets one more step after a diaper's Pee, Poop or Both: the diaper
   is already logged, and the row becomes a lane per detail (Small, Medium, Large in pee's or poop's color;
   the six poop colors as dots), all on one screen, headed "Saved. Size and color?". Each pick fills in the
-  entry; picking everything, Done, or 8 seconds without a pick (a ring in Done unwinds as they pass) turns the
+  entry; picking everything, Done, or 5 seconds without a pick (a ring in Done unwinds as they pass) turns the
   row back, and Undo takes the diaper back out. A sit on the potty, an accident and the widgets never ask.
   For half a minute after, Edit on the heading opens the entry for the time, amounts, poop color and
   consistency (red, white or black show a note to call the pediatrician), or to delete it. The tiles move as

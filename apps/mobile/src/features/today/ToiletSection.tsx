@@ -36,7 +36,7 @@ const ROW_H = 96;
 /** How long the heading offers Edit for the entry just logged. */
 const EDIT_MS = 30_000;
 /** How long the details wait for a pick before the row goes back on its own; each pick starts it again. */
-const DETAILS_MS = 8_000;
+const DETAILS_MS = 5_000;
 
 const ACT_TITLES: Record<ToiletAct, string> = { diaper: 'Diaper', potty: 'Potty', accident: 'Accident' };
 const ACT_GLYPHS: Record<ToiletAct, Glyph> = { diaper: 'diaper', potty: 'potty', accident: 'accident' };
