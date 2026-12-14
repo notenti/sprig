@@ -109,6 +109,7 @@ Every buzz is one word from `apps/mobile/src/ui/haptics.ts`, so the same thing a
 | Shortcuts | Tiles slid to a new slot on a 220 ms timing | Tiles spring to their slot, and from under the finger when dropped; a lifted tile springs back down |
 | Display's Midnight hours | Rows below slid on a 220 ms timing | They ride `row`, like every list |
 | Step a day in History | The list swapped in place | The new day comes in from the side you stepped toward: earlier from the left |
+| History's Today pill | Appeared and vanished | Pops up from small once you step off today, and shrinks away when you go back; a pill there as the screen opens is simply there |
 | Welcome's steps | Swapped in place | The baby step comes in from the right; Back brings the first in from the left |
 | Springs | 7 inline configs, 3 of them copies | 10 named tokens, each with its intent, checked by `npm test` |
 

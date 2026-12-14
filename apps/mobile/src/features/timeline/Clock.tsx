@@ -5,10 +5,12 @@ import { useCallback, useMemo, useState, type ReactNode } from 'react';
 import { StyleSheet, useWindowDimensions, View, type NativeScrollEvent, type NativeSyntheticEvent } from 'react-native';
 import { pressedSolid } from '../../ui/palette';
 import { Press } from '../../ui/press';
+import Reanimated, { LayoutAnimationConfig, withSpring, withTiming } from 'react-native-reanimated';
+import { MS, SPRINGS } from '../../ui/physics';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Line, Rect } from 'react-native-svg';
 import { time } from '../../data/format';
-import { glyphSize, Icon, scaleFor, SIZES, solid, Text, usePalette, type Glyph } from '../../ui/theme';
+import { glyphSize, Icon, scaleFor, SIZES, solid, Text, usePalette, useReduceMotion, type Glyph } from '../../ui/theme';
 import { CLOCK, hourLabel, railX } from './model';
 
 /** The clock's sizes, grown with the text size like @ScaledMetric. */
@@ -56,27 +58,46 @@ export function HeaderIcon({ glyph, label, onPress, disabled, selected }: { glyp
 }
 
 /** A labelled button in the header, for anything a glyph alone wouldn't explain. */
+/** A pill coming into the header (History's Today, once you've stepped off it) pops up from small; going, it shrinks away. */
+const pillIn = () => {
+  'worklet';
+  return {
+    initialValues: { opacity: 0, transform: [{ scale: 0.6 }] },
+    animations: { opacity: withTiming(1, { duration: MS.fade }), transform: [{ scale: withSpring(1, SPRINGS.release) }] },
+  };
+};
+const pillOut = () => {
+  'worklet';
+  return {
+    initialValues: { opacity: 1, transform: [{ scale: 1 }] },
+    animations: { opacity: withTiming(0, { duration: MS.fade }), transform: [{ scale: withSpring(0.6, SPRINGS.fold) }] },
+  };
+};
+
 export function HeaderPill({ title, glyph, onPress }: { title: string; glyph: Glyph; onPress: () => void }) {
   const c = usePalette();
+  const reduce = useReduceMotion();
   return (
-    <Press
-      onPress={onPress}
-      accessibilityRole="button"
-      fill={{ rest: c.wash, pressed: c.hairline }}
-      style={{
-        height: 44,
-        paddingHorizontal: 16,
-        borderRadius: 22,
-        flexDirection: 'row',
-        alignItems: 'center',
-        gap: 6,
-      }}
-    >
-      <Icon name={glyph} text="subheadline" color={c.ink} />
-      <Text variant="subheadline" weight={600} color={c.ink}>
-        {title}
-      </Text>
-    </Press>
+    <Reanimated.View entering={reduce ? undefined : pillIn} exiting={reduce ? undefined : pillOut}>
+      <Press
+        onPress={onPress}
+        accessibilityRole="button"
+        fill={{ rest: c.wash, pressed: c.hairline }}
+        style={{
+          height: 44,
+          paddingHorizontal: 16,
+          borderRadius: 22,
+          flexDirection: 'row',
+          alignItems: 'center',
+          gap: 6,
+        }}
+      >
+        <Icon name={glyph} text="subheadline" color={c.ink} />
+        <Text variant="subheadline" weight={600} color={c.ink}>
+          {title}
+        </Text>
+      </Press>
+    </Reanimated.View>
   );
 }
 
@@ -100,7 +121,8 @@ export function ScreenHeader({ title, children, beside, divider, onBack }: { tit
       <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
         <HeaderIcon glyph="back" label="Back" onPress={onBack ?? (() => router.back())} />
         <View style={{ flex: 1 }} />
-        {children}
+        {/* What's there when the screen opens is simply there; a pill that comes later pops in. */}
+        <LayoutAnimationConfig skipEntering>{children}</LayoutAnimationConfig>
       </View>
       <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
         <Text variant="largeTitle" weight={700} accessibilityRole="header" numberOfLines={1} adjustsFontSizeToFit style={{ flex: 1 }}>
