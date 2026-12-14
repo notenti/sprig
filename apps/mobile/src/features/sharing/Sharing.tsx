@@ -3,6 +3,7 @@
 // An invite link (`/join/ABC-234`, src/app/join/[code].tsx) arrives here with its code; Welcome's Join with `join`.
 import { formatInviteCode, parseInviteCode, type InviteCode } from '@sprig/shared';
 import * as AppleAuthentication from 'expo-apple-authentication';
+import { router } from 'expo-router';
 import { useState, type ReactNode } from 'react';
 import { Alert, Platform, Share, useColorScheme, View } from 'react-native';
 import { canSignInWithGoogle } from '../../../modules/google-sign-in';
@@ -90,6 +91,7 @@ export function Sharing({ code, join }: { code?: InviteCode; join?: boolean }) {
           <Hairline />
           {s.household && (
             <>
+              <SettingsRow glyph="share" title="Caregivers" value="Links, no app needed" onPress={() => router.push('/settings/caregivers')} />
               <SettingsRow glyph="back" title="Leave household" onPress={confirmLeave} action />
               <SettingsRow glyph="trash" title="Stop sharing" value="For everyone" onPress={() => confirmDelete()} action />
             </>

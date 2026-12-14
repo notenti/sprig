@@ -5,13 +5,19 @@ import * as Share from 'expo-sharing';
 import { useState } from 'react';
 import { Alert, ScrollView, View } from 'react-native';
 import { currentBaby, useBabies } from '../data/babies';
+import { CDC_AGES } from '../data/cdcMilestones';
 import { entries } from '../data/log';
+import { tickedList, tickedMilestones } from '../data/milestones';
 import { ScreenHeader } from '../features/timeline/Clock';
 import { reportHTML } from '../report/report';
 import { ButtonLabel, Hairline, LineButton, Segmented } from '../ui/components';
 import { solid, Text, usePalette } from '../ui/theme';
 
 const PERIODS = [7, 14, 30, 90] as const;
+
+/** The shown baby's ticked milestones, for the report. */
+const reportMilestones = () =>
+  tickedList(tickedMilestones()).map((m) => ({ text: m.text, age: CDC_AGES.find((a) => a.months === m.months)!.title, at: m.at }));
 
 export default function ReportScreen() {
   const c = usePalette();
@@ -23,7 +29,7 @@ export default function ReportScreen() {
     setBusy(true);
     try {
       const baby = currentBaby();
-      const { uri } = await Print.printToFileAsync({ html: reportHTML(entries(), baby, days) });
+      const { uri } = await Print.printToFileAsync({ html: reportHTML(entries(), { ...baby, milestones: reportMilestones() }, days) });
       // A readable name for the file the doctor's office receives: "Sprig report Wren 2026-12-10.pdf".
       const day = new Date().toLocaleDateString('en-CA');
       const named = new File(Paths.cache, `Sprig report ${baby.name.replace(/[\\/:*?"<>|]+/g, ' ').trim() || 'baby'} ${day}.pdf`);
@@ -42,8 +48,8 @@ export default function ReportScreen() {
       <ScreenHeader title="Doctor report" />
       <ScrollView contentContainerStyle={{ paddingHorizontal: 20, paddingBottom: 40, gap: 16 }}>
         <Text variant="subheadline" tone="secondary" style={{ paddingTop: 4 }}>
-          A PDF of {current.name || 'the baby'}’s log to share with your pediatrician: feeds, diapers, sleep, growth, temperatures, medicine and
-          notes, with a line for each day. Only what was logged, with units and periods on every figure.
+          A PDF of {current.name || 'the baby'}’s log to share with your pediatrician: your questions to ask, feeds, diapers, sleep, growth, vaccines,
+          temperatures, medicine, milestones and notes, with a line for each day. Only what was logged, with units and periods on every figure.
         </Text>
         <Segmented<number>
           label="Days"

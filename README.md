@@ -170,6 +170,8 @@ npx expo run:android            # debug build on an emulator or a phone over USB
 - Debug builds are `dev.local.sprig.expo` on iPhone, so they sit beside an installed release.
 - In a debug build, `sprig://demo` fills an empty phone with five made-up weeks of a baby's
   life (`apps/mobile/src/dev/demo.ts`). The screenshots above come from it.
+- `sprig://away` logs a few made-up entries in the last four hours and shows Today's "While you were
+  away" over them; `sprig://away?clear=1` deletes them again.
 - Sharing needs the Worker: [apps/server/README.md](apps/server/README.md) sets it up, and
   [docs/architecture.md](docs/architecture.md) explains how the log, sync and native parts fit together.
 

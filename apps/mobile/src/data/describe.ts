@@ -40,6 +40,8 @@ export const KIND_TITLES: Record<EventKind, string> = {
   sleep: 'Sleep',
   solids: 'Solids',
   potty: 'Potty',
+  question: 'Ask the doctor',
+  vaccine: 'Vaccine',
 };
 
 export const placeTitle = (p: SleepPlace) => capitalize(p);
@@ -80,6 +82,10 @@ export function eventTitle(e: EventEntry, now = Date.now()) {
       return e.foods || 'Solids';
     case 'potty':
       return e.outcome === 'accident' ? `Accident, ${pottyWhat(e).toLowerCase()}` : `Potty, ${pottyWhat(e).toLowerCase()}`;
+    case 'question':
+      return e.text || 'Ask the doctor';
+    case 'vaccine':
+      return e.name || 'Vaccine';
   }
 }
 
@@ -123,6 +129,13 @@ export function eventDetail(e: EventEntry): string | null {
     case 'potty':
       if (e.prompted !== null) parts.push(e.prompted ? 'Prompted' : 'Asked to go');
       break;
+    case 'question':
+      parts.push(e.askedAt !== null ? `Asked ${askedOn(e.askedAt)}` : 'To ask the doctor');
+      break;
+    case 'vaccine':
+      parts.push('Vaccine');
+      if (e.lot) parts.push(`Lot ${e.lot}`);
+      break;
   }
   return withNote(parts, e.note);
 }
@@ -153,8 +166,15 @@ export function eventSummary(e: EventEntry, now = Date.now()) {
       return `${e.foods || 'Solids'} · ${when}`;
     case 'potty':
       return `${e.outcome === 'accident' ? 'Accident' : 'Potty'} · ${when}`;
+    case 'question':
+      return `${e.text || 'Ask the doctor'} · ${when}`;
+    case 'vaccine':
+      return `${e.name || 'Vaccine'} · ${when}`;
   }
 }
+
+/** "Dec 12": the day a question was asked. */
+export const askedOn = (t: number) => new Date(t).toLocaleDateString([], { month: 'short', day: 'numeric' });
 
 export function feedTitle(f: FeedEntry, now = Date.now()) {
   if (f.endAt === null) return feedingLabel(f);
@@ -189,7 +209,8 @@ export function entryTitle(e: Entry, now = Date.now()) {
 }
 
 export function entryDetail(e: Entry, now = Date.now()) {
-  if (e.kind === 'feed') return feedDetail(e, now);
-  if (e.kind === 'diaper') return diaperDetail(e);
-  return eventDetail(e);
+  const detail = e.kind === 'feed' ? feedDetail(e, now) : e.kind === 'diaper' ? diaperDetail(e) : eventDetail(e);
+  // A caregiver's entry says who logged it. A partner's doesn't: in a shared baby that's most of them.
+  if (!e.loggedByName) return detail;
+  return detail ? `By ${e.loggedByName} · ${detail}` : `By ${e.loggedByName}`;
 }

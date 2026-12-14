@@ -8,12 +8,12 @@ import Reanimated, { FadeOut, type SharedValue, useAnimatedStyle, useSharedValue
 import { KIND_TITLES } from '../../data/describe';
 import { clock } from '../../data/format';
 import { elapsed } from '../../data/model';
-import { lastEvent, runningEvent } from '../../data/queries';
+import { runningEvent } from '../../data/queries';
 import type { Entry, EventEntry } from '../../data/schema';
 import { isTimerKind, removeShortcut, tapShortcut, setShortcutOrder, type ShortcutKind } from '../../data/shortcuts';
 import { Hairline, PillButton, SectionHead, useNow } from '../../ui/components';
 import { Icon, kindColor, solid, Text, TILE, usePalette } from '../../ui/theme';
-import { lastCaption } from './Upcoming';
+import { kindCaption } from './Upcoming';
 
 export const SHORTCUTS_TITLE = 'Shortcuts';
 export const TILE_HEIGHT = 64;
@@ -33,7 +33,7 @@ export function TileFace({ kind, log, editing }: { kind: ShortcutKind; log: Entr
   const running = isTimerKind(kind) ? runningEvent(log, kind) : undefined;
   // A running clock ticks by the second; otherwise "12m ago" only needs the minute.
   const now = useNow(running ? 1000 : 60_000);
-  const detail = editing ? 'Drag to move' : running ? `Running ${clock(elapsed(running, now))}` : lastCaption(lastEvent(log, kind), now);
+  const detail = editing ? 'Drag to move' : running ? `Running ${clock(elapsed(running, now))}` : kindCaption(log, kind, now);
   return (
     <View style={{ flex: 1, flexDirection: 'row', alignItems: 'center', gap: 10, paddingLeft: 12, paddingRight: editing ? 28 : 12 }}>
       <Icon name={kind} role="lead" text="subheadline" color={kindColor(c, kind)} />

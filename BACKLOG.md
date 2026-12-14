@@ -19,13 +19,7 @@ The plan, with each step's detail and what's done: [docs/public-release.md](docs
 
 In order: each needs the one before.
 
-- [ ] The page a caregiver link opens (sprigbaby.app/c/<token>), served by the Worker, no app or account: since-strip, Coming up, Log feed and Log diaper, Sprig's palette and type, light and dark
-- [ ] Settings › Sharing › Caregivers: create, name, send, renew and revoke links; a caregiver's name on their entries in History and the entry details
 - [ ] Who did what (opt-in, off by default): night feeds and diapers by person for History's range
-
-## Handoff
-
-- [ ] "While you were away" on Today after 3 hours or more away, if something was logged: feeds (last time and side), diapers, sleep; goes on scroll or a tap
 
 ## Milk storage
 
@@ -33,13 +27,8 @@ In order: each needs the one before.
 
 ## Doctor
 
-- [ ] "Ask the doctor" notes: quick to add, listed for the next visit, on the doctor report, marked asked
-- [ ] Vaccine record: name, date, lot number, optional note; no built-in schedule; on the doctor report
 - [ ] Well visits in Coming up at the AAP ages (3–5 days, 1, 2, 4, 6, 9, 12, 15, 18, 24, 30 months) from the birth date; logging one (weight, length, head, feeding Growth) clears it
 
-## Milestones
-
-- [ ] The CDC's "Learn the Signs. Act Early." checklist by age on Baby, tick one to date it; ticked ones on the doctor report
 
 ## Widgets and Live Activities
 

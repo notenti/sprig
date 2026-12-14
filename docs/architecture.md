@@ -5,8 +5,8 @@
   first baby, whose profile is three store values; each further baby is a row of `babies` with its
   own `entries:<id>` table, so a phone on an older build (which reads only `entries`) never mixes
   two babies (`src/data/babies.ts`). The household's one-off reminders are rows of `reminders`
-  (`src/data/reminders.ts`), and its medicines rows of `medicines` (`src/data/medicines.ts`), which
-  older builds ignore. The cell spec in `packages/shared` (`@sprig/shared`) says
+  (`src/data/reminders.ts`), and its medicines rows of `medicines` (`src/data/medicines.ts`) and the milestones ticked
+  off rows of `milestones` (`src/data/milestones.ts`), which older builds ignore. The cell spec in `packages/shared` (`@sprig/shared`) says
   what each cell may hold, and the server refuses anything else.
 - **One writer**: every change goes through `src/data/tracker.ts`. Screens read through
   `src/data/log.ts`. After every change `src/widgets/publish.ts` redraws the widgets, the Android
@@ -72,4 +72,10 @@ session: the Worker hashes the token, and a wrong, revoked or expired one gets `
 The Household then reads that baby's last 48 hours, or writes a bottle or diaper the way a phone's change is
 checked (`isValidCell`, the household's limits), with `loggedByName` set to the caregiver's name. It remembers
 which entries each link logged, for 48 hours, so a caregiver can undo their own and nothing else.
+
+The link opens `sprigbaby.app/c/<token>`, which the website redirects to the sync Worker. There one static page
+(`apps/server/src/caregiver-page.ts`, the same HTML for every link, no referrer, not cached or indexed) reads the
+token from the address and asks `/c/<token>/data`. Allo comes from the Worker's static assets (`apps/server/public`,
+links to the website's font). Coming up works out a scheduled medicine's due times in the caregiver's browser, by
+the same windows as `packages/shared/src/doses.ts`.
 

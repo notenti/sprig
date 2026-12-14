@@ -9,11 +9,11 @@ import { getSettings, updateSettings, useSettings } from './settings';
 import * as Tracker from './tracker';
 
 export type TimerKind = 'tummyTime' | 'sleep';
-export type ShortcutKind = TimerKind | 'pump' | 'bath' | 'solids' | 'potty' | 'medicine' | 'temperature' | 'growth';
+export type ShortcutKind = TimerKind | 'pump' | 'bath' | 'solids' | 'potty' | 'medicine' | 'temperature' | 'growth' | 'vaccine' | 'question';
 
 /** The + sheet's timers (big tiles) and its other kinds (rows), in its order. */
 export const TIMER_KINDS: TimerKind[] = ['tummyTime', 'sleep'];
-export const ROW_KINDS: ShortcutKind[] = ['pump', 'bath', 'solids', 'potty', 'medicine', 'temperature', 'growth'];
+export const ROW_KINDS: ShortcutKind[] = ['pump', 'bath', 'solids', 'potty', 'medicine', 'temperature', 'growth', 'vaccine', 'question'];
 const ALL: readonly string[] = [...TIMER_KINDS, ...ROW_KINDS];
 
 export const isTimerKind = (kind: ShortcutKind): kind is TimerKind => kind === 'tummyTime' || kind === 'sleep';
@@ -56,7 +56,7 @@ export function tapShortcut(kind: ShortcutKind, running?: EventEntry) {
 
 /**
  * Logs a kind now, as its + sheet tile or row does: a timer starts at once (or opens, if it's running);
- * anything else opens its sheet set to now.
+ * anything else opens its sheet set to now (Ask the doctor opens its list, with a field for a new one).
  */
 export function logNow(kind: ShortcutKind, running?: EventEntry) {
   if (running) return router.push({ pathname: '/event', params: { id: running.id } });
@@ -65,5 +65,6 @@ export function logNow(kind: ShortcutKind, running?: EventEntry) {
     tap();
     return;
   }
+  if (kind === 'question') return router.push('/question');
   router.push({ pathname: '/event', params: { kind } });
 }

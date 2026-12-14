@@ -25,6 +25,8 @@ export const EVENT_KINDS = [
   'sleep',
   'solids',
   'potty',
+  'question',
+  'vaccine',
 ] as const satisfies readonly Shared.Kind[];
 export type EventKind = (typeof EVENT_KINDS)[number];
 export type EntryKind = Shared.Kind;
@@ -54,7 +56,9 @@ export type PottyOutcome = (typeof POTTY_OUTCOMES)[number];
  */
 export type Segment = { side: Side; start: number; end: number | null };
 
-type Base = { id: string; at: number; note: string };
+/** `loggedBy`: the household member who logged it (a user id); `loggedByName`: a caregiver's (or an imported) name.
+ * Set once when it's made, never by an edit; absent or null on entries from before, or from a phone not signed in. */
+type Base = { id: string; at: number; note: string; loggedBy?: string | null; loggedByName?: string | null };
 
 export type FeedEntry = Base & { kind: 'feed'; endAt: number | null; segments: Segment[] };
 
@@ -92,6 +96,11 @@ export type EventEntry = Base & {
   poop: boolean;
   outcome: PottyOutcome | null;
   prompted: boolean | null;
+  /** Something to ask the doctor, and when it was asked (null until then). */
+  text: string;
+  askedAt: number | null;
+  /** A vaccine's lot number, if noted (its name is `name`). */
+  lot: string | null;
 };
 
 export type Entry = FeedEntry | DiaperEntry | EventEntry;
@@ -122,7 +131,7 @@ export function parseEntry(id: string, row: Row): Entry | null {
   }
   const e = parsed.entry;
   if (e.deleted) return null;
-  const base = { id: e.id as string, at: e.at, note: e.note };
+  const base = { id: e.id as string, at: e.at, note: e.note, loggedBy: orNull(e.loggedBy), loggedByName: orNull(e.loggedByName) };
   switch (e.kind) {
     case 'feed':
       return {
@@ -169,6 +178,9 @@ export function parseEntry(id: string, row: Row): Entry | null {
         poop: f.poop === true,
         outcome: (f.outcome as PottyOutcome | undefined) ?? null,
         prompted: typeof f.prompted === 'boolean' ? f.prompted : null,
+        text: typeof f.text === 'string' ? f.text : '',
+        askedAt: n('askedAt'),
+        lot: typeof f.lot === 'string' ? f.lot : null,
       };
     }
   }

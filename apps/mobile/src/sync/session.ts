@@ -130,6 +130,11 @@ async function call<T>(path: string, init: RequestInit = {}, as: Account | null 
   throw new SharingError(code);
 }
 
+/** A signed-in call for other parts of sharing (caregiver links: src/sync/caregivers.ts). */
+export const request = <T>(path: string, init: RequestInit = {}) => call<T>(path, init);
+/** The server this phone is signed in to: the deployed Worker, or a local one in a debug build. */
+export const currentServer = () => account?.server ?? null;
+
 async function save() {
   if (account) await SecureStore.setItemAsync(KEY, JSON.stringify({ ...account, household } satisfies Saved));
   else await SecureStore.deleteItemAsync(KEY);

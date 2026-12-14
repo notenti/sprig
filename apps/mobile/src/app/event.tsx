@@ -1,4 +1,4 @@
-// Add or edit a bottle, pumping, medicine, temperature, growth, tummy time, bath, sleep, solids or potty entry. Typed
+// Add or edit a bottle, pumping, medicine, temperature, growth, tummy time, bath, sleep, solids, potty or vaccine entry. Typed
 // numbers are kept as text in the display units and converted to metric on save. Port of
 // EventEditor.swift and EventDraft in Events.swift.
 import { router, useLocalSearchParams } from 'expo-router';
@@ -58,6 +58,8 @@ type Draft = {
   poop: boolean;
   outcome: PottyOutcome;
   prompted: boolean | null;
+  /** A vaccine's lot number, as typed. */
+  lot: string;
 };
 
 /** A new entry starts from the last one of its kind (same bottle size, same medicine…). */
@@ -86,6 +88,7 @@ function newDraft(kind: EventKind, last: EventEntry | undefined): { d: Draft; ml
       poop: false,
       outcome: 'potty',
       prompted: kind === 'potty' ? (last?.prompted ?? null) : null,
+      lot: '',
     },
     ml: kind === 'bottle' ? (last?.amountML ?? (Units.usesMetric() ? 60 : Units.ml(2))) : 0,
     left: kind === 'pump' ? (last?.leftML ?? 0) : 0,
@@ -153,6 +156,7 @@ function EventForm({ params, existing, kind }: { params: Params; existing: Event
         poop: existing.poop,
         outcome: existing.outcome ?? 'potty',
         prompted: existing.prompted,
+        lot: existing.lot ?? '',
       },
       ml: existing.amountML ?? 0,
       left: existing.leftML ?? 0,
@@ -252,6 +256,8 @@ function EventForm({ params, existing, kind }: { params: Params; existing: Event
       case 'potty':
         // An accident is always something; a try in the potty can come to nothing.
         return d.outcome === 'potty' || d.pee || d.poop;
+      case 'vaccine':
+        return d.name.trim().length > 0;
     }
   })();
 
@@ -268,7 +274,7 @@ function EventForm({ params, existing, kind }: { params: Params; existing: Event
       rightML: kind === 'pump' ? rightML : null,
       // A bottle's length is optional: zero means it wasn't timed.
       durationSeconds: timed(kind) ? d.seconds : kind === 'bottle' && d.seconds > 0 ? d.seconds : null,
-      name: kind === 'medicine' ? d.name.trim() : '',
+      name: kind === 'medicine' || kind === 'vaccine' ? d.name.trim() : '',
       dose: kind === 'medicine' ? d.dose.trim() : '',
       temperatureC: kind === 'temperature' ? temperatureC : null,
       method: kind === 'temperature' ? d.method : null,
@@ -284,6 +290,7 @@ function EventForm({ params, existing, kind }: { params: Params; existing: Event
       poop: kind === 'potty' ? d.poop : false,
       outcome: kind === 'potty' ? d.outcome : null,
       prompted: kind === 'potty' ? d.prompted : null,
+      lot: kind === 'vaccine' && d.lot.trim() ? d.lot.trim() : null,
     });
     if (kind === 'medicine' && !existing && keep && !findMedicine(d.name)) Tracker.addMedicine({ name: d.name, dose: d.dose, gapHours: parseNumber(newGap) });
     success();
@@ -344,7 +351,7 @@ function EventForm({ params, existing, kind }: { params: Params; existing: Event
             />
           </View>
         )}
-        <Row label={hasEnd ? 'Started' : 'Time'} last={!hasEnd && kind !== 'bottle'}>
+        <Row label={hasEnd ? 'Started' : kind === 'vaccine' ? 'Given' : 'Time'} last={!hasEnd && kind !== 'bottle'}>
           <DateTimeField value={d.at} onChange={setStart} />
         </Row>
         {hasEnd ? (
@@ -454,6 +461,13 @@ function EventForm({ params, existing, kind }: { params: Params; existing: Event
           }
         >
           <MedicineGapRow key={savedMedicine.id} medicine={savedMedicine} />
+        </Section>
+      )}
+
+      {kind === 'vaccine' && (
+        <Section footer="As it’s written on the vaccine record.">
+          <TextField value={d.name} onChangeText={(name) => set({ name })} placeholder="Vaccine (e.g. DTaP)" autoCapitalize="words" autoFocus={!existing} accessibilityLabel="Vaccine" />
+          <TextField value={d.lot} onChangeText={(lot) => set({ lot })} placeholder="Lot number" autoCapitalize="characters" autoCorrect={false} accessibilityLabel="Lot number" />
         </Section>
       )}
 

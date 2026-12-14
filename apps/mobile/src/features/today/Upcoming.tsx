@@ -7,8 +7,9 @@ import { ago, duration, time, timeOnDay } from '../../data/format';
 import { elapsed } from '../../data/model';
 import { findMedicine, lastDoseOf, useMedicines } from '../../data/medicines';
 import { useReminders } from '../../data/reminders';
-import { addDays, startOfDay, type DayCounts } from '../../data/queries';
-import type { Entry, EventEntry } from '../../data/schema';
+import { addDays, lastEvent, startOfDay, type DayCounts } from '../../data/queries';
+import type { Entry, EventEntry, EventKind } from '../../data/schema';
+import { questionsCaption } from '../../data/questions';
 import { sleepTotals } from '../../data/sleep';
 import * as Tracker from '../../data/tracker';
 import { dueCaption, medicineGap, nextDoses, scheduledMedicines } from '../../reminders/medicine';
@@ -324,7 +325,8 @@ export function SoFar({ log, today, counts, now, potty }: { log: Entry[]; today:
   const c = usePalette();
   const day = startOfDay(now);
   const slept = sleepTotals(log, day, addDays(day, 1), now).totalSec;
-  const latest = today.slice(0, 3);
+  // What the baby did today: a question for the doctor is in its own list (+ › Ask the doctor), not here.
+  const latest = today.filter((e) => e.kind !== 'question').slice(0, 3);
   return (
     <View style={{ gap: 6 }}>
       <Hairline />
@@ -391,3 +393,7 @@ export function Stat({ value, label, color, wide }: { value: string; label: stri
 
 /** The last time of a kind, for the + sheet. */
 export const lastCaption = (last: EventEntry | undefined, now: number) => (last ? ago(last.at, now) : 'Not yet');
+
+/** A + sheet item's or shortcut's line: when it was last logged, or for Ask the doctor how many are still to ask. */
+export const kindCaption = (log: readonly Entry[], kind: EventKind, now: number) =>
+  kind === 'question' ? questionsCaption(log) : lastCaption(lastEvent(log as Entry[], kind), now);

@@ -126,6 +126,19 @@ export const GLYPH_PATHS = {
     { d: 'M10.25 19.75a1.75 1.75 0 0 0 3.5 0' },
     { d: 'M12 2.75V5' },
   ],
+  // Something to ask the doctor: a speech bubble with a question mark.
+  question: [
+    { d: 'M12 3c5 0 9 3.58 9 8s-4 8-9 8c-1.13 0-2.2-.18-3.2-.5L4 20.5l1.15-4.1C3.8 15 3 13.1 3 11c0-4.42 4-8 9-8Z', fill: 'state' },
+    { d: 'M9.9 8.6a2.1 2.1 0 0 1 4.2 0c0 1.4-2.1 1.5-2.1 2.9', detail: true },
+    { d: 'M12 13.55a1.2 1.2 0 1 1 0 2.4 1.2 1.2 0 0 1 0-2.4Z', fill: 'always', detail: true },
+  ],
+  // A vaccine: a syringe on the diagonal, its plunger up and to the right.
+  vaccine: [
+    { d: 'M11.82 6.52L6.52 11.82A2 2 0 0 0 6.52 14.65L9.35 17.48A2 2 0 0 0 12.18 17.48L17.48 12.18Z', fill: 'state' },
+    { d: 'M10.76 5.46L18.54 13.24M14.65 9.35L17.48 6.52M15.71 4.75L19.25 8.29' },
+    { d: 'M7.93 16.07L4.75 19.25' },
+    { d: 'M15.36 14.3L12.88 11.82M12.88 16.77L10.41 14.3', detail: true },
+  ],
   // A report to hand over: a page with a folded corner and lines of text.
   report: [
     { d: 'M7 3h7l5 5v11a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2Z', fill: 'state' },
