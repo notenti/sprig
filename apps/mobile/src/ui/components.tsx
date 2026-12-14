@@ -1,4 +1,5 @@
 // Sprig's building blocks (the `ui` skill): flat buttons, section headings, hairlines, the diaper glyph.
+import { useNavigation } from 'expo-router';
 import { useEffect, useRef, useState, type ComponentRef, type ReactNode } from 'react';
 import { Pressable, StyleSheet, View, type PressableProps, type StyleProp, type ViewStyle } from 'react-native';
 import Reanimated, { useAnimatedStyle, useSharedValue, withDelay, withSpring } from 'react-native-reanimated';
@@ -520,6 +521,9 @@ export function TimeRuler({
       onResponderGrant={(e) => follow(e.nativeEvent.pageX)}
       onResponderMove={(e) => follow(e.nativeEvent.pageX)}
       onResponderRelease={() => onRelease?.(last.current)}
+      // Taken away by the system (iOS 26's swipe back from anywhere on a pushed screen, see `useNoSwipeBack`): what it
+      // shows is what's kept.
+      onResponderTerminate={() => onRelease?.(last.current)}
       accessible
       accessibilityRole="adjustable"
       accessibilityLabel={label}
@@ -574,4 +578,18 @@ export function TimeRuler({
       )}
     </View>
   );
+}
+
+/**
+ * Turns the screen's swipe back off while `on`. iOS 26 goes back with a swipe right from anywhere on a pushed screen,
+ * which takes a drag right on a ruler away halfway; a screen showing one (a row opened in place) turns it off until it
+ * folds. The back button still works. Not for sheets, which close with a swipe down.
+ */
+export function useNoSwipeBack(on: boolean) {
+  const navigation = useNavigation();
+  useEffect(() => {
+    if (!on) return;
+    navigation.setOptions({ gestureEnabled: false });
+    return () => navigation.setOptions({ gestureEnabled: true });
+  }, [on, navigation]);
 }

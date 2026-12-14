@@ -3,13 +3,15 @@
 // on them, side by side, to try in isolation: a press, a rolling figure, a sliding choice, a row arriving, and the
 // haptic words. A release build goes straight back to Today.
 import { router } from 'expo-router';
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { View } from 'react-native';
 import Reanimated, { useAnimatedStyle, useSharedValue, withSpring } from 'react-native-reanimated';
 import Svg, { Line, Polyline } from 'react-native-svg';
 import { SettingsPage } from '../features/settings/Page';
-import { Arrive, useArrivals } from '../ui/arrive';
-import { Hairline, LineButton, Section, Segmented } from '../ui/components';
+import { OpenRow } from '../features/OpenRow';
+import { useEntries } from '../data/log';
+import { Arrive, ROW_LAYOUT, useArrivals } from '../ui/arrive';
+import { Hairline, LineButton, Section, Segmented, useNoSwipeBack } from '../ui/components';
 import { haptic } from '../ui/haptics';
 import { curve, INTENT, measure, SPRINGS, type SpringName } from '../ui/physics';
 import { Press } from '../ui/press';
@@ -27,6 +29,9 @@ export default function MotionLab() {
   if (!__DEV__) return null;
   return (
     <SettingsPage title="Motion lab" intro="Every spring, as its physics draws it, and the pieces built on them. Tap to feel each one.">
+      <Section title="Rows that open" sub="A demo: tap one of today's entries and it opens here, not in a sheet">
+        <OpenRows />
+      </Section>
       <Section title="Springs" sub="Overshoot and settle time, measured from the physics">
         {(Object.keys(SPRINGS) as SpringName[]).map((name, i) => (
           <View key={name}>
@@ -164,6 +169,37 @@ function Choice() {
         { value: 'month', title: 'Month' },
       ]}
     />
+  );
+}
+
+/** The last few entries as rows that open in place: one open at a time. They're the real entries, so changes save. */
+function OpenRows() {
+  const c = usePalette();
+  const log = useEntries();
+  const [now] = useState(() => Date.now());
+  const [openId, setOpenId] = useState<string | null>(null);
+  useNoSwipeBack(openId !== null);
+  // Rows glide to a new order only while a time is being moved: on all the time, they'd trail behind an unfold.
+  const [glide, setGlide] = useState(false);
+  const stop = useRef<ReturnType<typeof setTimeout>>(undefined);
+  const moving = () => {
+    setGlide(true);
+    clearTimeout(stop.current);
+    stop.current = setTimeout(() => setGlide(false), 900);
+  };
+  // The same rows for the whole visit, kept in time order: a row moved earlier glides to its new place.
+  const [ids] = useState(() => new Set(log.filter((e) => !(e.kind === 'feed' && e.endAt === null)).slice(0, 5).map((e) => e.id)));
+  const recent = log.filter((e) => ids.has(e.id));
+  if (!recent.length) return <Text tone="secondary">Nothing logged yet. Fill the demo first (sprig://demo).</Text>;
+  return (
+    <View>
+      {recent.map((e, i) => (
+        <Reanimated.View key={e.id} layout={glide ? ROW_LAYOUT : undefined} style={{ zIndex: openId === e.id ? 1 : 0, backgroundColor: c.paper }}>
+          {i > 0 && <Hairline />}
+          <OpenRow e={e} log={log} now={now} open={openId === e.id} onToggle={() => setOpenId((x) => (x === e.id ? null : e.id))} onMove={moving} />
+        </Reanimated.View>
+      ))}
+    </View>
   );
 }
 
