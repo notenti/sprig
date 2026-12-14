@@ -38,12 +38,14 @@ function Screen() {
     () => ({ feed: activeFeed(log), lastFeed: lastFinishedFeed(log), lastBottle: lastEvent(log, 'bottle'), bottle: runningEvent(log, 'bottle') }),
     [log],
   );
+  // Opened by a link, nothing is under it: go to Today.
+  const close = () => (router.canGoBack() ? router.back() : router.replace('/'));
   const state = t.feed ? 'feed' : t.bottle ? 'bottle' : 'idle';
 
   return (
     <View style={{ flex: 1, backgroundColor: c.paper, paddingTop: insets.top + 8, paddingBottom: insets.bottom + 16, paddingHorizontal: 20 }}>
       <View style={{ flexDirection: 'row', justifyContent: 'flex-end' }}>
-        <LineButton onPress={() => router.back()} style={{ paddingHorizontal: 16 }} accessibilityLabel="Close bedside" accessibilityHint="Back to Today">
+        <LineButton onPress={close} style={{ paddingHorizontal: 16 }} accessibilityLabel="Close bedside" accessibilityHint="Back to Today">
           <ButtonLabel title="Close" glyph="close" />
         </LineButton>
       </View>
