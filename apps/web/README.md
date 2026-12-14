@@ -7,6 +7,8 @@ A few static pages: home, privacy policy, support and account deletion. No build
   `.well-known/apple-app-site-association` (served as JSON by `public/_headers`) names the release app id, and
   `.well-known/assetlinks.json` the Android signing keys (debug and upload; Play's app signing key still to add).
   The app's side is `associatedDomains` and `intentFilters` in `apps/mobile/app.json`.
+- **Caregiver links**: `/c/<token>` redirects (302, `public/_redirects`) to the same path on the sync Worker, which
+  serves the caregiver's page (`apps/server/src/caregiver-page.ts`).
 
 - Colors and type are the app's: the palette from `apps/mobile/src/ui/palette.ts` (light and dark,
   following the visitor's setting) and Allo (`public/fonts`, SIL Open Font License).

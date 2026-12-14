@@ -19,7 +19,6 @@ The plan, with each step's detail and what's done: [docs/public-release.md](docs
 
 In order: each needs the one before.
 
-- [ ] The page a caregiver link opens (sprigbaby.app/c/<token>), served by the Worker, no app or account: since-strip, Coming up, Log feed and Log diaper, Sprig's palette and type, light and dark
 - [ ] Settings › Sharing › Caregivers: create, name, send, renew and revoke links; a caregiver's name on their entries in History and the entry details
 - [ ] Who did what (opt-in, off by default): night feeds and diapers by person for History's range
 

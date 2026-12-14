@@ -86,6 +86,25 @@ describe("making links", () => {
 	});
 });
 
+describe("the page", () => {
+	it("is the same for every link, never cached, indexed or sent on as a referrer", async () => {
+		const { a } = await household();
+		const { body: link } = await create(a, "Grandma");
+		for (const token of [link.token, "not-a-token"]) {
+			const response = await exports.default.fetch(`https://sync.test/c/${token}`);
+			expect(response.status).toBe(200);
+			expect(response.headers.get("Content-Type")).toBe("text/html; charset=utf-8");
+			expect(response.headers.get("Referrer-Policy")).toBe("no-referrer");
+			expect(response.headers.get("Cache-Control")).toBe("no-store");
+			expect(response.headers.get("X-Robots-Tag")).toBe("noindex");
+			const html = await response.text();
+			expect(html).toContain("Log feed");
+			expect(html).not.toContain("Grandma");
+		}
+		expectError(await call("POST", `/c/${link.token}`), "method_not_allowed", 405);
+	});
+});
+
 describe("a link", () => {
 	it("reads the baby's last 48 hours, its reminders and medicines, and nothing older", async () => {
 		const { a } = await household();

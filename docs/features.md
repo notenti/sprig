@@ -191,6 +191,12 @@ The full tour of what Sprig does, screen by screen. The [README](../README.md) h
   so the server can revoke Sign in with Apple. A phone that's signed in records who logged each new entry (the
   account, in `loggedBy`), widget taps included; an edit never changes it, and entries from before, or from a
   phone that isn't signed in, stay unattributed.
+- **A caregiver's page** (`sprigbaby.app/c/<token>`), for someone with a caregiver link and no app or account:
+  the baby's name, Today's since strip (since feed, since diaper), **Log feed** (a bottle now: an amount in oz or
+  mL by the browser's language, or no amount) and **Log diaper** (pee, poop, both or dry), with Undo for ten
+  seconds, and Coming up: the household's reminders and scheduled medicine doses in the next 24 hours, a given dose
+  checked off. Light and dark follow the phone. What a caregiver logs carries their name. A link that ended says
+  so and shows nothing else.
 - **Widgets**. iPhone: "Since last feed" (small, medium with buttons, and the Lock Screen sizes; the rectangular
   Lock Screen one adds the time since the last pump when there was one in the last day) and
   "Quick Log" (start the side up next, or log a pee, poop or both), plus Control Center controls
