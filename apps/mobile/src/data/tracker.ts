@@ -7,7 +7,7 @@ import { randomUUID as uuid } from 'expo-crypto';
 import { entries, entriesTable, entry } from './log';
 import { other, runningSegment, totalSeconds, type DiaperKind, hasPee, hasPoop } from './model';
 import { activeFeed, lastEvent, runningEvent, suggestedSide } from './queries';
-import { MEDICINES, medicineToRow, MILESTONES, milestoneTickToRow, REMINDERS, reminderToRow, timesCell, type EntryId, type Medicine } from '@sprig/shared';
+import { MEDICINES, medicineToRow, MILESTONES, milestoneTickToRow, MILK_BAGS, milkBagToRow, REMINDERS, reminderToRow, timesCell, type EntryId, type Medicine } from '@sprig/shared';
 import { authorCells } from './author';
 import { currentBaby } from './babies';
 import {
@@ -323,6 +323,36 @@ export function addReminder(at: number, title: string) {
 /** Soft delete, like entries: gone from every phone in the household. */
 export function removeReminder(id: string) {
   if (store.hasRow(REMINDERS, id)) store.setCell(REMINDERS, id, 'deleted', true);
+}
+
+// MARK: Freezer stash
+
+/** A bag into the freezer: how much (mL), when it was pumped, and the pump entry it came from, if any. Returns its id. */
+export function addBag(amountML: number, pumpedAt: number, pumpId: string | null = null) {
+  const id = newId() as EntryId;
+  const row = milkBagToRow({ id, amountML, pumpedAt, pumpId: pumpId ?? undefined, createdAt: Date.now(), deleted: false });
+  store.setPartialRow(MILK_BAGS, id, row as Record<string, never>);
+  return id;
+}
+
+/** Changes a bag's amount or pumped date. Only the cells given are written. */
+export function updateBag(id: string, f: { amountML?: number; pumpedAt?: number }) {
+  if (!store.hasRow(MILK_BAGS, id)) return;
+  const row: Record<string, number> = {};
+  if (f.amountML !== undefined) row.amountML = f.amountML;
+  if (f.pumpedAt !== undefined) row.pumpedAt = f.pumpedAt;
+  store.setPartialRow(MILK_BAGS, id, row as Record<string, never>);
+}
+
+/** Takes a bag out of the freezer, used or thrown out; null puts it back in. */
+export function takeOutBag(id: string, out: 'used' | 'thrownOut' | null, at = Date.now()) {
+  if (!store.hasRow(MILK_BAGS, id)) return;
+  store.setPartialRow(MILK_BAGS, id, { out, outAt: out ? at : null } as unknown as Record<string, never>);
+}
+
+/** Soft delete, for a bag added by mistake: gone from every phone's stash. */
+export function removeBag(id: string) {
+  if (store.hasRow(MILK_BAGS, id)) store.setCell(MILK_BAGS, id, 'deleted', true);
 }
 
 // MARK: Medicines

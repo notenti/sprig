@@ -15,10 +15,6 @@ The plan, with each step's detail and what's done: [docs/public-release.md](docs
 - [ ] Import from Glow (waiting on a sample export)
 - [ ] Import from Baby Daybook (waiting on a sample export)
 
-## Milk storage
-
-- [ ] Freezer stash: bags from a pump entry or by hand (amount, date pumped), oldest first, "use this one next", used or thrown out, age warnings; in the + sheet, not a Today section
-
 ## Doctor
 
 

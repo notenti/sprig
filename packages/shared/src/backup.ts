@@ -11,7 +11,7 @@
 // The lines are the store's own rows, cell for cell, exactly as they sync (including soft-deleted entries), so a
 // backup loses nothing and restoring one is the same as a partner's phone sending those rows. Nothing here is a
 // migration: a new cell is just another key, and an old reader skips the cells it doesn't know.
-import { babyOfTable, BABIES, isEntryId, isValidCell, isValidValue, MILESTONES, parseEntry, parseMilestoneTick } from "./entries.ts";
+import { babyOfTable, BABIES, isEntryId, isValidCell, isValidValue, MILESTONES, MILK_BAGS, parseEntry, parseMilestoneTick, parseMilkBag } from "./entries.ts";
 
 export const BACKUP_FORMAT = "sprig-log";
 /** Raise it only for a change an older reader can't skip over. Adding a cell or a kind isn't one. */
@@ -21,8 +21,12 @@ export type Cells = Record<string, string | number | boolean | null>;
 export type BackupTables = Record<string, Record<string, Cells>>;
 export type BackupValues = Record<string, string | number | boolean | null>;
 
-/** Whether a table is one the log keeps: `entries`, `entries:<baby>`, `babies` or `milestones`. An older reader skips `milestones`. */
-const isLogTable = (tableId: string) => tableId === BABIES || tableId === MILESTONES || babyOfTable(tableId) !== undefined;
+/**
+ * Whether a table is one the log keeps: `entries`, `entries:<baby>`, `babies`, `milestones` or the freezer stash
+ * (`milkBags`). An older reader skips `milestones` and `milkBags`.
+ */
+const isLogTable = (tableId: string) =>
+	tableId === BABIES || tableId === MILESTONES || tableId === MILK_BAGS || babyOfTable(tableId) !== undefined;
 
 /** The file's text for a store's tables and values. Only the log's own tables and valid cells are written. */
 export function encodeBackup(tables: BackupTables, values: BackupValues, exportedAt: Date): string {
@@ -91,7 +95,9 @@ export function decodeBackup(text: string): DecodedBackup {
 					? ["name", "createdAt", "deleted"].every((c) => cells[c] !== undefined && cells[c] !== null)
 					: item.table === MILESTONES
 						? parseMilestoneTick(item.id, { ...cells, deleted: false }) !== null
-						: parseEntry(item.id, cells).ok;
+						: item.table === MILK_BAGS
+							? parseMilkBag(item.id, { ...cells, deleted: false }) !== null
+							: parseEntry(item.id, cells).ok;
 			if (!whole) {
 				skipped++;
 				continue;

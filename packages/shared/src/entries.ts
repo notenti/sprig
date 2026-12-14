@@ -2,8 +2,8 @@
 // table, and that baby's profile is three store values. A household with more than one baby keeps each further
 // baby as a row of `babies` and that baby's entries in a table of their own, `entries:<baby id>`, so a phone on an
 // older build (which reads only `entries`) never mixes two babies' logs. The household's one-off reminders are rows
-// of `reminders`, the medicines it gives are rows of `medicines`, and the milestones ticked off are rows of
-// `milestones`; an older build reads none of them. Two phones merge it cell by cell, so this file is the one place that says
+// of `reminders`, the medicines it gives are rows of `medicines`, the milestones ticked off are rows of
+// `milestones`, and its freezer stash rows of `milkBags`; an older build reads none of them. Two phones merge it cell by cell, so this file is the one place that says
 // which cells exist, what each may hold, and which belong to which kind.
 //
 // Raw values came from the original Swift app's enums and never change: they are stored, synced to phones on
@@ -18,6 +18,12 @@ export const REMINDERS = "reminders";
 export const MEDICINES = "medicines";
 /** The household's milestone ticks: one row each time a parent ticks a developmental milestone, dated. */
 export const MILESTONES = "milestones";
+/**
+ * The household's freezer stash: bags of pumped breast milk, each in the freezer until it's used or thrown out. A
+ * table of its own, not an entry kind: a bag is something kept for weeks, not something that happened, and an older
+ * build reads an unknown kind as a broken entry but ignores a table it doesn't know.
+ */
+export const MILK_BAGS = "milkBags";
 /** The table of a further baby's entries. The first baby's are in `entries`. */
 export const entriesTableOf = (babyId: string | null): string => (babyId === null ? ENTRIES : `${ENTRIES}:${babyId}`);
 /** The baby a table of entries belongs to: null for `entries`, undefined for a table that isn't one. */
@@ -55,6 +61,8 @@ export const SLEEP_PLACES = ["crib", "bassinet", "bed", "arms", "carrier", "stro
 export const SOLIDS_AMOUNTS = ["taste", "some", "lots"] as const;
 export const SOLIDS_REACTIONS = ["liked", "okay", "disliked"] as const;
 export const POTTY_OUTCOMES = ["potty", "accident"] as const;
+/** What became of a bag taken out of the freezer. */
+export const MILK_BAG_OUTS = ["used", "thrownOut"] as const;
 
 export type Kind = (typeof KINDS)[number];
 export type Side = (typeof SIDES)[number];
@@ -182,6 +190,21 @@ const MILESTONE_CELLS = {
 	deleted: required("boolean"),
 } as const satisfies Record<string, CellSpec>;
 
+/**
+ * A bag in the freezer stash: how much (mL) and when it was pumped. `out` and `outAt` say when it left the freezer and
+ * whether it was used or thrown out; absent, it's still in. `pumpId` is the pump entry it came from, if any. The stash
+ * is the household's, shared by its babies. Deletes are soft.
+ */
+const MILK_BAG_CELLS = {
+	amountML: required("number"),
+	pumpedAt: required("number"),
+	pumpId: optional("string"),
+	out: optional(MILK_BAG_OUTS),
+	outAt: optional("number"),
+	createdAt: required("number"),
+	deleted: required("boolean"),
+} as const satisfies Record<string, CellSpec>;
+
 const VALUES = {
 	babyBirthDate: optional("date"),
 	babySex: optional(BABY_SEXES),
@@ -213,6 +236,8 @@ export type Reminder = Simplify<{ id: EntryId } & Fields<typeof REMINDER_CELLS>>
 export type Medicine = Simplify<{ id: EntryId } & Fields<typeof MEDICINE_CELLS>>;
 
 export type MilestoneTick = Simplify<{ id: EntryId } & Fields<typeof MILESTONE_CELLS>>;
+
+export type MilkBag = Simplify<{ id: EntryId } & Fields<typeof MILK_BAG_CELLS>>;
 
 export type EntryOf<K extends Kind> = Simplify<
 	{ id: EntryId; kind: K } & Fields<typeof COMMON_CELLS> & Fields<(typeof KIND_CELLS)[K]> & Fields<typeof ATTRIBUTION_CELLS>
@@ -291,7 +316,7 @@ const isValid = (spec: CellSpec | undefined, value: unknown) =>
 	spec !== undefined && value !== undefined && (value === null ? spec.optional : isOfType(spec.type, value));
 
 /**
- * Whether a phone may write this cell: a known cell of a baby's entries table, of `babies`, `reminders`, `medicines` or `milestones`, on a lowercase UUID
+ * Whether a phone may write this cell: a known cell of a baby's entries table, of `babies`, `reminders`, `medicines`, `milestones` or `milkBags`, on a lowercase UUID
  * row, holding its type. `undefined` means removing the cell, which is refused, so deletes stay soft and rows stay
  * whole.
  */
@@ -301,6 +326,7 @@ export function isValidCell(tableId: string, rowId: string, cellId: string, cell
 	if (tableId === REMINDERS) return isValid(Object.hasOwn(REMINDER_CELLS, cellId) ? REMINDER_CELLS[cellId as keyof typeof REMINDER_CELLS] : undefined, cell);
 	if (tableId === MEDICINES) return isValid(Object.hasOwn(MEDICINE_CELLS, cellId) ? MEDICINE_CELLS[cellId as keyof typeof MEDICINE_CELLS] : undefined, cell);
 	if (tableId === MILESTONES) return isValid(Object.hasOwn(MILESTONE_CELLS, cellId) ? MILESTONE_CELLS[cellId as keyof typeof MILESTONE_CELLS] : undefined, cell);
+	if (tableId === MILK_BAGS) return isValid(Object.hasOwn(MILK_BAG_CELLS, cellId) ? MILK_BAG_CELLS[cellId as keyof typeof MILK_BAG_CELLS] : undefined, cell);
 	return babyOfTable(tableId) !== undefined && isValid(CELLS.get(cellId), cell);
 }
 
@@ -387,6 +413,28 @@ export function milestoneTickToRow(tick: MilestoneTick): EntryRow {
 	return Object.fromEntries(Object.keys(MILESTONE_CELLS).map((cellId) => [cellId, (fields[cellId] ?? null) as EntryRow[string]]));
 }
 
+/** Reads a stored row of `milkBags`, or null for a deleted or broken one. Optional cells not set are absent. */
+export function parseMilkBag(id: string, row: Readonly<Record<string, unknown>>): MilkBag | null {
+	if (!isEntryId(id)) return null;
+	const bag: Record<string, unknown> = { id };
+	for (const [cellId, spec] of Object.entries<CellSpec>(MILK_BAG_CELLS)) {
+		const cell = row[cellId];
+		if (cell === undefined || cell === null) {
+			if (spec.optional) continue;
+			return null;
+		}
+		if (!isOfType(spec.type, cell)) return null;
+		bag[cellId] = cell;
+	}
+	return bag.deleted ? null : (bag as MilkBag);
+}
+
+/** A bag's row: every cell, null for what isn't set. */
+export function milkBagToRow(bag: MilkBag): EntryRow {
+	const fields: Readonly<Record<string, unknown>> = bag;
+	return Object.fromEntries(Object.keys(MILK_BAG_CELLS).map((cellId) => [cellId, (fields[cellId] ?? null) as EntryRow[string]]));
+}
+
 /** Whether a phone may write this store value. Clearing one writes null; removing it is refused. */
 export function isValidValue(valueId: string, value: unknown): boolean {
 	return isValid(Object.hasOwn(VALUES, valueId) ? VALUES[valueId as keyof typeof VALUES] : undefined, value);
@@ -455,12 +503,13 @@ export const entriesSchema: Record<string, SchemaCell> = Object.fromEntries(
 const rowSchema = (cells: Record<string, CellSpec>) =>
 	Object.fromEntries(Object.entries(cells).map(([cellId, spec]) => [cellId, toSchema(spec, !spec.optional)]));
 
-export const tablesSchema: Record<typeof ENTRIES | typeof BABIES | typeof REMINDERS | typeof MEDICINES | typeof MILESTONES, Record<string, SchemaCell>> = {
+export const tablesSchema: Record<typeof ENTRIES | typeof BABIES | typeof REMINDERS | typeof MEDICINES | typeof MILESTONES | typeof MILK_BAGS, Record<string, SchemaCell>> = {
 	[ENTRIES]: entriesSchema,
 	[BABIES]: rowSchema(BABY_CELLS),
 	[REMINDERS]: rowSchema(REMINDER_CELLS),
 	[MEDICINES]: rowSchema(MEDICINE_CELLS),
 	[MILESTONES]: rowSchema(MILESTONE_CELLS),
+	[MILK_BAGS]: rowSchema(MILK_BAG_CELLS),
 };
 
 export const valuesSchema: Record<keyof typeof VALUES, SchemaCell> = {

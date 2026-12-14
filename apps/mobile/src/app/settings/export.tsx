@@ -9,6 +9,7 @@ import { currentBaby } from '../../data/babies';
 import { makeBackup, restoreBackup } from '../../data/backup';
 import { toCSV } from '../../data/csv';
 import { tickedList, tickedMilestones } from '../../data/milestones';
+import { milkBags } from '../../data/milkBags';
 import { entries } from '../../data/log';
 import { SettingsPage, SettingsRow } from '../../features/settings/Page';
 
@@ -82,7 +83,7 @@ async function exportCSV() {
     const file = new File(Paths.cache, name ? `sprig-${name}.csv` : 'sprig-export.csv');
     if (file.exists) file.delete();
     file.create();
-    file.write(toCSV(entries(), tickedList(tickedMilestones())));
+    file.write(toCSV(entries(), tickedList(tickedMilestones()), milkBags()));
     await Share.shareAsync(file.uri, { mimeType: 'text/csv', dialogTitle: 'Sprig export', UTI: 'public.comma-separated-values-text' });
   } catch (error) {
     Alert.alert("Couldn't export", String(error));

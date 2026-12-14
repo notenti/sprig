@@ -78,8 +78,16 @@ The full tour of what Sprig does, screen by screen. The [README](../README.md) h
   to ask at the next visit: its sheet has a field for a new one, then what's still to ask (oldest first, each with
   **Asked**) and the last few asked, struck through with the day; tap one to change its wording, unmark it or delete
   it. Its line in the sheet says how many are still to ask. Questions are entries of the baby, so they sync, back up and
-  export (CSV `question`, `asked_at`), and show in History under Health. **Add something
+  export (CSV `question`, `asked_at`), and show in History under Health. **Freezer stash**,
+  under the kinds, opens the bags of pumped milk. **Add something
   from earlier** adds any kind, a past feed or diaper too, at an earlier time.
+- **Freezer stash** (from the + sheet) is the household's bags of pumped breast milk, in the shared log (the
+  `milkBags` table): each with its amount and the day it was pumped, oldest first, the oldest marked **Use next**.
+  A bag goes in from the pumping sheet (**Into the freezer**, once per pump entry, with the total pumped) or by
+  hand (**Add a bag**). Tap a bag to mark it **Used it** or **Threw it out**, or to edit it; the last five taken
+  out are listed under it, to put one back. A bag over 6 months old says "best used soon" and one over 12 months
+  "past the CDC's limit" (the CDC's freezer times, cited in `src/data/milk.ts`). Bags are in the CSV export
+  (`freezer_bag` rows) and the Sprig file.
 - **Shortcuts**: holding anything in the + sheet adds it to a Shortcuts section on Today, under
   Diaper, two tiles to a row. While it's held the item rises and its line says "Adding to
   Shortcuts", the rest of the sheet steps back and the sheet leans down toward Today, with soft
@@ -182,7 +190,7 @@ The full tour of what Sprig does, screen by screen. The [README](../README.md) h
   Averages are over the days with that thing logged, and say how many.
 - **Export and import**: Settings › Export and import shares a doctor report (PDF), the baby shown as a CSV file
   for a spreadsheet, or **Everything as a Sprig file** (`sprig-backup-<date>.jsonl`, JSON Lines: every entry of
-  every baby, deleted ones included, milestone ticks, and the baby's profile), which you keep in iCloud Drive, Drive or your
+  every baby, deleted ones included, milestone ticks, the freezer stash and the baby's profile), which you keep in iCloud Drive, Drive or your
   email so a lost phone doesn't lose anything. **Import › From a Sprig file** adds what this phone is missing and never
   changes or removes a row that's already here (format and rules: `packages/shared/src/backup.ts`).
 - **Medicines** (Settings › Medicines) are the household's, in the shared log (the `medicines` table):

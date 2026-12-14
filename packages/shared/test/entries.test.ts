@@ -15,6 +15,9 @@ import {
 	medicineToRow,
 	MILESTONES,
 	milestoneTickToRow,
+	MILK_BAGS,
+	milkBagToRow,
+	parseMilkBag,
 	parseEntry,
 	parseMilestoneTick,
 	parseMedicine,
@@ -293,5 +296,33 @@ describe("the household's milestone ticks", () => {
 		const tick = { id: id(), milestone: "1y-pulls-up-to-stand", at, createdAt: at, deleted: false } as const;
 		const store = phoneStore().setRow(MILESTONES, tick.id, milestoneTickToRow(tick) as Record<string, never>);
 		expect(parseMilestoneTick(tick.id, store.getRow(MILESTONES, tick.id))).toEqual(tick);
+	});
+});
+
+describe("the household's freezer stash", () => {
+	it("round-trips a bag through its row, and every cell is one a phone may write", () => {
+		const bag = { id: id(), amountML: 120, pumpedAt: at, pumpId: id(), out: "used", outAt: at + 1000, createdAt: at, deleted: false } as const;
+		const row = milkBagToRow(bag);
+		expect(parseMilkBag(bag.id, row)).toEqual(bag);
+		for (const [cellId, cell] of Object.entries(row)) expect(isValidCell(MILK_BAGS, bag.id, cellId, cell), cellId).toBe(true);
+		expect(parseMilkBag(bag.id, { ...row, deleted: true })).toBeNull();
+		expect(parseMilkBag(bag.id, { ...row, amountML: null })).toBeNull();
+		const inFreezer = { id: id(), amountML: 90, pumpedAt: at, createdAt: at, deleted: false } as const;
+		const inRow = milkBagToRow(inFreezer);
+		expect(inRow.out).toBeNull();
+		expect(parseMilkBag(inFreezer.id, inRow)).toEqual(inFreezer);
+	});
+
+	it("refuses cells that aren't a bag's", () => {
+		const rowId = id();
+		for (const [cellId, cell] of [["note", ""], ["amountML", -1], ["out", "eaten"], ["pumpedAt", null], ["deleted", undefined], ["kind", "pump"]] as const) {
+			expect(isValidCell(MILK_BAGS, rowId, cellId, cell), `${cellId} ${String(cell)}`).toBe(false);
+		}
+	});
+
+	it("keeps a bag in a phone's store", () => {
+		const bag = { id: id(), amountML: 150, pumpedAt: at, out: "thrownOut", outAt: at, createdAt: at, deleted: false } as const;
+		const store = phoneStore().setRow(MILK_BAGS, bag.id, milkBagToRow(bag) as Record<string, never>);
+		expect(parseMilkBag(bag.id, store.getRow(MILK_BAGS, bag.id))).toEqual(bag);
 	});
 });
