@@ -49,16 +49,20 @@ export function EntryBadge({ e, size = 44 }: { e: Entry; size?: number }) {
   );
 }
 
-/** One entry, as in Today so far: badge, what it was, details, and the time on the right. Tap to open it (the editor by default). */
-export function EntryRow({ e, now, open = editEntry }: { e: Entry; now: number; open?: (e: Entry) => void }) {
+/**
+ * One entry, as in Today so far: badge, what it was, details, and the time on the right. Tap to open it (the editor
+ * by default); `open` null draws it without a tap, as an import's preview does. `stamp` replaces the time of day.
+ */
+export function EntryRow({ e, now, open = editEntry, stamp = time }: { e: Entry; now: number; open?: ((e: Entry) => void) | null; stamp?: (at: number) => string }) {
   const title = entryTitle(e, now);
   const detail = entryDetail(e, now);
   return (
     <Pressable
-      onPress={() => open(e)}
-      accessibilityRole="button"
-      accessibilityLabel={[time(e.at), title, detail].filter(Boolean).join(', ')}
-      accessibilityHint={open === editEntry ? 'Opens it to edit' : 'Opens it in full'}
+      onPress={open ? () => open(e) : undefined}
+      disabled={!open}
+      accessibilityRole={open ? 'button' : 'text'}
+      accessibilityLabel={[stamp(e.at), title, detail].filter(Boolean).join(', ')}
+      accessibilityHint={!open ? undefined : open === editEntry ? 'Opens it to edit' : 'Opens it in full'}
       style={({ pressed }) => ({ opacity: pressed ? 0.6 : 1, flexDirection: 'row', alignItems: 'center', paddingVertical: 11, gap: 14 })}
     >
       <EntryBadge e={e} />
@@ -73,7 +77,7 @@ export function EntryRow({ e, now, open = editEntry }: { e: Entry; now: number; 
         )}
       </View>
       <Text variant="body" weight={600} figures numberOfLines={1}>
-        {time(e.at)}
+        {stamp(e.at)}
       </Text>
     </Pressable>
   );

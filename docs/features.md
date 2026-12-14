@@ -193,6 +193,16 @@ The full tour of what Sprig does, screen by screen. The [README](../README.md) h
   every baby, deleted ones included, milestone ticks, the freezer stash and the baby's profile), which you keep in iCloud Drive, Drive or your
   email so a lost phone doesn't lose anything. **Import › From a Sprig file** adds what this phone is missing and never
   changes or removes a row that's already here (format and rules: `packages/shared/src/backup.ts`).
+  **Import › From Huckleberry** reads Huckleberry's CSV export (`packages/shared/src/huckleberry.ts`) and first
+  shows what it would add: counts per kind, the dates it covers, one entry of each kind as History will show it,
+  and what's left out and why. Nothing is written until **Import**. Breast feeds get each side's minutes, laid end
+  to end in the order the export lists them (it doesn't say which came first); bottles, diapers (kind, sizes,
+  color, consistency), pumping per side, baths, tummy time, sleep and weights come across too, amounts in mL and
+  kg (Huckleberry's "7.44lbs.oz" is 7 lb 4.4 oz), times read as the phone's local time. A detail Sprig has no
+  place for goes in the note; "Logged By" becomes who logged it. A row that would start a timer (a bottle with
+  no amount, sleep or tummy time with no length), or a type Sprig doesn't read yet, is left out and counted. Each
+  entry's id comes from its row, and an entry of the same kind in the same minute counts as already here, so
+  importing the same file twice adds nothing the second time.
 - **Medicines** (Settings › Medicines) are the household's, in the shared log (the `medicines` table):
   a name, the usual dose, and when it's given, set once for each baby: **as needed**, with the least
   hours between doses, or **on a schedule**, at times of day (8 AM and 8 PM), ongoing or for a

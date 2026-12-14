@@ -9,7 +9,6 @@ The plan, with each step's detail and what's done: [docs/public-release.md](docs
 
 ## Import from other apps
 
-- [ ] Import a Huckleberry CSV: Settings › Export and import › Import › From Huckleberry, with a preview (counts per kind, date range, sample rows, what was skipped and why) before anything is written; no duplicates, running it twice adds nothing
 - [ ] "Bring your log from another app" on Welcome (starting fresh) and on Export and import
 - [ ] Import from Baby Tracker (waiting on a sample export)
 - [ ] Import from Glow (waiting on a sample export)

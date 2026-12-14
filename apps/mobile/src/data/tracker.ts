@@ -254,6 +254,22 @@ export function remove(id: string) {
 
 export const suggested = () => suggestedSide(entries());
 
+/**
+ * Adds imported entries to a baby's table in one transaction, each row written whole. A row that's already there
+ * (imported before, or synced from a partner who imported the same file) is left exactly as it is.
+ */
+export function importEntries(table: string, rows: { id: string; row: Record<string, string | number | boolean | null> }[]): number {
+  let added = 0;
+  store.transaction(() => {
+    for (const { id, row } of rows) {
+      if (!isEntryId(id) || store.hasRow(table, id)) continue;
+      store.setPartialRow(table, id, row as Record<string, never>);
+      added++;
+    }
+  });
+  return added;
+}
+
 // MARK: Baby
 
 /** Changes a baby's details: the first baby's are the store values, a further baby's its row of `babies`. */
