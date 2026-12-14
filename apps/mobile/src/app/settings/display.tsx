@@ -2,7 +2,7 @@
 import type { ReactNode } from 'react';
 import { Switch, View } from 'react-native';
 import { updateSettings, useSettings, type Appearance, type TemperatureUnit, type TimeFormat, type UnitSystem } from '../../data/settings';
-import { APPEARANCE_TITLES, TEMPERATURE_TITLES, TIME_TITLES, UNIT_TITLES } from '../../features/settings/display';
+import { APPEARANCE_GLYPHS, APPEARANCE_NOTES, APPEARANCE_TITLES, TEMPERATURE_TITLES, TIME_TITLES, UNIT_TITLES } from '../../features/settings/display';
 import { DateTimeField, Row } from '../../features/editor/Form';
 import { SettingsPage } from '../../features/settings/Page';
 import { startOfDay } from '../../data/queries';
@@ -16,16 +16,20 @@ export default function DisplaySettings() {
   const canSchedule = settings.appearance !== 'light' && settings.appearance !== 'midnight';
   return (
     <SettingsPage title="Display" intro="On this phone only.">
-      <Section
-        title="Appearance"
-        footer="System follows the phone's light or dark mode. Midnight is dimmer and warmer, for a dark room, and the widgets switch with it."
-      >
-        <Segmented<Appearance>
-          label="Appearance"
-          value={settings.appearance}
-          onChange={(appearance) => updateSettings({ appearance })}
-          options={(['system', 'light', 'dark', 'midnight'] as const).map((value) => ({ value, title: APPEARANCE_TITLES[value] }))}
-        />
+      <Section title="Appearance" footer={APPEARANCE_NOTES[settings.appearance]}>
+        <UnitRow label={APPEARANCE_TITLES[settings.appearance]} last>
+          <Segmented<Appearance>
+            compact
+            label="Appearance"
+            value={settings.appearance}
+            onChange={(appearance) => updateSettings({ appearance })}
+            options={(['system', 'light', 'dark', 'midnight'] as const).map((value) => ({
+              value,
+              title: APPEARANCE_TITLES[value],
+              glyph: APPEARANCE_GLYPHS[value],
+            }))}
+          />
+        </UnitRow>
       </Section>
       {canSchedule && (
         <Section footer="Switches to Midnight between these times, whatever the phone's own mode.">
@@ -83,7 +87,7 @@ export default function DisplaySettings() {
   );
 }
 
-/** A label, and its choice at the end of the row. */
+/** A label (or, for Appearance, the name of the one chosen), and its choice at the end of the row. */
 function UnitRow({ label, last, children }: { label: string; last?: boolean; children: ReactNode }) {
   return (
     <>

@@ -204,7 +204,8 @@ const COMPACT_WIDTH = 196;
 
 /**
  * One row of choices, as a segmented control. Compact is one fixed width, so a column of them lines up at the end of
- * labelled rows (Settings › Display › Units); each segment still answers a 44 pt touch.
+ * labelled rows (Settings › Display); each segment still answers a 44 pt touch. An option with a glyph shows the
+ * glyph (filled when chosen) and keeps its title for screen readers.
  */
 export function Segmented<T extends string | number>({
   options,
@@ -213,7 +214,7 @@ export function Segmented<T extends string | number>({
   label,
   compact,
 }: {
-  options: { value: T; title: string; color?: string }[];
+  options: { value: T; title: string; color?: string; glyph?: Glyph }[];
   value: T | null;
   onChange: (v: T) => void;
   label: string;
@@ -228,6 +229,7 @@ export function Segmented<T extends string | number>({
           <Pressable
             key={String(o.value)}
             accessibilityRole="radio"
+            accessibilityLabel={o.glyph ? o.title : undefined}
             accessibilityState={{ selected }}
             onPress={() => onChange(o.value)}
             hitSlop={compact ? { top: 8, bottom: 8 } : undefined}
@@ -242,9 +244,13 @@ export function Segmented<T extends string | number>({
               borderColor: c.hairline,
             }}
           >
-            <Text variant="subheadline" weight={selected ? 600 : 400} figures color={selected ? (o.color ?? c.ink) : c.secondary}>
-              {o.title}
-            </Text>
+            {o.glyph ? (
+              <Icon name={o.glyph} role="solo" text="subheadline" filled={selected} color={selected ? (o.color ?? c.ink) : c.secondary} />
+            ) : (
+              <Text variant="subheadline" weight={selected ? 600 : 400} figures color={selected ? (o.color ?? c.ink) : c.secondary}>
+                {o.title}
+              </Text>
+            )}
           </Pressable>
         );
       })}
