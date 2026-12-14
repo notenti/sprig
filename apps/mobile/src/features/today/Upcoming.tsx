@@ -195,7 +195,7 @@ export function SoFar({ log, today, counts, now, potty }: { log: Entry[]; today:
       {/* While potty training (or on a day with a potty entry): how the trips went. Pee and Poop above count them too. */}
       {potty && (
         <View style={{ flexDirection: 'row', gap: 8, paddingBottom: 6 }}>
-          <Stat value={String(counts.inPotty)} label="In the potty" />
+          <Stat value={String(counts.inPotty)} label="In the potty" color={c.iris} />
           <Stat value={String(counts.accidents)} label={counts.accidents === 1 ? 'Accident' : 'Accidents'} />
         </View>
       )}

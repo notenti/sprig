@@ -109,7 +109,8 @@ npm workspaces:
 - All colors, type and glyphs come from `src/ui/palette.ts` and `src/ui/theme.tsx`; the iPhone
   widgets keep a matching copy in `targets/widget/Theme.swift`. Don't hard-code colors or fonts.
 - Building or restyling any UI: follow the `ui` skill (`.claude/skills/ui/SKILL.md`). In short, only
-  five things have a color (pine left, amber right, rain pee, bark poop, heather bottle); actions,
+  six things have a color (pine left, amber right, rain pee, bark poop, heather bottle, iris diaper
+  and potty); actions,
   pumping, a running timer, care and health are ink. Fill strength goes solid (the main tap, through
   `solid()`), tinted, wash, outline (live state only).
 - Hairlines between sections, not cards. Sprig's own glyphs (`Icon`, drawn from

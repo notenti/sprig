@@ -69,9 +69,10 @@ export { solid } from './palette';
 
 export const sideColor = (c: Palette, side: Side) => (side === 'left' ? c.pine : c.amber);
 
-/** Each log type's color: only bottles have one. Pumping, care and health are ink (the `ui` skill). */
+/** Each log type's color: bottles and the potty have one. Pumping, care and health are ink (the `ui` skill). */
 export function kindColor(c: Palette, kind: EventKind) {
   if (kind === 'bottle') return c.heather;
+  if (kind === 'potty') return c.iris;
   return c.ink;
 }
 

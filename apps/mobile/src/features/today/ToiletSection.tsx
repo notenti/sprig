@@ -17,6 +17,7 @@ import type { ToiletAct } from '../../data/tracker';
 import { ButtonLabel, LineButton, SectionHead, success, tap } from '../../ui/components';
 import { BELT_GAP as GAP, type BeltSpec, beltWidths, Moving, useBelt } from '../../ui/belt';
 import type { Glyph } from '../../ui/glyphs';
+import { tint } from '../../ui/palette';
 import { Icon, solid, Text, TILE, usePalette, useReduceMotion } from '../../ui/theme';
 import { editEntry } from '../EntryRow';
 
@@ -239,17 +240,19 @@ function Face({
   const box = { flex: 1, height, borderRadius: TILE, alignItems: 'center' as const, justifyContent: 'center' as const, gap: 4 };
   if (tile.act) {
     const a = tile.act;
+    // A diaper and the potty are iris (the act; pee and poop are what came of it); an accident is ink.
+    const color = a === 'accident' ? null : c.iris;
     if (a === row.lead) {
-      const ink = solid(c, c.ink).ink;
+      const { fill, ink } = solid(c, color ?? c.ink);
       const last = lastOf(log, a);
       return (
-        <View style={[box, { backgroundColor: solid(c, c.ink).fill, flexDirection: 'row', justifyContent: 'flex-start', gap: 10, paddingHorizontal: 16 }]}>
+        <View style={[box, { backgroundColor: fill, flexDirection: 'row', justifyContent: 'flex-start', gap: 10, paddingHorizontal: 16 }]}>
           <Icon name={ACT_GLYPHS[a]} role="lead" color={ink} />
           <View style={{ flexShrink: 1 }}>
             <Text size={19} weight={600} color={ink} numberOfLines={1}>
               {ACT_TITLES[a]}
             </Text>
-            <Text variant="footnote" color={c.night ? c.ink : c.paper} style={{ opacity: c.night ? 1 : 0.8 }} numberOfLines={1}>
+            <Text variant="footnote" color={ink} style={{ opacity: c.night ? 1 : 0.8 }} numberOfLines={1}>
               {last ? `Last at ${time(last.at)}` : 'Not yet today'}
             </Text>
           </View>
@@ -257,9 +260,9 @@ function Face({
       );
     }
     return (
-      <View style={[box, { backgroundColor: c.wash }]}>
-        <Icon name={ACT_GLYPHS[a]} role="solo" text="subheadline" color={c.ink} />
-        <Text variant="subheadline" numberOfLines={1}>
+      <View style={[box, { backgroundColor: color ? tint(color) : c.wash }]}>
+        <Icon name={ACT_GLYPHS[a]} role="solo" text="subheadline" color={color ?? c.ink} />
+        <Text variant="subheadline" color={color ?? c.ink} numberOfLines={1}>
           {ACT_TITLES[a]}
         </Text>
       </View>
@@ -279,10 +282,10 @@ function Face({
     );
   }
   if (picked) {
-    // Both fills with both its colors, pee then poop; Dry and Nothing are ink.
-    const ink = solid(c, r === 'both' ? c.rain : c.ink).ink;
+    // Both fills with both its colors, pee then poop; Dry and Nothing are the act alone, in iris.
+    const ink = solid(c, r === 'both' ? c.rain : c.iris).ink;
     return (
-      <View style={[box, { backgroundColor: solid(c, r === 'both' ? c.bark : c.ink).fill, overflow: 'hidden' }]}>
+      <View style={[box, { backgroundColor: solid(c, r === 'both' ? c.bark : c.iris).fill, overflow: 'hidden' }]}>
         {r === 'both' && <View style={{ position: 'absolute', left: 0, top: 0, bottom: 0, width: '50%', backgroundColor: solid(c, c.rain).fill }} />}
         <Icon name={r === 'both' ? 'peeAndPoop' : act === 'potty' ? 'potty' : 'diaper'} role="solo" text="subheadline" color={ink} second={ink} />
         <Text variant="subheadline" weight={600} color={ink} numberOfLines={1}>
@@ -296,7 +299,7 @@ function Face({
       {r === 'both' ? (
         <Icon name="peeAndPoop" role="solo" text="subheadline" color={c.rain} second={c.bark} />
       ) : (
-        <Icon name={act === 'potty' ? 'potty' : 'diaper'} role="solo" text="subheadline" color={c.ink} />
+        <Icon name={act === 'potty' ? 'potty' : 'diaper'} role="solo" text="subheadline" color={c.iris} />
       )}
       <Text variant="subheadline" numberOfLines={1}>
         {resultTitle(act, r)}
