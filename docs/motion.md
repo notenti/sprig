@@ -111,6 +111,8 @@ Every buzz is one word from `apps/mobile/src/ui/haptics.ts`, so the same thing a
 | Step a day in History | The list swapped in place | The new day comes in from the side you stepped toward: earlier from the left |
 | History's Today pill | Appeared and vanished | Pops up from small once you step off today, and shrinks away when you go back; a pill there as the screen opens is simply there |
 | Welcome's steps | Swapped in place | The baby step comes in from the right; Back brings the first in from the left |
+| Ticking off a milestone | The circle turned ink at once | The ink fills out from the middle, the check lands a beat later and a little spray of ink flies off it (`Burst`, only for rare happy things; still at Midnight) |
+| A new growth measurement | The figure changed in place | It rolls to the new value (`Rolling`) |
 | Springs | 7 inline configs, 3 of them copies | 10 named tokens, each with its intent, checked by `npm test` |
 
 ## Measuring it

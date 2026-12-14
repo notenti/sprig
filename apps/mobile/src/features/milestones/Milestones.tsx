@@ -10,7 +10,10 @@ import { ageFor, useTickedMilestones } from '../../data/milestones';
 import { tickMilestone } from '../../data/tracker';
 import { Hairline, Section } from '../../ui/components';
 import { haptic } from '../../ui/haptics';
-import { Icon, solid, Text, usePalette } from '../../ui/theme';
+import { Icon, solid, Text, usePalette, useReduceMotion } from '../../ui/theme';
+import Reanimated, { withDelay, withSpring, withTiming } from 'react-native-reanimated';
+import { Burst } from '../../ui/burst';
+import { SPRINGS } from '../../ui/physics';
 
 const AREAS = Object.keys(AREA_TITLES) as MilestoneArea[];
 
@@ -21,7 +24,6 @@ export function milestoneDay(t: number) {
 }
 
 export function MilestonesSection({ birth, disabled }: { birth: number | null; disabled?: boolean }) {
-  const c = usePalette();
   const ticked = useTickedMilestones();
   const [months, setMonths] = useState(() => ageFor(birth));
   const age = CDC_AGES.find((a) => a.months === months)!;
@@ -29,7 +31,6 @@ export function MilestonesSection({ birth, disabled }: { birth: number | null; d
   const done = items.filter((m) => ticked.has(m.id)).length;
   const total = CDC_MILESTONES.filter((m) => ticked.has(m.id)).length;
   const who = months <= 12 ? 'babies' : 'children';
-  const on = solid(c, c.ink);
 
   return (
     <>
@@ -66,9 +67,7 @@ export function MilestonesSection({ birth, disabled }: { birth: number | null; d
                     accessibilityHint={t ? 'Change the date or untick it' : 'Ticks it off today'}
                     style={{ flexDirection: 'row', alignItems: 'center', gap: 12, minHeight: 44, paddingVertical: 10 }}
                   >
-                    <View style={{ width: 28, height: 28, borderRadius: 14, alignItems: 'center', justifyContent: 'center', backgroundColor: t ? on.fill : c.wash }}>
-                      {t && <Icon name="check" role="solo" text="footnote" color={on.ink} />}
-                    </View>
+                    <Mark ticked={t?.at ?? null} />
                     <Text variant="body" style={{ flex: 1 }}>
                       {m.text}
                     </Text>
@@ -91,6 +90,44 @@ export function MilestonesSection({ birth, disabled }: { birth: number | null; d
     </>
   );
 }
+
+/**
+ * A milestone's round mark. Ticking one off is a small occasion: the ink fills out from the middle, the check lands a
+ * beat later, and a little spray of ink flies off it (`Burst`). Marks already ticked when they come into view are
+ * simply there.
+ */
+function Mark({ ticked }: { ticked: number | null }) {
+  const c = usePalette();
+  const on = solid(c, c.ink);
+  // Only a tick made while it's on screen moves: one already there when the row appeared (opening the screen,
+  // choosing another age) is simply there.
+  const [born] = useState(ticked);
+  const reduce = useReduceMotion();
+  const animate = !reduce && ticked !== born;
+  return (
+    <View style={{ width: 28, height: 28 }}>
+      <Burst fire={ticked} size={28} reach={9} />
+      <View style={{ width: 28, height: 28, borderRadius: 14, backgroundColor: c.wash, alignItems: 'center', justifyContent: 'center' }}>
+        {ticked !== null && (
+          <Reanimated.View entering={animate ? fillIn : undefined} style={{ position: 'absolute', width: 28, height: 28, borderRadius: 14, backgroundColor: on.fill, alignItems: 'center', justifyContent: 'center' }}>
+            <Reanimated.View entering={animate ? checkIn : undefined}>
+              <Icon name="check" role="solo" text="footnote" color={on.ink} />
+            </Reanimated.View>
+          </Reanimated.View>
+        )}
+      </View>
+    </View>
+  );
+}
+
+const fillIn = () => {
+  'worklet';
+  return { initialValues: { transform: [{ scale: 0.2 }] }, animations: { transform: [{ scale: withSpring(1, SPRINGS.release) }] } };
+};
+const checkIn = () => {
+  'worklet';
+  return { initialValues: { opacity: 0, transform: [{ scale: 0.4 }] }, animations: { opacity: withDelay(60, withTiming(1, { duration: 0 })), transform: [{ scale: withDelay(60, withSpring(1, SPRINGS.release)) }] } };
+};
 
 /** The checklist's ages, one row of chips (the chosen one solid ink), scrolled so the chosen one shows. */
 function AgeChips({ selected, onChoose }: { selected: number; onChoose: (months: number) => void }) {

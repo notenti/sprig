@@ -9,6 +9,7 @@ import { LineChart } from 'react-native-gifted-charts';
 import type { BabySex } from '../../data/schema';
 import { inches, length, lengthChange, pounds, usesMetric, weight, weightChange } from '../../data/units';
 import { Card } from '../insights/charts';
+import { Rolling } from '../../ui/rolling';
 import { font, SIZES, Text, usePalette, useReduceMotion } from '../../ui/theme';
 import { dateAtMonths, describePercentile, lms, MAX_MONTHS, months, percentile, valueAt, Z, zScore, type GrowthMetric } from './standards';
 
@@ -172,9 +173,8 @@ export function GrowthChart({ metric, title, points, profile }: { metric: Growth
       subtitle={subtitle}
       accessory={
         <View style={{ alignItems: 'flex-end', gap: 2 }}>
-          <Text size={22} weight={600} figures>
-            {format(metric, latest.value)}
-          </Text>
+          {/* A new measurement rolls the figure to its value, up or down, where the parent is already looking. */}
+          <Rolling value={format(metric, latest.value)} n={latest.value} size={22} weight={600} figures />
           {p !== null && (
             <Text variant="footnote" tone="secondary">
               {describePercentile(p)}
