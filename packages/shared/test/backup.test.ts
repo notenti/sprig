@@ -1,6 +1,6 @@
 import { createMergeableStore } from "tinybase";
 import { describe, expect, it } from "vite-plus/test";
-import { BACKUP_VERSION, decodeBackup, encodeBackup, ENTRIES, BABIES, entriesTableOf, entryToRow, MILESTONES, type Entry, type EntryId } from "../src/index.ts";
+import { BACKUP_VERSION, decodeBackup, encodeBackup, ENTRIES, BABIES, entriesTableOf, entryToRow, MILESTONES, MILK_BAGS, milkBagToRow, type Entry, type EntryId } from "../src/index.ts";
 
 const id = () => crypto.randomUUID() as EntryId;
 const at = Date.UTC(2026, 11, 10, 3, 0);
@@ -29,6 +29,20 @@ function sampleStore() {
 }
 
 describe("backup file", () => {
+	it("keeps the freezer stash, and leaves out a bag missing what it needs", () => {
+		const { store } = sampleStore();
+		const bag = id();
+		const broken = id();
+		store.setPartialRow(MILK_BAGS, bag, milkBagToRow({ id: bag, amountML: 120, pumpedAt: at, createdAt: at, deleted: false }));
+		store.setPartialRow(MILK_BAGS, broken, { amountML: 60, createdAt: at, deleted: false });
+		const back = decodeBackup(encodeBackup(store.getTables() as never, store.getValues() as never, at2));
+		expect(back.ok).toBe(true);
+		if (!back.ok) return;
+		expect(back.tables[MILK_BAGS][bag].amountML).toBe(120);
+		expect(back.tables[MILK_BAGS][broken]).toBeUndefined();
+		expect(back.skipped).toBe(1);
+	});
+
 	it("round-trips the whole log: feeds with their turns, soft deletes, a further baby, the profile", () => {
 		const { store, f, gone, second, other } = sampleStore();
 		const text = encodeBackup(store.getTables() as never, store.getValues() as never, at2);

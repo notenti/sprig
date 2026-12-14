@@ -32,6 +32,8 @@ import { KIND_ORDER } from '../../data/groups';
 import { useEntries } from '../../data/log';
 import { elapsed } from '../../data/model';
 import { runningEvent } from '../../data/queries';
+import { inFreezer, useMilkBags } from '../../data/milkBags';
+import * as Units from '../../data/units';
 import type { EventKind } from '../../data/schema';
 import { isTimerKind, logNow, ROW_KINDS, TIMER_KINDS, type ShortcutKind, type TimerKind } from '../../data/shortcuts';
 import { HOLD_MS, SHORTCUTS_TITLE, TileFace } from '../today/Shortcuts';
@@ -393,6 +395,8 @@ export function LogNowSheet(props: {
             ))}
             <Rest hold={hold}>
               <Hairline />
+              <FreezerRow onOpen={() => leave(() => router.push('/freezer'))} />
+              <Hairline />
               <View style={{ height: 16 }} />
               <FromEarlier width={root.width - 40} onPick={leave} />
               <Text variant="footnote" tone="secondary" style={{ textAlign: 'center', marginTop: 14 }}>
@@ -687,6 +691,37 @@ function RowFace({ kind, detail, right }: { kind: ShortcutKind; detail: React.Re
       </View>
       {right}
     </>
+  );
+}
+
+/** The freezer stash: a page of its own, not a kind to log, so it isn't held into Shortcuts. */
+function FreezerRow({ onOpen }: { onOpen: () => void }) {
+  const c = usePalette();
+  const stash = inFreezer(useMilkBags());
+  const total = stash.reduce((n, b) => n + b.amountML, 0);
+  const detail = stash.length ? `${stash.length} ${stash.length === 1 ? 'bag' : 'bags'} · ${Units.volume(total)}` : 'Bags of pumped milk';
+  return (
+    <Pressable
+      onPress={onOpen}
+      accessibilityRole="button"
+      accessibilityLabel="Freezer stash"
+      accessibilityValue={{ text: detail }}
+      accessibilityHint="Opens the bags in the freezer"
+      style={({ pressed }) => [rowStyle, { opacity: pressed ? 0.6 : 1 }]}
+    >
+      <View style={{ width: 40, height: 40, borderRadius: 20, backgroundColor: c.wash, alignItems: 'center', justifyContent: 'center' }}>
+        <Icon name="freezer" role="lead" text="subheadline" color={c.ink} />
+      </View>
+      <View style={{ flex: 1, gap: 1 }}>
+        <Text variant="subheadline" weight={600}>
+          Freezer stash
+        </Text>
+        <Text variant="footnote" tone="secondary" figures numberOfLines={1}>
+          {detail}
+        </Text>
+      </View>
+      <Icon name="chevron" text="footnote" color={c.tertiary} />
+    </Pressable>
   );
 }
 

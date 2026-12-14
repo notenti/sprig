@@ -79,6 +79,11 @@ export const GLYPH_PATHS = {
     { d: 'M13.7 8.87h5.22v9.39a2.61 2.61 0 0 1-5.22 0Z', fill: 'state' },
     { d: 'M13.7 13.04h2.09', detail: true },
   ],
+  // The freezer stash (bags of pumped milk): a snowflake, three lines and a chevron on each arm.
+  freezer: [
+    { d: 'M12 3L12 21M4.21 7.5L19.79 16.5M4.21 16.5L19.79 7.5' },
+    { d: 'M10.23 4.23L12 6L13.77 4.23M4.39 9.65L6.8 9L6.16 6.59M6.16 17.41L6.8 15L4.39 14.35M13.77 19.77L12 18L10.23 19.77M19.61 14.35L17.2 15L17.84 17.41M17.84 6.59L17.2 9L19.61 9.65', detail: true },
+  ],
   medicine: [
     { d: 'M4.25 13.75 13.75 4.25a4.24 4.24 0 0 1 6 6L10.25 19.75a4.24 4.24 0 0 1-6-6Z', fill: 'state' },
     { d: 'M9 9l6 6' },

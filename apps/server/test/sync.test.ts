@@ -1,4 +1,4 @@
-import { BABIES, babyToRow, CLOSE_NOT_A_MEMBER, ENTRIES, entriesTableOf, entryToRow, parseBaby, parseEntry, parseReminder, reminderToRow, REMINDERS, type Entry, type EntryId } from "@sprig/shared";
+import { BABIES, babyToRow, CLOSE_NOT_A_MEMBER, ENTRIES, entriesTableOf, entryToRow, MILK_BAGS, milkBagToRow, parseBaby, parseEntry, parseMilkBag, parseReminder, reminderToRow, REMINDERS, type Entry, type EntryId } from "@sprig/shared";
 import { evictAllDurableObjects, runInDurableObject } from "cloudflare:test";
 import { exports } from "cloudflare:workers";
 import { createMergeableStore } from "tinybase";
@@ -139,6 +139,20 @@ describe("the household's reminders", () => {
 		pb.store.setCell(REMINDERS, reminder.id, "deleted", true);
 		await converged(pa, pb);
 		expect(pa.store.getCell(REMINDERS, reminder.id, "deleted")).toBe(true);
+	});
+});
+
+describe("the freezer stash", () => {
+	it("syncs a bag one phone adds to the other, and the other marking it used", async () => {
+		const { pa, pb } = await onlinePair();
+		const bag = { id: newId(), amountML: 120, pumpedAt: at, createdAt: at, deleted: false };
+		pa.store.setPartialRow(MILK_BAGS, bag.id, milkBagToRow(bag));
+		pa.save(diaper());
+		await converged(pa, pb);
+		expect(parseMilkBag(bag.id, pb.store.getRow(MILK_BAGS, bag.id))).toEqual(bag);
+		pb.store.setPartialRow(MILK_BAGS, bag.id, { out: "used", outAt: at + 1000 });
+		await converged(pa, pb);
+		expect(parseMilkBag(bag.id, pa.store.getRow(MILK_BAGS, bag.id))).toEqual({ ...bag, out: "used", outAt: at + 1000 });
 	});
 });
 

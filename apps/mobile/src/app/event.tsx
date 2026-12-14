@@ -31,6 +31,7 @@ import { dueWellVisit } from '../data/wellVisits';
 import { findMedicine, isInUse, lastDoseOf, medicineKey, medicines as savedMedicines, medicineSummary, scheduleOf, useMedicines, type Medicine } from '../data/medicines';
 import { dueCaption, dueState, medicineGap, nextDoseAt } from '../reminders/medicine';
 import { askForReminders, syncReminders } from '../reminders/schedule';
+import { bagFromPump, useMilkBags } from '../data/milkBags';
 import * as Tracker from '../data/tracker';
 import * as Units from '../data/units';
 import { DateTimeField, DeleteButton, MissingEntry, NoteField, NumberInput, numberText, parseNumber, Row, Section, Sheet, TextField } from '../features/editor/Form';
@@ -179,6 +180,10 @@ function EventForm({ params, existing, kind }: { params: Params; existing: Event
   const [d, setD] = useState<Draft>(initial.d);
   // A new medicine's name: added to the household's medicines on save (unless turned off), with its hours.
   const [keep, setKeep] = useState(true);
+  // Pumping: put what was pumped in the freezer stash as a bag, on save. Once per pump entry.
+  const bags = useMilkBags();
+  const frozen = existing ? bagFromPump(bags, existing.id) : undefined;
+  const [freeze, setFreeze] = useState(false);
   const [newGap, setNewGap] = useState('');
   const saved = useMedicines();
   const set = (change: Partial<Draft>) => setD((x) => ({ ...x, ...change }));
@@ -275,6 +280,7 @@ function EventForm({ params, existing, kind }: { params: Params; existing: Event
 
   function save() {
     const base = existing ?? Tracker.blankEvent(kind, d.at);
+    if (kind === 'pump' && freeze && !frozen && leftML + rightML > 0) Tracker.addBag(leftML + rightML, d.at, base.id);
     // Clear fields that belong to other kinds, so an edit never leaves stray values.
     Tracker.saveEvent({
       ...base,
@@ -411,6 +417,24 @@ function EventForm({ params, existing, kind }: { params: Params; existing: Event
           </Row>
         </Section>
       )}
+
+      {kind === 'pump' &&
+        (frozen ? (
+          <Section footer={`In the freezer stash as a bag of ${Units.volume(frozen.amountML)}.`}>{null}</Section>
+        ) : (
+          <Section footer={freeze ? `A bag of ${Units.volume(leftML + rightML)} goes in the freezer stash, oldest used first.` : undefined}>
+            <Row label="Into the freezer" last>
+              <Switch
+                accessibilityLabel="Put it in the freezer stash"
+                value={freeze}
+                onValueChange={setFreeze}
+                disabled={leftML + rightML <= 0}
+                trackColor={{ true: solid(c, c.ink).fill, false: c.hairline }}
+                thumbColor={freeze ? solid(c, c.ink).ink : c.stone}
+              />
+            </Row>
+          </Section>
+        ))}
 
       {kind === 'medicine' && (
         <Section
