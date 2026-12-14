@@ -13,10 +13,6 @@ The plan, with each step's detail and what's done: [docs/public-release.md](docs
 - [ ] Import from Glow (waiting on a sample export)
 - [ ] Import from Baby Daybook (waiting on a sample export)
 
-## Doctor
-
-
-
 ## Widgets and Live Activities
 
 - [ ] Sleep in the widgets and a Live Activity, like nursing
