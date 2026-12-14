@@ -180,7 +180,9 @@ npx expo run:android            # debug build on an emulator or a phone over USB
 Every pull request runs `.github/workflows/checks.yml`: type checks, lint, and the tests of the
 shared package and the Worker (which run real TinyBase clients against it over WebSockets). Locally:
 `npm run typecheck`, `npm test`, and `npx expo lint` in `apps/mobile`. The app has no automated UI
-tests, so a change is checked by hand on the Android emulator and the iOS Simulator, light and dark.
+tests, so a change is checked in the running app on the Android emulator and the iOS Simulator, light and dark.
+`npm run verify` sets that up on a simulator of its own, with a local Worker and a made-up second parent
+([docs/verifying.md](docs/verifying.md)).
 
 Work happens on branches and merges into `main` as one squashed pull request.
 
