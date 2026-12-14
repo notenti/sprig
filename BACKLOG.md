@@ -40,10 +40,6 @@ In order: each needs the one before.
 
 - [ ] Under about 3 weeks: weight against birth weight as a percentage, feeds and wet diapers by day of life, on Baby and the doctor report; numbers only, no norms
 
-## Milestones
-
-- [ ] The CDC's "Learn the Signs. Act Early." checklist by age on Baby, tick one to date it; ticked ones on the doctor report
-
 ## Widgets and Live Activities
 
 - [ ] Sleep in the widgets and a Live Activity, like nursing

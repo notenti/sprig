@@ -1,5 +1,5 @@
-// The baby: age, weight, length and head over time against the WHO curves, every measurement, sleep (the plan and
-// the newborn rhythm guide) and the foods tried. Name, birth date, sex and the other babies are on Details (babies.tsx).
+// The baby: age, weight, length and head over time against the WHO curves, every measurement, the CDC's milestone
+// checklist, sleep (the plan and the newborn rhythm guide) and the foods tried. Name, birth date, sex and the other babies are on Details (babies.tsx).
 // Debug builds: /baby?preview=1 shows made-up measurements and never touches the log.
 import { router, useLocalSearchParams } from 'expo-router';
 import { useMemo, useState } from 'react';
@@ -12,6 +12,7 @@ import { isEvent } from '../data/model';
 import { type EventEntry } from '../data/schema';
 import { GrowthChart, METRICS, format, type Point, type Profile } from '../features/growth/GrowthChart';
 import { LinkRow } from '../features/insights/charts';
+import { MilestonesSection } from '../features/milestones/Milestones';
 import { HeaderPill, ScreenHeader } from '../features/timeline/Clock';
 import { ButtonLabel, Hairline, LineButton, Section } from '../ui/components';
 import { Icon, solid, Text, usePalette } from '../ui/theme';
@@ -92,6 +93,7 @@ export default function Baby() {
             <Measurements measurements={measurements} disabled={isPreview} />
           </>
         )}
+        <MilestonesSection key={current.id ?? 'first'} birth={shownBirth ?? null} disabled={isPreview} />
         <Section title="Sleep" />
         <View style={{ gap: 14 }}>
           <LinkRow title="Sleep plan" subtitle="Wake-up, naps and bedtime from your targets and the baby’s own sleep" onPress={() => router.push('/sleep')} />

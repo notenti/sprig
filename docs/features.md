@@ -130,7 +130,13 @@ The full tour of what Sprig does, screen by screen. The [README](../README.md) h
   moves to it. **Sleep plan** lays out a day from the parent's wake-up, bedtime and nap targets,
   any left open filled in from the baby's own last week of sleep, with even wake windows (no age
   norms, no method). **Foods** lists each food first given, and which of the FDA's nine major
-  allergens have come up, matched by food name. **Details** holds the name, birth date and sex, and
+  allergens have come up, matched by food name. **Milestones** is the CDC's "Learn the Signs. Act
+  Early." checklist word for word (`src/data/cdcMilestones.ts`, which records the source and when it
+  was checked), one age at a time from 2 months to 5 years, opening on the age the baby is working
+  toward. Tap a milestone to tick it off today; tap a ticked one to change the date or untick it.
+  Ticks are the household's (the `milestones` table, a row per tick: which milestone, when it was
+  seen, which baby), so both phones see them; they go on the doctor report, the CSV and the backup.
+  No judgments: only the CDC's own words, and nothing about what's missing. **Details** holds the name, birth date and sex, and
   **Babies** the household's babies.
 - **Reminders** (in the menu): **one-off reminders** (what for, and when) are the household's: set
   on either phone, they're in the shared log (the `reminders` table), go off on every phone in the
@@ -142,11 +148,12 @@ The full tour of what Sprig does, screen by screen. The [README](../README.md) h
   before the next nap and the plan's bedtime. Local notifications worked out again after every change
   to the log (`src/reminders/`), so a partner's logging moves them too.
 - **Doctor report**: Settings › Export › Doctor report shares a PDF of the last 7 to 90 days:
-  feeds, diapers, sleep, growth with percentiles, temperatures, medicine, notes and a line a day.
+  feeds, diapers, sleep, growth with percentiles, temperatures, medicine, every milestone ticked so
+  far (with its date and checklist age), notes and a line a day.
   Averages are over the days with that thing logged, and say how many.
 - **Export and import**: Settings › Export and import shares a doctor report (PDF), the baby shown as a CSV file
   for a spreadsheet, or **Everything as a Sprig file** (`sprig-backup-<date>.jsonl`, JSON Lines: every entry of
-  every baby, deleted ones included, and the baby's profile), which you keep in iCloud Drive, Drive or your
+  every baby, deleted ones included, milestone ticks, and the baby's profile), which you keep in iCloud Drive, Drive or your
   email so a lost phone doesn't lose anything. **Import › From a Sprig file** adds what this phone is missing and never
   changes or removes a row that's already here (format and rules: `packages/shared/src/backup.ts`).
 - **Medicines** (Settings › Medicines) are the household's, in the shared log (the `medicines` table):

@@ -24,8 +24,11 @@ export function iso(ms: number) {
 const esc = (s: string) => `"${s.replaceAll('"', '""')}"`;
 const n = (v: number | null) => (v === null ? '' : v.toFixed(2));
 
-/** Oldest first within each type, like the Swift export. Running feeds are left out. */
-export function toCSV(log: Entry[]): string {
+/**
+ * Oldest first within each type, like the Swift export. Running feeds are left out. Milestones ticked off come last,
+ * as type `milestone` with the CDC's words in the note column and when it was seen as the start.
+ */
+export function toCSV(log: Entry[], milestones: readonly { text: string; at: number }[] = []): string {
   const rows = [HEADER];
   const asc = [...log].reverse();
   for (const f of asc) {
@@ -66,6 +69,9 @@ export function toCSV(log: Entry[]): string {
         '', '', e.place ?? '', esc(e.foods), e.solidsAmount ?? '', e.reaction ?? '', flag(e.possibleAllergy), e.outcome ?? '', flag(e.prompted),
       ].join(','),
     );
+  }
+  for (const m of [...milestones].sort((a, b) => a.at - b.at)) {
+    rows.push(['milestone', iso(m.at), '', '', '', '', '', '', esc(m.text), ...Array<string>(20).fill('')].join(','));
   }
   return rows.join('\n');
 }

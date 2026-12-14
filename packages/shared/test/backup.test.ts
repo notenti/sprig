@@ -1,6 +1,6 @@
 import { createMergeableStore } from "tinybase";
 import { describe, expect, it } from "vite-plus/test";
-import { BACKUP_VERSION, decodeBackup, encodeBackup, ENTRIES, BABIES, entriesTableOf, entryToRow, type Entry, type EntryId } from "../src/index.ts";
+import { BACKUP_VERSION, decodeBackup, encodeBackup, ENTRIES, BABIES, entriesTableOf, entryToRow, MILESTONES, type Entry, type EntryId } from "../src/index.ts";
 
 const id = () => crypto.randomUUID() as EntryId;
 const at = Date.UTC(2026, 11, 10, 3, 0);
@@ -87,5 +87,21 @@ describe("backup file", () => {
 		for (const [v, x] of Object.entries(back.values)) fresh.setValue(v, x);
 		expect(fresh.getTables()).toEqual(store.getTables());
 		expect(fresh.getValues()).toEqual(store.getValues());
+	});
+
+	it("keeps milestone ticks, unticked ones too, and leaves out one without its milestone", () => {
+		const store = createMergeableStore();
+		const ticked = id();
+		const unticked = id();
+		const broken = id();
+		store.setPartialRow(MILESTONES, ticked, { milestone: "6m-laughs", at, babyId: null, createdAt: at, deleted: false });
+		store.setPartialRow(MILESTONES, unticked, { milestone: "6m-laughs", at, babyId: null, createdAt: at, deleted: true });
+		store.setPartialRow(MILESTONES, broken, { at, createdAt: at, deleted: false });
+		const back = decodeBackup(encodeBackup(store.getTables() as never, {}, at2));
+		expect(back.ok).toBe(true);
+		if (!back.ok) return;
+		expect(Object.keys(back.tables[MILESTONES]).sort()).toEqual([ticked, unticked].sort());
+		expect(back.tables[MILESTONES][unticked].deleted).toBe(true);
+		expect(back.skipped).toBe(1);
 	});
 });
