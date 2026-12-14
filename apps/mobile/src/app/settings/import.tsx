@@ -12,7 +12,8 @@ import { countsByKind, dropImport, heldImport, previewHuckleberry, runImport } f
 import type { EntryKind } from '../../data/schema';
 import { EntryRow } from '../../features/EntryRow';
 import { SettingsPage } from '../../features/settings/Page';
-import { ButtonLabel, Hairline, LineButton, Section, success } from '../../ui/components';
+import { ButtonLabel, Hairline, LineButton, Section } from '../../ui/components';
+import { haptic } from '../../ui/haptics';
 import { solid, Text, usePalette } from '../../ui/theme';
 
 // Only the kinds an import can bring; a kind missing here shows its History group's name.
@@ -63,7 +64,7 @@ export default function ImportPreview() {
     setBusy(true);
     const added = runImport(preview);
     dropImport();
-    void success();
+    void haptic.logged();
     if (getSettings().welcomed) router.back();
     else {
       // Brought from Welcome: that's done now, so go on to Today with the history in it.

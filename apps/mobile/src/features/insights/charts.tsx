@@ -1,7 +1,8 @@
 // Small shared pieces for the Log's charts and the growth charts: hour labels, numbers, a paler color,
 // a titled section and a link row.
 import { type ReactNode } from 'react';
-import { Pressable, View } from 'react-native';
+import { View } from 'react-native';
+import { Press } from '../../ui/press';
 import { uses24Hour } from '../../data/format';
 import { Hairline, SectionHead } from '../../ui/components';
 import { Icon, Text, usePalette } from '../../ui/theme';
@@ -75,11 +76,12 @@ export function Card({
 export function LinkRow({ title, subtitle, onPress }: { title: string; subtitle: string; onPress: () => void }) {
   const c = usePalette();
   return (
-    <Pressable
+    <Press
+      give="fade"
       onPress={onPress}
       accessibilityRole="button"
       accessibilityLabel={`${title}, ${subtitle}`}
-      style={({ pressed }) => ({ opacity: pressed ? 0.6 : 1, minHeight: 56, paddingVertical: 8, flexDirection: 'row', alignItems: 'center', gap: 12 })}
+      style={{ minHeight: 56, paddingVertical: 8, flexDirection: 'row', alignItems: 'center', gap: 12 }}
     >
       <View style={{ flex: 1, gap: 2 }}>
         <Text variant="body" weight={600}>
@@ -90,6 +92,6 @@ export function LinkRow({ title, subtitle, onPress }: { title: string; subtitle:
         </Text>
       </View>
       <Icon name="chevron" color={c.tertiary} />
-    </Pressable>
+    </Press>
   );
 }

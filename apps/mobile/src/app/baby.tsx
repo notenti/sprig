@@ -5,7 +5,8 @@
 // neither touches the log.
 import { router, useLocalSearchParams } from 'expo-router';
 import { useMemo, useState } from 'react';
-import { Pressable, ScrollView, View } from 'react-native';
+import { ScrollView, View } from 'react-native';
+import { Press } from '../ui/press';
 import { useBabies } from '../data/babies';
 import { age } from '../data/format';
 import { firstWeeks, type FirstWeeks as Weeks } from '../data/firstWeeks';
@@ -160,12 +161,13 @@ function Measurements({ measurements, disabled }: { measurements: Measurement[];
         return (
           <View key={m.id}>
             {i > 0 && <Hairline inset={58} />}
-            <Pressable
+            <Press
+              give="fade"
               disabled={disabled}
               onPress={() => router.push({ pathname: '/entry', params: { id: m.id } })}
               accessibilityRole="button"
               accessibilityLabel={`${lines.join(', ')}, ${date}`}
-              style={({ pressed }) => ({ flexDirection: 'row', alignItems: 'center', gap: 14, paddingVertical: 11, opacity: pressed ? 0.6 : 1 })}
+              style={{ flexDirection: 'row', alignItems: 'center', gap: 14, paddingVertical: 11 }}
             >
               <View style={{ width: 44, height: 44, borderRadius: 22, backgroundColor: c.wash, alignItems: 'center', justifyContent: 'center' }}>
                 <Icon name="growth" role="lead" text="body" color={c.ink} />
@@ -183,7 +185,7 @@ function Measurements({ measurements, disabled }: { measurements: Measurement[];
               <Text variant="body" weight={600} figures>
                 {date}
               </Text>
-            </Pressable>
+            </Press>
           </View>
         );
       })}
@@ -202,11 +204,12 @@ function Vaccines({ vaccines }: { vaccines: EventEntry[] }) {
         return (
           <View key={v.id}>
             {i > 0 && <Hairline inset={58} />}
-            <Pressable
+            <Press
+              give="fade"
               onPress={() => router.push({ pathname: '/entry', params: { id: v.id } })}
               accessibilityRole="button"
               accessibilityLabel={[v.name, detail, date].filter(Boolean).join(', ')}
-              style={({ pressed }) => ({ flexDirection: 'row', alignItems: 'center', gap: 14, paddingVertical: 11, opacity: pressed ? 0.6 : 1 })}
+              style={{ flexDirection: 'row', alignItems: 'center', gap: 14, paddingVertical: 11 }}
             >
               <View style={{ width: 44, height: 44, borderRadius: 22, backgroundColor: c.wash, alignItems: 'center', justifyContent: 'center' }}>
                 <Icon name="vaccine" role="lead" text="body" color={c.ink} />
@@ -224,7 +227,7 @@ function Vaccines({ vaccines }: { vaccines: EventEntry[] }) {
               <Text variant="body" weight={600} figures>
                 {date}
               </Text>
-            </Pressable>
+            </Press>
           </View>
         );
       })}

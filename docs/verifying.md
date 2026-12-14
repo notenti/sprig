@@ -55,6 +55,9 @@ warnings toast first if it covers what you need. Then confirm with `state` that 
   `state` and on screen.
 - Warnings and errors: `logs metro` (React Native's `onAnimatedValueUpdate` warnings were there before this
   tooling and are harmless).
+- For motion: `record start <name>`, act, then `record stop [ms] [from s] [to s]` cuts the recording into a contact
+  sheet in `.verify/motion/`, one frame every `ms`, each labelled with its time (`docs/motion.md`). The motion lab is
+  `open /motion`.
 - The checks: `npm run typecheck`, `npm test`, `npx expo lint` in `apps/mobile`.
 
 Android isn't covered yet: the same `sprig://dev` links work there (`adb shell am start -a android.intent.action.VIEW

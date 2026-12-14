@@ -6,7 +6,8 @@ import { milkBags } from '../data/milkBags';
 import * as Tracker from '../data/tracker';
 import * as Units from '../data/units';
 import { DateTimeField, DeleteButton, MissingEntry, NumberInput, numberText, parseNumber, Row, Section, Sheet } from '../features/editor/Form';
-import { success, useNow } from '../ui/components';
+import { useNow } from '../ui/components';
+import { haptic } from '../ui/haptics';
 
 const textOf = (mL: number) => numberText(Units.usesMetric() ? Math.round(mL) : Units.ounces(mL));
 
@@ -26,7 +27,7 @@ export default function BagSheet() {
     if (amountML === null) return;
     if (existing) Tracker.updateBag(existing.id, { amountML, pumpedAt });
     else Tracker.addBag(amountML, pumpedAt);
-    success();
+    haptic.logged();
     router.back();
   }
 

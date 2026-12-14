@@ -2,6 +2,8 @@
 import { router, useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
 import { Pressable, View } from 'react-native';
+import { PRESS_SCALE } from '../ui/physics';
+import { Press } from '../ui/press';
 import { DIAPER_AMOUNTS } from '../data/describe';
 import { capitalize } from '../data/format';
 import { entry } from '../data/log';
@@ -17,7 +19,8 @@ import {
 import * as Tips from '../data/tips';
 import * as Tracker from '../data/tracker';
 import { DateTimeField, DeleteButton, MissingEntry, NoteField, Row, Section, Sheet } from '../features/editor/Form';
-import { Choices, DiaperGlyph, Segmented, success } from '../ui/components';
+import { Choices, DiaperGlyph, Segmented } from '../ui/components';
+import { haptic } from '../ui/haptics';
 import { tint } from '../ui/palette';
 import { Icon, POOP_SWATCH as SWATCH, POOP_SWATCH_INK as SWATCH_INK, solid, Text, TILE, usePalette } from '../ui/theme';
 
@@ -61,7 +64,7 @@ function DiaperForm({ params, existing }: { params: Params; existing: DiaperEntr
     });
     // Logged a little earlier by hand: holding Pee or Poop on Today does that in a tap.
     if (Tips.longWay(at, existing?.at ?? null)) Tips.due('diaper');
-    success();
+    haptic.logged();
     router.back();
   }
 
@@ -163,17 +166,18 @@ function TypeTile({ kind, selected, onPress }: { kind: DiaperKind; selected: boo
   const fill = selected ? solid(c, color ?? c.ink).fill : color ? tint(color) : c.wash;
   const ink = selected ? solid(c, color ?? c.ink).ink : (color ?? c.ink);
   return (
-    <Pressable
+    <Press
+      scale={PRESS_SCALE.tile}
       accessibilityRole="radio"
       accessibilityState={{ selected }}
       accessibilityLabel={diaperShortTitle(kind)}
       onPress={onPress}
-      style={({ pressed }) => ({ flex: 1, minHeight: 64, borderRadius: TILE, backgroundColor: fill, opacity: pressed ? 0.8 : 1, alignItems: 'center', justifyContent: 'center', gap: 4 })}
+      style={{ flex: 1, minHeight: 64, borderRadius: TILE, backgroundColor: fill, alignItems: 'center', justifyContent: 'center', gap: 4 }}
     >
       {kind === 'both' && !selected ? <DiaperGlyph kind="both" role="lead" text="body" /> : <Icon name={kind === 'both' ? 'peeAndPoop' : kind === 'dry' ? 'diaper' : kind} role="lead" text="body" color={ink} />}
       <Text variant="subheadline" weight={600} color={ink}>
         {diaperShortTitle(kind)}
       </Text>
-    </Pressable>
+    </Press>
   );
 }

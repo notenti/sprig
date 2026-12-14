@@ -1,7 +1,8 @@
 // One entry in Today so far: its glyph in a round badge, what it was, and the time on the right. A nursing feed
 // shows its sides as a pine/amber bar in the order they were fed, with each side's total under it. Tap to see it,
 // touch and hold to edit it.
-import { Pressable, View } from 'react-native';
+import { View } from 'react-native';
+import { Press } from '../../ui/press';
 import { entryDetail, entryTitle, feedSidesDetail } from '../../data/describe';
 import { time } from '../../data/format';
 import { isPaused, runs } from '../../data/model';
@@ -9,6 +10,7 @@ import type { Entry, FeedEntry } from '../../data/schema';
 import { useNow } from '../../ui/components';
 import { Text, usePalette } from '../../ui/theme';
 import { EntryBadge, editEntry } from '../EntryRow';
+import { Pop } from '../../ui/arrive';
 
 /** A feed's sides as one bar: each turn on a side is a segment as long as the time spent there. */
 function SidesBar({ f, now }: { f: FeedEntry; now: number }) {
@@ -48,7 +50,8 @@ function Row({ e, now, open }: RowProps) {
   // A running feed is changed with its tiles on Today, not here.
   const editable = !(feed && feed.endAt === null);
   return (
-    <Pressable
+    <Press
+      give="fade"
       onPress={() => open(e)}
       onLongPress={editable ? () => hold(e) : undefined}
       accessibilityRole="button"
@@ -56,9 +59,11 @@ function Row({ e, now, open }: RowProps) {
       accessibilityHint={editable ? 'Opens it in full. Touch and hold to edit' : 'Opens it in full'}
       accessibilityActions={editable ? [{ name: 'longpress', label: 'Edit' }] : undefined}
       onAccessibilityAction={editable ? () => hold(e) : undefined}
-      style={({ pressed }) => ({ opacity: pressed ? 0.6 : 1, flexDirection: 'row', alignItems: 'center', paddingVertical: 11, gap: 14 })}
+      style={{ flexDirection: 'row', alignItems: 'center', paddingVertical: 11, gap: 14 }}
     >
-      <EntryBadge e={e} />
+      <Pop>
+        <EntryBadge e={e} />
+      </Pop>
       <View style={{ flex: 1, gap: 2 }}>
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
           {running && <View style={{ width: 7, height: 7, borderRadius: 4, backgroundColor: c.ink }} />}
@@ -76,7 +81,7 @@ function Row({ e, now, open }: RowProps) {
       <Text variant="body" weight={600} figures numberOfLines={1}>
         {time(e.at)}
       </Text>
-    </Pressable>
+    </Press>
   );
 }
 

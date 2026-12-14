@@ -5,7 +5,8 @@ import NativeDateTimePicker from '@react-native-community/datetimepicker';
 import { router } from 'expo-router';
 import { useState, type ReactNode } from 'react';
 import { clockLocale, clockOptions, uses24Hour } from '../../data/format';
-import { Alert, Platform, Pressable, ScrollView, TextInput, View, type TextInputProps } from 'react-native';
+import { Alert, Platform, ScrollView, TextInput, View, type TextInputProps } from 'react-native';
+import { Press } from '../../ui/press';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Hairline, LineButton, useNow } from '../../ui/components';
 import { CORNER, font, Icon, SIZES, solid, Text, usePalette } from '../../ui/theme';
@@ -84,25 +85,25 @@ export function MissingEntry() {
 function HeaderButton(p: { title: string; glyph: 'close' | 'check'; prominent?: boolean; disabled?: boolean; onPress: () => void }) {
   const c = usePalette();
   return (
-    <Pressable
+    <Press
       accessibilityRole="button"
       accessibilityLabel={p.title}
       accessibilityState={{ disabled: !!p.disabled }}
       disabled={p.disabled}
       onPress={p.onPress}
       hitSlop={8}
-      style={({ pressed }) => ({
+      style={{
         width: 44,
         height: 44,
         borderRadius: 22,
         alignItems: 'center',
         justifyContent: 'center',
         backgroundColor: p.prominent ? solid(c, c.ink).fill : c.wash,
-        opacity: p.disabled ? 0.35 : pressed ? 0.7 : 1,
-      })}
+        opacity: p.disabled ? 0.35 : 1,
+      }}
     >
       <Icon name={p.glyph} role="solo" color={p.prominent ? solid(c, c.ink).ink : c.ink} />
-    </Pressable>
+    </Press>
   );
 }
 
@@ -179,15 +180,16 @@ export function DateTimeField({
   }
 
   const chip = (label: string, which: 'date' | 'time') => (
-    <Pressable
+    <Press
       accessibilityRole="button"
       onPress={() => setOpen(which)}
-      style={({ pressed }) => ({ backgroundColor: pressed ? c.hairline : c.wash, borderRadius: CORNER, paddingHorizontal: 12, paddingVertical: 8 })}
+      fill={{ rest: c.wash, pressed: c.hairline }}
+      style={{ borderRadius: CORNER, paddingHorizontal: 12, paddingVertical: 8 }}
     >
       <Text variant="subheadline" figures>
         {label}
       </Text>
-    </Pressable>
+    </Press>
   );
   const d = new Date(value);
   return (

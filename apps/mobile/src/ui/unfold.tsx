@@ -1,17 +1,18 @@
 // Things that unfold in place (ui skill §8): what's held grows its own lower half, and its button rolls to its new
 // word. `Unfold` is a card's half, `UnderPanel` a tile's, `Roll` the word, `useHold` the touch. Everything rides the
 // tiles' spring (src/ui/belt.tsx), a little over and back, and starts to grow under the finger before it opens.
-import * as Haptics from 'expo-haptics';
+import { haptic } from './haptics';
 import { type ComponentProps, createContext, type ReactNode, useContext, useEffect, useState } from 'react';
 import { View, type ViewProps } from 'react-native';
 import Svg, { Path } from 'react-native-svg';
 import Reanimated, { useAnimatedProps, useAnimatedReaction, useAnimatedStyle, useDerivedValue, useSharedValue, withDelay, withSpring, withTiming, type SharedValue } from 'react-native-reanimated';
+import { MS, SPRINGS } from './physics';
 import { Icon, TILE, useReduceMotion } from './theme';
 
 /** The tiles' spring: about 6% over, settled in about 420 ms. */
-export const SPRING = { stiffness: 800, damping: 38, mass: 1, energyThreshold: 2e-6 };
+export const SPRING = SPRINGS.tile;
 /** How long a touch is held before the thing opens. */
-export const HOLD_MS = 450;
+export const HOLD_MS = MS.hold;
 /** How long a half stays drawn after it's told to fold: the spring's settle, and a little. */
 const FOLD_MS = 520;
 
@@ -119,7 +120,7 @@ export function useHold(onHold: () => void, o: { charging?: boolean; onPressIn?:
       o.onPressOut?.();
     },
     onLongPress: () => {
-      Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Heavy).catch(() => undefined);
+      haptic.hold();
       onHold();
     },
   };
@@ -302,7 +303,7 @@ function underShape(l: number, r: number, w: number, h: number) {
 }
 
 /** Leaving: as quick as SPRING, critically damped, so nothing bounces back into view. */
-const LEAVING = { stiffness: 800, damping: 57, mass: 1, energyThreshold: 2e-6 };
+const LEAVING = SPRINGS.fold;
 /** How long something that has ended stays to say so, before it folds away. */
 export const ENDED_MS = 900;
 /** How long it takes to fold away, near enough. */

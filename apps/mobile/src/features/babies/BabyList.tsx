@@ -1,7 +1,8 @@
 // The household's babies on the Baby page: which one this phone shows, adding one, and removing one. The first
 // baby can't be removed: its log is the one every phone, old builds included, reads.
 import { useState } from 'react';
-import { Alert, Pressable, View } from 'react-native';
+import { Alert, View } from 'react-native';
+import { Press } from '../../ui/press';
 import { useBabies } from '../../data/babies';
 import { switchBaby } from './switchBaby';
 import { age } from '../../data/format';
@@ -52,12 +53,13 @@ export function BabyList() {
           <View key={b.id ?? 'first'}>
             {i > 0 && <Hairline />}
             <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
-              <Pressable
+              <Press
+                give="fade"
                 onPress={() => switchBaby(b.id)}
                 accessibilityRole="radio"
                 accessibilityState={{ selected: shown }}
                 accessibilityHint="Shows this baby on this phone"
-                style={({ pressed }) => ({ flex: 1, flexDirection: 'row', alignItems: 'center', gap: 10, paddingVertical: 12, opacity: pressed ? 0.6 : 1 })}
+                style={{ flex: 1, flexDirection: 'row', alignItems: 'center', gap: 10, paddingVertical: 12 }}
               >
                 <View style={{ width: checkSize }}>{shown && <Icon name="check" role="lead" color={c.ink} />}</View>
                 <View style={{ flex: 1, gap: 2 }}>
@@ -70,16 +72,17 @@ export function BabyList() {
                     </Text>
                   )}
                 </View>
-              </Pressable>
+              </Press>
               {b.id !== null && babies.length > 1 && (
-                <Pressable
+                <Press
+                  give="fade"
                   onPress={() => remove(b.id!, title)}
                   accessibilityRole="button"
                   accessibilityLabel={`Remove ${title}`}
-                  style={({ pressed }) => ({ width: 44, height: 44, alignItems: 'center', justifyContent: 'center', opacity: pressed ? 0.6 : 1 })}
+                  style={{ width: 44, height: 44, alignItems: 'center', justifyContent: 'center' }}
                 >
                   <Icon name="trash" role="solo" text="subheadline" color={c.secondary} />
-                </Pressable>
+                </Press>
               )}
             </View>
           </View>

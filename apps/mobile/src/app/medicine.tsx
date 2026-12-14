@@ -4,12 +4,14 @@
 import { courseDay } from '@sprig/shared';
 import { router, useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
-import { Pressable, View } from 'react-native';
+import { View } from 'react-native';
+import { Press } from '../ui/press';
 import { findMedicine, medicines, scheduleOf, timeOfDay } from '../data/medicines';
 import { addDays, startOfDay } from '../data/queries';
 import * as Tracker from '../data/tracker';
 import { DateTimeField, DeleteButton, MissingEntry, NumberInput, numberText, parseNumber, Row, Section, Sheet, TextField } from '../features/editor/Form';
-import { ButtonLabel, LineButton, Segmented, success, useNow } from '../ui/components';
+import { ButtonLabel, LineButton, Segmented, useNow } from '../ui/components';
+import { haptic } from '../ui/haptics';
 import { Icon, Text, usePalette } from '../ui/theme';
 
 type When = 'asNeeded' | 'scheduled';
@@ -54,7 +56,7 @@ export default function MedicineSheet() {
     };
     if (existing) Tracker.updateMedicine(existing.id, f);
     else Tracker.addMedicine(f);
-    success();
+    haptic.logged();
     router.back();
   }
 
@@ -112,15 +114,17 @@ export default function MedicineSheet() {
               <Row key={i} label={times.length > 1 ? `Dose ${i + 1}` : 'Time'}>
                 <DateTimeField value={today + m * 60_000} onChange={(t) => setTime(i, t)} min={today} max={addDays(today, 1) - 1} timeOnly />
                 {times.length > 1 && (
-                  <Pressable
+                  <Press
+                    give="fade"
+                    dim={0.5}
                     onPress={() => setTimes(times.filter((_, j) => j !== i))}
                     accessibilityRole="button"
                     accessibilityLabel={`Remove ${timeOfDay(m)}`}
                     hitSlop={8}
-                    style={({ pressed }) => ({ padding: 6, opacity: pressed ? 0.5 : 1 })}
+                    style={{ padding: 6 }}
                   >
                     <Icon name="close" text="subheadline" color={c.secondary} />
-                  </Pressable>
+                  </Press>
                 )}
               </Row>
             ))}
@@ -155,7 +159,7 @@ export default function MedicineSheet() {
               Tracker.updateMedicine(existing.id, {
                 finished: !existing.finished,
               });
-              success();
+              haptic.logged();
               router.back();
             }}
             accessibilityHint={existing.finished ? 'Puts it back on the list to give' : 'Takes it off the list to give. Its doses stay in History'}

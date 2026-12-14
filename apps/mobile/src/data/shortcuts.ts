@@ -3,7 +3,7 @@
 // never part of the log.
 import { router } from 'expo-router';
 import { useMemo } from 'react';
-import { tap } from '../ui/components';
+import { haptic } from '../ui/haptics';
 import type { EventEntry } from './schema';
 import { getSettings, updateSettings, useSettings } from './settings';
 import * as Tracker from './tracker';
@@ -48,7 +48,7 @@ export function setShortcutOrder(order: ShortcutKind[]) {
 export function tapShortcut(kind: ShortcutKind, running?: EventEntry) {
   if (running && isTimerKind(kind)) {
     Tracker.stopTimer(kind, Date.now());
-    tap();
+    haptic.logged();
     return;
   }
   logNow(kind);
@@ -62,7 +62,7 @@ export function logNow(kind: ShortcutKind, running?: EventEntry) {
   if (running) return router.push({ pathname: '/event', params: { id: running.id } });
   if (isTimerKind(kind)) {
     Tracker.startTimer(kind);
-    tap();
+    haptic.act();
     return;
   }
   if (kind === 'question') return router.push('/question');

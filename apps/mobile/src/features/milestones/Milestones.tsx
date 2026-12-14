@@ -2,11 +2,14 @@
 // working toward first). Tap a milestone to tick it off today; tap a ticked one to change its date or untick it.
 import { router } from 'expo-router';
 import { useRef, useState, type ComponentRef } from 'react';
-import { Pressable, ScrollView, View } from 'react-native';
+import { ScrollView, View } from 'react-native';
+import { pressedSolid } from '../../ui/palette';
+import { Press } from '../../ui/press';
 import { AREA_TITLES, CDC_AGES, CDC_MILESTONES, type MilestoneArea } from '../../data/cdcMilestones';
 import { ageFor, useTickedMilestones } from '../../data/milestones';
 import { tickMilestone } from '../../data/tracker';
-import { Hairline, Section, tap } from '../../ui/components';
+import { Hairline, Section } from '../../ui/components';
+import { haptic } from '../../ui/haptics';
 import { Icon, solid, Text, usePalette } from '../../ui/theme';
 
 const AREAS = Object.keys(AREA_TITLES) as MilestoneArea[];
@@ -47,12 +50,13 @@ export function MilestonesSection({ birth, disabled }: { birth: number | null; d
               return (
                 <View key={m.id}>
                   {i > 0 && <Hairline inset={40} />}
-                  <Pressable
+                  <Press
+                    give="fade"
                     disabled={disabled}
                     onPress={() => {
                       if (t) router.push({ pathname: '/milestone', params: { id: m.id } });
                       else {
-                        tap();
+                        haptic.logged();
                         tickMilestone(m.id);
                       }
                     }}
@@ -60,7 +64,7 @@ export function MilestonesSection({ birth, disabled }: { birth: number | null; d
                     accessibilityState={{ checked: !!t }}
                     accessibilityLabel={t ? `${m.text}, ticked ${milestoneDay(t.at)}` : m.text}
                     accessibilityHint={t ? 'Change the date or untick it' : 'Ticks it off today'}
-                    style={({ pressed }) => ({ flexDirection: 'row', alignItems: 'center', gap: 12, minHeight: 44, paddingVertical: 10, opacity: pressed ? 0.6 : 1 })}
+                    style={{ flexDirection: 'row', alignItems: 'center', gap: 12, minHeight: 44, paddingVertical: 10 }}
                   >
                     <View style={{ width: 28, height: 28, borderRadius: 14, alignItems: 'center', justifyContent: 'center', backgroundColor: t ? on.fill : c.wash }}>
                       {t && <Icon name="check" role="solo" text="footnote" color={on.ink} />}
@@ -73,7 +77,7 @@ export function MilestonesSection({ birth, disabled }: { birth: number | null; d
                         {milestoneDay(t.at)}
                       </Text>
                     )}
-                  </Pressable>
+                  </Press>
                 </View>
               );
             })}
@@ -107,7 +111,7 @@ function AgeChips({ selected, onChoose }: { selected: number; onChoose: (months:
       {CDC_AGES.map((a) => {
         const picked = a.months === selected;
         return (
-          <Pressable
+          <Press
             key={a.months}
             onPress={() => onChoose(a.months)}
             onLayout={(e) => {
@@ -117,19 +121,19 @@ function AgeChips({ selected, onChoose }: { selected: number; onChoose: (months:
             }}
             accessibilityRole="radio"
             accessibilityState={{ selected: picked }}
-            style={({ pressed }) => ({
+            fill={picked ? { rest: on.fill, pressed: pressedSolid(c, c.ink) } : { rest: c.wash, pressed: c.hairline }}
+            style={{
               minHeight: 44,
               paddingHorizontal: 14,
               borderRadius: 22,
               justifyContent: 'center',
-              backgroundColor: picked ? on.fill : pressed ? c.hairline : c.wash,
-              opacity: pressed && picked ? 0.8 : 1,
-            })}
+              backgroundColor: picked ? on.fill : c.wash,
+            }}
           >
             <Text variant="subheadline" weight={picked ? 600 : 500} figures color={picked ? on.ink : c.ink}>
               {a.title}
             </Text>
-          </Pressable>
+          </Press>
         );
       })}
     </ScrollView>

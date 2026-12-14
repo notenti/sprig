@@ -2,7 +2,8 @@
 // its age against the CDC's freezer times (src/data/milk.ts). Tap a bag to mark it used or thrown out; the last few
 // taken out are listed under it, to put one back. Reached from the + sheet; a bag comes from a pump entry or Add a bag.
 import { router } from 'expo-router';
-import { Alert, Pressable, View } from 'react-native';
+import { Alert, View } from 'react-native';
+import { Press } from '../ui/press';
 import { time, timeOnDay } from '../data/format';
 import { startOfDay } from '../data/queries';
 import { daysOld, FREEZER_BEST_MONTHS, FREEZER_LIMIT_MONTHS, freezerAge } from '../data/milk';
@@ -10,7 +11,8 @@ import { inFreezer, useMilkBags, type MilkBag } from '../data/milkBags';
 import * as Tracker from '../data/tracker';
 import * as Units from '../data/units';
 import { SettingsPage } from '../features/settings/Page';
-import { ButtonLabel, Hairline, LineButton, SectionHead, success, useNow } from '../ui/components';
+import { ButtonLabel, Hairline, LineButton, SectionHead, useNow } from '../ui/components';
+import { haptic } from '../ui/haptics';
 import { Icon, Text, usePalette } from '../ui/theme';
 
 /** How many bags taken out stay listed, to put one back. */
@@ -94,7 +96,7 @@ function BagRow({ bag: b, first, next, now }: { bag: MilkBag; first: boolean; ne
           text: 'Used it',
           onPress: () => {
             Tracker.takeOutBag(b.id, 'used');
-            success();
+            haptic.logged();
           },
         },
         { text: 'Threw it out', onPress: () => Tracker.takeOutBag(b.id, 'thrownOut') },
@@ -109,12 +111,13 @@ function BagRow({ bag: b, first, next, now }: { bag: MilkBag; first: boolean; ne
   return (
     <>
       {!first && <Hairline />}
-      <Pressable
+      <Press
+        give="fade"
         onPress={open}
         accessibilityRole="button"
         accessibilityLabel={label}
         accessibilityHint={b.out ? 'Puts it back in the freezer' : 'Mark it used or thrown out, or edit it'}
-        style={({ pressed }) => ({ flexDirection: 'row', alignItems: 'center', gap: 14, minHeight: 56, paddingVertical: 11, opacity: pressed ? 0.6 : 1 })}
+        style={{ flexDirection: 'row', alignItems: 'center', gap: 14, minHeight: 56, paddingVertical: 11 }}
       >
         {/* Ink, like pumping: a bag of milk isn't a bottle until it's fed. */}
         <View style={{ width: 44, height: 44, borderRadius: 22, backgroundColor: c.wash, alignItems: 'center', justifyContent: 'center' }}>
@@ -143,7 +146,7 @@ function BagRow({ bag: b, first, next, now }: { bag: MilkBag; first: boolean; ne
             </Text>
           </View>
         )}
-      </Pressable>
+      </Press>
     </>
   );
 }

@@ -2,7 +2,8 @@
 // own system font), and Google's light or dark fill and outline. Like Apple's native button beside it, it's the
 // one place Sprig uses another company's mark and colors, so they're fixed here rather than in the palette:
 // https://developers.google.com/identity/branding-guidelines
-import { Platform, Pressable, Text, useColorScheme, View } from 'react-native';
+import { Platform, Text, useColorScheme, View } from 'react-native';
+import { Press } from '../../ui/press';
 import Svg, { Path } from 'react-native-svg';
 import { CORNER } from '../../ui/theme';
 
@@ -14,11 +15,11 @@ const LOOK = {
 export function GoogleSignInButton({ onPress }: { onPress: () => void }) {
   const look = LOOK[useColorScheme() === 'dark' ? 'dark' : 'light'];
   return (
-    <Pressable
+    <Press
       onPress={onPress}
       accessibilityRole="button"
       accessibilityLabel="Sign in with Google"
-      style={({ pressed }) => ({
+      style={{
         height: 48,
         borderRadius: CORNER,
         borderWidth: 1,
@@ -28,8 +29,7 @@ export function GoogleSignInButton({ onPress }: { onPress: () => void }) {
         alignItems: 'center',
         justifyContent: 'center',
         gap: 10,
-        opacity: pressed ? 0.85 : 1,
-      })}
+      }}
     >
       <View accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
         <GoogleMark size={20} />
@@ -40,7 +40,7 @@ export function GoogleSignInButton({ onPress }: { onPress: () => void }) {
       >
         Sign in with Google
       </Text>
-    </Pressable>
+    </Press>
   );
 }
 

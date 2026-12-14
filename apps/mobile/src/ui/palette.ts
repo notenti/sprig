@@ -108,3 +108,13 @@ export const tint = (hex: string, pressed = false) => hex + (pressed ? '3D' : '2
  * with the color as ink, so no block of color lights a dark room.
  */
 export const solid = (c: Palette, color: string) => (c.night ? { fill: tint(color, true), ink: color } : { fill: color, ink: c.paper });
+
+/** A solid fill under a finger: the color a little deeper (at Midnight, its tint a little stronger). */
+export function pressedSolid(c: Palette, color: string): string {
+  if (c.night) return color + '55';
+  const n = parseInt(color.slice(1, 7), 16);
+  // Toward black by 14 %: deep enough to see under a thumb, not so deep it reads as another color.
+  const k = 0.86;
+  const ch = (shift: number) => Math.round(((n >> shift) & 255) * k);
+  return `#${[16, 8, 0].map((s) => ch(s).toString(16).padStart(2, '0')).join('')}`;
+}

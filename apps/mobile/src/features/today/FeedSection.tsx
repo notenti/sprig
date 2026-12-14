@@ -14,7 +14,8 @@ import type { EventEntry, FeedEntry, Side } from '../../data/schema';
 import { useTip } from '../../data/tips';
 import * as Tracker from '../../data/tracker';
 import { BELT_GAP, type BeltSpec, beltWidths, Moving, useBelt } from '../../ui/belt';
-import { ButtonLabel, LineButton, SectionHead, tap, useNow } from '../../ui/components';
+import { ButtonLabel, LineButton, SectionHead, useNow } from '../../ui/components';
+import { haptic } from '../../ui/haptics';
 import { tint } from '../../ui/palette';
 import { Icon, sideColor, solid, Text, TILE, usePalette, useReduceMotion, type Glyph } from '../../ui/theme';
 import type { Palette } from '../../ui/palette';
@@ -68,12 +69,13 @@ export function FeedSection(p: Props) {
     ]);
   return (
     <View>
-      <SectionHead title="Feed" sub={tip.line ?? sub}>
+      {/* A feed just finished, here or on the other phone: the check lands in front of "Last fed at". */}
+      <SectionHead title="Feed" sub={tip.line ?? sub} saved={p.lastFeed?.id ?? null}>
         {p.feed && (
           <RunningActions
             onDone={() => {
               Tracker.finish();
-              tap();
+              haptic.logged();
             }}
             doneHint={`Saves the feed, started ${time(p.feed.at)}`}
             onDiscard={discard}
@@ -103,7 +105,7 @@ function RunningActions(p: { onDone: () => void; doneHint: string; onDiscard: ()
 
 function start(side: Side) {
   Tracker.tap(side);
-  tap();
+  haptic.act();
 }
 
 // MARK: The feed block

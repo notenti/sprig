@@ -6,6 +6,7 @@ import { useFocusEffect } from 'expo-router';
 import { useCallback, useMemo, useState, type ReactNode } from 'react';
 import { Modal, PanResponder, Pressable, StyleSheet, View } from 'react-native';
 import Reanimated, { runOnJS, useAnimatedStyle, useSharedValue, withSpring, withTiming } from 'react-native-reanimated';
+import { SPRINGS } from '../../ui/physics';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { awaySummary, dismissAway, useAway, type AwaySummary } from '../../data/away';
 import { dateTime, duration, time } from '../../data/format';
@@ -50,7 +51,7 @@ function AwaySheet({ from, to, s }: { from: number; to: number; s: AwaySummary }
   }, [reduce, shown]);
 
   const onShow = () => {
-    if (!reduce) shown.set(withSpring(1, { damping: 22, stiffness: 220, mass: 0.9 }));
+    if (!reduce) shown.set(withSpring(1, SPRINGS.arrive));
   };
 
   const pan = useMemo(
@@ -63,9 +64,9 @@ function AwaySheet({ from, to, s }: { from: number; to: number; s: AwaySummary }
         },
         onPanResponderRelease: (_, g) => {
           if (g.dy > 80 || g.vy > 0.8) close();
-          else drag.set(reduce ? 0 : withSpring(0));
+          else drag.set(reduce ? 0 : withSpring(0, SPRINGS.slide));
         },
-        onPanResponderTerminate: () => drag.set(reduce ? 0 : withSpring(0)),
+        onPanResponderTerminate: () => drag.set(reduce ? 0 : withSpring(0, SPRINGS.slide)),
       }),
     [close, drag, reduce],
   );

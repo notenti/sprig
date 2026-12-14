@@ -3,7 +3,8 @@
 // EventEditor.swift and EventDraft in Events.swift.
 import { router, useLocalSearchParams } from 'expo-router';
 import { useMemo, useState } from 'react';
-import { Alert, Pressable, ScrollView, Switch, View } from 'react-native';
+import { Alert, ScrollView, Switch, View } from 'react-native';
+import { Press } from '../ui/press';
 import { contentsTitle, KIND_TITLES, methodTitle, OUTCOME_TITLES, placeTitle, QUALITY_TITLES, REACTION_TITLES, SOLIDS_AMOUNT_TITLES } from '../data/describe';
 import { duration, time, timeOnDay } from '../data/format';
 import { entries, entry } from '../data/log';
@@ -37,7 +38,8 @@ import { bagFromPump, useMilkBags } from '../data/milkBags';
 import * as Tracker from '../data/tracker';
 import * as Units from '../data/units';
 import { DateTimeField, DeleteButton, MissingEntry, NoteField, NumberInput, numberText, parseNumber, Row, Section, Sheet, TextField } from '../features/editor/Form';
-import { ButtonLabel, Choices, Hairline, LineButton, Segmented, success, useNow } from '../ui/components';
+import { ButtonLabel, Choices, Hairline, LineButton, Segmented, useNow } from '../ui/components';
+import { haptic } from '../ui/haptics';
 import { Icon, solid, Text, usePalette } from '../ui/theme';
 
 const MIN = 60_000;
@@ -320,7 +322,7 @@ function EventForm({ params, existing, kind }: { params: Params; existing: Event
       lot: kind === 'vaccine' && d.lot.trim() ? d.lot.trim() : null,
     });
     if (kind === 'medicine' && !existing && keep && !findMedicine(d.name)) Tracker.addMedicine({ name: d.name, dose: d.dose, gapHours: parseNumber(newGap) });
-    success();
+    haptic.logged();
     router.back();
   }
 
@@ -356,7 +358,7 @@ function EventForm({ params, existing, kind }: { params: Params; existing: Event
                   look={{ kind: 'tinted', colors: [c.heather] }}
                   onPress={() => {
                     Tracker.startBottle(d.contents);
-                    success();
+                    haptic.logged();
                     router.back();
                     // The bottle reminds at its use-by: the first one asks to allow notifications (only once).
                     askForReminders()
@@ -726,7 +728,7 @@ function GiveNow({ medicines, now }: { medicines: Medicine[]; now: number }) {
   const log = entries();
   const give = (m: Medicine) => {
     Tracker.giveDose(m);
-    success();
+    haptic.logged();
     router.back();
   };
   return (
@@ -746,7 +748,8 @@ function GiveNow({ medicines, now }: { medicines: Medicine[]; now: number }) {
         return (
           <View key={m.id}>
             {i > 0 && <Hairline />}
-            <Pressable
+            <Press
+              give="fade"
               onPress={() => {
                 if (twice)
                   return Alert.alert(`Give ${m.name} again?`, `It was given at ${timeOnDay(twice.at, now)}.${twice.next !== null ? ` The next dose is due ${timeOnDay(twice.next, now)}.` : ''}`, [
@@ -763,7 +766,7 @@ function GiveNow({ medicines, now }: { medicines: Medicine[]; now: number }) {
               accessibilityRole="button"
               accessibilityLabel={[`Give ${m.name}`, caption].filter(Boolean).join(', ')}
               accessibilityHint="Logs a dose now. Touch and hold to change the medicine"
-              style={({ pressed }) => ({ flexDirection: 'row', alignItems: 'center', gap: 12, minHeight: 56, paddingVertical: 8, opacity: pressed ? 0.6 : 1 })}
+              style={{ flexDirection: 'row', alignItems: 'center', gap: 12, minHeight: 56, paddingVertical: 8 }}
             >
               <Icon name="medicine" role="lead" color={c.ink} />
               <View style={{ flex: 1, gap: 2 }}>
@@ -782,7 +785,7 @@ function GiveNow({ medicines, now }: { medicines: Medicine[]; now: number }) {
               <Text variant="subheadline" weight={600} color={c.ink}>
                 Give
               </Text>
-            </Pressable>
+            </Press>
           </View>
         );
       })}

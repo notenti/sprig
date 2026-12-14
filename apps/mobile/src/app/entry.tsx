@@ -3,7 +3,8 @@
 import { MAX_TEXT } from '@sprig/shared';
 import { router, useFocusEffect, useLocalSearchParams } from 'expo-router';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { Pressable, ScrollView, TextInput, View } from 'react-native';
+import { ScrollView, TextInput, View } from 'react-native';
+import { Press } from '../ui/press';
 import { BarChart } from 'react-native-gifted-charts';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { entryTitle } from '../data/describe';
@@ -70,15 +71,16 @@ export default function EntryDetail() {
 function Round({ glyph, label, onPress }: { glyph: Glyph; label: string; onPress: () => void }) {
   const c = usePalette();
   return (
-    <Pressable
+    <Press
       onPress={onPress}
       accessibilityRole="button"
       accessibilityLabel={label}
       hitSlop={8}
-      style={({ pressed }) => ({ width: 44, height: 44, borderRadius: 22, alignItems: 'center', justifyContent: 'center', backgroundColor: pressed ? c.hairline : c.wash })}
+      fill={{ rest: c.wash, pressed: c.hairline }}
+      style={{ width: 44, height: 44, borderRadius: 22, alignItems: 'center', justifyContent: 'center' }}
     >
       <Icon name={glyph} role="solo" color={c.ink} />
-    </Pressable>
+    </Press>
   );
 }
 
@@ -87,27 +89,27 @@ function Step({ target, glyph, label, onPress, now, leading }: { target: Entry |
   const c = usePalette();
   if (!target) return null;
   return (
-    <Pressable
+    <Press
       onPress={() => onPress(target.id)}
       accessibilityRole="button"
       accessibilityLabel={label}
       accessibilityValue={{ text: `${entryTitle(target, now)}, ${time(target.at)}` }}
       hitSlop={4}
-      style={({ pressed }) => ({
+      fill={{ rest: c.wash, pressed: c.hairline }}
+      style={{
         height: 44,
         paddingHorizontal: 12,
         borderRadius: 22,
         flexDirection: leading ? 'row' : 'row-reverse',
         alignItems: 'center',
         gap: 4,
-        backgroundColor: pressed ? c.hairline : c.wash,
-      })}
+      }}
     >
       <Icon name={glyph} text="subheadline" color={c.ink} />
       <Text variant="subheadline" weight={500} color={c.ink} figures>
         {time(target.at)}
       </Text>
-    </Pressable>
+    </Press>
   );
 }
 

@@ -1,7 +1,8 @@
 // Settings › Medicines: the household's medicines for the shown baby, the ones in use and the finished ones, to add,
 // change or finish. Giving one is in the + sheet's Medicine and Today's To do.
 import { router } from 'expo-router';
-import { Pressable, View } from 'react-native';
+import { View } from 'react-native';
+import { Press } from '../ui/press';
 import { useBabies } from '../data/babies';
 import { isInUse, medicineSummary, useMedicines, type Medicine } from '../data/medicines';
 import { SettingsPage } from '../features/settings/Page';
@@ -52,19 +53,19 @@ function MedicineRow({ m, first }: { m: Medicine; first: boolean }) {
   return (
     <>
       {!first && <Hairline inset={38} />}
-      <Pressable
+      <Press
+        give="fade"
         onPress={() => router.push({ pathname: '/medicine', params: { id: m.id } })}
         accessibilityRole="button"
         accessibilityLabel={summary ? `${m.name}, ${summary}` : m.name}
         accessibilityHint="Opens the medicine to change or finish it"
-        style={({ pressed }) => ({
+        style={{
           flexDirection: 'row',
           alignItems: 'center',
           gap: 14,
           minHeight: 56,
           paddingVertical: 8,
-          opacity: pressed ? 0.6 : 1,
-        })}
+        }}
       >
         <Icon name="medicine" role="lead" color={done ? c.tertiary : c.ink} />
         <View style={{ flex: 1, gap: 2 }}>
@@ -78,7 +79,7 @@ function MedicineRow({ m, first }: { m: Medicine; first: boolean }) {
           )}
         </View>
         <Icon name="chevron" color={c.tertiary} />
-      </Pressable>
+      </Press>
     </>
   );
 }

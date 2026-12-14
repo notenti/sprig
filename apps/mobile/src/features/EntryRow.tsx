@@ -1,5 +1,6 @@
 import { router } from 'expo-router';
-import { Pressable, View } from 'react-native';
+import { View } from 'react-native';
+import { Press } from '../ui/press';
 import { entryDetail, entryTitle } from '../data/describe';
 import { time } from '../data/format';
 import { diaperKind, eventIsRunning, isFever } from '../data/model';
@@ -56,13 +57,14 @@ export function EntryRow({ e, now, open = editEntry, stamp = time }: { e: Entry;
   const title = entryTitle(e, now);
   const detail = entryDetail(e, now);
   return (
-    <Pressable
+    <Press
+      give="fade"
       onPress={open ? () => open(e) : undefined}
       disabled={!open}
       accessibilityRole={open ? 'button' : 'text'}
       accessibilityLabel={[stamp(e.at), title, detail].filter(Boolean).join(', ')}
       accessibilityHint={!open ? undefined : open === editEntry ? 'Opens it to edit' : 'Opens it in full'}
-      style={({ pressed }) => ({ opacity: pressed ? 0.6 : 1, flexDirection: 'row', alignItems: 'center', paddingVertical: 11, gap: 14 })}
+      style={{ flexDirection: 'row', alignItems: 'center', paddingVertical: 11, gap: 14 }}
     >
       <EntryBadge e={e} />
       <View style={{ flex: 1, gap: 2 }}>
@@ -78,6 +80,6 @@ export function EntryRow({ e, now, open = editEntry, stamp = time }: { e: Entry;
       <Text variant="body" weight={600} figures numberOfLines={1}>
         {stamp(e.at)}
       </Text>
-    </Pressable>
+    </Press>
   );
 }

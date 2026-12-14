@@ -1,12 +1,15 @@
 // Sprig's building blocks (the `ui` skill): flat buttons, section headings, hairlines, the diaper glyph.
-import * as Haptics from 'expo-haptics';
 import { useEffect, useRef, useState, type ComponentRef, type ReactNode } from 'react';
 import { Pressable, StyleSheet, View, type PressableProps, type StyleProp, type ViewStyle } from 'react-native';
+import Reanimated, { useAnimatedStyle, useSharedValue, withDelay, withSpring } from 'react-native-reanimated';
 import type { DiaperKind } from '../data/model';
-import { tint } from './palette';
+import { pressedSolid, tint } from './palette';
 import { time as timeOf } from '../data/format';
-import { CORNER, Icon, solid, Text, usePalette, type Glyph, type GlyphFit } from './theme';
+import { CORNER, Icon, solid, Text, usePalette, useReduceMotion, type Glyph, type GlyphFit } from './theme';
+import { SPRINGS } from './physics';
+import { Press } from './press';
 import type { Surface } from './unfold';
+import { haptic } from './haptics';
 
 export function Hairline({ inset = 0, vertical }: { inset?: number; vertical?: boolean }) {
   const c = usePalette();
@@ -22,7 +25,10 @@ type ButtonKind =
   | { kind: 'tinted'; colors: string[] }
   | { kind: 'solid'; color: string };
 
-/** A flat button: a soft fill (neutral or tinted), or solid (a strong tint at Midnight: `solid`). No shadow. */
+/**
+ * A flat button: a soft fill (neutral or tinted), or solid (a strong tint at Midnight: `solid`). No shadow. It gives
+ * under the finger and its fill deepens, both fading back as it springs up (`Press`).
+ */
 export function LineButton({
   style,
   look = { kind: 'line' },
@@ -30,40 +36,39 @@ export function LineButton({
   children,
   disabled,
   ...rest
-}: PressableProps & { look?: ButtonKind; compact?: boolean; style?: StyleProp<ViewStyle>; children: ReactNode }) {
+}: Omit<PressableProps, 'style' | 'children'> & { look?: ButtonKind; compact?: boolean; style?: StyleProp<ViewStyle>; children: ReactNode }) {
   const c = usePalette();
+  let fill: { rest: string; pressed: string } | undefined;
+  let experimental_backgroundImage: string | undefined;
+  let backgroundColor: string | undefined;
+  if (look.kind === 'solid') fill = { rest: solid(c, look.color).fill, pressed: pressedSolid(c, look.color) };
+  else if (look.kind === 'tinted' && look.colors.length > 1) {
+    // Two colors (pee and poop): a gradient, which can't fade between fills; the give says it's pressed.
+    experimental_backgroundImage = `linear-gradient(to right, ${look.colors.map((x) => tint(x)).join(', ')})`;
+  } else if (look.kind === 'tinted') fill = { rest: tint(look.colors[0]), pressed: tint(look.colors[0], true) };
+  else fill = { rest: c.wash, pressed: c.hairline };
   return (
-    <Pressable
+    <Press
       accessibilityRole="button"
       disabled={disabled}
       {...rest}
-      style={({ pressed }) => {
-        let backgroundColor: string;
-        let experimental_backgroundImage: string | undefined;
-        if (look.kind === 'solid') backgroundColor = solid(c, look.color).fill;
-        else if (look.kind === 'tinted') {
-          backgroundColor = tint(look.colors[0], pressed);
-          if (look.colors.length > 1) {
-            experimental_backgroundImage = `linear-gradient(to right, ${look.colors.map((x) => tint(x, pressed)).join(', ')})`;
-          }
-        } else backgroundColor = pressed ? c.hairline : c.wash;
-        return [
-          {
-            backgroundColor,
-            experimental_backgroundImage,
-            borderRadius: CORNER,
-            paddingVertical: compact ? 8 : 12,
-            minHeight: 44,
-            paddingHorizontal: compact ? 12 : 14,
-            opacity: disabled ? 0.4 : pressed && look.kind === 'solid' ? 0.8 : 1,
-            justifyContent: 'center',
-          } as ViewStyle,
-          style,
-        ];
-      }}
+      fill={fill}
+      style={[
+        {
+          backgroundColor,
+          experimental_backgroundImage,
+          borderRadius: CORNER,
+          paddingVertical: compact ? 8 : 12,
+          minHeight: 44,
+          paddingHorizontal: compact ? 12 : 14,
+          opacity: disabled ? 0.4 : 1,
+          justifyContent: 'center',
+        } as ViewStyle,
+        style,
+      ]}
     >
       {children}
-    </Pressable>
+    </Press>
   );
 }
 
@@ -85,7 +90,7 @@ export function ButtonLabel({ title, glyph, color, center }: { title: string; gl
  * A section's heading (the `ui` skill): the title, a one-line status under it, and the section's own
  * controls on the right of the same row.
  */
-export function SectionHead({ title, sub, children }: { title: string; sub?: string; children?: ReactNode }) {
+export function SectionHead({ title, sub, saved, children }: { title: string; sub?: string; saved?: string | null; children?: ReactNode }) {
   return (
     <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10, minHeight: 44, marginBottom: 12 }}>
       <View style={{ flex: 1, gap: 1 }}>
@@ -94,12 +99,86 @@ export function SectionHead({ title, sub, children }: { title: string; sub?: str
           {title}
         </Text>
         {sub && (
-          <Text variant="subheadline" tone="secondary" figures numberOfLines={2}>
-            {sub}
-          </Text>
+          <View style={{ flexDirection: 'row', alignItems: 'center' }}>
+            <SavedMark saved={saved ?? null} />
+            <Swap value={sub}>
+              {(line) => (
+                <Text variant="subheadline" tone="secondary" figures numberOfLines={2}>
+                  {line}
+                </Text>
+              )}
+            </Swap>
+          </View>
         )}
       </View>
       {children}
+    </View>
+  );
+}
+
+/** How long the saved check stays in front of the status line. */
+const SAVED_MS = 2600;
+
+/**
+ * "It's saved", said where the tap was (docs/motion.md › Saved). When `saved` changes to something new (the id of what
+ * was just logged), an ink check lands in front of the section's status line: it opens a space for itself, pops in a
+ * hair past its size, stays a moment, then tucks away. Not on the first draw: only what's saved while you watch. The
+ * status line beside it rolls to its new words (`Swap`). Reduce Motion: the check is just there, then gone.
+ */
+function SavedMark({ saved }: { saved: string | null }) {
+  const c = usePalette();
+  const reduce = useReduceMotion();
+  const [first] = useState(saved);
+  const open = useSharedValue(0);
+  const pop = useSharedValue(0);
+  useEffect(() => {
+    if (saved === null || saved === first) return;
+    open.set(reduce ? 1 : withSpring(1, SPRINGS.row));
+    pop.set(0);
+    pop.set(reduce ? 1 : withDelay(60, withSpring(1, SPRINGS.release)));
+    const t = setTimeout(() => {
+      open.set(reduce ? 0 : withSpring(0, SPRINGS.fold));
+      pop.set(reduce ? 0 : withSpring(0, SPRINGS.fold));
+    }, SAVED_MS);
+    return () => clearTimeout(t);
+  }, [saved, first, reduce, open, pop]);
+  const room = useAnimatedStyle(() => ({ width: 22 * Math.max(0, open.value) }));
+  const mark = useAnimatedStyle(() => ({ transform: [{ scale: Math.max(0, pop.value) }] }));
+  return (
+    <Reanimated.View style={[{ overflow: 'hidden', height: 18 }, room]} accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
+      <Reanimated.View style={[{ width: 16, height: 18, alignItems: 'center', justifyContent: 'center' }, mark]}>
+        <Icon name="check" text="subheadline" color={c.ink} />
+      </Reanimated.View>
+    </Reanimated.View>
+  );
+}
+
+/**
+ * A line of words that rolls to its new words when they change: the old line rolls up and out as the new one rolls up
+ * from below, clipped to the line. Used for status lines, so a change made elsewhere ("Last fed at 7:23 PM") is seen.
+ */
+export function Swap({ value, children }: { value: string; children: (line: string) => ReactNode }) {
+  const reduce = useReduceMotion();
+  const [faces, setFaces] = useState({ cur: value, prev: null as string | null, k: 0 });
+  if (value !== faces.cur) setFaces({ cur: value, prev: faces.cur, k: faces.k + 1 });
+  const pos = useSharedValue(0);
+  const line = useSharedValue(0);
+  useEffect(() => {
+    if (faces.k === 0) return;
+    pos.set(reduce ? faces.k : withSpring(faces.k, SPRINGS.digit));
+  }, [faces.k, reduce, pos]);
+  const prevStyle = useAnimatedStyle(() => ({ opacity: line.value > 0 && pos.value < faces.k ? 1 : 0, transform: [{ translateY: (faces.k - 1 - pos.value) * line.value }] }));
+  const curStyle = useAnimatedStyle(() => ({ transform: [{ translateY: line.value > 0 ? (faces.k - pos.value) * line.value : 0 }] }));
+  return (
+    <View style={{ flex: 1, overflow: 'hidden' }}>
+      <Reanimated.View style={curStyle} onLayout={(e) => line.set(e.nativeEvent.layout.height)}>
+        {children(faces.cur)}
+      </Reanimated.View>
+      {faces.prev !== null && (
+        <Reanimated.View style={[{ position: 'absolute', top: 0, left: 0, right: 0 }, prevStyle]} accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
+          {children(faces.prev)}
+        </Reanimated.View>
+      )}
     </View>
   );
 }
@@ -166,13 +245,14 @@ export function PillButton({
   const c = usePalette();
   const on = solid(c, c.ink);
   return (
-    <Pressable
+    <Press
       onPress={onPress}
       accessibilityRole="button"
       accessibilityLabel={label ?? title}
       accessibilityHint={hint}
       hitSlop={6}
-      style={({ pressed }) => ({
+      fill={selected ? { rest: on.fill, pressed: pressedSolid(c, c.ink) } : { rest: c.wash, pressed: c.hairline }}
+      style={{
         minHeight: 44,
         paddingLeft: 16,
         paddingRight: chevron ? 12 : 16,
@@ -180,15 +260,14 @@ export function PillButton({
         flexDirection: 'row',
         alignItems: 'center',
         gap: 4,
-        backgroundColor: selected ? on.fill : pressed ? c.hairline : c.wash,
-        opacity: selected && pressed ? 0.8 : 1,
-      })}
+        backgroundColor: selected ? on.fill : c.wash,
+      }}
     >
       <Text variant="subheadline" weight={600} color={selected ? on.ink : c.ink}>
         {title}
       </Text>
       {chevron && <Icon name="chevron" text="footnote" color={selected ? on.ink : c.ink} />}
-    </Pressable>
+    </Press>
   );
 }
 
@@ -223,8 +302,38 @@ export function Segmented<T extends string | number>({
   compact?: boolean;
 }) {
   const c = usePalette();
+  const reduce = useReduceMotion();
+  const gap = compact ? 2 : 3;
+  const index = options.findIndex((o) => o.value === value);
+  // The thumb (paper on the wash track) slides to the choice on the `thumb` spring, rather than blinking across.
+  const [track, setTrack] = useState(0);
+  const at = useSharedValue(index);
+  const seen = useSharedValue(0);
+  useEffect(() => {
+    if (index < 0) return;
+    // The first place it's drawn, it's just there.
+    at.set(reduce || !seen.get() ? index : withSpring(index, SPRINGS.thumb));
+    if (track > 0) seen.set(1);
+  }, [index, reduce, track, at, seen]);
+  const n = options.length;
+  const segment = track > 0 ? (track - 6 - gap * (n - 1)) / n : 0;
+  const thumb = useAnimatedStyle(() => ({ transform: [{ translateX: at.value * (segment + gap) }] }));
   return (
-    <View accessibilityRole="radiogroup" accessibilityLabel={label} style={{ flexDirection: 'row', backgroundColor: c.wash, borderRadius: CORNER, padding: 3, gap: compact ? 2 : 3, width: compact ? COMPACT_WIDTH : undefined }}>
+    <View
+      accessibilityRole="radiogroup"
+      accessibilityLabel={label}
+      onLayout={(e) => setTrack(e.nativeEvent.layout.width)}
+      style={{ flexDirection: 'row', backgroundColor: c.wash, borderRadius: CORNER, padding: 3, gap, width: compact ? COMPACT_WIDTH : undefined }}
+    >
+      {index >= 0 && segment > 0 && (
+        <Reanimated.View
+          pointerEvents="none"
+          style={[
+            { position: 'absolute', top: 3, bottom: 3, left: 3, width: segment, borderRadius: CORNER - 3, backgroundColor: c.paper, borderWidth: StyleSheet.hairlineWidth, borderColor: c.hairline },
+            thumb,
+          ]}
+        />
+      )}
       {options.map((o) => {
         const selected = o.value === value;
         return (
@@ -233,7 +342,10 @@ export function Segmented<T extends string | number>({
             accessibilityRole="radio"
             accessibilityLabel={o.glyph ? o.title : undefined}
             accessibilityState={{ selected }}
-            onPress={() => onChange(o.value)}
+            onPress={() => {
+              if (!selected) haptic.select();
+              onChange(o.value);
+            }}
             hitSlop={compact ? { top: 8, bottom: 8 } : undefined}
             style={{
               flex: 1,
@@ -241,9 +353,6 @@ export function Segmented<T extends string | number>({
               borderRadius: CORNER - 3,
               alignItems: 'center',
               justifyContent: 'center',
-              backgroundColor: selected ? c.paper : 'transparent',
-              borderWidth: selected ? StyleSheet.hairlineWidth : 0,
-              borderColor: c.hairline,
             }}
           >
             {o.glyph ? (
@@ -318,8 +427,6 @@ export function useNow(ms: number) {
   return now;
 }
 
-export const tap = () => Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium).catch(() => undefined);
-export const success = () => Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success).catch(() => undefined);
 
 const KNOB = 26;
 
@@ -360,19 +467,24 @@ export function TimeRuler({
   useEffect(() => {
     last.current = back;
   }, [back]);
+  // Pushed past either end: one firm knock, then nothing until it comes back inside.
+  const pressing = useRef(false);
   const set = (m: number) => {
     const next = Math.max(min, Math.min(max, m));
+    const over = m < min || m > max;
+    if (over && !pressing.current && next === last.current) haptic.edge();
+    pressing.current = over;
     if (next === last.current) return;
     last.current = next;
-    if (next % 5 === 0) Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light).catch(() => undefined);
-    else Haptics.selectionAsync().catch(() => undefined);
+    if (next % 5 === 0) haptic.notch();
+    else haptic.select();
     onChange(next);
   };
   const span = () => Math.max(1, box.current.width - KNOB);
   // Left is `max` minutes back, right is none.
   const follow = (pageX: number) => {
     const f = (pageX - box.current.x - KNOB / 2) / span();
-    set(Math.round((1 - Math.max(0, Math.min(1, f))) * max));
+    set(Math.round((1 - f) * max));
   };
   const [width, setWidth] = useState(0);
   const at = (m: number) => KNOB / 2 + (1 - m / max) * (width - KNOB);

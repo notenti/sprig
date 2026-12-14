@@ -1,10 +1,11 @@
 // Shortcuts: the kinds this phone keeps on Today (data/shortcuts.ts), two to a row under Diaper. Holding one in the
 // + sheet folds the sheet down into the next slot here (LogNowSheet). A tap logs it. Edit, or holding a tile, lets
 // the tiles be dragged into another order, and each gets a remove button.
-import * as Haptics from 'expo-haptics';
+import { haptic } from '../../ui/haptics';
 import { useEffect, useLayoutEffect, useRef, useState, type ComponentRef, type RefObject } from 'react';
 import { PanResponder, type PanResponderInstance, Pressable, View } from 'react-native';
-import Reanimated, { FadeOut, type SharedValue, useAnimatedStyle, useSharedValue, withTiming } from 'react-native-reanimated';
+import Reanimated, { FadeOut, type SharedValue, useAnimatedStyle, useSharedValue, withSpring, withTiming } from 'react-native-reanimated';
+import { MS, SPRINGS } from '../../ui/physics';
 import { KIND_TITLES } from '../../data/describe';
 import { clock } from '../../data/format';
 import { elapsed } from '../../data/model';
@@ -19,7 +20,7 @@ export const SHORTCUTS_TITLE = 'Shortcuts';
 export const TILE_HEIGHT = 64;
 export const GAP = 8;
 /** How long a hold takes, here and in the + sheet. */
-export const HOLD_MS = 450;
+export const HOLD_MS = MS.hold;
 
 const slotOf = (i: number, tileW: number) => ({ x: (i % 2) * (tileW + GAP), y: Math.floor(i / 2) * (TILE_HEIGHT + GAP) });
 const gridHeight = (slots: number) => {
@@ -84,7 +85,7 @@ export function Shortcuts(p: {
   const at = socket ? Math.min(order.length, p.landingAt ?? order.length) : order.length;
   const height = useSharedValue(gridHeight(slots));
   useEffect(() => {
-    height.set(withTiming(gridHeight(slots), { duration: 240 }));
+    height.set(withSpring(gridHeight(slots), SPRINGS.row));
   }, [slots, height]);
   const gridStyle = useAnimatedStyle(() => ({ height: height.value }));
 
@@ -100,7 +101,7 @@ export function Shortcuts(p: {
     const next = list.filter((k) => k !== kind);
     next.splice(to, 0, kind);
     if (next.join() !== list.join()) {
-      Haptics.selectionAsync().catch(() => undefined);
+      haptic.select();
       orderRef.current = next;
       setDragOrder(next);
     }
@@ -222,11 +223,12 @@ function Tile(p: {
   const lift = useSharedValue(0);
   const running = isTimerKind(kind) ? runningEvent(p.log, kind) : undefined;
 
-  // Slide to its slot when the order changes; while dragged, it follows the finger instead.
+  // Spring to its slot when the order changes (or when it is let go of, from under the finger); while dragged, it
+  // follows the finger instead.
   useEffect(() => {
     if (p.dragging) return;
-    x.set(withTiming(slot.x, { duration: 220 }));
-    y.set(withTiming(slot.y, { duration: 220 }));
+    x.set(withSpring(slot.x, SPRINGS.row));
+    y.set(withSpring(slot.y, SPRINGS.row));
   }, [slot.x, slot.y, p.dragging, x, y]);
 
 
@@ -251,7 +253,7 @@ function Tile(p: {
   const remove = solid(c, c.ink);
   return (
     <Reanimated.View
-      exiting={FadeOut.duration(160)}
+      exiting={FadeOut.duration(MS.fade)}
       style={[
         // The wash is on this view, with the shadow, so the shadow has a shape to follow.
         {
@@ -326,7 +328,7 @@ function tilePan(live: { current: TileProps }, m: TileMotion): PanResponderInsta
   const t = { at: 0, moved: false, held: false, dragging: false, from: 0, timer: undefined as ReturnType<typeof setTimeout> | undefined };
   const finish = (released: boolean) => {
     clearTimeout(t.timer);
-    m.lift.set(withTiming(0, { duration: 180 }));
+    m.lift.set(withSpring(0, SPRINGS.release));
     const p = live.current;
     if (t.dragging) p.onDrop();
     else if (released && !t.moved && !t.held && !p.editing && Date.now() - t.at < HOLD_MS) {
@@ -349,7 +351,7 @@ function tilePan(live: { current: TileProps }, m: TileMotion): PanResponderInsta
       m.lift.set(withTiming(1, { duration: HOLD_MS }));
       t.timer = setTimeout(() => {
         t.held = true;
-        Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium).catch(() => undefined);
+        haptic.hold();
         live.current.setScrollEnabled(false);
         live.current.onEnterEdit();
       }, HOLD_MS);
