@@ -86,18 +86,24 @@ function BagRow({ bag: b, first, next, now }: { bag: MilkBag; first: boolean; ne
       ]);
       return;
     }
-    Alert.alert(`${amount} bag`, detail, [
-      {
-        text: 'Used it',
-        onPress: () => {
-          Tracker.takeOutBag(b.id, 'used');
-          success();
+    Alert.alert(
+      `${amount} bag`,
+      detail,
+      [
+        {
+          text: 'Used it',
+          onPress: () => {
+            Tracker.takeOutBag(b.id, 'used');
+            success();
+          },
         },
-      },
-      { text: 'Threw it out', onPress: () => Tracker.takeOutBag(b.id, 'thrownOut') },
-      { text: 'Edit', onPress: () => router.push({ pathname: '/bag', params: { id: b.id } }) },
-      { text: 'Cancel', style: 'cancel' },
-    ]);
+        { text: 'Threw it out', onPress: () => Tracker.takeOutBag(b.id, 'thrownOut') },
+        { text: 'Edit', onPress: () => router.push({ pathname: '/bag', params: { id: b.id } }) },
+        { text: 'Cancel', style: 'cancel' },
+      ],
+      // Android shows three buttons at most and drops Cancel: tapping outside or Back closes it.
+      { cancelable: true },
+    );
   };
   const label = [amount, next ? 'use this one next' : null, detail, warn].filter(Boolean).join(', ');
   return (
