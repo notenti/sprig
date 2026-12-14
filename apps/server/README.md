@@ -10,6 +10,7 @@ through the contract in [`packages/shared/src/api.ts`](../../packages/shared/src
 | Worker, `src/index.ts` | Every request | Nothing. It checks sign-in tokens and sessions, then calls the two Durable Objects. |
 | `Directory`, `src/directory.ts` | One Durable Object | Which household each user is in, each household's invite code, and failed join attempts from the past hour. |
 | `Household`, `src/household.ts` | One Durable Object per household | The log and the baby's name, sex and birth date, as a TinyBase MergeableStore in its SQLite. |
+| Caregiver page, `src/caregiver-page.ts` | `GET /c/<token>` | Nothing: one static page; its font is in `public/` (static assets). |
 
 A user id is the sign-in provider's stable subject id, such as `google:1234`. The server stores no names, emails or
 profile photos. Deleting a household wipes its log for every member. The `Household` object then keeps one row with

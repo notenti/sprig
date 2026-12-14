@@ -1,3 +1,5 @@
 # Invite links (sprigbaby.app/join/ABC-234): one page reads the code from the address. A phone with Sprig opens
 # the app instead (Universal Links and App Links, from the files in .well-known).
 /join/* /join 200
+# Caregiver links (sprigbaby.app/c/<token>): the page and its data are the sync Worker's (apps/server).
+/c/* https://sprig-sync.otenti-nate.workers.dev/c/:splat 302
