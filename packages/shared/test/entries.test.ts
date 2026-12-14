@@ -13,7 +13,10 @@ import {
 	KINDS,
 	MEDICINES,
 	medicineToRow,
+	MILESTONES,
+	milestoneTickToRow,
 	parseEntry,
+	parseMilestoneTick,
 	parseMedicine,
 	parseReminder,
 	reminderToRow,
@@ -45,6 +48,7 @@ const FULL: Entry[] = [
 	{ id: id(), kind: "solids", at, deleted: false, note: "", foods: "Avocado, banana", solidsAmount: "some", reaction: "liked",
 		possibleAllergy: false },
 	{ id: id(), kind: "potty", at, deleted: false, note: "", pee: true, poop: false, outcome: "potty", prompted: true },
+	{ id: id(), kind: "question", at, deleted: false, note: "", text: "Is this rash normal?", askedAt: at + 60 * min },
 ];
 const MINIMAL: Entry[] = [
 	{ id: id(), kind: "feed", at, deleted: false, note: "", segments: [{ side: "right", start: at }] },
@@ -55,6 +59,7 @@ const MINIMAL: Entry[] = [
 	{ id: id(), kind: "sleep", at, deleted: false, note: "" },
 	{ id: id(), kind: "solids", at, deleted: false, note: "", foods: "Peas" },
 	{ id: id(), kind: "potty", at, deleted: false, note: "", pee: false, poop: true, outcome: "accident" },
+	{ id: id(), kind: "question", at, deleted: false, note: "", text: "When can she have water?" },
 ];
 
 const phoneStore = () => createMergeableStore().setTablesSchema(tablesSchema).setValuesSchema(valuesSchema);
@@ -257,5 +262,34 @@ describe("the household's medicines", () => {
 		const medicine = { id: id(), name: "Amoxicillin", dose: "5 mL", gapHours: 12, createdAt: at, deleted: false } as const;
 		const store = phoneStore().setRow(MEDICINES, medicine.id, medicineToRow(medicine) as Record<string, never>);
 		expect(parseMedicine(medicine.id, store.getRow(MEDICINES, medicine.id))).toEqual(medicine);
+	});
+});
+
+describe("the household's milestone ticks", () => {
+	it("round-trips a tick through its row, and every cell is one a phone may write", () => {
+		const tick = { id: id(), milestone: "6m-rolls-tummy-to-back", at, babyId: id(), createdAt: at, deleted: false } as const;
+		const row = milestoneTickToRow(tick);
+		expect(parseMilestoneTick(tick.id, row)).toEqual(tick);
+		for (const [cellId, cell] of Object.entries(row)) expect(isValidCell(MILESTONES, tick.id, cellId, cell), cellId).toBe(true);
+		expect(parseMilestoneTick(tick.id, { ...row, deleted: true })).toBeNull();
+		expect(parseMilestoneTick(tick.id, { ...row, milestone: null })).toBeNull();
+		expect(parseMilestoneTick(tick.id, { ...row, milestone: "" })).toBeNull();
+		const first = { id: id(), milestone: "2m-smiles", at, createdAt: at, deleted: false } as const;
+		expect(milestoneTickToRow(first).babyId).toBeNull();
+		expect(parseMilestoneTick(first.id, milestoneTickToRow(first))).toEqual(first);
+	});
+
+	it("refuses cells that aren't a tick's", () => {
+		const rowId = id();
+		for (const [cellId, cell] of [["note", ""], ["at", -1], ["milestone", null], ["deleted", undefined], ["kind", "growth"]] as const) {
+			expect(isValidCell(MILESTONES, rowId, cellId, cell), `${cellId} ${String(cell)}`).toBe(false);
+		}
+		expect(isValidCell(MILESTONES, "not-a-uuid", "milestone", "2m-smiles")).toBe(false);
+	});
+
+	it("keeps a tick in a phone's store", () => {
+		const tick = { id: id(), milestone: "1y-pulls-up-to-stand", at, createdAt: at, deleted: false } as const;
+		const store = phoneStore().setRow(MILESTONES, tick.id, milestoneTickToRow(tick) as Record<string, never>);
+		expect(parseMilestoneTick(tick.id, store.getRow(MILESTONES, tick.id))).toEqual(tick);
 	});
 });

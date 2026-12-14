@@ -12,7 +12,7 @@ import { Icon, kindColor, Text, usePalette, type GlyphFit } from '../ui/theme';
 export function editEntry(e: Entry, replace = false) {
   // A running feed is changed with its side buttons on Today, not in the editor.
   if (e.kind === 'feed' && e.endAt === null) return router.navigate('/');
-  const pathname = e.kind === 'feed' ? '/feed' : e.kind === 'diaper' ? '/diaper' : '/event';
+  const pathname = e.kind === 'feed' ? '/feed' : e.kind === 'diaper' ? '/diaper' : e.kind === 'question' ? '/question' : '/event';
   const go = replace ? router.replace : router.push;
   go({ pathname, params: { id: e.id } });
 }

@@ -4,6 +4,7 @@
 import { KIND_TITLES, methodTitle, REACTION_TITLES, sleepName } from '../data/describe';
 import { age, capitalize, duration, time } from '../data/format';
 import { foodsTried } from '../data/foods';
+import { asked, toAsk } from '../data/questions';
 import { eventIsRunning, isDiaper, isEvent, isFeed, isFever, sideSeconds, totalSeconds } from '../data/model';
 import { addDays, startOfDay } from '../data/queries';
 import type { BabySex, DiaperEntry, Entry, EventEntry, FeedEntry } from '../data/schema';
@@ -12,7 +13,10 @@ import { length, temperature, volume, weight } from '../data/units';
 import { describePercentile, lms, months, percentile, zScore } from '../features/growth/standards';
 import { light } from '../ui/palette';
 
-export type ReportBaby = { name: string; birth: number | null; sex: BabySex | null };
+/** A milestone ticked off: the CDC's words, the checklist age it's from ("6 months"), and when it was seen. */
+export type ReportMilestone = { text: string; age: string; at: number };
+/** `milestones`: every one ticked so far, in the checklist's order. */
+export type ReportBaby = { name: string; birth: number | null; sex: BabySex | null; milestones?: readonly ReportMilestone[] };
 
 const esc = (s: string) => s.replace(/[&<>"]/g, (ch) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[ch]!);
 const day = (t: number) => new Date(t).toLocaleDateString([], { weekday: 'short', month: 'short', day: 'numeric' });
@@ -83,7 +87,22 @@ export function reportHTML(log: readonly Entry[], baby: ReportBaby, days: number
   const sum = (f: (r: Day) => number) => rows.reduce((t, r) => t + f(r), 0);
   const of = (kind: EventEntry['kind']) => events.filter((e) => e.kind === kind);
 
+  // In order: what the visit is for (questions to ask), then the period's figures, then the baby's records, then day by day.
   const sections: string[] = [];
+
+  // Ask the doctor: everything still to ask, whenever it was noted, and what was asked in this period.
+  const open = toAsk(log);
+  const askedHere = asked(log).filter((q) => q.askedAt! >= start && q.askedAt! < end);
+  if (open.length || askedHere.length)
+    sections.push(
+      section(
+        'Questions',
+        [
+          ...open.map((q) => fact(`Noted ${date(q.at)}`, esc(q.text))),
+          ...askedHere.map((q) => fact(`Asked ${date(q.askedAt!)}`, `<span class="note">${esc(q.text)}</span>`)),
+        ].join(''),
+      ),
+    );
 
   // Feeds
   if (fedDays > 0) {
@@ -220,6 +239,16 @@ export function reportHTML(log: readonly Entry[], baby: ReportBaby, days: number
 
   const meds = of('medicine').sort((a, b) => a.at - b.at);
   if (meds.length) sections.push(section('Medicine', meds.map((m) => fact(when(m.at), esc([m.name, m.dose].filter(Boolean).join(', ') || 'Medicine'))).join('')));
+
+  // Milestones: every one ticked so far, not only this period, since the checklist is a record of firsts.
+  if (baby.milestones?.length)
+    sections.push(
+      section(
+        'Milestones',
+        baby.milestones.map((m) => fact(date(m.at), esc(m.text), `by ${m.age}`)).join('') +
+          '<p class="muted">Ticked in Sprig against the CDC’s “Learn the Signs. Act Early.” milestone checklists (what most children do by each age), dated when first seen. All ticked so far, not only this period.</p>',
+      ),
+    );
 
   const noted = inRange.filter((e) => e.note.trim()).sort((a, b) => a.at - b.at);
   if (noted.length)

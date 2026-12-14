@@ -92,6 +92,8 @@ export default function RootLayout() {
         <Stack.Screen name="reminder" options={sheet} />
         <Stack.Screen name="medicines" />
         <Stack.Screen name="medicine" options={sheet} />
+        <Stack.Screen name="question" options={sheet} />
+        <Stack.Screen name="milestone" options={sheet} />
         <Stack.Screen name="report" />
         {/* Always Midnight, with no status bar to light the room. */}
         <Stack.Screen
