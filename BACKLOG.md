@@ -30,7 +30,6 @@ In order: each needs the one before.
 
 ## Milk storage
 
-- [ ] Bottle timers: a "use by" countdown when a bottle is made (formula and breast milk differ, per the CDC), on Today's running-timer card, with a reminder
 - [ ] Freezer stash: bags from a pump entry or by hand (amount, date pumped), oldest first, "use this one next", used or thrown out, age warnings; in the + sheet, not a Today section
 
 ## Doctor
