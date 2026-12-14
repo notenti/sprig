@@ -7,6 +7,7 @@ import { Alert, Linking, Pressable, ScrollView, Switch, View } from 'react-nativ
 import { useBabies } from '../data/babies';
 import { dateTime, duration } from '../data/format';
 import { useEntries } from '../data/log';
+import { useMedicines } from '../data/medicines';
 import { useReminders, type Reminder } from '../data/reminders';
 import * as Tracker from '../data/tracker';
 import { updateSettings, useSettings, type Reminders } from '../data/settings';
@@ -22,11 +23,12 @@ export default function RemindersScreen() {
   const c = usePalette();
   const log = useEntries();
   const now = useNow(30_000);
-  const { reminders: r, medicineGaps } = useSettings();
+  const { reminders: r } = useSettings();
+  const saved = useMedicines();
   const { current } = useBabies();
   const custom = useReminders();
   const upcoming = useMemo(() => plannedReminders(log, r, custom, current.name, now), [log, r, custom, current.name, now]);
-  const medicines = useMemo(() => nextDoses(log), [log, medicineGaps]); // eslint-disable-line react-hooks/exhaustive-deps
+  const medicines = useMemo(() => nextDoses(log), [log, saved]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const set = (change: Partial<Reminders>) => updateSettings({ reminders: { ...r, ...change } });
   const denied = useNotificationsDenied();
@@ -76,7 +78,7 @@ export default function RemindersScreen() {
           title="Medicine"
           on={r.medicine.on}
           onToggle={(on) => (on ? turnOn({ medicine: { on } }) : set({ medicine: { on } }))}
-          footer="When the next dose of a medicine is allowed. Set the hours between doses in a medicine's sheet."
+          footer="When the next dose of a medicine is allowed. Set the hours between doses in Settings › Medicines."
         >
           {medicines.length === 0 ? (
             <Text variant="subheadline" tone="secondary">

@@ -2,7 +2,7 @@
 // table, and that baby's profile is three store values. A household with more than one baby keeps each further
 // baby as a row of `babies` and that baby's entries in a table of their own, `entries:<baby id>`, so a phone on an
 // older build (which reads only `entries`) never mixes two babies' logs. The household's one-off reminders are rows
-// of `reminders`, which an older build doesn't read. Two phones merge it cell by cell, so this file is the one place that says
+// of `reminders`, and the medicines it gives are rows of `medicines`; an older build reads neither. Two phones merge it cell by cell, so this file is the one place that says
 // which cells exist, what each may hold, and which belong to which kind.
 //
 // Raw values came from the original Swift app's enums and never change: they are stored, synced to phones on
@@ -13,6 +13,8 @@ export const ENTRIES = "entries";
 export const BABIES = "babies";
 /** The household's one-off reminders: every phone in the household reminds at each one's time. */
 export const REMINDERS = "reminders";
+/** The household's medicines: each set up once (its dose, the least hours between doses) and given from a list. */
+export const MEDICINES = "medicines";
 /** The table of a further baby's entries. The first baby's are in `entries`. */
 export const entriesTableOf = (babyId: string | null): string => (babyId === null ? ENTRIES : `${ENTRIES}:${babyId}`);
 /** The baby a table of entries belongs to: null for `entries`, undefined for a table that isn't one. */
@@ -129,6 +131,21 @@ const REMINDER_CELLS = {
 	deleted: required("boolean"),
 } as const satisfies Record<string, CellSpec>;
 
+/**
+ * A medicine the household gives. A dose is still a `medicine` entry carrying the name and dose, so History, export
+ * and older builds read it as before; a medicine's doses are the entries with its name. `babyId` is null for the
+ * first baby. `finished` takes it off the list without touching its doses. Deletes are soft.
+ */
+const MEDICINE_CELLS = {
+	name: required("string"),
+	dose: required("string"),
+	gapHours: optional("number"),
+	babyId: optional("string"),
+	finished: optional("boolean"),
+	createdAt: required("number"),
+	deleted: required("boolean"),
+} as const satisfies Record<string, CellSpec>;
+
 const VALUES = {
 	babyBirthDate: optional("date"),
 	babySex: optional(BABY_SEXES),
@@ -156,6 +173,8 @@ type Simplify<T> = { [K in keyof T]: T[K] } & {};
 export type Baby = Simplify<{ id: EntryId } & Fields<typeof BABY_CELLS>>;
 
 export type Reminder = Simplify<{ id: EntryId } & Fields<typeof REMINDER_CELLS>>;
+
+export type Medicine = Simplify<{ id: EntryId } & Fields<typeof MEDICINE_CELLS>>;
 
 export type EntryOf<K extends Kind> = Simplify<
 	{ id: EntryId; kind: K } & Fields<typeof COMMON_CELLS> & Fields<(typeof KIND_CELLS)[K]>
@@ -231,7 +250,7 @@ const isValid = (spec: CellSpec | undefined, value: unknown) =>
 	spec !== undefined && value !== undefined && (value === null ? spec.optional : isOfType(spec.type, value));
 
 /**
- * Whether a phone may write this cell: a known cell of a baby's entries table, of `babies` or of `reminders`, on a lowercase UUID
+ * Whether a phone may write this cell: a known cell of a baby's entries table, of `babies`, `reminders` or `medicines`, on a lowercase UUID
  * row, holding its type. `undefined` means removing the cell, which is refused, so deletes stay soft and rows stay
  * whole.
  */
@@ -239,6 +258,7 @@ export function isValidCell(tableId: string, rowId: string, cellId: string, cell
 	if (!isEntryId(rowId)) return false;
 	if (tableId === BABIES) return isValid(Object.hasOwn(BABY_CELLS, cellId) ? BABY_CELLS[cellId as keyof typeof BABY_CELLS] : undefined, cell);
 	if (tableId === REMINDERS) return isValid(Object.hasOwn(REMINDER_CELLS, cellId) ? REMINDER_CELLS[cellId as keyof typeof REMINDER_CELLS] : undefined, cell);
+	if (tableId === MEDICINES) return isValid(Object.hasOwn(MEDICINE_CELLS, cellId) ? MEDICINE_CELLS[cellId as keyof typeof MEDICINE_CELLS] : undefined, cell);
 	return babyOfTable(tableId) !== undefined && isValid(CELLS.get(cellId), cell);
 }
 
@@ -279,6 +299,28 @@ export function parseReminder(id: string, row: Readonly<Record<string, unknown>>
 /** A reminder's row: every cell. */
 export function reminderToRow(reminder: Reminder): EntryRow {
 	return { at: reminder.at, title: reminder.title, createdAt: reminder.createdAt, deleted: reminder.deleted };
+}
+
+/** Reads a stored row of `medicines`, or null for a deleted or broken one. Optional cells not set are absent. */
+export function parseMedicine(id: string, row: Readonly<Record<string, unknown>>): Medicine | null {
+	if (!isEntryId(id)) return null;
+	const medicine: Record<string, unknown> = { id };
+	for (const [cellId, spec] of Object.entries<CellSpec>(MEDICINE_CELLS)) {
+		const cell = row[cellId];
+		if (cell === undefined || cell === null) {
+			if (spec.optional) continue;
+			return null;
+		}
+		if (!isOfType(spec.type, cell)) return null;
+		medicine[cellId] = cell;
+	}
+	return medicine.deleted ? null : (medicine as Medicine);
+}
+
+/** A medicine's row: every cell, null for what isn't set. */
+export function medicineToRow(medicine: Medicine): EntryRow {
+	const fields: Readonly<Record<string, unknown>> = medicine;
+	return Object.fromEntries(Object.keys(MEDICINE_CELLS).map((cellId) => [cellId, (fields[cellId] ?? null) as EntryRow[string]]));
 }
 
 /** Whether a phone may write this store value. Clearing one writes null; removing it is refused. */
@@ -348,10 +390,11 @@ export const entriesSchema: Record<string, SchemaCell> = Object.fromEntries(
 const rowSchema = (cells: Record<string, CellSpec>) =>
 	Object.fromEntries(Object.entries(cells).map(([cellId, spec]) => [cellId, toSchema(spec, !spec.optional)]));
 
-export const tablesSchema: Record<typeof ENTRIES | typeof BABIES | typeof REMINDERS, Record<string, SchemaCell>> = {
+export const tablesSchema: Record<typeof ENTRIES | typeof BABIES | typeof REMINDERS | typeof MEDICINES, Record<string, SchemaCell>> = {
 	[ENTRIES]: entriesSchema,
 	[BABIES]: rowSchema(BABY_CELLS),
 	[REMINDERS]: rowSchema(REMINDER_CELLS),
+	[MEDICINES]: rowSchema(MEDICINE_CELLS),
 };
 
 export const valuesSchema: Record<keyof typeof VALUES, SchemaCell> = {

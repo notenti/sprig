@@ -7,7 +7,8 @@ import { randomUUID as uuid } from 'expo-crypto';
 import { entries, entriesTable, entry } from './log';
 import { other, runningSegment, totalSeconds, type DiaperKind, hasPee, hasPoop } from './model';
 import { activeFeed, lastEvent, runningEvent, suggestedSide } from './queries';
-import { REMINDERS, reminderToRow, type EntryId } from '@sprig/shared';
+import { MEDICINES, medicineToRow, REMINDERS, reminderToRow, type EntryId, type Medicine } from '@sprig/shared';
+import { currentBaby } from './babies';
 import {
   dateKey,
   entryToRow,
@@ -289,4 +290,40 @@ export function addReminder(at: number, title: string) {
 /** Soft delete, like entries: gone from every phone in the household. */
 export function removeReminder(id: string) {
   if (store.hasRow(REMINDERS, id)) store.setCell(REMINDERS, id, 'deleted', true);
+}
+
+// MARK: Medicines
+
+type MedicineFields = { name: string; dose: string; gapHours: number | null };
+
+/** A medicine set up for the household, for the shown baby unless another is named. Returns its id. */
+export function addMedicine(f: MedicineFields, babyId: string | null = currentBaby().id) {
+  const id = newId() as EntryId;
+  const gapHours = f.gapHours !== null && f.gapHours > 0 ? f.gapHours : undefined;
+  const m: Medicine = { id, name: f.name.trim(), dose: f.dose.trim(), gapHours, babyId: babyId ?? undefined, createdAt: Date.now(), deleted: false };
+  store.setPartialRow(MEDICINES, id, medicineToRow(m) as Record<string, never>);
+  return id;
+}
+
+/** Changes what's set for a medicine. Only the cells given are written, so a partner's change to another survives. */
+export function updateMedicine(id: string, f: Partial<MedicineFields> & { finished?: boolean }) {
+  if (!store.hasRow(MEDICINES, id)) return;
+  const row: Record<string, string | number | boolean | null> = {};
+  if (f.name !== undefined) row.name = f.name.trim();
+  if (f.dose !== undefined) row.dose = f.dose.trim();
+  if (f.gapHours !== undefined) row.gapHours = f.gapHours !== null && f.gapHours > 0 ? f.gapHours : null;
+  if (f.finished !== undefined) row.finished = f.finished;
+  store.setPartialRow(MEDICINES, id, row as Record<string, never>);
+}
+
+/** Soft delete: gone from every phone's list. Its doses stay in History. */
+export function removeMedicine(id: string) {
+  if (store.hasRow(MEDICINES, id)) store.setCell(MEDICINES, id, 'deleted', true);
+}
+
+/** Logs a dose of a medicine now (or at `at`), with its name and dose. Returns the entry's id, for Undo. */
+export function giveDose(m: { name: string; dose: string }, at = Date.now()) {
+  const e = { ...blankEvent('medicine', at), name: m.name.trim(), dose: m.dose.trim() };
+  write(e);
+  return e.id;
 }

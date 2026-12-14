@@ -1,16 +1,18 @@
 // Today's lower half: a sleep or tummy-time timer that's running, To do (medicine doses, checked off once given,
 // and the household's one-off reminders), and today so far. Everything else is logged from the + sheet.
 import { router } from 'expo-router';
+import { useEffect, useState } from 'react';
 import { Pressable, View } from 'react-native';
 import { ago, duration, time, timeOnDay } from '../../data/format';
 import { elapsed } from '../../data/model';
+import { findMedicine, useMedicines } from '../../data/medicines';
 import { useReminders } from '../../data/reminders';
 import { addDays, startOfDay, type DayCounts } from '../../data/queries';
 import type { Entry, EventEntry } from '../../data/schema';
 import { sleepTotals } from '../../data/sleep';
 import * as Tracker from '../../data/tracker';
 import { medicineGap, nextDoses } from '../../reminders/medicine';
-import { Hairline, LineButton, SectionHead, tap, useNow } from '../../ui/components';
+import { Hairline, LineButton, SectionHead, success, tap, useNow } from '../../ui/components';
 import { tint } from '../../ui/palette';
 import { Icon, solid, Text, TILE, usePalette, type Glyph } from '../../ui/theme';
 import { TimerFace } from './TimerFace';
@@ -96,6 +98,8 @@ type Item = {
 
 /** A medicine given about once a day reads by the day ("Not yet today"); a shorter gap reads by the clock. */
 const DAILY_GAP = 20;
+/** How long a dose given from To do can be taken back with Undo. */
+const UNDO_MS = 8000;
 
 /** An item's glyph in a round badge on wash, like Today so far's rows; a faded check once it's done. */
 function Badge({ glyph, done }: { glyph: Glyph; done?: boolean }) {
@@ -111,12 +115,21 @@ function Badge({ glyph, done }: { glyph: Glyph; done?: boolean }) {
  * To do: the day's jobs, each with its one action, checked off once done: each medicine given lately that has a gap
  * set, and the household's one-off reminders from an hour ago to 12 hours ahead. Hidden when there's nothing. A dose
  * given on either phone checks its medicine off (a daily one until midnight, others until the next dose is allowed),
- * so nobody gives it twice.
+ * so nobody gives it twice. Gave it logs the medicine's usual dose at once, with Undo for a few seconds; touch and
+ * hold it for another time or dose.
  * (Sleep isn't here: it starts from the + sheet or a shortcut, and how long the baby's been awake is in Since last.)
  */
 export function ToDo({ log, now }: { log: Entry[]; now: number }) {
   const c = usePalette();
   const reminders = useReminders();
+  useMedicines(); // Their hours between doses decide what's here.
+  // The dose just logged here, which its row can take back for a few seconds.
+  const [given, setGiven] = useState<{ key: string; id: string } | null>(null);
+  useEffect(() => {
+    if (!given) return;
+    const t = setTimeout(() => setGiven(null), UNDO_MS);
+    return () => clearTimeout(t);
+  }, [given]);
   const items: Item[] = [];
   const today = startOfDay(now);
 
@@ -131,20 +144,41 @@ export function ToDo({ log, now }: { log: Entry[]; now: number }) {
         glyph: 'medicine',
         caption,
         button: 'Gave it',
-        label: `Log a dose of ${d.name}`,
-        hint: 'Opens the medicine at its last dose',
-        onPress: () => router.push({ pathname: '/event', params: { kind: 'medicine', name: d.name } }),
+        label: `Gave ${d.name}`,
+        hint: 'Logs a dose now. Touch and hold for another time or dose',
+        onPress: () => {
+          const m = findMedicine(d.name);
+          const id = Tracker.giveDose({ name: m?.name ?? d.name, dose: m?.dose ?? d.last.dose });
+          success();
+          setGiven({ key: base.key, id });
+        },
+        onLongPress: () => router.push({ pathname: '/event', params: { kind: 'medicine', name: d.name } }),
       });
-    const given = (caption: string) =>
-      items.push({ ...base, glyph: 'medicine', done: true, caption, label: `${d.name}, ${caption}`, hint: 'Opens the dose', onPress: () => showEntry(d.last) });
+    const justGiven = given?.key === base.key && given.id === d.last.id ? given : null;
+    const markGiven = (caption: string) =>
+      items.push({
+        ...base,
+        glyph: 'medicine',
+        done: true,
+        caption,
+        label: justGiven ? `Undo ${d.name}` : `${d.name}, ${caption}`,
+        hint: justGiven ? 'Takes back the dose just logged' : 'Opens the dose',
+        ...(justGiven && { button: 'Undo' }),
+        onPress: () => {
+          if (!justGiven) return showEntry(d.last);
+          Tracker.remove(justGiven.id);
+          setGiven(null);
+          tap();
+        },
+      });
 
     if (gap >= DAILY_GAP) {
       // By the day: checked off from the dose until midnight, then "Not yet today" until the day after; then it drops off.
-      if (last >= today) given(`Given at ${time(last)} · again tomorrow`);
+      if (last >= today) markGiven(`Given at ${time(last)} · again tomorrow`);
       else if (last >= addDays(today, -1)) give(allowed ? `Not yet today · last ${time(last)}` : `Not yet today · okay after ${time(d.at)}`);
     } else if (!allowed) {
       // By the clock: checked off until the next dose is allowed, then it can be given until 6 hours past that.
-      given(`Given at ${time(last)} · again after ${time(d.at)}`);
+      markGiven(`Given at ${time(last)} · again after ${time(d.at)}`);
     } else if (d.at >= now - 6 * HOUR) {
       give(`Okay to give now · last ${time(last)}`);
     }

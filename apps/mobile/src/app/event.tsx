@@ -3,9 +3,9 @@
 // EventEditor.swift and EventDraft in Events.swift.
 import { router, useLocalSearchParams } from 'expo-router';
 import { useMemo, useState } from 'react';
-import { ScrollView, Switch, View } from 'react-native';
+import { Alert, Pressable, ScrollView, Switch, View } from 'react-native';
 import { contentsTitle, KIND_TITLES, methodTitle, OUTCOME_TITLES, placeTitle, REACTION_TITLES, SOLIDS_AMOUNT_TITLES } from '../data/describe';
-import { duration, time } from '../data/format';
+import { duration, time, timeOnDay } from '../data/format';
 import { entries, entry } from '../data/log';
 import { elapsed, eventIsRunning } from '../data/model';
 import { lastEvent, recentFoods, recentMedicines, splitFoods } from '../data/queries';
@@ -26,11 +26,12 @@ import {
   type SolidsReaction,
   type TemperatureMethod,
 } from '../data/schema';
-import { medicineGap, nextDoseAt, setMedicineGap } from '../reminders/medicine';
+import { findMedicine, lastDoseOf, medicineKey, medicines as savedMedicines, useMedicines, type Medicine } from '../data/medicines';
+import { medicineGap, nextDoseAt } from '../reminders/medicine';
 import * as Tracker from '../data/tracker';
 import * as Units from '../data/units';
 import { DateTimeField, DeleteButton, MissingEntry, NoteField, NumberInput, numberText, parseNumber, Row, Section, Sheet, TextField } from '../features/editor/Form';
-import { ButtonLabel, Choices, LineButton, Segmented, success, useNow } from '../ui/components';
+import { ButtonLabel, Choices, Hairline, LineButton, Segmented, success, useNow } from '../ui/components';
 import { Icon, solid, Text, usePalette } from '../ui/theme';
 
 const MIN = 60_000;
@@ -121,7 +122,9 @@ function EventForm({ params, existing, kind }: { params: Params; existing: Event
   const initial = useMemo(() => {
     if (!existing) {
       const named = kind === 'medicine' && params.name ? recentMedicines(entries(), 50).find((m) => m.name.toLowerCase() === params.name!.toLowerCase()) : undefined;
-      const fresh = newDraft(kind, named ?? lastEvent(entries(), kind));
+      // With medicines set up, they're the quick way; the form below starts empty for something else.
+      const listed = kind === 'medicine' && !params.name && savedMedicines().some((m) => !m.finished);
+      const fresh = newDraft(kind, named ?? (listed ? undefined : lastEvent(entries(), kind)));
       if (kind === 'potty') {
         const type = params.type === 'pee' || params.type === 'poop' || params.type === 'both' ? params.type : null;
         if (type) fresh.d = { ...fresh.d, pee: type !== 'poop', poop: type !== 'pee' };
@@ -158,6 +161,10 @@ function EventForm({ params, existing, kind }: { params: Params; existing: Event
 
   const now = useNow(30_000);
   const [d, setD] = useState<Draft>(initial.d);
+  // A new medicine's name: added to the household's medicines on save (unless turned off), with its hours.
+  const [keep, setKeep] = useState(true);
+  const [newGap, setNewGap] = useState('');
+  const saved = useMedicines();
   const set = (change: Partial<Draft>) => setD((x) => ({ ...x, ...change }));
   const [amount, setAmount] = useState(volumeText(initial.ml));
   const [left, setLeft] = useState(volumeText(initial.left));
@@ -277,12 +284,16 @@ function EventForm({ params, existing, kind }: { params: Params; existing: Event
       outcome: kind === 'potty' ? d.outcome : null,
       prompted: kind === 'potty' ? d.prompted : null,
     });
+    if (kind === 'medicine' && !existing && keep && !findMedicine(d.name)) Tracker.addMedicine({ name: d.name, dose: d.dose, gapHours: parseNumber(newGap) });
     success();
     router.back();
   }
 
   const title = !existing ? `Add ${KIND_TITLES[kind].toLowerCase()}` : running && kind === 'bottle' ? 'Finish bottle' : `Edit ${KIND_TITLES[kind].toLowerCase()}`;
-  const medicines = kind === 'medicine' ? recentMedicines(entries()) : [];
+  const savedMedicine = kind === 'medicine' ? findMedicine(d.name) : undefined;
+  const inUse = kind === 'medicine' && !existing && !params.name ? saved.filter((m) => !m.finished) : [];
+  // Recent doses as chips, but not the medicines already listed above.
+  const medicines = kind === 'medicine' ? recentMedicines(entries()).filter((m) => !inUse.some((u) => medicineKey(u.name) === medicineKey(m.name))) : [];
   const foods = kind === 'solids' ? recentFoods(entries()) : [];
   const chosenFoods = new Set(splitFoods(d.foods).map((f) => f.toLowerCase()));
   const toggleFood = (food: string) => {
@@ -295,7 +306,9 @@ function EventForm({ params, existing, kind }: { params: Params; existing: Event
 
   return (
     <Sheet title={title} onSave={save} canSave={canSave}>
+      {inUse.length > 0 && <GiveNow medicines={inUse} now={now} />}
       <Section
+        header={inUse.length > 0 ? 'Something else' : undefined}
         footer={
           running
             ? kind === 'sleep'
@@ -390,19 +403,38 @@ function EventForm({ params, existing, kind }: { params: Params; existing: Event
             ) : undefined
           }
         >
-          <TextField value={d.name} onChangeText={(name) => set({ name })} placeholder="Name" autoCapitalize="words" autoFocus={!existing && !d.name} accessibilityLabel="Name" />
+          <TextField value={d.name} onChangeText={(name) => set({ name })} placeholder="Name" autoCapitalize="words" autoFocus={!existing && !d.name && inUse.length === 0} accessibilityLabel="Name" />
           <TextField value={d.dose} onChangeText={(dose) => set({ dose })} placeholder="Dose (e.g. 2.5 mL)" accessibilityLabel="Dose" />
         </Section>
       )}
 
-      {kind === 'medicine' && d.name.trim() !== '' && (
+      {kind === 'medicine' && d.name.trim() !== '' && !savedMedicine && !existing && (
+        <Section footer="Set up once, it's one tap to give next time, from the top of this sheet. Change it in Settings › Medicines.">
+          <Row label="Add to your medicines" last={!keep}>
+            <Switch
+              accessibilityLabel="Add to your medicines"
+              value={keep}
+              onValueChange={setKeep}
+              trackColor={{ true: solid(c, c.ink).fill, false: c.hairline }}
+              thumbColor={keep ? solid(c, c.ink).ink : c.stone}
+            />
+          </Row>
+          {keep && (
+            <Row label="Hours between doses" last>
+              <NumberInput value={newGap} onChangeText={setNewGap} unit="h" accessibilityLabel="Least hours between doses" />
+            </Row>
+          )}
+        </Section>
+      )}
+
+      {kind === 'medicine' && savedMedicine && (
         <Section
           footer={
             nextDose !== null && nextDose > now ? (
               <View style={{ flexDirection: 'row', gap: 6, alignItems: 'center' }}>
                 <Icon name="warning" text="footnote" color={c.ink} />
                 <Text variant="footnote" color={c.ink}>
-                  The last dose was less than {gap} h ago. Next dose allowed at {time(nextDose)}.
+                  The last dose was less than {gap} h ago. Next dose allowed at {timeOnDay(nextDose, now)}.
                 </Text>
               </View>
             ) : (
@@ -410,7 +442,7 @@ function EventForm({ params, existing, kind }: { params: Params; existing: Event
             )
           }
         >
-          <MedicineGapRow name={d.name} />
+          <MedicineGapRow key={savedMedicine.id} medicine={savedMedicine} />
         </Section>
       )}
 
@@ -595,21 +627,81 @@ function EventForm({ params, existing, kind }: { params: Params; existing: Event
   );
 }
 
-/** The least hours between two doses of this medicine, kept on this phone by name. */
-function MedicineGapRow({ name }: { name: string }) {
-  const gap = medicineGap(name);
-  const [text, setText] = useState(gap !== null ? numberText(gap) : '');
+/** The least hours between two doses of this medicine: the household's, changed for both phones as it's typed. */
+function MedicineGapRow({ medicine }: { medicine: Medicine }) {
+  const [text, setText] = useState(medicine.gapHours ? numberText(medicine.gapHours) : '');
   return (
     <Row label="Hours between doses" last>
       <NumberInput
         value={text}
         onChangeText={(t) => {
           setText(t);
-          setMedicineGap(name, parseNumber(t));
+          Tracker.updateMedicine(medicine.id, { gapHours: parseNumber(t) });
         }}
         unit="h"
         accessibilityLabel="Least hours between doses"
       />
     </Row>
+  );
+}
+
+/**
+ * The household's medicines in use, each one tap to give now with its usual dose. One given sooner than its hours
+ * between doses asks first. Another time or dose is Something else, below.
+ */
+function GiveNow({ medicines, now }: { medicines: Medicine[]; now: number }) {
+  const c = usePalette();
+  const log = entries();
+  const give = (m: Medicine) => {
+    Tracker.giveDose(m);
+    success();
+    router.back();
+  };
+  return (
+    <Section header="Give now" footer="Logs the usual dose now. For another time or dose, use Something else.">
+      {medicines.map((m, i) => {
+        const last = lastDoseOf(log, m.name);
+        const allowedAt = nextDoseAt(log, m.name);
+        const early = last !== undefined && allowedAt !== null && allowedAt > now;
+        const caption = early ? `Next dose allowed at ${timeOnDay(allowedAt, now)}` : [m.dose, last ? `last ${timeOnDay(last.at, now)}` : ''].filter(Boolean).join(' · ');
+        return (
+          <View key={m.id}>
+            {i > 0 && <Hairline />}
+            <Pressable
+              onPress={() => {
+                if (!early) return give(m);
+                Alert.alert(`Give ${m.name} now?`, `The last dose was at ${time(last.at)}. With ${m.gapHours} h between doses, the next is allowed at ${timeOnDay(allowedAt, now)}.`, [
+                  { text: 'Give now', onPress: () => give(m) },
+                  { text: 'Cancel', style: 'cancel' },
+                ]);
+              }}
+              onLongPress={() => router.push({ pathname: '/medicine', params: { id: m.id } })}
+              accessibilityRole="button"
+              accessibilityLabel={[`Give ${m.name}`, caption].filter(Boolean).join(', ')}
+              accessibilityHint="Logs a dose now. Touch and hold to change the medicine"
+              style={({ pressed }) => ({ flexDirection: 'row', alignItems: 'center', gap: 12, minHeight: 56, paddingVertical: 8, opacity: pressed ? 0.6 : 1 })}
+            >
+              <Icon name="medicine" role="lead" color={c.ink} />
+              <View style={{ flex: 1, gap: 2 }}>
+                <Text variant="body" weight={600} color={c.ink} numberOfLines={1}>
+                  {m.name}
+                </Text>
+                {caption !== '' && (
+                  <View style={{ flexDirection: 'row', alignItems: 'center', gap: 4 }}>
+                    {early && <Icon name="warning" text="footnote" color={c.ink} />}
+                    <Text variant="footnote" tone={early ? 'ink' : 'secondary'} figures numberOfLines={1}>
+                      {caption}
+                    </Text>
+                  </View>
+                )}
+              </View>
+              <Text variant="subheadline" weight={600} color={c.ink}>
+                Give
+              </Text>
+            </Pressable>
+          </View>
+        );
+      })}
+    </Section>
   );
 }

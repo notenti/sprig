@@ -41,7 +41,8 @@ The full tour of what Sprig does, screen by screen. The [README](../README.md) h
   given lately with the hours between doses set, and the household's one-off reminders (Done); it's
   hidden when there's nothing on it. A medicine given about once a day (20 h or more apart) reads by
   the day: checked off with the time it was given until midnight, then "Not yet today" with Gave it
-  (which opens the medicine at its last dose) through the next day. A shorter gap reads by the clock:
+  through the next day. Gave it logs the dose at once, with Undo for a few seconds; touch and hold
+  for another time or dose. A shorter gap reads by the clock:
   checked off until the next dose is allowed ("again after 2:40 PM"), then "Okay to give now".
   A dose logged on either phone checks it off, so nobody gives it twice. What's still to do comes
   first; tap something checked off to see the dose. Sleep starts
@@ -133,7 +134,14 @@ The full tour of what Sprig does, screen by screen. The [README](../README.md) h
   every baby, deleted ones included, and the baby's profile), which you keep in iCloud Drive, Drive or your
   email so a lost phone doesn't lose anything. **Import › From a Sprig file** adds what this phone is missing and never
   changes or removes a row that's already here (format and rules: `packages/shared/src/backup.ts`).
-- **Settings**: a short list (Sharing; Display; Details when logging; Export; About), each row saying what
+- **Medicines** (Settings › Medicines) are the household's, in the shared log (the `medicines` table):
+  a name, the usual dose and the hours between doses, set once for each baby. The medicine sheet
+  lists them under Give now, one tap to log a dose (it asks first if the next dose isn't allowed
+  yet); a new name can be added to the list from the same sheet. Finished with it takes one off the
+  list and keeps its doses in History. Doses are matched to a medicine by name, so renaming one
+  leaves earlier doses under the old name. Each phone's hours between doses from before moved here
+  at the first launch.
+- **Settings**: a short list (Sharing; Display; Medicines; Details when logging; Export; About), each row saying what
   it is set to and opening a page of its own. About has the version, that Sprig isn't medical advice, the
   credits, and links to the privacy policy and support pages once the website's address is set
   (`expo.extra.siteUrl`).

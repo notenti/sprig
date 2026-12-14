@@ -5,7 +5,8 @@
   first baby, whose profile is three store values; each further baby is a row of `babies` with its
   own `entries:<id>` table, so a phone on an older build (which reads only `entries`) never mixes
   two babies (`src/data/babies.ts`). The household's one-off reminders are rows of `reminders`
-  (`src/data/reminders.ts`), which older builds ignore. The cell spec in `packages/shared` (`@sprig/shared`) says
+  (`src/data/reminders.ts`), and its medicines rows of `medicines` (`src/data/medicines.ts`), which
+  older builds ignore. The cell spec in `packages/shared` (`@sprig/shared`) says
   what each cell may hold, and the server refuses anything else.
 - **One writer**: every change goes through `src/data/tracker.ts`. Screens read through
   `src/data/log.ts`. After every change `src/widgets/publish.ts` redraws the widgets, the Android
