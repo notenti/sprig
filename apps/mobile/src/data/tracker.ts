@@ -93,6 +93,24 @@ export function logDiaper(type: DiaperKind, at = Date.now(), id?: string) {
   saveDiaper(id ?? null, { type, at, note: '', peeAmount: null, poopAmount: null, poopColor: null, poopConsistency: null });
 }
 
+/** A detail picked on Today's Diaper row, after the diaper was logged. */
+export type DiaperDetail = Partial<Pick<DiaperEntry, 'peeAmount' | 'poopAmount' | 'poopColor'>>;
+
+/**
+ * Fills in details of a diaper already logged (Today's Diaper row asks for them after Pee or Poop). Only the cells
+ * given are written, and only those that belong to it: a pee amount on a pee diaper, a poop's on a poop. A diaper
+ * deleted meanwhile (Undo, or a partner) is left alone.
+ */
+export function setDiaperDetail(id: string, detail: DiaperDetail) {
+  const e = entry(id);
+  if (!e || e.kind !== 'diaper') return;
+  const cells: DiaperDetail = {};
+  if (detail.peeAmount !== undefined && e.pee) cells.peeAmount = detail.peeAmount;
+  if (detail.poopAmount !== undefined && e.poop) cells.poopAmount = detail.poopAmount;
+  if (detail.poopColor !== undefined && e.poop) cells.poopColor = detail.poopColor;
+  if (Object.keys(cells).length) store.setPartialRow(entriesTable(), id, cells as Record<string, never>);
+}
+
 // MARK: Bottle, pumping, medicine, temperature, growth, tummy time, bath
 
 /** Saves an event as given. The editor clears fields that belong to other kinds. */

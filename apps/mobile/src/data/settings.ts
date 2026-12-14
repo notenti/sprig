@@ -27,6 +27,12 @@ export type UnitSystem = 'automatic' | 'metric' | 'us';
 /** Light, dark or midnight (dark, dimmed for a dark room): 'system' follows the phone. */
 export type Appearance = 'system' | 'light' | 'dark' | 'midnight';
 
+/**
+ * What Today's Diaper row asks after Pee or Poop, on this phone (Settings › Details when logging). All off: one tap
+ * logs it, as before. On, the row offers the detail for a few seconds after logging; the entry is saved either way.
+ */
+export type AskDetails = { peeAmount: boolean; poopAmount: boolean; poopColor: boolean };
+
 export type Settings = {
   unitSystem: UnitSystem;
   appearance: Appearance;
@@ -49,6 +55,7 @@ export type Settings = {
   babySleepTargets: Record<string, SleepTargets>;
   /** Kinds from the + sheet this phone keeps on Today, in order (data/shortcuts.ts). */
   shortcuts: string[];
+  askDetails: AskDetails;
   /** The first-launch Welcome is done (app/welcome.tsx), or this phone had a log before it existed. */
   welcomed: boolean;
 };
@@ -67,6 +74,7 @@ const DEFAULTS: Settings = {
   sleepTargets: { wakeUp: null, bedtime: null, naps: null },
   babySleepTargets: {},
   shortcuts: [],
+  askDetails: { peeAmount: false, poopAmount: false, poopColor: false },
   welcomed: false,
 };
 
@@ -98,6 +106,7 @@ try {
         // Saved before the heads-up existed: no lead, so the reminder goes off when the feed is due, as it did.
         feed: { ...DEFAULTS.reminders.feed, ...saved.reminders?.feed },
       },
+      askDetails: { ...DEFAULTS.askDetails, ...saved.askDetails },
     };
   }
 } catch {

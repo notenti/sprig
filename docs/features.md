@@ -25,6 +25,12 @@ The full tour of what Sprig does, screen by screen. The [README](../README.md) h
   done last big and solid with when it was. Tap one and the same row becomes what happened: Pee and Poop big
   in their colors, then Both, and Dry for a diaper or Nothing for the potty (an accident is pee, poop or
   both). Tapping one logs it now, and the row turns back; Cancel on the heading goes back without logging.
+  A parent who turns on **Details when logging** (Settings, per phone, off by default: pee amount, poop
+  amount, poop color, each its own switch) gets one more step after a diaper's Pee, Poop or Both: the diaper
+  is already logged, and the row becomes a lane per detail (Small, Medium, Large in pee's or poop's color;
+  the six poop colors as dots), all on one screen, headed "Saved. Size and color?". Each pick fills in the
+  entry; picking everything, Done, or 8 seconds without a pick (a ring in Done unwinds as they pass) turns the
+  row back, and Undo takes the diaper back out. A sit on the potty, an accident and the widgets never ask.
   For half a minute after, Edit on the heading opens the entry for the time, amounts, poop color and
   consistency (red, white or black show a note to call the pediatrician), or to delete it. The tiles move as
   one belt: they never stretch, fade or turn, and the row is always full. Potty training starts with the
@@ -122,7 +128,7 @@ The full tour of what Sprig does, screen by screen. The [README](../README.md) h
   every baby, deleted ones included, and the baby's profile), which you keep in iCloud Drive, Drive or your
   email so a lost phone doesn't lose anything. **Import › From a Sprig file** adds what this phone is missing and never
   changes or removes a row that's already here (format and rules: `packages/shared/src/backup.ts`).
-- **Settings**: a short list (Sharing; Display; Export; About), each row saying what
+- **Settings**: a short list (Sharing; Display; Details when logging; Export; About), each row saying what
   it is set to and opening a page of its own. About has the version, that Sprig isn't medical advice, the
   credits, and links to the privacy policy and support pages once the website's address is set
   (`expo.extra.siteUrl`).
