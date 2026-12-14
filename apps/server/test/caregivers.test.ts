@@ -229,9 +229,11 @@ describe("a link", () => {
 			state.storage.sql.exec("UPDATE caregiver_links SET expires_at = ? WHERE id = ?", Date.now() - 1, link.id),
 		);
 		expectError(await view(link.token), "link_not_found", 404);
+		const before = Date.now();
 		const renewed = await a.call<CaregiverLink>("POST", "/caregivers/renew", { id: link.id });
 		expect(renewed.status).toBe(200);
-		expect(renewed.body.expiresAt).toBe(Date.now() + CAREGIVER_LINK_MS);
+		expect(renewed.body.expiresAt).toBeGreaterThanOrEqual(before + CAREGIVER_LINK_MS);
+		expect(renewed.body.expiresAt).toBeLessThanOrEqual(Date.now() + CAREGIVER_LINK_MS);
 		expect((await view(link.token)).status).toBe(200);
 	});
 
