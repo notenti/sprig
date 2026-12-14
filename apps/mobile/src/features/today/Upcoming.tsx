@@ -19,49 +19,97 @@ import { Hairline, LineButton, SectionHead, success, tap, useNow } from '../../u
 import { tint } from '../../ui/palette';
 import { Icon, solid, Text, TILE, usePalette, type Glyph } from '../../ui/theme';
 import { TimerFace } from './TimerFace';
+import { TimerUnfold } from './Unfolds';
+import { Roll, Unfold, useHold } from '../../ui/unfold';
 import { showEntry } from '../EntryRow';
 import { TodayRow } from './TodayRow';
 
 const HOUR = 3600_000;
 
-/** A sleep or tummy-time timer that's running: an ink card at the top of Today, with its clock and one tap to stop it. */
-export function RunningTimer({ running }: { running: EventEntry }) {
+/** A sleep or tummy-time timer that's running: an ink card at the top of Today, with its clock and one tap to stop it.
+ * Touch and hold it to change it as it happens: the card unfolds in place (when it started, and how the sleep is going
+ * and where), and Woke up rolls to Done, which folds it back. */
+export function RunningTimer({ running, ended = false, onEnd }: { running: EventEntry; ended?: boolean; onEnd?: () => void }) {
   const c = usePalette();
   const now = useNow(1000);
+  const [open, setOpen] = useState(false);
+  // Just ended (Today keeps it a beat, then folds it away): its half folds first.
+  if (ended && open) setOpen(false);
   const kind = running.kind as 'sleep' | 'tummyTime';
-  const title = `${kind === 'sleep' ? 'Asleep' : 'Tummy time'} since ${time(running.at)}`;
+  const title = ended
+    ? `${kind === 'sleep' ? 'Slept' : 'Tummy time'} from ${time(running.at)}`
+    : `${kind === 'sleep' ? 'Asleep' : 'Tummy time'} since ${time(running.at)}`;
   const seconds = elapsed(running, now);
   // At Midnight `solid` is a strong tint, so the card doesn't light the room.
   const card = solid(c, c.ink);
+  const [pressed, setPressed] = useState(false);
+  const hold = useHold(() => !ended && setOpen((o) => !o), { charging: !open && !ended, onPressIn: () => setPressed(true), onPressOut: () => setPressed(false) });
+  const stop = kind === 'sleep' ? 'Woke up' : 'Stop';
   return (
-    <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12, paddingVertical: 12, paddingHorizontal: 14, borderRadius: TILE, backgroundColor: card.fill }}>
-      <View style={{ flex: 1 }} accessible accessibilityLabel={`${title}, ${duration(seconds)}`}>
-        <TimerFace glyph={kind} title={title} seconds={seconds} ink={card.ink} />
+    <View style={{ borderRadius: TILE, backgroundColor: card.fill, overflow: 'hidden' }}>
+      <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12, paddingVertical: 12, paddingHorizontal: 14 }}>
+        <Pressable
+          {...hold}
+          accessible
+          accessibilityLabel={`${title}, ${duration(seconds)}`}
+          accessibilityHint={open ? 'Touch and hold to fold it away' : 'Touch and hold to change it'}
+          accessibilityState={{ expanded: open }}
+          accessibilityActions={[{ name: 'longpress', label: open ? 'Fold it away' : 'Change it' }]}
+          onAccessibilityAction={() => setOpen((o) => !o)}
+          style={{ flex: 1 }}
+        >
+          <TimerFace glyph={kind} title={title} seconds={seconds} ink={card.ink} />
+        </Pressable>
+        <Pressable
+          onPress={() => {
+            if (ended) return;
+            if (open) {
+              // Done: everything in the half saved as it was changed.
+              success();
+              return setOpen(false);
+            }
+            // Saved now; the card stays a beat to say how long, then folds away (Today, FoldAway).
+            onEnd?.();
+            Tracker.stopTimer(kind, Date.now());
+            success();
+          }}
+          {...hold}
+          accessibilityRole="button"
+          accessibilityLabel={ended ? `${title}, ${duration(seconds)}` : open ? 'Done' : kind === 'sleep' ? 'Baby woke up' : 'Stop tummy time'}
+          accessibilityHint={open ? 'Folds it away. Changes are already saved' : 'Touch and hold to change it'}
+          style={({ pressed }) => ({
+            minHeight: 48,
+            paddingHorizontal: 18,
+            borderRadius: 24,
+            justifyContent: 'center',
+            backgroundColor: c.night ? 'transparent' : c.paper,
+            borderWidth: c.night ? 1.5 : 0,
+            borderColor: card.ink,
+            opacity: pressed ? 0.8 : 1,
+          })}
+        >
+          <Roll
+            index={ended ? 2 : open ? 1 : 0}
+            items={[
+              ...[stop, 'Done'].map((w) => (
+                <Text key={w} variant="body" weight={600} color={c.night ? card.ink : c.ink}>
+                  {w}
+                </Text>
+              )),
+              // How long it was, once it has ended.
+              <View key="ended" style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
+                <Icon name="check" role="lead" text="body" color={c.night ? card.ink : c.ink} />
+                <Text variant="body" weight={600} figures color={c.night ? card.ink : c.ink}>
+                  {duration(seconds)}
+                </Text>
+              </View>,
+            ]}
+          />
+        </Pressable>
       </View>
-      <Pressable
-        onPress={() => {
-          Tracker.stopTimer(kind, Date.now());
-          tap();
-        }}
-        onLongPress={() => router.push({ pathname: '/event', params: { id: running.id } })}
-        accessibilityRole="button"
-        accessibilityLabel={kind === 'sleep' ? 'Baby woke up' : 'Stop tummy time'}
-        accessibilityHint="Touch and hold to edit the timer"
-        style={({ pressed }) => ({
-          minHeight: 48,
-          paddingHorizontal: 18,
-          borderRadius: 24,
-          justifyContent: 'center',
-          backgroundColor: c.night ? 'transparent' : c.paper,
-          borderWidth: c.night ? 1.5 : 0,
-          borderColor: card.ink,
-          opacity: pressed ? 0.8 : 1,
-        })}
-      >
-        <Text variant="body" weight={600} color={c.night ? card.ink : c.ink}>
-          {kind === 'sleep' ? 'Woke up' : 'Stop'}
-        </Text>
-      </Pressable>
+      <Unfold open={open} pressed={pressed}>
+        <TimerUnfold running={running} surface={card} />
+      </Unfold>
     </View>
   );
 }

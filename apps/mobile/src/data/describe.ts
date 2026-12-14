@@ -22,6 +22,7 @@ import type {
   FeedEntry,
   PottyOutcome,
   SleepPlace,
+  SleepQuality,
   SolidsAmount,
   SolidsReaction,
   TemperatureMethod,
@@ -45,6 +46,7 @@ export const KIND_TITLES: Record<EventKind, string> = {
 };
 
 export const placeTitle = (p: SleepPlace) => capitalize(p);
+export const QUALITY_TITLES: Record<SleepQuality, string> = { settled: 'Settled', fussy: 'Fussy', wokeOften: 'Woke a lot' };
 export const SOLIDS_AMOUNT_TITLES: Record<SolidsAmount, string> = { taste: 'A taste', some: 'Some', lots: 'Lots' };
 export const REACTION_TITLES: Record<SolidsReaction, string> = { liked: 'Liked it', okay: 'Okay', disliked: 'Didn’t like it' };
 export const OUTCOME_TITLES: Record<PottyOutcome, string> = { potty: 'In the potty', accident: 'Accident' };
@@ -121,6 +123,7 @@ export function eventDetail(e: EventEntry): string | null {
       break;
     case 'sleep':
       if (e.place) parts.push(placeTitle(e.place));
+      if (e.sleepQuality) parts.push(QUALITY_TITLES[e.sleepQuality]);
       break;
     case 'solids':
       if (e.solidsAmount) parts.push(SOLIDS_AMOUNT_TITLES[e.solidsAmount]);

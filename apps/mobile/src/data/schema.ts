@@ -43,6 +43,8 @@ export const TEMPERATURE_METHODS = Shared.TEMPERATURE_METHODS;
 export type TemperatureMethod = (typeof TEMPERATURE_METHODS)[number];
 export const SLEEP_PLACES = Shared.SLEEP_PLACES;
 export type SleepPlace = (typeof SLEEP_PLACES)[number];
+export const SLEEP_QUALITIES = Shared.SLEEP_QUALITIES;
+export type SleepQuality = (typeof SLEEP_QUALITIES)[number];
 export const SOLIDS_AMOUNTS = Shared.SOLIDS_AMOUNTS;
 export type SolidsAmount = (typeof SOLIDS_AMOUNTS)[number];
 export const SOLIDS_REACTIONS = Shared.SOLIDS_REACTIONS;
@@ -89,6 +91,7 @@ export type EventEntry = Base & {
   /** Growth: measured at a well-child checkup. */
   wellVisit: boolean | null;
   place: SleepPlace | null;
+  sleepQuality: SleepQuality | null;
   foods: string;
   solidsAmount: SolidsAmount | null;
   reaction: SolidsReaction | null;
@@ -173,6 +176,7 @@ export function parseEntry(id: string, row: Row): Entry | null {
         headCM: n('headCM'),
         wellVisit: typeof f.wellVisit === 'boolean' ? f.wellVisit : null,
         place: (f.place as SleepPlace | undefined) ?? null,
+        sleepQuality: (f.sleepQuality as SleepQuality | undefined) ?? null,
         foods: typeof f.foods === 'string' ? f.foods : '',
         solidsAmount: (f.solidsAmount as SolidsAmount | undefined) ?? null,
         reaction: (f.reaction as SolidsReaction | undefined) ?? null,

@@ -58,6 +58,8 @@ export const BOTTLE_CONTENTS = ["breastMilk", "formula"] as const;
 export const TEMPERATURE_METHODS = ["rectal", "armpit", "ear", "forehead"] as const;
 export const BABY_SEXES = ["girl", "boy"] as const;
 export const SLEEP_PLACES = ["crib", "bassinet", "bed", "arms", "carrier", "stroller", "car"] as const;
+/** How a sleep went: settled, fussy, or woke a lot. */
+export const SLEEP_QUALITIES = ["settled", "fussy", "wokeOften"] as const;
 export const SOLIDS_AMOUNTS = ["taste", "some", "lots"] as const;
 export const SOLIDS_REACTIONS = ["liked", "okay", "disliked"] as const;
 export const POTTY_OUTCOMES = ["potty", "accident"] as const;
@@ -125,7 +127,7 @@ const KIND_CELLS = {
 	tummyTime: { durationSeconds: optional("number") },
 	bath: {},
 	/** `durationSeconds` is absent or null while the baby is still asleep. */
-	sleep: { durationSeconds: optional("number"), place: optional(SLEEP_PLACES) },
+	sleep: { durationSeconds: optional("number"), place: optional(SLEEP_PLACES), sleepQuality: optional(SLEEP_QUALITIES) },
 	/** `foods` as typed, comma-separated: "Avocado, banana". */
 	solids: {
 		foods: required("string"),

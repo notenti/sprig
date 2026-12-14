@@ -47,7 +47,7 @@ const FULL: Entry[] = [
 	{ id: id(), kind: "growth", at, deleted: false, note: "", weightKG: 5.2, lengthCM: 58, headCM: 39.5, wellVisit: true },
 	{ id: id(), kind: "tummyTime", at, deleted: false, note: "", durationSeconds: 300 },
 	{ id: id(), kind: "bath", at, deleted: true, note: "first bath" },
-	{ id: id(), kind: "sleep", at, deleted: false, note: "", durationSeconds: 5400, place: "crib" },
+	{ id: id(), kind: "sleep", at, deleted: false, note: "", durationSeconds: 5400, place: "crib", sleepQuality: "wokeOften" },
 	{ id: id(), kind: "solids", at, deleted: false, note: "", foods: "Avocado, banana", solidsAmount: "some", reaction: "liked",
 		possibleAllergy: false },
 	{ id: id(), kind: "potty", at, deleted: false, note: "", pee: true, poop: false, outcome: "potty", prompted: true },
@@ -143,7 +143,7 @@ describe("what a phone may write", () => {
 	it("accepts each kind of cell holding its type, and null for an optional one", () => {
 		for (const [cellId, cell] of [
 			["kind", "feed"], ["at", at], ["deleted", true], ["note", ""], ["endAt", null], ["poopColor", "red"],
-			["peeAmount", 0], ["segments", JSON.stringify([{ side: "left", start: at }])],
+			["peeAmount", 0], ["sleepQuality", "fussy"], ["segments", JSON.stringify([{ side: "left", start: at }])],
 		] as const) {
 			expect(isValidCell(ENTRIES, rowId, cellId, cell), cellId).toBe(true);
 		}
@@ -164,6 +164,7 @@ describe("what a phone may write", () => {
 			[ENTRIES, rowId, "note", undefined],
 			[ENTRIES, rowId, "peeAmount", 3],
 			[ENTRIES, rowId, "poopColor", "blue"],
+			[ENTRIES, rowId, "sleepQuality", "great"],
 			[ENTRIES, rowId, "segments", "not json"],
 			[ENTRIES, rowId, "segments", JSON.stringify([{ side: "left", start: at, extra: 1 }])],
 			[ENTRIES, rowId, "segments", JSON.stringify({ side: "left", start: at })],

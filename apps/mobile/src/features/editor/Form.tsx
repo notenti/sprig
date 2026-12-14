@@ -2,9 +2,9 @@
 // native date and time pickers, number and note fields.
 import { MAX_TEXT } from '@sprig/shared';
 import NativeDateTimePicker from '@react-native-community/datetimepicker';
-import { clockLocale, clockOptions, uses24Hour } from '../../data/format';
 import { router } from 'expo-router';
 import { useState, type ReactNode } from 'react';
+import { clockLocale, clockOptions, uses24Hour } from '../../data/format';
 import { Alert, Platform, Pressable, ScrollView, TextInput, View, type TextInputProps } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Hairline, LineButton, useNow } from '../../ui/components';
@@ -299,3 +299,4 @@ export function parseNumber(text: string): number | null {
 
 /** A number as editable text: up to two decimals, no grouping. */
 export const numberText = (v: number) => String(Math.round(v * 100) / 100);
+

@@ -23,6 +23,8 @@ import { WelcomeNote } from '../features/today/WelcomeNote';
 import { feedDue } from '../reminders/schedule';
 import { Hairline, success, useNow } from '../ui/components';
 import { usePalette, useReduceMotion } from '../ui/theme';
+import { ENDED_MS, FOLD_AWAY_MS, FoldAway } from '../ui/unfold';
+import type { EventEntry } from '../data/schema';
 
 export default function Today() {
   const c = usePalette();
@@ -51,6 +53,20 @@ export default function Today() {
       counts: dayCounts(today),
     };
   }, [log, day, now]);
+
+  // Timers just stopped from their card: kept a beat to say how long, then folded away (FoldAway).
+  const [ending, setEnding] = useState<string[]>([]);
+  const endTimer = (id: string) => {
+    setEnding((x) => [...x, id]);
+    setTimeout(() => setEnding((x) => x.filter((i) => i !== id)), ENDED_MS + FOLD_AWAY_MS + 100);
+  };
+  const timers = [
+    ...t.timers,
+    ...ending.filter((id) => !t.timers.some((r) => r.id === id)).flatMap((id) => {
+      const e = log.find((x) => x.id === id);
+      return e && (e.kind === 'sleep' || e.kind === 'tummyTime') ? [e as EventEntry] : [];
+    }),
+  ].sort((a, b) => (a.kind === b.kind ? 0 : a.kind === 'sleep' ? -1 : 1));
 
   const reduce = useReduceMotion();
   const y = useSharedValue(0);
@@ -143,14 +159,17 @@ export default function Today() {
         style={{ flex: 1, backgroundColor: c.paper }}
         contentContainerStyle={{ paddingTop: 4, paddingHorizontal: 20, paddingBottom: 32 + (Platform.OS === 'android' ? insets.bottom : 0) }}
       >
-        {t.timers.map((r) =>
-          part(
-            <View style={{ paddingTop: 8 }}>
-              <RunningTimer running={r} />
-            </View>,
+        {timers.map((r) => {
+          const ended = !t.timers.some((x) => x.id === r.id);
+          return part(
+            <FoldAway gone={ended}>
+              <View style={{ paddingTop: 8 }}>
+                <RunningTimer running={r} ended={ended} onEnd={() => endTimer(r.id)} />
+              </View>
+            </FoldAway>,
             r.id,
-          ),
-        )}
+          );
+        })}
         {part(
           <View style={{ paddingTop: 10, paddingBottom: 18 }}>
             <SinceStrip

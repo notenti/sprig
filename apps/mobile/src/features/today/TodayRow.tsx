@@ -1,5 +1,6 @@
 // One entry in Today so far: its glyph in a round badge, what it was, and the time on the right. A nursing feed
-// shows its sides as a pine/amber bar in the order they were fed, with each side's total under it.
+// shows its sides as a pine/amber bar in the order they were fed, with each side's total under it. Tap to see it,
+// touch and hold to edit it.
 import { Pressable, View } from 'react-native';
 import { entryDetail, entryTitle, feedSidesDetail } from '../../data/describe';
 import { time } from '../../data/format';
@@ -7,7 +8,7 @@ import { isPaused, runs } from '../../data/model';
 import type { Entry, FeedEntry } from '../../data/schema';
 import { useNow } from '../../ui/components';
 import { Text, usePalette } from '../../ui/theme';
-import { EntryBadge } from '../EntryRow';
+import { EntryBadge, editEntry } from '../EntryRow';
 
 /** A feed's sides as one bar: each turn on a side is a segment as long as the time spent there. */
 function SidesBar({ f, now }: { f: FeedEntry; now: number }) {
@@ -44,12 +45,17 @@ function Row({ e, now, open }: RowProps) {
   const running = feed !== null && feed.endAt === null && !isPaused(feed);
   const title = entryTitle(e, now);
   const detail = feed ? feedSidesDetail(feed, now) : entryDetail(e, now);
+  // A running feed is changed with its tiles on Today, not here.
+  const editable = !(feed && feed.endAt === null);
   return (
     <Pressable
       onPress={() => open(e)}
+      onLongPress={editable ? () => hold(e) : undefined}
       accessibilityRole="button"
       accessibilityLabel={[time(e.at), title, detail].filter(Boolean).join(', ')}
-      accessibilityHint="Opens it in full"
+      accessibilityHint={editable ? 'Opens it in full. Touch and hold to edit' : 'Opens it in full'}
+      accessibilityActions={editable ? [{ name: 'longpress', label: 'Edit' }] : undefined}
+      onAccessibilityAction={editable ? () => hold(e) : undefined}
       style={({ pressed }) => ({ opacity: pressed ? 0.6 : 1, flexDirection: 'row', alignItems: 'center', paddingVertical: 11, gap: 14 })}
     >
       <EntryBadge e={e} />
@@ -73,3 +79,6 @@ function Row({ e, now, open }: RowProps) {
     </Pressable>
   );
 }
+
+/** Edit a saved entry (one still running keeps running: its card on Today ends it). */
+const hold = (e: Entry) => editEntry(e);

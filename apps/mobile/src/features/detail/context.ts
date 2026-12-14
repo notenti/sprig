@@ -1,6 +1,6 @@
 // What the entry detail sheet says about one entry (its facts, context rows and week chart), kept
 // free of UI.
-import { contentsTitle, DIAPER_AMOUNTS, eventDetail, OUTCOME_TITLES, placeTitle, pottyWhat, REACTION_TITLES, SOLIDS_AMOUNT_TITLES } from '../../data/describe';
+import { contentsTitle, DIAPER_AMOUNTS, eventDetail, OUTCOME_TITLES, placeTitle, pottyWhat, QUALITY_TITLES, REACTION_TITLES, SOLIDS_AMOUNT_TITLES } from '../../data/describe';
 import { sleepDays } from '../../data/sleep';
 import { capitalize, duration, time } from '../../data/format';
 import { elapsed, eventIsRunning, firstSide, isDiaper, isFeed, other, sideName, sideSeconds, totalSeconds } from '../../data/model';
@@ -80,6 +80,7 @@ export function facts(e: Entry, now: number): Fact[] {
     if (eventIsRunning(e)) out[0] = { label: 'Asleep for', value: duration(elapsed(e, now)) };
     else if (e.durationSeconds !== null) out.push({ label: 'Woke', value: time(e.at + e.durationSeconds * 1000) });
     if (e.place) out.push({ label: 'Where', value: placeTitle(e.place) });
+    if (e.sleepQuality) out.push({ label: eventIsRunning(e) ? 'How it’s going' : 'How it went', value: QUALITY_TITLES[e.sleepQuality] });
     return out;
   }
   if (e.kind === 'solids') {

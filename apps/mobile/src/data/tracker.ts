@@ -59,6 +59,7 @@ export function blankEvent(kind: EventKind, at = Date.now()): EventEntry {
     lengthCM: null,
     headCM: null,
     place: null,
+    sleepQuality: null,
     foods: '',
     solidsAmount: null,
     reaction: null,
@@ -140,6 +141,20 @@ export function stopTimer(kind: 'tummyTime' | 'sleep', now = Date.now()) {
   write({ ...running, durationSeconds: Math.max(1, (now - running.at) / 1000) });
 }
 
+/** A running timer (sleep, tummy time, a bottle) began earlier than it was started: moves its start to `at`. */
+export function moveStart(id: string, at: number) {
+  const e = entry(id);
+  if (!e || e.kind === 'feed' || e.kind === 'diaper' || e.durationSeconds !== null || at > Date.now()) return;
+  store.setPartialRow(entriesTable(), id, { at: Math.max(0, at) });
+}
+
+/** Where a sleep was and how it went, picked on Today. Only the cells given are written. */
+export function setSleepDetail(id: string, detail: Partial<Pick<EventEntry, 'place' | 'sleepQuality'>>) {
+  const e = entry(id);
+  if (!e || e.kind !== 'sleep' || !Object.keys(detail).length) return;
+  store.setPartialRow(entriesTable(), id, detail as Record<string, never>);
+}
+
 export const startTummyTime = (now = Date.now()) => startTimer('tummyTime', now);
 export const stopTummyTime = (now = Date.now()) => stopTimer('tummyTime', now);
 export const startSleep = (now = Date.now()) => startTimer('sleep', now);
@@ -194,6 +209,63 @@ export function finish(now = Date.now()) {
   const done = { ...feed, segments };
   if (totalSeconds(done, now) < 1) return remove(feed.id);
   setSegments(feed, segments, segments.at(-1)?.end ?? now);
+}
+
+/** The running feed's start set to `at` (earlier, or back again): its first turn starts then. Never after that turn
+ * ended or after now. */
+export function moveFeedStart(at: number) {
+  const feed = activeFeed(entries());
+  if (!feed || !feed.segments.length) return;
+  const [first, ...rest] = feed.segments;
+  const start = Math.max(0, Math.min(at, (first.end ?? Date.now()) - 1000, Date.now()));
+  write({ ...feed, at: start, segments: [{ ...first, start }, ...rest] });
+}
+
+/** The latest turn on `side` in the running feed, and the turn before it, if any. */
+export function turnOf(feed: FeedEntry, side: Side) {
+  const i = feed.segments.map((s) => s.side).lastIndexOf(side);
+  return i < 0 ? null : { i, turn: feed.segments[i], before: i > 0 ? feed.segments[i - 1] : null };
+}
+
+/** How far back `side`'s latest turn can start (or a switch to it can be put), in ms: never before the turn ahead of it
+ * has run a minute. Null for no limit (the feed's first turn). */
+export function earliestFor(feed: FeedEntry, side: Side): number | null {
+  const t = turnOf(feed, side);
+  const ahead = t ? t.before : feed.segments.at(-1) ?? null;
+  return ahead ? ahead.start + 60_000 : null;
+}
+
+/**
+ * When `side` started, set to `at`, in the running feed. Its first turn is the feed's start. A later turn starts then,
+ * and the turn before it ends then: they meet, so the time comes from (or goes back to) the side before.
+ */
+export function moveSideStart(side: Side, at: number) {
+  const feed = activeFeed(entries());
+  const t = feed && turnOf(feed, side);
+  if (!feed || !t) return;
+  if (t.i === 0) return moveFeedStart(at);
+  const before = t.before!;
+  // Between a minute into the turn before (or as far as it has gone) and a second before this turn ends (or now).
+  const latest = Math.min(t.turn.end ?? Date.now(), Date.now()) - 1000;
+  const start = Math.min(latest, Math.max(Math.min(earliestFor(feed, side) ?? 0, latest), at));
+  // Turns that met still meet; a pause between them is only eaten into, never made.
+  const meets = before.end !== null && before.end >= t.turn.start;
+  const segments = feed.segments.map((s, k) =>
+    k === t.i ? { ...s, start } : k === t.i - 1 && (meets || (s.end ?? Infinity) > start) ? { ...s, end: start } : s,
+  );
+  setSegments(feed, segments);
+}
+
+/** A switch to `side` that happened at `at`: the turn running then ends there, and `side` has been going since. */
+export function switchAt(side: Side, at: number) {
+  const feed = activeFeed(entries());
+  const last = feed?.segments.at(-1);
+  if (!feed || !last || last.side === side) return;
+  // Never before the turn running then had a minute, and never later than now.
+  const now = Date.now();
+  const when = Math.min(now, Math.max(last.start + 60_000, at));
+  const segments = feed.segments.map((s, k) => (k === feed.segments.length - 1 && (s.end === null || s.end > when) ? { ...s, end: when } : s));
+  setSegments(feed, [...segments, { side, start: when, end: null }]);
 }
 
 export function discardActiveFeed() {

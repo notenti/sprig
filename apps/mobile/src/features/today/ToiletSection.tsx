@@ -12,7 +12,7 @@
 // the left, the acts go out to the right and come back from the right. So opening runs the belt right, and logging
 // or Cancel runs it left. The detail lanes below the first ride the same way, just behind it. Under Reduce Motion
 // the row just changes.
-import { useEffect, useState } from 'react';
+import { useEffect, useState, type ReactNode } from 'react';
 import { Pressable, View } from 'react-native';
 import Reanimated, { Easing, useAnimatedProps, useSharedValue, withTiming } from 'react-native-reanimated';
 import Svg, { Circle } from 'react-native-svg';
@@ -20,10 +20,14 @@ import { capitalize, time } from '../../data/format';
 import { hasPee, hasPoop, type DiaperKind } from '../../data/model';
 import { POOP_COLORS, type DiaperAmount, type DiaperEntry, type Entry, type EventEntry, type PoopColor } from '../../data/schema';
 import { useSettings, type AskDetails } from '../../data/settings';
+import { useTip } from '../../data/tips';
 import * as Tracker from '../../data/tracker';
 import type { ToiletAct } from '../../data/tracker';
 import { DIAPER_AMOUNTS } from '../../data/describe';
 import { ButtonLabel, LineButton, SectionHead, success, tap } from '../../ui/components';
+import { Box, FoldGlyph, JoinedTo, Roll, UnderPanel, useHold, useLinger, type Surface } from '../../ui/unfold';
+import { EarlierPanel } from './Unfolds';
+import type { Palette } from '../../ui/palette';
 import { BELT_GAP as GAP, type BeltSpec, beltWidths, Moving, useBelt } from '../../ui/belt';
 import type { Glyph } from '../../ui/glyphs';
 import { light, tint } from '../../ui/palette';
@@ -105,6 +109,8 @@ const write = (act: ToiletAct, result: DiaperKind, at: number) => Tracker.logToi
 export function ToiletSection(p: { log: Entry[]; lead: 'diaper' | 'potty'; training: boolean; last: DiaperEntry | EventEntry | undefined }) {
   const reduce = useReduceMotion();
   const { askDetails } = useSettings();
+  // Once, after a diaper's time was moved back in the editor: how holding a result does it.
+  const tip = useTip('diaper');
   const [width, setWidth] = useState(0);
   const [shown, setShown] = useState<Shown>({ kind: 'acts' });
   const [move, setMove] = useState<Move | null>(null);
@@ -227,8 +233,18 @@ export function ToiletSection(p: { log: Entry[]; lead: 'diaper' | 'potty'; train
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [move, queued]);
 
+  // A result held open, its half unfolded under the row to log it a little earlier. Anything else folds it.
+  // The result held open, and when it opened (its ruler counts back from then).
+  const [opened, setOpened] = useState<{ key: string; act: ToiletAct; result: DiaperKind; end: number } | null>(null);
+  const [back, setBack] = useState(5);
+  if (opened && (move || shown.kind !== 'results' || shown.act !== opened.act)) setOpened(null);
+  const joined = useLinger(opened);
+  // A touch that may become a hold: which result, and how far it has grown its half under the finger.
+  const [pressing, setPressing] = useState<string | null>(null);
+  const growth = useSharedValue(0);
+
   const target = move?.to ?? shown;
-  const sub = target.kind === 'results' ? 'What happened?' : target.kind === 'details' ? `Saved. ${askLine(target.fields)}` : lastLine(p.last);
+  const sub = target.kind === 'results' ? 'What happened?' : target.kind === 'details' ? `Saved. ${askLine(target.fields)}` : (tip.line ?? lastLine(p.last));
   const title = target.kind === 'results' ? ACT_TITLES[target.act] : target.kind === 'details' ? DETAIL_TITLES[target.result] : row.training ? 'Diaper and potty' : 'Diaper';
   const justLogged = logged && target.kind === 'acts' ? p.log.find((e) => e.id === logged.id) : undefined;
   // The entry the details fill in, for the picks it shows.
@@ -238,6 +254,11 @@ export function ToiletSection(p: { log: Entry[]; lead: 'diaper' | 'potty'; train
 
   const static_ = !move && width > 0;
   const restLanes = static_ ? lanesOf(shown, row) : [];
+  const c = usePalette();
+  // The result joined to its half, where it sits in the row, and its fill (the half's).
+  const heldTiles = shown.kind === 'results' ? lanesOf(shown, row)[0] : [];
+  const heldIndex = heldTiles.findIndex((t) => t.key === (joined?.key ?? pressing));
+  const heldWs = widths(heldTiles, width);
 
   return (
     <View>
@@ -278,22 +299,45 @@ export function ToiletSection(p: { log: Entry[]; lead: 'diaper' | 'potty'; train
                 return tiles.map((t, i) => {
                   const x = ws.slice(0, i).reduce((n, w) => n + w + GAP, 0);
                   const act = shown.kind === 'results' ? shown.act : null;
+                  const result = act && t.result ? t.result : null;
                   return (
-                    <Pressable
+                    <ToiletTile
                       key={t.key}
-                      accessibilityRole="button"
-                      {...a11y(t, act, row, p.log, detailOf(shown))}
-                      onPress={() =>
-                        t.act
-                          ? press({ kind: 'open', act: t.act })
-                          : t.field && t.value !== undefined
-                            ? press({ kind: 'detail', field: t.field, value: t.value })
-                            : act && t.result && press({ kind: 'pick', act, result: t.result, at: Date.now() })
-                      }
-                      style={({ pressed }) => ({ position: 'absolute', left: x, top: 0, width: ws[i], height: laneH(shown), transform: [{ scale: pressed ? 0.96 : 1 }] })}
+                      a11y={a11y(t, act, row, p.log, detailOf(shown))}
+                      holdLabel={result ? 'Log it a little earlier' : null}
+                      open={opened?.key === t.key}
+                      charging={!opened}
+                      onPressing={(on) => setPressing(on ? t.key : null)}
+                      onHold={() => {
+                        if (!act || !result) return;
+                        tip.hide();
+                        setBack(5);
+                        setOpened((o) => (o?.key === t.key ? null : { key: t.key, act, result, end: Date.now() }));
+                      }}
+                      onPress={() => {
+                        // With a half open, any tap on the row only folds it: the half's button is what logs.
+                        if (opened) return setOpened(null);
+                        if (t.act) press({ kind: 'open', act: t.act });
+                        else if (t.field && t.value !== undefined) press({ kind: 'detail', field: t.field, value: t.value });
+                        else if (act && t.result) press({ kind: 'pick', act, result: t.result, at: Date.now() });
+                      }}
+                      left={x}
+                      width={ws[i]}
+                      height={laneH(shown)}
                     >
-                      <Face tile={t} act={act} row={row} log={p.log} height={laneH(shown)} entry={detailOf(shown)} picked={queuedResult != null && t.result === queuedResult} />
-                    </Pressable>
+                      <JoinedTo growth={t.key === (joined?.key ?? pressing) ? growth : null}>
+                      <Face
+                        tile={t}
+                        act={act}
+                        row={row}
+                        log={p.log}
+                        height={laneH(shown)}
+                        entry={detailOf(shown)}
+                        picked={queuedResult != null && t.result === queuedResult}
+                        open={opened?.key === t.key}
+                      />
+                      </JoinedTo>
+                    </ToiletTile>
                   );
                 });
               })()}
@@ -334,6 +378,75 @@ export function ToiletSection(p: { log: Entry[]; lead: 'diaper' | 'potty'; train
           </Reanimated.View>
         );
       })}
+      <UnderPanel
+        open={!!opened}
+        pressed={!!pressing && !opened}
+        growth={growth}
+        fill={heldIndex < 0 ? c.wash : resultLook(c, heldTiles[heldIndex].result!).fill}
+        left={heldIndex < 0 ? 0 : heldWs.slice(0, heldIndex).reduce((n, w) => n + w + GAP, 0)}
+        width={heldIndex < 0 ? 0 : heldWs[heldIndex]}
+        row={width}
+      >
+        {joined && heldIndex >= 0 && (
+          <EarlierPanel
+            surface={resultLook(c, joined.result)}
+            label="Happened earlier"
+            pick={{ end: joined.end, back, setBack }}
+            button={(at) => `Log ${resultTitle(joined.act, joined.result).toLowerCase()} at ${at}`}
+            run={(at) => {
+              setOpened(null);
+              press({ kind: 'pick', act: joined.act, result: joined.result, at });
+            }}
+          />
+        )}
+      </UnderPanel>
+    </View>
+  );
+}
+
+/** A result's fill and the ink on it: Pee and Poop solid in their colors, the rest on wash. */
+function resultLook(c: Palette, r: DiaperKind): Surface {
+  return r === 'pee' ? solid(c, c.rain) : r === 'poop' ? solid(c, c.bark) : { fill: c.wash, ink: c.ink };
+}
+
+/**
+ * A tile of the Diaper row. A result can be held: it settles under the finger, its half opens under the row (the
+ * section decides) and its glyph rolls to a check, and a tap on the row then folds it away.
+ */
+function ToiletTile(p: {
+  a11y: object;
+  holdLabel: string | null;
+  open: boolean;
+  charging: boolean;
+  onPressing: (on: boolean) => void;
+  onHold: () => void;
+  onPress: () => void;
+  left: number;
+  width: number;
+  height: number;
+  children: ReactNode;
+}) {
+  const holdable = !!p.holdLabel;
+  const hold = useHold(p.onHold, {
+    charging: holdable && p.charging,
+    onPressIn: () => holdable && p.onPressing(true),
+    onPressOut: () => holdable && p.onPressing(false),
+  });
+  return (
+    <View style={{ position: 'absolute', left: p.left, top: 0, width: p.width, height: p.height }}>
+      <Pressable
+        accessibilityRole="button"
+        {...p.a11y}
+        {...(holdable ? hold : {})}
+        {...(p.open ? { accessibilityHint: 'Logs it at the time picked below' } : {})}
+        accessibilityState={holdable ? { expanded: p.open } : undefined}
+        accessibilityActions={holdable ? [{ name: 'longpress', label: p.open ? 'Fold it away' : p.holdLabel! }] : undefined}
+        onAccessibilityAction={holdable ? p.onHold : undefined}
+        onPress={p.onPress}
+        style={({ pressed }) => ({ flex: 1, transform: [{ scale: pressed && !holdable ? 0.96 : 1 }] })}
+      >
+        {p.children}
+      </Pressable>
     </View>
   );
 }
@@ -394,7 +507,10 @@ function Face({
   height,
   entry,
   picked = false,
+  open = false,
 }: {
+  /** Held open: its glyph rolls to a check. */
+  open?: boolean;
   tile: Tile;
   act: ToiletAct | null;
   row: Row;
@@ -407,6 +523,10 @@ function Face({
 }) {
   const c = usePalette();
   const box = { flex: 1, height, borderRadius: TILE, alignItems: 'center' as const, justifyContent: 'center' as const, gap: 4 };
+  // A result's glyph, rolling to the fold chevron while its half is open.
+  const roll = (glyph: ReactNode, color: string, text: 'title3' | 'subheadline') => (
+    <Roll index={open ? 1 : 0} items={[glyph, <FoldGlyph key="fold" role="solo" text={text} color={color} />]} />
+  );
   if (tile.field && tile.value !== undefined) return <DetailFace field={tile.field} value={tile.value} on={entry?.[tile.field] === tile.value} height={height} />;
   if (tile.act) {
     const a = tile.act;
@@ -416,7 +536,7 @@ function Face({
       const { fill, ink } = solid(c, color ?? c.ink);
       const last = lastOf(log, a);
       return (
-        <View style={[box, { backgroundColor: fill, flexDirection: 'row', justifyContent: 'flex-start', gap: 10, paddingHorizontal: 16 }]}>
+        <Box style={[box, { backgroundColor: fill, flexDirection: 'row', justifyContent: 'flex-start', gap: 10, paddingHorizontal: 16 }]}>
           <Icon name={ACT_GLYPHS[a]} role="lead" color={ink} />
           <View style={{ flexShrink: 1 }}>
             <Text size={19} weight={600} color={ink} numberOfLines={1}>
@@ -426,16 +546,16 @@ function Face({
               {last ? `Last at ${time(last.at)}` : 'Not yet today'}
             </Text>
           </View>
-        </View>
+        </Box>
       );
     }
     return (
-      <View style={[box, { backgroundColor: color ? tint(color) : c.wash }]}>
+      <Box style={[box, { backgroundColor: color ? tint(color) : c.wash }]}>
         <Icon name={ACT_GLYPHS[a]} role="solo" text="subheadline" color={color ?? c.ink} />
         <Text variant="subheadline" color={color ?? c.ink} numberOfLines={1}>
           {ACT_TITLES[a]}
         </Text>
-      </View>
+      </Box>
     );
   }
   const r = tile.result!;
@@ -443,38 +563,42 @@ function Face({
     const color = r === 'pee' ? c.rain : c.bark;
     const ink = solid(c, color).ink;
     return (
-      <View style={[box, { backgroundColor: solid(c, color).fill }]}>
-        <Icon name={r} role="solo" text="title3" color={ink} />
+      <Box style={[box, { backgroundColor: solid(c, color).fill }]}>
+        {roll(<Icon key="r" name={r} role="solo" text="title3" color={ink} />, ink, 'title3')}
         <Text variant="title3" weight={600} color={ink}>
           {r === 'pee' ? 'Pee' : 'Poop'}
         </Text>
-      </View>
+      </Box>
     );
   }
   if (picked) {
     // Both fills with both its colors, pee then poop; Dry and Nothing are the act alone, in iris.
     const ink = solid(c, r === 'both' ? c.rain : c.iris).ink;
     return (
-      <View style={[box, { backgroundColor: solid(c, r === 'both' ? c.bark : c.iris).fill, overflow: 'hidden' }]}>
+      <Box style={[box, { backgroundColor: solid(c, r === 'both' ? c.bark : c.iris).fill, overflow: 'hidden' }]}>
         {r === 'both' && <View style={{ position: 'absolute', left: 0, top: 0, bottom: 0, width: '50%', backgroundColor: solid(c, c.rain).fill }} />}
         <Icon name={r === 'both' ? 'peeAndPoop' : act === 'potty' ? 'potty' : 'diaper'} role="solo" text="subheadline" color={ink} second={ink} />
         <Text variant="subheadline" weight={600} color={ink} numberOfLines={1}>
           {resultTitle(act, r)}
         </Text>
-      </View>
+      </Box>
     );
   }
   return (
-    <View style={[box, { backgroundColor: c.wash }]}>
-      {r === 'both' ? (
-        <Icon name="peeAndPoop" role="solo" text="subheadline" color={c.rain} second={c.bark} />
-      ) : (
-        <Icon name={act === 'potty' ? 'potty' : 'diaper'} role="solo" text="subheadline" color={c.iris} />
+    <Box style={[box, { backgroundColor: c.wash }]}>
+      {roll(
+        r === 'both' ? (
+          <Icon key="r" name="peeAndPoop" role="solo" text="subheadline" color={c.rain} second={c.bark} />
+        ) : (
+          <Icon key="r" name={act === 'potty' ? 'potty' : 'diaper'} role="solo" text="subheadline" color={c.iris} />
+        ),
+        c.ink,
+        'subheadline',
       )}
       <Text variant="subheadline" numberOfLines={1}>
         {resultTitle(act, r)}
       </Text>
-    </View>
+    </Box>
   );
 }
 
@@ -527,12 +651,12 @@ function DetailFace({ field, value, on, height }: { field: Field; value: DiaperA
     // A swatch close to the ground (black in the dark, white in the light) gets a stronger ring, so it still reads.
     const faint = c === light ? color === 'white' : color === 'black';
     return (
-      <View style={[box, { backgroundColor: on ? ink.fill : c.wash }]}>
+      <Box style={[box, { backgroundColor: on ? ink.fill : c.wash }]}>
         <View style={{ width: 20, height: 20, borderRadius: 10, backgroundColor: POOP_SWATCH[color], borderWidth: 1.5, borderColor: on ? ink.ink : faint ? c.secondary : c.hairline }} />
         <Text variant="footnote" weight={on ? 600 : 500} color={on ? ink.ink : c.ink} numberOfLines={1}>
           {capitalize(color)}
         </Text>
-      </View>
+      </Box>
     );
   }
   const amount = value as DiaperAmount;
@@ -540,7 +664,7 @@ function DetailFace({ field, value, on, height }: { field: Field; value: DiaperA
   const ink = on ? solid(c, color).ink : color;
   const sizes = height >= ROW_H ? [18, 24, 30] : [16, 21, 26];
   return (
-    <View style={[box, { backgroundColor: on ? solid(c, color).fill : tint(color) }]}>
+    <Box style={[box, { backgroundColor: on ? solid(c, color).fill : tint(color) }]}>
       {/* One box for all three sizes, so the labels line up and only the glyph grows. */}
       <View style={{ height: sizes[2], justifyContent: 'flex-end', alignItems: 'center' }}>
         <Icon name={field === 'peeAmount' ? 'pee' : 'poop'} size={sizes[amount]} color={ink} />
@@ -548,6 +672,6 @@ function DetailFace({ field, value, on, height }: { field: Field; value: DiaperA
       <Text variant={height >= ROW_H ? 'subheadline' : 'footnote'} weight={on ? 600 : 500} color={ink} numberOfLines={1}>
         {DIAPER_AMOUNTS[amount]}
       </Text>
-    </View>
+    </Box>
   );
 }
