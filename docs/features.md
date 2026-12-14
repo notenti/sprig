@@ -2,7 +2,7 @@
 
 The full tour of what Sprig does, screen by screen. The [README](../README.md) has the short version with pictures.
 
-- **Welcome**, on a fresh install only: **Start fresh** or **Join my partner** (which opens Sharing), then,
+- **Welcome**, on a fresh install only: **Start fresh** or **Join my partner** (which opens Sharing; Back returns to Welcome until the phone joins), then,
   when starting fresh, the baby's name, birth date and sex, all skippable, and **Bring your history from another
   app**, which keeps what's filled in and opens Settings › Export and import › From another app. Asking which first keeps details typed
   here from overwriting a partner's when the two phones merge. A phone that already has entries, a baby's details

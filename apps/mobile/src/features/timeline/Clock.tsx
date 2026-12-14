@@ -88,14 +88,14 @@ export function useHeaderDivider() {
   return { divider, scrollProps: { onScroll, scrollEventThrottle: 32 } };
 }
 
-export function ScreenHeader({ title, children, beside, divider }: { title: string; children?: ReactNode; beside?: ReactNode; divider?: boolean }) {
+export function ScreenHeader({ title, children, beside, divider, onBack }: { title: string; children?: ReactNode; beside?: ReactNode; divider?: boolean; onBack?: () => void }) {
   const insets = useSafeAreaInsets();
   const c = usePalette();
   return (
     <View style={{ paddingTop: insets.top + 8, paddingHorizontal: 20, gap: 8 }}>
       {divider && <View style={{ position: 'absolute', left: 0, right: 0, bottom: 0, height: StyleSheet.hairlineWidth, backgroundColor: c.hairline }} />}
       <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
-        <HeaderIcon glyph="back" label="Back" onPress={() => router.back()} />
+        <HeaderIcon glyph="back" label="Back" onPress={onBack ?? (() => router.back())} />
         <View style={{ flex: 1 }} />
         {children}
       </View>
