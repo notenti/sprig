@@ -48,7 +48,7 @@ export default function ReportScreen() {
       <ScreenHeader title="Doctor report" />
       <ScrollView contentContainerStyle={{ paddingHorizontal: 20, paddingBottom: 40, gap: 16 }}>
         <Text variant="subheadline" tone="secondary" style={{ paddingTop: 4 }}>
-          A PDF of {current.name || 'the baby'}’s log to share with your pediatrician: feeds, diapers, sleep, growth, temperatures, medicine and
+          A PDF of {current.name || 'the baby'}’s log to share with your pediatrician: feeds, diapers, sleep, growth, temperatures, medicine, milestones and
           notes, with a line for each day. Only what was logged, with units and periods on every figure.
         </Text>
         <Segmented<number>
