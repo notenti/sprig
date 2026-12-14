@@ -59,10 +59,15 @@ The full tour of what Sprig does, screen by screen. The [README](../README.md) h
   (or on a day with a potty entry) the trips that came to something in the potty and the accidents; it
   lists the latest three entries, with the whole day one tap away in History. A potty pee or poop counts
   for "since pee" and "since poop".
+  **While you were away**: opening the app after 3 hours or more out of it (on this phone), a sheet rises over
+  Today with what was logged meanwhile, usually by a partner: the feeds with the last one's time and the side it
+  ended on, the diapers (and potty trips) with how many had pee and poop, and the sleep with when the baby woke
+  (or "Asleep since"). It shows only when one of those was logged, and only on Today; Got it, a tap outside it or
+  a swipe down puts it away. When the app was last open is kept on the phone, not in the shared log.
 - **The + sheet** logs everything else in one tap: tummy time and sleep start their timer now;
   pumping, bath, solids (foods, how much, how it went, a possible allergic reaction), potty (pee or
-  poop, in the potty or an accident), medicine, temperature (with a fever flag at 100.4 °F / 38 °C)
-  and growth open their sheet at now, each tile showing when it was last logged. **Ask the doctor** notes something
+  poop, in the potty or an accident), medicine, temperature (with a fever flag at 100.4 °F / 38 °C),
+  growth and vaccine open their sheet at now, each tile showing when it was last logged. **Ask the doctor** notes something
   to ask at the next visit: its sheet has a field for a new one, then what's still to ask (oldest first, each with
   **Asked**) and the last few asked, struck through with the day; tap one to change its wording, unmark it or delete
   it. Its line in the sheet says how many are still to ask. Questions are entries of the baby, so they sync, back up and
@@ -140,7 +145,11 @@ The full tour of what Sprig does, screen by screen. The [README](../README.md) h
   toward. Tap a milestone to tick it off today; tap a ticked one to change the date or untick it.
   Ticks are the household's (the `milestones` table, a row per tick: which milestone, when it was
   seen, which baby), so both phones see them; they go on the doctor report, the CSV and the backup.
-  No judgments: only the CDC's own words, and nothing about what's missing. **Details** holds the name, birth date and sex, and
+  No judgments: only the CDC's own words, and nothing about what's missing. **Vaccines** lists every
+  vaccine recorded, newest first (name as the record card says it, the day given, the lot number and a
+  note, both optional), with **Add vaccine**; the + sheet adds one too. A plain record: Sprig keeps no
+  schedule and says nothing about what's due. Vaccines are entries of the baby (History's Health; CSV
+  `vaccine`, `lot`). **Details** holds the name, birth date and sex, and
   **Babies** the household's babies.
 - **Reminders** (in the menu): **one-off reminders** (what for, and when) are the household's: set
   on either phone, they're in the shared log (the `reminders` table), go off on every phone in the
@@ -154,7 +163,7 @@ The full tour of what Sprig does, screen by screen. The [README](../README.md) h
 - **Doctor report**: Settings › Export › Doctor report shares a PDF of the last 7 to 90 days:
   questions still to ask the doctor (whenever they were noted) and those asked in the period, feeds, diapers,
   sleep, growth with percentiles, temperatures, medicine, every milestone ticked so far (with its date and
-  checklist age), notes and a line a day.
+  checklist age), every vaccine recorded so far (with its day and lot number), notes and a line a day.
   Averages are over the days with that thing logged, and say how many.
 - **Export and import**: Settings › Export and import shares a doctor report (PDF), the baby shown as a CSV file
   for a spreadsheet, or **Everything as a Sprig file** (`sprig-backup-<date>.jsonl`, JSON Lines: every entry of

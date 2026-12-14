@@ -9,11 +9,11 @@ import { getSettings, updateSettings, useSettings } from './settings';
 import * as Tracker from './tracker';
 
 export type TimerKind = 'tummyTime' | 'sleep';
-export type ShortcutKind = TimerKind | 'pump' | 'bath' | 'solids' | 'potty' | 'medicine' | 'temperature' | 'growth' | 'question';
+export type ShortcutKind = TimerKind | 'pump' | 'bath' | 'solids' | 'potty' | 'medicine' | 'temperature' | 'growth' | 'vaccine' | 'question';
 
 /** The + sheet's timers (big tiles) and its other kinds (rows), in its order. */
 export const TIMER_KINDS: TimerKind[] = ['tummyTime', 'sleep'];
-export const ROW_KINDS: ShortcutKind[] = ['pump', 'bath', 'solids', 'potty', 'medicine', 'temperature', 'growth', 'question'];
+export const ROW_KINDS: ShortcutKind[] = ['pump', 'bath', 'solids', 'potty', 'medicine', 'temperature', 'growth', 'vaccine', 'question'];
 const ALL: readonly string[] = [...TIMER_KINDS, ...ROW_KINDS];
 
 export const isTimerKind = (kind: ShortcutKind): kind is TimerKind => kind === 'tummyTime' || kind === 'sleep';

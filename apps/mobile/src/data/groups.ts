@@ -27,6 +27,7 @@ export const GROUP_OF: Record<EntryKind, Group> = {
   temperature: 'health',
   growth: 'health',
   question: 'health',
+  vaccine: 'health',
 };
 
 export const KIND_ORDER = Object.keys(GROUP_OF) as EntryKind[];

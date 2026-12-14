@@ -250,6 +250,17 @@ export function reportHTML(log: readonly Entry[], baby: ReportBaby, days: number
       ),
     );
 
+  // Vaccines: every one recorded, not only this period, as a record the pediatrician can check against theirs.
+  const vaccines = log.filter((e): e is EventEntry => isEvent(e) && e.kind === 'vaccine').sort((a, b) => a.at - b.at);
+  if (vaccines.length)
+    sections.push(
+      section(
+        'Vaccines',
+        vaccines.map((v) => fact(date(v.at), esc(v.name || 'Vaccine'), esc([v.lot ? `Lot ${v.lot}` : '', v.note].filter(Boolean).join(' · ')) || undefined)).join('') +
+          '<p class="muted">As recorded in Sprig. All so far, not only this period.</p>',
+      ),
+    );
+
   const noted = inRange.filter((e) => e.note.trim()).sort((a, b) => a.at - b.at);
   if (noted.length)
     sections.push(section('Notes', noted.map((e) => fact(when(e.at), esc(e.note), kindName(e))).join('')));

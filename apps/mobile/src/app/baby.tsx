@@ -51,6 +51,8 @@ export default function Baby() {
     return { measurements: own, profile: birth != null && sex ? { birth, sex } : null };
   }, [isPreview, opened, log, birth, sex]);
 
+  const vaccines = useMemo(() => log.filter((e): e is EventEntry => isEvent(e) && e.kind === 'vaccine').sort((a, b) => b.at - a.at), [log]);
+
   const add = () => router.push({ pathname: '/event', params: { kind: 'growth' } });
   const key = { weight: 'weightKG', length: 'lengthCM', head: 'headCM' } as const;
 
@@ -94,6 +96,8 @@ export default function Baby() {
           </>
         )}
         <MilestonesSection key={current.id ?? 'first'} birth={shownBirth ?? null} disabled={isPreview} />
+        <Section title="Vaccines" sub={vaccines.length ? `Last given ${shortDay(vaccines[0].at)}` : 'None recorded yet'} />
+        <Vaccines vaccines={isPreview ? [] : vaccines} />
         <Section title="Sleep" />
         <View style={{ gap: 14 }}>
           <LinkRow title="Sleep plan" subtitle="Wake-up, naps and bedtime from your targets and the baby’s own sleep" onPress={() => router.push('/sleep')} />
@@ -155,6 +159,50 @@ function Measurements({ measurements, disabled }: { measurements: Measurement[];
           </View>
         );
       })}
+    </View>
+  );
+}
+
+/** Every vaccine recorded, newest first, and a button to add one. Tap one to edit it. */
+function Vaccines({ vaccines }: { vaccines: EventEntry[] }) {
+  const c = usePalette();
+  return (
+    <View>
+      {vaccines.map((v, i) => {
+        const date = shortDay(v.at);
+        const detail = [v.lot ? `Lot ${v.lot}` : null, v.note || null].filter((x): x is string => x !== null).join(' · ');
+        return (
+          <View key={v.id}>
+            {i > 0 && <Hairline inset={58} />}
+            <Pressable
+              onPress={() => router.push({ pathname: '/entry', params: { id: v.id } })}
+              accessibilityRole="button"
+              accessibilityLabel={[v.name, detail, date].filter(Boolean).join(', ')}
+              style={({ pressed }) => ({ flexDirection: 'row', alignItems: 'center', gap: 14, paddingVertical: 11, opacity: pressed ? 0.6 : 1 })}
+            >
+              <View style={{ width: 44, height: 44, borderRadius: 22, backgroundColor: c.wash, alignItems: 'center', justifyContent: 'center' }}>
+                <Icon name="vaccine" role="lead" text="body" color={c.ink} />
+              </View>
+              <View style={{ flex: 1, gap: 2 }}>
+                <Text variant="subheadline" weight={600}>
+                  {v.name || 'Vaccine'}
+                </Text>
+                {detail !== '' && (
+                  <Text variant="footnote" tone="secondary">
+                    {detail}
+                  </Text>
+                )}
+              </View>
+              <Text variant="body" weight={600} figures>
+                {date}
+              </Text>
+            </Pressable>
+          </View>
+        );
+      })}
+      <LineButton compact style={{ alignSelf: 'flex-start', marginTop: vaccines.length ? 8 : 0 }} onPress={() => router.push({ pathname: '/event', params: { kind: 'vaccine' } })}>
+        <ButtonLabel title="Add vaccine" glyph="plus" />
+      </LineButton>
     </View>
   );
 }

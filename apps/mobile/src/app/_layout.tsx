@@ -3,6 +3,7 @@ import * as SplashScreen from 'expo-splash-screen';
 import { StatusBar } from 'expo-status-bar';
 import { useEffect, useState } from 'react';
 import { Appearance, useColorScheme } from 'react-native';
+import { watchForeground } from '../data/away';
 import { currentBaby } from '../data/babies';
 import { entries } from '../data/log';
 import { getSettings, updateSettings, useSettings } from '../data/settings';
@@ -31,6 +32,9 @@ export default function RootLayout() {
   useEffect(() => {
     Appearance.setColorScheme(isMidnight || appearance === 'midnight' ? 'dark' : appearance === 'system' ? 'auto' : appearance);
   }, [appearance, isMidnight]);
+
+  // When this phone last had the app open, for Today's "While you were away".
+  useEffect(watchForeground, []);
 
   useEffect(() => {
     whenReady().then(() => {

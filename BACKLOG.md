@@ -21,17 +21,12 @@ In order: each needs the one before.
 
 - [ ] Who did what (opt-in, off by default): night feeds and diapers by person for History's range
 
-## Handoff
-
-- [ ] "While you were away" on Today after 3 hours or more away, if something was logged: feeds (last time and side), diapers, sleep; goes on scroll or a tap
-
 ## Milk storage
 
 - [ ] Freezer stash: bags from a pump entry or by hand (amount, date pumped), oldest first, "use this one next", used or thrown out, age warnings; in the + sheet, not a Today section
 
 ## Doctor
 
-- [ ] Vaccine record: name, date, lot number, optional note; no built-in schedule; on the doctor report
 - [ ] Well visits in Coming up at the AAP ages (3–5 days, 1, 2, 4, 6, 9, 12, 15, 18, 24, 30 months) from the birth date; logging one (weight, length, head, feeding Growth) clears it
 
 ## First two weeks
