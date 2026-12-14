@@ -1,14 +1,14 @@
 // One entry in full: what it was, how it sits among the feeds and diapers around it, and the last
 // seven days of the same thing. Opened from Today's log, the Log's timeline and its Health list.
 import { MAX_TEXT } from '@sprig/shared';
-import { router, useLocalSearchParams } from 'expo-router';
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { router, useFocusEffect, useLocalSearchParams } from 'expo-router';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Pressable, ScrollView, TextInput, View } from 'react-native';
 import { BarChart } from 'react-native-gifted-charts';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { entryTitle } from '../data/describe';
 import { time } from '../data/format';
-import { useEntries } from '../data/log';
+import { entry, useEntries } from '../data/log';
 import type { Entry } from '../data/schema';
 import * as Tracker from '../data/tracker';
 import * as D from '../features/detail/context';
@@ -33,6 +33,17 @@ export default function EntryDetail() {
   const previous = index > 0 ? day[index - 1] : null;
   const next = index >= 0 && index + 1 < day.length ? day[index + 1] : null;
 
+  // Back from its editor after Delete there: the entry is gone, so this sheet closes too.
+  const left = useRef(false);
+  useFocusEffect(
+    useCallback(() => {
+      if (left.current && !entry(currentId)) router.back();
+      return () => {
+        left.current = true;
+      };
+    }, [currentId]),
+  );
+
   return (
     // An iOS form sheet with a scroll view holds exactly the header and the scroll view.
     <>
@@ -41,7 +52,7 @@ export default function EntryDetail() {
         <Step target={previous} glyph="previous" label="Previous entry" onPress={setCurrentId} now={now} leading />
         <View style={{ flex: 1 }} />
         <Step target={next} glyph="chevron" label="Next entry" onPress={setCurrentId} now={now} />
-        {current && <Round glyph="edit" label="Edit" onPress={() => editEntry(current, true)} />}
+        {current && <Round glyph="edit" label="Edit" onPress={() => editEntry(current)} />}
       </View>
       <ScrollView
         keyboardShouldPersistTaps="handled"
