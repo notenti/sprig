@@ -189,7 +189,8 @@ export function entryTitle(e: Entry, now = Date.now()) {
 }
 
 export function entryDetail(e: Entry, now = Date.now()) {
-  if (e.kind === 'feed') return feedDetail(e, now);
-  if (e.kind === 'diaper') return diaperDetail(e);
-  return eventDetail(e);
+  const detail = e.kind === 'feed' ? feedDetail(e, now) : e.kind === 'diaper' ? diaperDetail(e) : eventDetail(e);
+  // A caregiver's entry says who logged it. A partner's doesn't: in a shared baby that's most of them.
+  if (!e.loggedByName) return detail;
+  return detail ? `By ${e.loggedByName} · ${detail}` : `By ${e.loggedByName}`;
 }
