@@ -11,6 +11,7 @@ import { addShortcut, useShortcuts, type ShortcutKind } from '../data/shortcuts'
 import { useDrawer } from '../features/drawer/Drawer';
 import { LogNowSheet, type Rect } from '../features/lognow/LogNowSheet';
 import { FeedSection } from '../features/today/FeedSection';
+import { AwayNote } from '../features/today/AwayNote';
 import { SyncNote } from '../features/today/SyncNote';
 import { StaleTimerNote } from '../features/today/StaleTimerNote';
 import { SinceStrip } from '../features/today/Sections';
@@ -214,6 +215,7 @@ export default function Today() {
         target={target}
         onFolded={folded}
       />
+      <AwayNote />
     </View>
   );
 }
