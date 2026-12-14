@@ -80,6 +80,7 @@ export default function RootLayout() {
         <Stack.Screen name="babies" />
         <Stack.Screen name="settings/index" />
         <Stack.Screen name="settings/sharing" />
+        <Stack.Screen name="settings/caregivers" />
         <Stack.Screen name="settings/display" />
         <Stack.Screen name="settings/details" />
         <Stack.Screen name="settings/export" />

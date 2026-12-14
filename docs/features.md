@@ -220,6 +220,11 @@ The full tour of what Sprig does, screen by screen. The [README](../README.md) h
   seconds, and Coming up: the household's reminders and scheduled medicine doses in the next 24 hours, a given dose
   checked off. Light and dark follow the phone. What a caregiver logs carries their name. A link that ended says
   so and shows nothing else.
+- **Caregivers** (Settings › Sharing › Caregivers, once sharing): a name (and the baby, with more than one) and
+  **Make a link**, which opens the share sheet with the link and the day it ends. Each link works for 30 days; its
+  menu sends it again (from the phone that made it, which keeps the link), renews it for 30 days, or turns it off at
+  once. What a caregiver logs stays, with "By Grandma" on its row in History, "logged by Grandma" in the entry
+  details, and a `logged_by` column in the CSV export.
 - **Widgets**. iPhone: "Since last feed" (small, medium with buttons, and the Lock Screen sizes; the rectangular
   Lock Screen one adds the time since the last pump when there was one in the last day) and
   "Quick Log" (start the side up next, or log a pee, poop or both), plus Control Center controls
