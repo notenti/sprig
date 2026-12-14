@@ -1,7 +1,9 @@
 // Settings › Display: light, dark or midnight, the units numbers are shown in, and 12- or 24-hour times.
 import type { ReactNode } from 'react';
 import { Switch, View } from 'react-native';
-import Reanimated, { FadeIn, FadeOut, LinearTransition } from 'react-native-reanimated';
+import Reanimated, { FadeIn, FadeOut } from 'react-native-reanimated';
+import { ROW_LAYOUT } from '../../ui/arrive';
+import { MS } from '../../ui/physics';
 import { updateSettings, useSettings, type Appearance, type TemperatureUnit, type TimeFormat, type UnitSystem } from '../../data/settings';
 import { APPEARANCE_GLYPHS, APPEARANCE_NOTES, APPEARANCE_TITLES, TEMPERATURE_TITLES, TIME_TITLES, UNIT_TITLES } from '../../features/settings/display';
 import { DateTimeField } from '../../features/editor/Form';
@@ -18,9 +20,9 @@ export default function DisplaySettings() {
   // Midnight's hours come and go with Appearance and its switch: they fade, and what's below slides, rather than
   // jumping. None of it with Reduce Motion.
   const reduce = useReduceMotion();
-  const appear = reduce ? undefined : FadeIn.duration(180);
+  const appear = reduce ? undefined : FadeIn.duration(MS.fade);
   const leave = reduce ? undefined : FadeOut.duration(120);
-  const move = reduce ? undefined : LinearTransition.duration(220);
+  const move = reduce ? undefined : ROW_LAYOUT;
   return (
     <SettingsPage title="Display" intro="On this phone only.">
       <Section title="Appearance">

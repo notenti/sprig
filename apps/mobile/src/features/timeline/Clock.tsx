@@ -2,7 +2,9 @@
 // rail, the hour labels and the line at now.
 import { router } from 'expo-router';
 import { useCallback, useMemo, useState, type ReactNode } from 'react';
-import { Pressable, StyleSheet, useWindowDimensions, View, type NativeScrollEvent, type NativeSyntheticEvent } from 'react-native';
+import { StyleSheet, useWindowDimensions, View, type NativeScrollEvent, type NativeSyntheticEvent } from 'react-native';
+import { pressedSolid } from '../../ui/palette';
+import { Press } from '../../ui/press';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Line, Rect } from 'react-native-svg';
 import { time } from '../../data/format';
@@ -30,25 +32,26 @@ export function useClockSizes() {
 export function HeaderIcon({ glyph, label, onPress, disabled, selected }: { glyph: Glyph; label: string; onPress: () => void; disabled?: boolean; selected?: boolean }) {
   const c = usePalette();
   return (
-    <Pressable
+    <Press
       onPress={onPress}
       disabled={disabled}
       accessibilityRole="button"
       accessibilityLabel={label}
       accessibilityState={selected === undefined ? { disabled } : { disabled, selected }}
       hitSlop={4}
-      style={({ pressed }) => ({
+      fill={selected ? { rest: solid(c, c.ink).fill, pressed: pressedSolid(c, c.ink) } : { rest: c.wash, pressed: c.hairline }}
+      style={{
         width: 44,
         height: 44,
         borderRadius: 22,
-        backgroundColor: selected ? solid(c, c.ink).fill : pressed ? c.hairline : c.wash,
+        backgroundColor: selected ? solid(c, c.ink).fill : c.wash,
         alignItems: 'center',
         justifyContent: 'center',
-        opacity: disabled ? 0.4 : pressed && selected ? 0.8 : 1,
-      })}
+        opacity: disabled ? 0.4 : 1,
+      }}
     >
       <Icon name={glyph} role="solo" color={selected ? solid(c, c.ink).ink : c.ink} />
-    </Pressable>
+    </Press>
   );
 }
 
@@ -56,24 +59,24 @@ export function HeaderIcon({ glyph, label, onPress, disabled, selected }: { glyp
 export function HeaderPill({ title, glyph, onPress }: { title: string; glyph: Glyph; onPress: () => void }) {
   const c = usePalette();
   return (
-    <Pressable
+    <Press
       onPress={onPress}
       accessibilityRole="button"
-      style={({ pressed }) => ({
+      fill={{ rest: c.wash, pressed: c.hairline }}
+      style={{
         height: 44,
         paddingHorizontal: 16,
         borderRadius: 22,
         flexDirection: 'row',
         alignItems: 'center',
         gap: 6,
-        backgroundColor: pressed ? c.hairline : c.wash,
-      })}
+      }}
     >
       <Icon name={glyph} text="subheadline" color={c.ink} />
       <Text variant="subheadline" weight={600} color={c.ink}>
         {title}
       </Text>
-    </Pressable>
+    </Press>
   );
 }
 

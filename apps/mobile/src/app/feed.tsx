@@ -10,7 +10,8 @@ import type { FeedEntry, Side } from '../data/schema';
 import * as Tracker from '../data/tracker';
 import * as Tips from '../data/tips';
 import { DeleteButton, DateTimeField, MissingEntry, NoteField, Row, Section, Sheet } from '../features/editor/Form';
-import { ButtonLabel, LineButton, Segmented, success, useNow } from '../ui/components';
+import { ButtonLabel, LineButton, Segmented, useNow } from '../ui/components';
+import { haptic } from '../ui/haptics';
 import { sideColor, usePalette } from '../ui/theme';
 
 const MIN = 60_000;
@@ -104,7 +105,7 @@ function FeedForm({ existing }: { existing: FeedEntry | null }) {
       // A feed from the last hour, moved to start earlier: holding its side on Today does that as it starts.
       if (existing && Tips.longWay(start, existing.at)) Tips.due('feed');
     }
-    success();
+    haptic.logged();
     router.back();
   }
 

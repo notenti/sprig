@@ -1,12 +1,14 @@
 // What Today's running things show when they unfold in place (ui skill §8): when it started, on the ruler, and for a
 // sleep how it's going and where. Everything here saves the moment it's changed.
 import { useState } from 'react';
-import { Pressable, View } from 'react-native';
+import { View } from 'react-native';
+import { Press } from '../../ui/press';
 import { placeTitle, QUALITY_TITLES } from '../../data/describe';
 import { time } from '../../data/format';
 import { SLEEP_PLACES, SLEEP_QUALITIES, type EventEntry } from '../../data/schema';
 import * as Tracker from '../../data/tracker';
-import { Choices, success, tap, TimeRuler } from '../../ui/components';
+import { Choices, TimeRuler } from '../../ui/components';
+import { haptic } from '../../ui/haptics';
 import { solid, Text, usePalette } from '../../ui/theme';
 import type { Surface } from '../../ui/unfold';
 
@@ -63,7 +65,7 @@ export function TimerUnfold({ running, surface }: { running: EventEntry; surface
               value={running.sleepQuality}
               onChange={(sleepQuality) => {
                 Tracker.setSleepDetail(running.id, { sleepQuality });
-                tap();
+                haptic.select();
               }}
               options={SLEEP_QUALITIES.map((q) => ({ value: q, title: q === 'wokeOften' ? 'Waking a lot' : QUALITY_TITLES[q] }))}
             />
@@ -123,7 +125,7 @@ export function EarlierPanel({
   const title = button(time(at));
   const go = () => {
     run(at);
-    success();
+    haptic.logged();
   };
   return (
     <>
@@ -131,11 +133,11 @@ export function EarlierPanel({
         <Line left={label} right={`${time(at)} · ${back} min ago`} surface={surface} />
         <TimeRuler end={end} back={back} min={1} max={most} onChange={setBack} label={label} surface={surface} />
       </View>
-      <Pressable
+      <Press
         onPress={go}
         accessibilityRole="button"
         accessibilityLabel={title}
-        style={({ pressed }) => ({
+        style={{
           minHeight: 52,
           borderRadius: 12,
           backgroundColor: look.fill,
@@ -143,13 +145,12 @@ export function EarlierPanel({
           borderColor: surface.ink,
           alignItems: 'center',
           justifyContent: 'center',
-          opacity: pressed ? 0.85 : 1,
-        })}
+        }}
       >
         <Text variant="body" weight={600} figures color={look.ink}>
           {title}
         </Text>
-      </Pressable>
+      </Press>
     </>
   );
 }

@@ -8,10 +8,11 @@
 // It's drawn by Today, not as a native form sheet, so its frame can fold into the slot. It stays mounted, hidden,
 // so + opens it at once and a quick tap can't land on Today underneath.
 import { MenuView } from '@react-native-menu/menu';
-import * as Haptics from 'expo-haptics';
+import { haptic } from '../../ui/haptics';
 import { router } from 'expo-router';
 import { type ComponentRef, useEffect, useMemo, useRef, useState } from 'react';
 import { BackHandler, PanResponder, Pressable, ScrollView, StyleSheet, View } from 'react-native';
+import { Press } from '../../ui/press';
 import Reanimated, {
   Easing,
   Extrapolation,
@@ -24,6 +25,7 @@ import Reanimated, {
   withSpring,
   withTiming,
 } from 'react-native-reanimated';
+import { SPRINGS } from '../../ui/physics';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { scheduleOnRN } from 'react-native-worklets';
 import { KIND_TITLES } from '../../data/describe';
@@ -47,7 +49,7 @@ export type Rect = { x: number; y: number; width: number; height: number };
 const FOLD = { duration: 540, easing: Easing.bezier(0.2, 0.8, 0.2, 1) };
 /** The carried item shrinking to its tile's size. */
 const GRAB = { duration: 260, easing: Easing.out(Easing.cubic) };
-const SLIDE_IN = { damping: 26, stiffness: 260, mass: 0.9 };
+const SLIDE_IN = SPRINGS.sheet;
 /** The press, then the rise: the item dips a touch as it's pressed and grows over the rest of the hold. */
 const HOLD_EASE = Easing.bezier(0.3, 0, 0.5, 1);
 /** How far the sheet leans down toward Today over a hold, the first move of the fold. */
@@ -173,7 +175,7 @@ export function LogNowSheet(props: {
   const pin = (kind: ShortcutKind, finger?: { x: number; y: number }) => {
     if (closing.get() || !shown) return;
     setDown(!!finger);
-    Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium).catch(() => undefined);
+    haptic.hold();
     setCleared(null);
     hold.clear.set(
       withTiming(1, { duration: 150 }, (finished) => {
@@ -474,7 +476,6 @@ function useHoldHandlers(kind: ShortcutKind, hold: Hold, p: { pinned: boolean; b
     ticks.current = [];
   };
   useEffect(() => stopTicks, []);
-  const tick = (style: Haptics.ImpactFeedbackStyle) => Haptics.impactAsync(style).catch(() => undefined);
   return {
     delayLongPress: HOLD_MS,
     onPressIn: () => {
@@ -487,11 +488,11 @@ function useHoldHandlers(kind: ShortcutKind, hold: Hold, p: { pinned: boolean; b
       // Taps that build: soft, soft, then a little firmer, and the firm one as it lets go (pin). Already a
       // shortcut: one soft tap, so the hold doesn't feel like it's going anywhere.
       ticks.current = p.pinned
-        ? [setTimeout(() => tick(Haptics.ImpactFeedbackStyle.Soft), 200)]
+        ? [setTimeout(() => haptic.build(), 200)]
         : [
-            setTimeout(() => tick(Haptics.ImpactFeedbackStyle.Soft), 160),
-            setTimeout(() => tick(Haptics.ImpactFeedbackStyle.Soft), 260),
-            setTimeout(() => tick(Haptics.ImpactFeedbackStyle.Light), 360),
+            setTimeout(() => haptic.build(), 160),
+            setTimeout(() => haptic.build(), 260),
+            setTimeout(() => haptic.notch(), 360),
           ];
     },
     onPressOut: () => {
@@ -701,13 +702,14 @@ function FreezerRow({ onOpen }: { onOpen: () => void }) {
   const total = stash.reduce((n, b) => n + b.amountML, 0);
   const detail = stash.length ? `${stash.length} ${stash.length === 1 ? 'bag' : 'bags'} · ${Units.volume(total)}` : 'Bags of pumped milk';
   return (
-    <Pressable
+    <Press
+      give="fade"
       onPress={onOpen}
       accessibilityRole="button"
       accessibilityLabel="Freezer stash"
       accessibilityValue={{ text: detail }}
       accessibilityHint="Opens the bags in the freezer"
-      style={({ pressed }) => [rowStyle, { opacity: pressed ? 0.6 : 1 }]}
+      style={rowStyle}
     >
       <View style={{ width: 40, height: 40, borderRadius: 20, backgroundColor: c.wash, alignItems: 'center', justifyContent: 'center' }}>
         <Icon name="freezer" role="lead" text="subheadline" color={c.ink} />
@@ -721,7 +723,7 @@ function FreezerRow({ onOpen }: { onOpen: () => void }) {
         </Text>
       </View>
       <Icon name="chevron" text="footnote" color={c.tertiary} />
-    </Pressable>
+    </Press>
   );
 }
 

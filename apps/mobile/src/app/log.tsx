@@ -4,11 +4,14 @@
 // since birth, or dates picked (the phone opens on the last one used): Today's sections as count tiles with small
 // charts by day (by week past 60 days), then the range added up, a typical day and the nights. Tapping a day's
 // bar or a night opens that day here; the arrows step a whole day or range at a time. Opens on today.
-import * as Haptics from 'expo-haptics';
+import { haptic } from '../ui/haptics';
 import { router, useLocalSearchParams } from 'expo-router';
 import { startTransition, useCallback, useDeferredValue, useEffect, useMemo, useState } from 'react';
 import Reanimated, { useAnimatedStyle, useSharedValue, withTiming } from 'react-native-reanimated';
-import { Pressable, ScrollView, StyleSheet, View } from 'react-native';
+import { ScrollView, StyleSheet, View } from 'react-native';
+import { MS } from '../ui/physics';
+import { pressedSolid } from '../ui/palette';
+import { Press } from '../ui/press';
 import { useBabies } from '../data/babies';
 import type { Group } from '../data/groups';
 import { useEntries } from '../data/log';
@@ -75,7 +78,7 @@ export default function Log() {
   const reduce = useReduceMotion();
   const showing = useSharedValue(mode === 'range' ? 1 : 0);
   useEffect(() => {
-    showing.value = withTiming(mode === 'range' ? 1 : 0, { duration: reduce ? 0 : 180 });
+    showing.value = withTiming(mode === 'range' ? 1 : 0, { duration: reduce ? 0 : MS.fade });
   }, [mode, reduce, showing]);
   const dayStyle = useAnimatedStyle(() => ({ opacity: 1 - showing.value }));
   const rangeStyle = useAnimatedStyle(() => ({ opacity: showing.value }));
@@ -89,17 +92,17 @@ export default function Log() {
   }
   const step = (n: number) => {
     if (n > 0 && isCurrent) return;
-    Haptics.selectionAsync().catch(() => undefined);
+    haptic.select();
     if (mode === 'day') setDayStart(S.shiftRange(day, n).start);
     else setBack(back - n);
   };
   const openDay = useCallback((d: number) => {
-    Haptics.selectionAsync().catch(() => undefined);
+    haptic.select();
     setMode('day');
     setDayStart(startOfDay(d));
   }, []);
   const openRange = useCallback((start: number, end: number) => {
-    Haptics.selectionAsync().catch(() => undefined);
+    haptic.select();
     updateSettings({ logRange: { start, end } });
     setBack(0);
     setMode('range');
@@ -165,7 +168,7 @@ export default function Log() {
             choice={logRange}
             birth={baby?.birth != null}
             onChoose={(ch) => {
-              Haptics.selectionAsync().catch(() => undefined);
+              haptic.select();
               choose(ch);
             }}
             onPick={() => router.push({ pathname: '/pick-dates', params: { start: String(range.start), end: String(range.end) } })}
@@ -198,26 +201,26 @@ function RangeChips({ choice, birth, dates, onChoose, onPick }: { choice: S.Rang
             <Chip key={ch.title} {...ch} />
           ))}
         </ScrollView>
-        <Pressable
+        <Press
           onPress={onPick}
           accessibilityRole="button"
           accessibilityLabel="Pick dates"
           accessibilityState={{ selected: picked }}
           accessibilityHint="Opens a calendar to choose the first and last day"
           hitSlop={4}
-          style={({ pressed }) => ({
+          fill={picked ? { rest: on.fill, pressed: pressedSolid(c, c.ink) } : { rest: c.wash, pressed: c.hairline }}
+          style={{
             minWidth: 44,
             minHeight: 44,
             paddingHorizontal: 10,
             borderRadius: 22,
             alignItems: 'center',
             justifyContent: 'center',
-            backgroundColor: picked ? on.fill : pressed ? c.hairline : c.wash,
-            opacity: pressed && picked ? 0.8 : 1,
-          })}
+            backgroundColor: picked ? on.fill : c.wash,
+          }}
         >
           <Icon name="calendar" role="solo" text="subheadline" color={picked ? on.ink : c.ink} />
-        </Pressable>
+        </Press>
       </View>
       <Text variant="footnote" tone="secondary" figures style={{ paddingHorizontal: 20 }}>
         {dates}
@@ -230,23 +233,23 @@ function Chip({ title, label, selected, onPress }: { title: string; label: strin
   const c = usePalette();
   const on = solid(c, c.ink);
   return (
-    <Pressable
+    <Press
       onPress={onPress}
       accessibilityRole="radio"
       accessibilityLabel={label}
       accessibilityState={{ selected }}
-      style={({ pressed }) => ({
+      fill={selected ? { rest: on.fill, pressed: pressedSolid(c, c.ink) } : { rest: c.wash, pressed: c.hairline }}
+      style={{
         minHeight: 44,
         paddingHorizontal: 14,
         borderRadius: 22,
         justifyContent: 'center',
-        backgroundColor: selected ? on.fill : pressed ? c.hairline : c.wash,
-        opacity: pressed && selected ? 0.8 : 1,
-      })}
+        backgroundColor: selected ? on.fill : c.wash,
+      }}
     >
       <Text variant="subheadline" weight={selected ? 600 : 500} figures color={selected ? on.ink : c.ink}>
         {title}
       </Text>
-    </Pressable>
+    </Press>
   );
 }

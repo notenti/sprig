@@ -1,8 +1,9 @@
 // Today's lower half: a sleep or tummy-time timer that's running, To do (medicine doses, checked off once given,
 // the household's one-off reminders and the next well-child checkup), and today so far. Everything else is logged from the + sheet.
 import { router } from 'expo-router';
-import { useEffect, useState } from 'react';
+import { type ReactNode, useEffect, useState } from 'react';
 import { Pressable, View } from 'react-native';
+import { Press } from '../../ui/press';
 import { ago, duration, time, timeOnDay } from '../../data/format';
 import { elapsed } from '../../data/model';
 import { findMedicine, lastDoseOf, useMedicines } from '../../data/medicines';
@@ -15,10 +16,15 @@ import { questionsCaption } from '../../data/questions';
 import { sleepTotals } from '../../data/sleep';
 import * as Tracker from '../../data/tracker';
 import { dueCaption, medicineGap, nextDoses, scheduledMedicines } from '../../reminders/medicine';
-import { Hairline, LineButton, SectionHead, success, tap, useNow } from '../../ui/components';
+import { Hairline, LineButton, SectionHead, useNow } from '../../ui/components';
+import { haptic } from '../../ui/haptics';
 import { tint } from '../../ui/palette';
-import { Icon, solid, Text, TILE, usePalette, type Glyph } from '../../ui/theme';
+import { Icon, solid, Text, TILE, usePalette, useReduceMotion, type Glyph } from '../../ui/theme';
 import { TimerFace } from './TimerFace';
+import { Rolling } from '../../ui/rolling';
+import { Arrive, ROW_LAYOUT, useArrivals } from '../../ui/arrive';
+import { SPRINGS } from '../../ui/physics';
+import Reanimated, { useAnimatedStyle, useSharedValue, withSpring } from 'react-native-reanimated';
 import { TimerUnfold } from './Unfolds';
 import { Roll, Unfold, useHold } from '../../ui/unfold';
 import { showEntry } from '../EntryRow';
@@ -60,24 +66,26 @@ export function RunningTimer({ running, ended = false, onEnd }: { running: Event
         >
           <TimerFace glyph={kind} title={title} seconds={seconds} ink={card.ink} />
         </Pressable>
-        <Pressable
+        <Press
+          give="fade"
+          dim={0.8}
           onPress={() => {
             if (ended) return;
             if (open) {
               // Done: everything in the half saved as it was changed.
-              success();
+              haptic.act();
               return setOpen(false);
             }
             // Saved now; the card stays a beat to say how long, then folds away (Today, FoldAway).
             onEnd?.();
             Tracker.stopTimer(kind, Date.now());
-            success();
+            haptic.logged();
           }}
           {...hold}
           accessibilityRole="button"
           accessibilityLabel={ended ? `${title}, ${duration(seconds)}` : open ? 'Done' : kind === 'sleep' ? 'Baby woke up' : 'Stop tummy time'}
           accessibilityHint={open ? 'Folds it away. Changes are already saved' : 'Touch and hold to change it'}
-          style={({ pressed }) => ({
+          style={{
             minHeight: 48,
             paddingHorizontal: 18,
             borderRadius: 24,
@@ -85,8 +93,7 @@ export function RunningTimer({ running, ended = false, onEnd }: { running: Event
             backgroundColor: c.night ? 'transparent' : c.paper,
             borderWidth: c.night ? 1.5 : 0,
             borderColor: card.ink,
-            opacity: pressed ? 0.8 : 1,
-          })}
+          }}
         >
           <Roll
             index={ended ? 2 : open ? 1 : 0}
@@ -105,7 +112,7 @@ export function RunningTimer({ running, ended = false, onEnd }: { running: Event
               </View>,
             ]}
           />
-        </Pressable>
+        </Press>
       </View>
       <Unfold open={open} pressed={pressed}>
         <TimerUnfold running={running} surface={card} />
@@ -157,7 +164,31 @@ function Badge({ glyph, done }: { glyph: Glyph; done?: boolean }) {
   const c = usePalette();
   return (
     <View style={{ width: 44, height: 44, borderRadius: 22, alignItems: 'center', justifyContent: 'center', backgroundColor: c.wash }}>
-      <Icon name={done ? 'check' : glyph} role="lead" text="body" color={done ? c.tertiary : c.ink} />
+      {/* Given: the glyph rolls up and out, and the check rolls up in its place. */}
+      <Roll
+        index={done ? 1 : 0}
+        items={[<Icon key="glyph" name={glyph} role="lead" text="body" color={c.ink} />, <Icon key="check" name="check" role="lead" text="body" color={c.tertiary} />]}
+      />
+    </View>
+  );
+}
+
+/**
+ * A done item's name, struck through. Checked off here, the line draws across it from the left as the check rolls in;
+ * taken back, it draws back. Already done when Today opens, it's simply there.
+ */
+function Struck({ done, children }: { done: boolean; children: ReactNode }) {
+  const c = usePalette();
+  const reduce = useReduceMotion();
+  const drawn = useSharedValue(done ? 1 : 0);
+  useEffect(() => {
+    drawn.set(reduce ? (done ? 1 : 0) : withSpring(done ? 1 : 0, SPRINGS.row));
+  }, [done, reduce, drawn]);
+  const line = useAnimatedStyle(() => ({ transform: [{ scaleX: Math.max(0, drawn.value) }] }));
+  return (
+    <View style={{ alignSelf: 'flex-start', maxWidth: '100%' }}>
+      {children}
+      <Reanimated.View pointerEvents="none" style={[{ position: 'absolute', left: 0, right: 0, top: '52%', height: 1.5, borderRadius: 1, backgroundColor: c.tertiary, transformOrigin: 'left center' }, line]} />
     </View>
   );
 }
@@ -173,6 +204,7 @@ function Badge({ glyph, done }: { glyph: Glyph; done?: boolean }) {
  */
 export function ToDo({ log, now }: { log: Entry[]; now: number }) {
   const c = usePalette();
+  const reduce = useReduceMotion();
   const reminders = useReminders();
   const { birth } = useBabies().current;
   useMedicines(); // Their hours between doses decide what's here.
@@ -202,7 +234,7 @@ export function ToDo({ log, now }: { log: Entry[]; now: number }) {
         onPress: () => {
           const m = findMedicine(d.name);
           const id = Tracker.giveDose({ name: m?.name ?? d.name, dose: m?.dose ?? d.last.dose });
-          success();
+          haptic.logged();
           setGiven({ key: base.key, id });
         },
         onLongPress: () => router.push({ pathname: '/event', params: { kind: 'medicine', name: d.name } }),
@@ -221,7 +253,7 @@ export function ToDo({ log, now }: { log: Entry[]; now: number }) {
           if (!justGiven) return showEntry(d.last);
           Tracker.remove(justGiven.id);
           setGiven(null);
-          tap();
+          haptic.undo();
         },
       });
 
@@ -259,7 +291,7 @@ export function ToDo({ log, now }: { log: Entry[]; now: number }) {
           if (!justGiven) return showEntry(last);
           Tracker.remove(justGiven.id);
           setGiven(null);
-          tap();
+          haptic.undo();
         },
         at: state.next ?? state.at,
       });
@@ -274,7 +306,7 @@ export function ToDo({ log, now }: { log: Entry[]; now: number }) {
         hint: 'Logs a dose now. Touch and hold for another time or dose',
         onPress: () => {
           const id = Tracker.giveDose({ name: m.name, dose: m.dose });
-          success();
+          haptic.logged();
           setGiven({ key, id });
         },
         onLongPress: () => router.push({ pathname: '/event', params: { kind: 'medicine', name: m.name } }),
@@ -295,7 +327,7 @@ export function ToDo({ log, now }: { log: Entry[]; now: number }) {
       hint: r.at > now ? "Removes the reminder from every phone, so it won't go off" : 'Removes the reminder from every phone',
       onPress: () => {
         Tracker.removeReminder(r.id);
-        tap();
+        haptic.act();
       },
       at: r.at,
     });
@@ -334,16 +366,11 @@ export function ToDo({ log, now }: { log: Entry[]; now: number }) {
             <View style={{ flex: 1, gap: 2 }}>
               {/* Done: the name is struck and faded so what's left stands out; the caption stays
                   readable, since when it was given is what you come looking for. */}
-              <Text
-                variant="subheadline"
-                weight={600}
-                tone={it.done ? 'tertiary' : 'ink'}
-                figures
-                numberOfLines={1}
-                style={it.done && { textDecorationLine: 'line-through' }}
-              >
-                {it.title}
-              </Text>
+              <Struck done={!!it.done}>
+                <Text variant="subheadline" weight={600} tone={it.done ? 'tertiary' : 'ink'} figures numberOfLines={1}>
+                  {it.title}
+                </Text>
+              </Struck>
               <Text variant="footnote" tone="secondary" figures numberOfLines={1}>
                 {it.caption}
               </Text>
@@ -351,7 +378,8 @@ export function ToDo({ log, now }: { log: Entry[]; now: number }) {
           </>
         );
         return (
-          <View key={it.key}>
+          // Checked off, a row slides down to join what's done, and the rest move up into its place.
+          <Reanimated.View key={it.key} layout={reduce ? undefined : ROW_LAYOUT}>
             {i > 0 && <Hairline />}
             {it.button ? (
               <View style={{ flexDirection: 'row', alignItems: 'center', gap: 14, paddingVertical: 11 }}>
@@ -370,17 +398,18 @@ export function ToDo({ log, now }: { log: Entry[]; now: number }) {
               </View>
             ) : (
               // Checked off: no action; the row opens what took care of it.
-              <Pressable
+              <Press
+                give="fade"
                 onPress={it.onPress}
                 accessibilityRole="button"
                 accessibilityLabel={it.label}
                 accessibilityHint={it.hint}
-                style={({ pressed }) => ({ flexDirection: 'row', alignItems: 'center', gap: 14, paddingVertical: 11, opacity: pressed ? 0.6 : 1 })}
+                style={{ flexDirection: 'row', alignItems: 'center', gap: 14, paddingVertical: 11 }}
               >
                 {body}
-              </Pressable>
+              </Press>
             )}
-          </View>
+          </Reanimated.View>
         );
       })}
       <View style={{ height: 10 }} />
@@ -395,22 +424,24 @@ export function SoFar({ log, today, counts, now, potty }: { log: Entry[]; today:
   const slept = sleepTotals(log, day, addDays(day, 1), now).totalSec;
   // What the baby did today: a question for the doctor is in its own list (+ › Ask the doctor), not here.
   const latest = today.filter((e) => e.kind !== 'question').slice(0, 3);
+  // A row logged here or on the other phone grows in at the top, and the oldest folds away (src/ui/arrive.tsx).
+  const rows = useArrivals(latest, (e) => e.id);
   return (
     <View style={{ gap: 6 }}>
       <Hairline />
       <View style={{ height: 12 }} />
       <SectionHead title="Today so far" sub="Since midnight" />
       <View style={{ flexDirection: 'row', gap: 8, paddingBottom: 6 }}>
-        <Stat value={String(counts.feeds)} label={counts.feeds === 1 ? 'Feed' : 'Feeds'} />
-        <Stat value={String(counts.pee)} label="Pee" color={c.rain} />
-        <Stat value={String(counts.poop)} label="Poop" color={c.bark} />
-        <Stat value={slept > 0 ? duration(slept) : '–'} label="Sleep" wide />
+        <Stat value={String(counts.feeds)} n={counts.feeds} label={counts.feeds === 1 ? 'Feed' : 'Feeds'} />
+        <Stat value={String(counts.pee)} n={counts.pee} label="Pee" color={c.rain} />
+        <Stat value={String(counts.poop)} n={counts.poop} label="Poop" color={c.bark} />
+        <Stat value={slept > 0 ? duration(slept) : '–'} n={slept} label="Sleep" wide />
       </View>
       {/* While potty training (or on a day with a potty entry): how the trips went. Pee and Poop above count them too. */}
       {potty && (
         <View style={{ flexDirection: 'row', gap: 8, paddingBottom: 6 }}>
-          <Stat value={String(counts.inPotty)} label="In the potty" color={c.iris} />
-          <Stat value={String(counts.accidents)} label={counts.accidents === 1 ? 'Accident' : 'Accidents'} />
+          <Stat value={String(counts.inPotty)} n={counts.inPotty} label="In the potty" color={c.iris} />
+          <Stat value={String(counts.accidents)} n={counts.accidents} label={counts.accidents === 1 ? 'Accident' : 'Accidents'} />
         </View>
       )}
       {latest.length === 0 ? (
@@ -418,30 +449,31 @@ export function SoFar({ log, today, counts, now, potty }: { log: Entry[]; today:
           Nothing logged yet today.
         </Text>
       ) : (
-        latest.map((e, i) => (
-          <View key={e.id}>
+        rows.map(({ item: e, key, arrival }, i) => (
+          <Arrive key={key} arrival={arrival}>
             {i > 0 && <Hairline />}
             <TodayRow e={e} now={now} open={showEntry} />
-          </View>
+          </Arrive>
         ))
       )}
-      <Pressable
+      <Press
+        give="fade"
         onPress={() => router.push('/log')}
         accessibilityRole="button"
         accessibilityHint="Opens History at today"
-        style={({ pressed }) => ({ flexDirection: 'row', alignItems: 'center', gap: 4, minHeight: 44, opacity: pressed ? 0.6 : 1 })}
+        style={{ flexDirection: 'row', alignItems: 'center', gap: 4, minHeight: 44 }}
       >
         <Text variant="subheadline" weight={600} color={c.ink}>
           Whole day in History
         </Text>
         <Icon name="chevron" text="footnote" color={c.ink} />
-      </Pressable>
+      </Press>
     </View>
   );
 }
 
 /** A day's count as a tile, like the feed block's: tinted in its color (pee, poop), else a quiet wash. */
-export function Stat({ value, label, color, wide }: { value: string; label: string; color?: string; wide?: boolean }) {
+export function Stat({ value, n, label, color, wide }: { value: string; n?: number; label: string; color?: string; wide?: boolean }) {
   const c = usePalette();
   return (
     <View
@@ -452,9 +484,8 @@ export function Stat({ value, label, color, wide }: { value: string; label: stri
       <Text variant="footnote" weight={600} color={color ?? c.secondary} numberOfLines={1}>
         {label}
       </Text>
-      <Text size={28} weight={600} color={color ?? c.ink} figures numberOfLines={1} adjustsFontSizeToFit>
-        {value}
-      </Text>
+      {/* A count rolls up when something is logged, and down if it's taken back. */}
+      <Rolling value={value} n={n} size={28} weight={600} color={color ?? c.ink} figures fit />
     </View>
   );
 }

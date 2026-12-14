@@ -7,6 +7,7 @@ import { elapsed, feedingLabel, nextStartSide, runningSide, sideName, totalSecon
 import type { DiaperEntry, EventEntry, FeedEntry } from '../../data/schema';
 import { DiaperGlyph, Hairline, useNow } from '../../ui/components';
 import { Icon, sideColor, Text, usePalette, useReduceMotion } from '../../ui/theme';
+import { Rolling } from '../../ui/rolling';
 
 /** Two columns that read as sentences: "3h 26m / since feed / At 2:26 PM · left next", and the same for the
  * diaper (pee and poop as one: the Diaper buttons right below tell them apart). While feeding, the first column
@@ -31,9 +32,9 @@ export function SinceStrip(p: {
     <View style={{ flexDirection: 'row' }}>
       {p.activeFeed ? (
         // A paused feed has no mark.
-        <Column value={clock(totalSeconds(p.activeFeed, now))} line={feedingLabel(p.activeFeed)} live={activeColor(c, p.activeFeed)} note={`Started ${time(p.activeFeed.at)}`} />
+        <Column value={clock(totalSeconds(p.activeFeed, now))} n={totalSeconds(p.activeFeed, now)} ticking line={feedingLabel(p.activeFeed)} live={activeColor(c, p.activeFeed)} note={`Started ${time(p.activeFeed.at)}`} />
       ) : p.runningBottle ? (
-        <Column value={clock(elapsed(p.runningBottle, now))} line="Bottle" live={c.heather} note={`Started ${time(p.runningBottle.at)}`} />
+        <Column value={clock(elapsed(p.runningBottle, now))} n={elapsed(p.runningBottle, now)} ticking line="Bottle" live={c.heather} note={`Started ${time(p.runningBottle.at)}`} />
       ) : (
         <FeedColumn {...p} now={now} />
       )}
@@ -61,6 +62,8 @@ function FeedColumn(p: { lastFeed: FeedEntry | undefined; lastBottle: EventEntry
   return (
     <Column
       value={sinceFigure(at, p.now)}
+      n={p.now - at}
+      ticking
       line="since feed"
       glyph={glyph}
       note={
@@ -89,7 +92,7 @@ function DiaperColumn({ pee, poop, now }: { pee: number | undefined; poop: numbe
         : pee > poop
           ? `Pee · poop ${since(poop, now)}`
           : `Poop · pee ${since(pee, now)}`;
-  return <Column value={sinceFigure(latest, now)} line="since diaper" glyph={<DiaperGlyph kind={kind} role="lead" text="subheadline" />} note={note} divided />;
+  return <Column value={sinceFigure(latest, now)} n={now - latest} ticking line="since diaper" glyph={<DiaperGlyph kind={kind} role="lead" text="subheadline" />} note={note} divided />;
 }
 
 /** While potty training: since the last pee, in the potty, an accident or a diaper, which is when to offer the
@@ -98,18 +101,17 @@ function PeeColumn({ last, now }: { last: EventEntry | DiaperEntry | undefined; 
   const c = usePalette();
   if (!last) return <Column value="—" line="since pee" note="No pee yet" divided />;
   const where = last.kind === 'diaper' ? 'diaper' : last.outcome === 'accident' ? 'accident' : 'in the potty';
-  return <Column value={sinceFigure(last.at, now)} line="since pee" glyph={<Icon name="pee" role="lead" text="subheadline" color={c.rain} />} note={`At ${time(last.at)} · ${where}`} divided />;
+  return <Column value={sinceFigure(last.at, now)} n={now - last.at} ticking line="since pee" glyph={<Icon name="pee" role="lead" text="subheadline" color={c.rain} />} note={`At ${time(last.at)} · ${where}`} divided />;
 }
 
 /** The figure, then what it is after a small glyph of the last one (nursing or bottle; pee, poop or both), or a
  * running feed's name after its Suckle mark, then one secondary line. Fixed
  * sizes: nothing shrinks to fit, so both columns always match. */
-function Column({ value, line, live, glyph, note, spoken, divided }: { value: string; line: string; live?: string | null; glyph?: ReactNode; note: ReactNode; spoken?: string; divided?: boolean }) {
+function Column({ value, n, ticking, line, live, glyph, note, spoken, divided }: { value: string; n?: number; ticking?: boolean; line: string; live?: string | null; glyph?: ReactNode; note: ReactNode; spoken?: string; divided?: boolean }) {
   return (
     <View style={{ flex: 1, minWidth: 0, gap: 2, paddingLeft: divided ? 16 : 0 }} accessible accessibilityLabel={`${value === '—' ? 'Nothing' : value} ${line}. ${spoken ?? note}`}>
-      <Text size={34} weight={600} figures numberOfLines={1}>
-        {value}
-      </Text>
+      {/* The figure rolls to its new value: back to 0m the moment something is logged, up a minute as time passes. */}
+      <Rolling value={value} n={n} ticking={ticking} size={34} weight={600} figures fit />
       <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
         {live ? <Suckle color={live} /> : glyph}
         <Text variant="subheadline" weight={600} numberOfLines={1} style={{ flexShrink: 1 }}>

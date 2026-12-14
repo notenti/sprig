@@ -1,7 +1,7 @@
 // The Log's own range: a month calendar, tap the first day and then the last (tap a day before the first to start
 // over), then Show. Days still to come can't be picked. The range is saved as this phone's Log range, so the Log
 // opens on it next time too.
-import * as Haptics from 'expo-haptics';
+import { haptic } from '../ui/haptics';
 import { getCalendars } from 'expo-localization';
 import { router, useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
@@ -30,7 +30,7 @@ export default function PickDates() {
   });
 
   const pick = (d: number) => {
-    Haptics.selectionAsync().catch(() => undefined);
+    haptic.select();
     if (first === null || last !== null || d < first) {
       setFirst(d);
       setLast(null);

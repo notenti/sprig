@@ -7,6 +7,8 @@ import { router } from 'expo-router';
 import { useKeepAwake } from 'expo-keep-awake';
 import { useMemo, type ReactNode } from 'react';
 import { Pressable, View } from 'react-native';
+import { PRESS_SCALE } from '../../ui/physics';
+import { Press } from '../../ui/press';
 import Reanimated, { FadeIn } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { clock, sinceFigure, time } from '../../data/format';
@@ -15,7 +17,8 @@ import { feedingLabel, lastSide, nextStartSide, other, runningSide, sideName, to
 import { activeFeed, lastEvent, lastFinishedFeed, runningEvent } from '../../data/queries';
 import type { EventEntry, FeedEntry, Side } from '../../data/schema';
 import * as Tracker from '../../data/tracker';
-import { ButtonLabel, LineButton, tap, useNow } from '../../ui/components';
+import { ButtonLabel, LineButton, useNow } from '../../ui/components';
+import { haptic } from '../../ui/haptics';
 import { tint } from '../../ui/palette';
 import { Icon, MidnightScope, sideColor, solid, Text, TILE, usePalette, useReduceMotion } from '../../ui/theme';
 
@@ -103,7 +106,7 @@ function Idle({ lastFeed, lastBottle }: { lastFeed: FeedEntry | undefined; lastB
   const under = at === undefined ? 'No feeds yet' : `${bottleIsLatest ? 'Bottle' : 'Last fed'} at ${time(at)}`;
   const start = () => {
     Tracker.start(next);
-    tap();
+    haptic.act();
   };
   return (
     <Pressable
@@ -141,7 +144,7 @@ function Feeding({ feed }: { feed: FeedEntry }) {
   const toColor = sideColor(c, to);
   const done = () => {
     Tracker.finish();
-    tap();
+    haptic.logged();
   };
   return (
     <View style={{ flex: 1 }}>
@@ -150,7 +153,7 @@ function Feeding({ feed }: { feed: FeedEntry }) {
         <Big
           onPress={() => {
             Tracker.start(to);
-            tap();
+            haptic.act();
           }}
           background={tint(toColor)}
           label={running ? `Switch to ${sideName(to)}` : `Resume ${sideName(to)}`}
@@ -185,12 +188,13 @@ function Bottle({ bottle }: { bottle: EventEntry }) {
 
 function Big(p: { onPress: () => void; background: string; label: string; color: string; glyph: 'check' | 'play' | 'switchSides'; hint?: string }) {
   return (
-    <Pressable
+    <Press
+      scale={PRESS_SCALE.tile}
       onPress={p.onPress}
       accessibilityRole="button"
       accessibilityLabel={p.label}
       accessibilityHint={p.hint}
-      style={({ pressed }) => ({
+      style={{
         flex: 1,
         height: 96,
         borderRadius: TILE,
@@ -198,13 +202,12 @@ function Big(p: { onPress: () => void; background: string; label: string; color:
         alignItems: 'center',
         justifyContent: 'center',
         gap: 6,
-        transform: [{ scale: pressed ? 0.96 : 1 }],
-      })}
+      }}
     >
       <Icon name={p.glyph} role="solo" text="subheadline" color={p.color} />
       <Text variant="body" weight={600} color={p.color} numberOfLines={1}>
         {p.label}
       </Text>
-    </Pressable>
+    </Press>
   );
 }

@@ -1,7 +1,9 @@
 // Today's header: menu, title and +, pinned above the scrolling page so they never leave the screen.
 // Once the page scrolls under it, the title eases small and a hairline fades in.
-import { Pressable, View } from 'react-native';
+import { View } from 'react-native';
+import { Press } from '../../ui/press';
 import Reanimated, { interpolate, Extrapolation, type SharedValue, useAnimatedStyle, useDerivedValue, withSpring } from 'react-native-reanimated';
+import { SPRINGS } from '../../ui/physics';
 import { BabySwitcher } from '../babies/BabySwitcher';
 import { HeaderIcon } from '../timeline/Clock';
 import { Icon, Text, usePalette } from '../../ui/theme';
@@ -13,7 +15,7 @@ export function TodayHeader({ y, onOpenMenu, onAdd }: { y: SharedValue<number>; 
 
   // 0 = page at the top, 1 = page scrolled under the header. A spring, so it settles rather than snaps
   // (Reanimated skips it under Reduce Motion).
-  const under = useDerivedValue(() => withSpring(y.value > 12 ? 1 : 0, { damping: 22, stiffness: 220, mass: 0.8 }));
+  const under = useDerivedValue(() => withSpring(y.value > 12 ? 1 : 0, SPRINGS.arrive));
 
   const hairline = useAnimatedStyle(() => ({ opacity: under.value }));
   const title = useAnimatedStyle(() => ({ transform: [{ scale: interpolate(under.value, [0, 1], [1, SMALL]) }] }));
@@ -33,15 +35,16 @@ export function TodayHeader({ y, onOpenMenu, onAdd }: { y: SharedValue<number>; 
             <BabySwitcher />
           </Reanimated.View>
         </View>
-        <Pressable
+        <Press
           onPress={onAdd}
           accessibilityRole="button"
           accessibilityLabel="Log something else"
           accessibilityHint="Tummy time, sleep, pumping, bath, medicine and more"
-          style={({ pressed }) => ({ width: 44, height: 44, borderRadius: 22, backgroundColor: pressed ? c.hairline : c.wash, alignItems: 'center', justifyContent: 'center' })}
+          fill={{ rest: c.wash, pressed: c.hairline }}
+          style={{ width: 44, height: 44, borderRadius: 22, alignItems: 'center', justifyContent: 'center' }}
         >
           <Icon name="plus" role="solo" color={c.ink} />
-        </Pressable>
+        </Press>
       </View>
       <Reanimated.View style={[{ height: 1, backgroundColor: c.hairline }, hairline]} />
     </View>

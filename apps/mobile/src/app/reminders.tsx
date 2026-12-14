@@ -3,7 +3,8 @@
 // the shared log. All of them are local notifications (src/reminders/schedule.ts).
 import { router } from 'expo-router';
 import { useMemo, type ReactNode } from 'react';
-import { Alert, Linking, Pressable, ScrollView, Switch, View } from 'react-native';
+import { Alert, Linking, ScrollView, Switch, View } from 'react-native';
+import { Press } from '../ui/press';
 import { useBabies } from '../data/babies';
 import { dateTime, duration } from '../data/format';
 import { useEntries } from '../data/log';
@@ -208,7 +209,8 @@ function OneOff({ reminders, now }: { reminders: readonly Reminder[]; now: numbe
                 {dateTime(x.at)}
               </Text>
             </View>
-            <Pressable
+            <Press
+              give="fade"
               onPress={() =>
                 Alert.alert(`Delete ${x.title ? `“${x.title}”` : 'this reminder'}?`, 'It’s deleted on every phone in the household.', [
                   { text: 'Cancel', style: 'cancel' },
@@ -217,10 +219,10 @@ function OneOff({ reminders, now }: { reminders: readonly Reminder[]; now: numbe
               }
               accessibilityRole="button"
               accessibilityLabel={`Delete ${x.title || 'reminder'}`}
-              style={({ pressed }) => ({ width: 44, height: 44, alignItems: 'center', justifyContent: 'center', opacity: pressed ? 0.6 : 1 })}
+              style={{ width: 44, height: 44, alignItems: 'center', justifyContent: 'center' }}
             >
               <Icon name="trash" role="solo" text="subheadline" color={c.secondary} />
-            </Pressable>
+            </Press>
           </View>
         </View>
       ))}

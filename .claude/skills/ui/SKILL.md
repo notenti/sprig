@@ -106,7 +106,10 @@ A nursing feed adds its sides bar (pine and amber segments as long as each turn)
 - At Midnight only the side tiles (Start, the running side) get an outline, so the side still
   reads in the dark. Pee, Poop and Done stay plain strong tints.
 - Motion is small (fades, a settle, a tile growing), runs on the UI thread with Reanimated and
-  stops under Reduce Motion (`useReduceMotion`). Nothing pulses at Midnight.
+  stops under Reduce Motion (`useReduceMotion`). Nothing pulses at Midnight. `docs/motion.md` has the
+  rest: every tappable thing answers through `Press`, figures change through `Rolling`, a list's rows
+  through `useArrivals`, a save shows in its section's heading (`SectionHead saved`), springs are
+  named tokens in `src/ui/physics.ts` and buzzes are words in `src/ui/haptics.ts`. `npm test` checks it.
 - Tiles are solid things. When a row of tiles turns into other tiles (starting or finishing a feed,
   opening Diaper's results), it rides the belt in `src/ui/belt.tsx`: a tile never stretches, flattens,
   fades, turns or changes color; it only grows or shrinks evenly, so it keeps its shape; and the row is

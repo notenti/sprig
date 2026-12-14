@@ -14,6 +14,8 @@
 // the row just changes.
 import { useEffect, useState, type ReactNode } from 'react';
 import { Pressable, View } from 'react-native';
+import { PRESS_SCALE } from '../../ui/physics';
+import { Press } from '../../ui/press';
 import Reanimated, { Easing, useAnimatedProps, useSharedValue, withTiming } from 'react-native-reanimated';
 import Svg, { Circle } from 'react-native-svg';
 import { capitalize, time } from '../../data/format';
@@ -24,7 +26,8 @@ import { useTip } from '../../data/tips';
 import * as Tracker from '../../data/tracker';
 import type { ToiletAct } from '../../data/tracker';
 import { DIAPER_AMOUNTS } from '../../data/describe';
-import { ButtonLabel, LineButton, SectionHead, success, tap } from '../../ui/components';
+import { ButtonLabel, LineButton, SectionHead } from '../../ui/components';
+import { haptic } from '../../ui/haptics';
 import { Box, FoldGlyph, JoinedTo, Roll, UnderPanel, useHold, useLinger, type Surface } from '../../ui/unfold';
 import { EarlierPanel } from './Unfolds';
 import type { Palette } from '../../ui/palette';
@@ -218,8 +221,8 @@ export function ToiletSection(p: { log: Entry[]; lead: 'diaper' | 'potty'; train
   const press = (q: Queued) => {
     // One tap waits at a time: the first wins, so a second tap in the same slide can't undo it.
     if (move && queued) return;
-    if (q.kind === 'pick') success();
-    else tap();
+    if (q.kind === 'pick') haptic.logged();
+    else haptic.act();
     if (move) setQueued(q);
     else act(q);
   };
@@ -262,7 +265,7 @@ export function ToiletSection(p: { log: Entry[]; lead: 'diaper' | 'potty'; train
 
   return (
     <View>
-      <SectionHead title={title} sub={sub}>
+      <SectionHead title={title} sub={sub} saved={logged?.id ?? null}>
         {target.kind === 'results' ? (
           <LineButton style={{ minHeight: 44, paddingHorizontal: 16, borderRadius: 10 }} onPress={cancel} accessibilityHint="Goes back without logging anything">
             <ButtonLabel title="Cancel" />
@@ -434,7 +437,9 @@ function ToiletTile(p: {
   });
   return (
     <View style={{ position: 'absolute', left: p.left, top: 0, width: p.width, height: p.height }}>
-      <Pressable
+      <Press
+        give={holdable ? 'none' : 'scale'}
+        scale={PRESS_SCALE.tile}
         accessibilityRole="button"
         {...p.a11y}
         {...(holdable ? hold : {})}
@@ -443,10 +448,10 @@ function ToiletTile(p: {
         accessibilityActions={holdable ? [{ name: 'longpress', label: p.open ? 'Fold it away' : p.holdLabel! }] : undefined}
         onAccessibilityAction={holdable ? p.onHold : undefined}
         onPress={p.onPress}
-        style={({ pressed }) => ({ flex: 1, transform: [{ scale: pressed && !holdable ? 0.96 : 1 }] })}
+        style={{ flex: 1 }}
       >
         {p.children}
-      </Pressable>
+      </Press>
     </View>
   );
 }

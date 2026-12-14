@@ -3,14 +3,16 @@
 // asked or not, or delete it. Questions are entries of the shown baby (`src/data/questions.ts`), on the doctor report.
 import { router, useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
-import { Pressable, Switch, View } from 'react-native';
+import { Switch, View } from 'react-native';
+import { Press } from '../ui/press';
 import { askedOn } from '../data/describe';
 import { entry, useEntries } from '../data/log';
 import { asked, toAsk } from '../data/questions';
 import type { EventEntry } from '../data/schema';
 import * as Tracker from '../data/tracker';
 import { DeleteButton, MissingEntry, Row, Section, Sheet, TextField } from '../features/editor/Form';
-import { Hairline, LineButton, success, tap } from '../ui/components';
+import { Hairline, LineButton } from '../ui/components';
+import { haptic } from '../ui/haptics';
 import { Icon, solid, Text, usePalette } from '../ui/theme';
 
 /** How many asked questions the list keeps showing; the rest are in History. */
@@ -31,7 +33,7 @@ function Questions() {
 
   function save() {
     if (!Tracker.addQuestion(text)) return;
-    success();
+    haptic.logged();
     router.back();
   }
 
@@ -75,12 +77,13 @@ function QuestionRow({ q, first }: { q: EventEntry; first: boolean }) {
     <View>
       {!first && <Hairline />}
       <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12, paddingVertical: 10 }}>
-        <Pressable
+        <Press
+          give="fade"
           onPress={() => router.push({ pathname: '/question', params: { id: q.id } })}
           accessibilityRole="button"
           accessibilityLabel={`${q.text}, ${caption}`}
           accessibilityHint="Opens it to change or delete"
-          style={({ pressed }) => ({ flex: 1, flexDirection: 'row', alignItems: 'center', gap: 12, opacity: pressed ? 0.6 : 1 })}
+          style={{ flex: 1, flexDirection: 'row', alignItems: 'center', gap: 12 }}
         >
           <Icon name={isAsked ? 'check' : 'question'} role="lead" text="body" color={isAsked ? c.tertiary : c.ink} />
           <View style={{ flex: 1, gap: 2 }}>
@@ -91,13 +94,13 @@ function QuestionRow({ q, first }: { q: EventEntry; first: boolean }) {
               {caption}
             </Text>
           </View>
-        </Pressable>
+        </Press>
         {!isAsked && (
           <LineButton
             style={{ minHeight: 44, paddingHorizontal: 16, borderRadius: 22 }}
             onPress={() => {
               Tracker.markAsked(q.id, true);
-              tap();
+              haptic.logged();
             }}
             accessibilityLabel={`Asked: ${q.text}`}
             accessibilityHint="Marks it asked"
@@ -121,7 +124,7 @@ function EditQuestion({ q }: { q: EventEntry }) {
     Tracker.setQuestionText(q.id, text);
     // Keep the day it was asked unless it's being marked or unmarked now.
     if (isAsked !== (q.askedAt !== null)) Tracker.markAsked(q.id, isAsked);
-    success();
+    haptic.logged();
     router.back();
   }
 

@@ -2,7 +2,8 @@
 // its time, its badge, what it was and, where it helps, when a sleep ended or how long after the last feed it came. Not to
 // scale and with nothing to measure against: what was logged, in order, readable at a glance. Tap a row to open it.
 import { useMemo } from 'react';
-import { Pressable, View } from 'react-native';
+import { View } from 'react-native';
+import { Press } from '../../ui/press';
 import { entryDetail, entryTitle } from '../../data/describe';
 import { duration, time } from '../../data/format';
 import { endOf, isFeed } from '../../data/model';
@@ -114,12 +115,13 @@ function DayRow({ item, day, now, feedStarts }: { item: Item; day: number; now: 
   // No-break spaces: "after 2h 25m" moves to the next line whole rather than splitting.
   const shown = gap ? [...notes, `after ${gap}`.replace(/ /g, '\u00a0')] : notes;
   return (
-    <Pressable
+    <Press
+      give="fade"
       onPress={() => showEntry(e)}
       accessibilityRole="button"
       accessibilityLabel={[yesterday ? `${time(e.at)} yesterday` : time(e.at), title, ...notes, gap && `${gap} after the last feed`].filter(Boolean).join(', ')}
       accessibilityHint="Opens it in full"
-      style={({ pressed }) => ({ opacity: pressed ? 0.6 : 1, flexDirection: 'row', alignItems: 'center', paddingVertical: 10, gap: 12 })}
+      style={{ flexDirection: 'row', alignItems: 'center', paddingVertical: 10, gap: 12 }}
     >
       <View style={{ width: 66 }}>
         <Text variant="subheadline" weight={600} figures numberOfLines={1} adjustsFontSizeToFit>
@@ -142,6 +144,6 @@ function DayRow({ item, day, now, feedStarts }: { item: Item; day: number; now: 
           </Text>
         )}
       </View>
-    </Pressable>
+    </Press>
   );
 }

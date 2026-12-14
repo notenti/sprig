@@ -9,6 +9,9 @@
 //   build                   prebuild if needed, pod install, build the debug app, install it on the simulator
 //   open <url|route>        open a link in the app: sprig://log, /settings, https://…
 //   shot [name]             screenshot to apps/mobile/.verify/shots/<name>.png and print the path
+//   record start [name]     start recording the simulator's screen (motion: docs/motion.md)
+//   record stop [ms] [from s] [to s]   stop, and cut the video into a contact sheet, a frame every `ms` (33), from
+//                           `from` to `to` seconds in; prints the sheet's and the video's paths
 //   appearance light|dark   the simulator's appearance
 //   state [jq-ish path]     what the app holds (log tables, settings, sharing), as JSON
 //   reset                   sign out, empty the log, back to the Welcome; deletes the local household too
@@ -48,7 +51,7 @@ const WORKER = `http://localhost:${WORKER_PORT}`;
 mkdirSync(join(DIR, 'logs'), { recursive: true });
 mkdirSync(join(DIR, 'shots'), { recursive: true });
 
-type State = { metroPid?: number; workerPid?: number; udid?: string; secret?: string; appUser?: string };
+type State = { metroPid?: number; workerPid?: number; udid?: string; secret?: string; appUser?: string; recording?: { pid: number; name: string } };
 const load = (): State => (existsSync(STATE_FILE) ? JSON.parse(readFileSync(STATE_FILE, 'utf8')) : {});
 const save = (s: State) => writeFileSync(STATE_FILE, JSON.stringify(s, null, 2));
 
@@ -307,6 +310,31 @@ async function shot(name = new Date().toISOString().replace(/[:.]/g, '-')) {
   console.log(file);
 }
 
+/** Recording the screen, to look at motion a frame at a time (scripts/frames.swift draws the contact sheet). */
+async function record(what: string, args: string[]) {
+  mkdirSync(join(DIR, 'motion'), { recursive: true });
+  if (what === 'start') {
+    const name = args[0] ?? new Date().toISOString().replace(/[:.]/g, '-');
+    const video = join(DIR, 'motion', `${name}.mp4`);
+    const child = spawn('xcrun', ['simctl', 'io', udid(), 'recordVideo', '--codec=h264', '--force', video], { detached: true, stdio: 'ignore' });
+    child.unref();
+    save({ ...load(), recording: { pid: child.pid!, name } });
+    // recordVideo needs a moment before its first frame.
+    await new Promise((r) => setTimeout(r, 1200));
+    say(`Recording ${video}: act, then \`record stop\``);
+    return;
+  }
+  const rec = load().recording ?? die('Nothing is recording: `record start` first');
+  process.kill(rec.pid, 'SIGINT');
+  save({ ...load(), recording: undefined });
+  const video = join(DIR, 'motion', `${rec.name}.mp4`);
+  await waitFor('the video to be written', () => spawnSync('lsof', [video]).status !== 0 && existsSync(video), 20);
+  const sheet = join(DIR, 'motion', `${rec.name}.png`);
+  run('swift', [join(ROOT, 'apps/mobile/scripts/frames.swift'), video, sheet, args[0] ?? '33', args[1] ?? '0', args[2] ?? '9999'], ROOT);
+  console.log(sheet);
+  console.log(video);
+}
+
 // ---- The Worker, as other phones ----
 
 const b64 = (v: object | Buffer) => Buffer.from(v instanceof Buffer ? v : JSON.stringify(v)).toString('base64url');
@@ -411,6 +439,9 @@ switch (cmd) {
     break;
   case 'shot':
     await shot(args[0]);
+    break;
+  case 'record':
+    await record(args[0] ?? die('record start [name] or record stop [ms] [from] [to]'), args.slice(1));
     break;
   case 'appearance':
     simctl('ui', udid(), 'appearance', args[0] ?? die('appearance light or dark'));

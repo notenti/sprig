@@ -1,7 +1,8 @@
 // The pieces Settings and its pages share: a page with a short intro (its sections are ui/components' Section),
 // and the rows on Settings that open a page (a glyph, a title, what it's set to now, a chevron).
 import { type ReactNode } from 'react';
-import { Pressable, ScrollView, useWindowDimensions, View } from 'react-native';
+import { ScrollView, useWindowDimensions, View } from 'react-native';
+import { Press } from '../../ui/press';
 import { ScreenHeader, useHeaderDivider } from '../timeline/Clock';
 import { Hairline } from '../../ui/components';
 import { type Glyph } from '../../ui/glyphs';
@@ -50,11 +51,12 @@ export function SettingsRow({
   const stacked = useWindowDimensions().fontScale > 1.35;
   return (
     <>
-      <Pressable
+      <Press
+        give="fade"
         onPress={onPress}
         accessibilityRole="button"
         accessibilityLabel={value ? `${title}, ${value}` : title}
-        style={({ pressed }) => ({ flexDirection: 'row', alignItems: 'center', gap: 14, minHeight: 56, paddingVertical: stacked ? 12 : 8, opacity: pressed ? 0.6 : 1 })}
+        style={{ flexDirection: 'row', alignItems: 'center', gap: 14, minHeight: 56, paddingVertical: stacked ? 12 : 8 }}
       >
         <Icon name={glyph} role="lead" color={c.ink} />
         {stacked ? (
@@ -81,7 +83,7 @@ export function SettingsRow({
           </>
         )}
         {!action && <Icon name="chevron" color={c.tertiary} />}
-      </Pressable>
+      </Press>
       {!last && <Hairline inset={38} />}
     </>
   );

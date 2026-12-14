@@ -1,8 +1,8 @@
 import { type ComponentRef, type ReactNode, useMemo, useRef, useState } from 'react';
 import { Platform, useWindowDimensions, View } from 'react-native';
 import Reanimated, { type EntryAnimationsValues, useAnimatedRef, useAnimatedScrollHandler, useSharedValue, withDelay, withSpring, withTiming } from 'react-native-reanimated';
+import { SPRINGS } from '../ui/physics';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import * as Haptics from 'expo-haptics';
 import { useEntries } from '../data/log';
 import { Redirect } from 'expo-router';
 import { useSettings } from '../data/settings';
@@ -21,7 +21,8 @@ import { RunningTimer, SoFar, ToDo } from '../features/today/Upcoming';
 import { TodayHeader } from '../features/today/TodayHeader';
 import { WelcomeNote } from '../features/today/WelcomeNote';
 import { feedDue } from '../reminders/schedule';
-import { Hairline, success, useNow } from '../ui/components';
+import { Hairline, useNow } from '../ui/components';
+import { haptic } from '../ui/haptics';
 import { usePalette, useReduceMotion } from '../ui/theme';
 import { ENDED_MS, FOLD_AWAY_MS, FoldAway } from '../ui/unfold';
 import type { EventEntry } from '../data/schema';
@@ -119,7 +120,7 @@ export default function Today() {
     const col = x < g.x + g.width / 2 ? 0 : 1;
     const at = Math.min(shortcuts.length, row * 2 + col);
     if (at !== (landingAt ?? shortcuts.length)) {
-      Haptics.selectionAsync().catch(() => undefined);
+      haptic.select();
       setLandingAt(at);
     }
   };
@@ -129,7 +130,7 @@ export default function Today() {
     setLandingAt(null);
     setTarget(null);
     setAdding(false);
-    success();
+    haptic.logged();
   };
   // Each part of the page, numbered for the settle-in stagger.
   let n = 0;
@@ -249,7 +250,7 @@ function Settle({ index, on, children }: { index: number; on: boolean; children:
       initialValues: { opacity: 0, transform: [{ translateY: 10 }] },
       animations: {
         opacity: withDelay(delay, withTiming(1, { duration: 240 })),
-        transform: [{ translateY: withDelay(delay, withSpring(0, { damping: 20, stiffness: 180, mass: 0.9 })) }],
+        transform: [{ translateY: withDelay(delay, withSpring(0, SPRINGS.arrive)) }],
       },
     };
   };

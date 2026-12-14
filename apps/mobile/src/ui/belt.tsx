@@ -5,6 +5,7 @@
 // it. Each row keeps its own sides: the tiles a tap brings come in from the left, the resting row from the right.
 import { type ReactNode, useEffect } from 'react';
 import Reanimated, { type SharedValue, useAnimatedStyle, useDerivedValue, useSharedValue, withDelay, withSpring } from 'react-native-reanimated';
+import { SPRINGS } from './physics';
 import { scheduleOnRN } from 'react-native-worklets';
 
 export const BELT_GAP = 8;
@@ -13,12 +14,12 @@ export const BELT_GAP = 8;
  * about half a point of rest, not the default hair's breadth: the row takes taps again only when the belt is done, and
  * the default's last fraction of a second moves nothing you can see.
  */
-const SPRING = { stiffness: 800, damping: 38, mass: 1, energyThreshold: 2e-6 };
+const SPRING = SPRINGS.tile;
 /** Each arriving tile starts this many ms after the one ahead of it, per point of belt between them. */
 const LAG_PER_PT = 0.2;
 const MAX_TILES = 8;
 /** Leaving tiles with nothing arriving: as quick as SPRING, critically damped so none grows back. */
-const LEAVING = { stiffness: 800, damping: 57, mass: 1, energyThreshold: 2e-6 };
+const LEAVING = SPRINGS.fold;
 const AT_REST = [0, 0, 0, 0, 0, 0, 0, 0];
 
 /** A tile on the belt: its size at rest, and its place among the arriving tiles (left to right), or -1 if leaving. */
