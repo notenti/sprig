@@ -33,7 +33,7 @@ export type Palette = {
 export const light: Palette = {
   moss: '#15181C',
   pine: '#007A5E',
-  amber: '#BF5200',
+  amber: '#B75905',
   berry: '#15181C',
   rain: '#0066B3',
   bark: '#6E5540',
@@ -54,7 +54,7 @@ export const light: Palette = {
 export const dark: Palette = {
   moss: '#F1F3F5',
   pine: '#2FC79B',
-  amber: '#F58C34',
+  amber: '#F59749',
   berry: '#F1F3F5',
   rain: '#5BB4F0',
   bark: '#C4A182',
@@ -82,7 +82,7 @@ export const dark: Palette = {
 export const midnight: Palette = {
   moss: '#CDB896',
   pine: '#4FA585',
-  amber: '#DD864B',
+  amber: '#D88E57',
   berry: '#CDB896',
   rain: '#6F9FCB',
   bark: '#B09378',
