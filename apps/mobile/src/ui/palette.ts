@@ -1,7 +1,8 @@
 // Sprig's colors (the iPhone widgets' copy is targets/widget/Theme.swift): Clear sight. Hues from
 // Okabe and Ito's set for color blindness, each darkened (or, in dark, lightened) until it also differs
-// from the others in lightness. Only five things get a color: pine left, amber right, rain pee, bark
-// poop, heather bottle. Pumping (clay), a running timer (berry), actions (moss), care and health are ink.
+// from the others in lightness. Only six things get a color: pine left, amber right, rain pee, bark
+// poop, heather bottle, iris diaper and potty. Pumping (clay), a running timer (berry), actions (moss),
+// care and health are ink.
 // The names stay from the woodland palette so every screen keeps its meaning.
 
 export type Palette = {
@@ -12,6 +13,8 @@ export type Palette = {
   rain: string;
   bark: string;
   heather: string;
+  /** Diaper and potty: the act, not what came of it (that's rain and bark). */
+  iris: string;
   clay: string;
   ink: string;
   /** Secondary text: ink at reduced strength, as SwiftUI's .secondary. */
@@ -30,11 +33,12 @@ export type Palette = {
 export const light: Palette = {
   moss: '#15181C',
   pine: '#007A5E',
-  amber: '#B05A00',
+  amber: '#BF5200',
   berry: '#15181C',
   rain: '#0066B3',
   bark: '#6E5540',
   heather: '#A8457F',
+  iris: '#4E388A',
   clay: '#15181C',
   ink: '#15181C',
   secondary: '#5E656D',
@@ -50,11 +54,12 @@ export const light: Palette = {
 export const dark: Palette = {
   moss: '#F1F3F5',
   pine: '#2FC79B',
-  amber: '#F2A33A',
+  amber: '#F58C34',
   berry: '#F1F3F5',
   rain: '#5BB4F0',
   bark: '#C4A182',
   heather: '#EE8FC6',
+  iris: '#CFBCFF',
   clay: '#F1F3F5',
   ink: '#F1F3F5',
   secondary: '#A3AAB2',
@@ -77,11 +82,12 @@ export const dark: Palette = {
 export const midnight: Palette = {
   moss: '#CDB896',
   pine: '#4FA585',
-  amber: '#D3954A',
+  amber: '#DD864B',
   berry: '#CDB896',
   rain: '#6F9FCB',
   bark: '#B09378',
   heather: '#C98AB0',
+  iris: '#B7ABE0',
   clay: '#CDB896',
   ink: '#CDB896',
   secondary: '#968670',

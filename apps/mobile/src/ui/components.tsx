@@ -195,8 +195,8 @@ export function DiaperGlyph({ kind, ...fit }: GlyphFit & { kind: DiaperKind }) {
   const c = usePalette();
   if (kind === 'pee') return <Icon name="pee" {...fit} color={c.rain} />;
   if (kind === 'poop') return <Icon name="poop" {...fit} color={c.bark} />;
-  // A dry diaper is ink: there's no pee or poop to color.
-  if (kind === 'dry') return <Icon name="diaper" {...fit} color={c.ink} />;
+  // A dry diaper has no pee or poop to color: it's the diaper alone, in iris.
+  if (kind === 'dry') return <Icon name="diaper" {...fit} color={c.iris} />;
   return <Icon name="peeAndPoop" {...fit} color={c.rain} second={c.bark} />;
 }
 

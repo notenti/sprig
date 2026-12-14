@@ -125,7 +125,7 @@ Most baby trackers ask a lot of a tired parent. Sprig asks for one tap.
 
 [docs/features.md](docs/features.md) walks through every feature in detail, and
 [docs/design.md](docs/design.md) explains the look: a palette built for color blindness where only
-five things get a color, and Sprig's own set of glyphs.
+six things get a color, and Sprig's own set of glyphs.
 
 ## Privacy
 

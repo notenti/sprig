@@ -34,12 +34,14 @@ export function EntryGlyph({ e, ...fit }: GlyphFit & { e: Entry }) {
   return <Icon name={e.kind} {...fit} color={alert ? c.ink : kindColor(c, e.kind)} />;
 }
 
-/** An entry's glyph in a 44 pt round badge: tinted in the entry's color (pee, poop, bottle), else on wash. */
+/** An entry's glyph in a 44 pt round badge: tinted in the entry's color (pee, poop, bottle, diaper, potty), else on wash. */
 export function EntryBadge({ e, size = 44 }: { e: Entry; size?: number }) {
   const c = usePalette();
   const kind = e.kind === 'diaper' ? diaperKind(e) : null;
-  // A dry diaper has no pee or poop to color: it sits on wash, like an ink kind.
-  const color = kind === 'poop' ? c.bark : kind === 'pee' || kind === 'both' ? c.rain : e.kind === 'bottle' ? c.heather : null;
+  // A dry diaper has no pee or poop to color: it's the diaper alone, in iris, like a sit on the potty. An accident is ink.
+  const sit = e.kind === 'potty' && e.outcome !== 'accident';
+  const color =
+    kind === 'poop' ? c.bark : kind === 'pee' || kind === 'both' ? c.rain : kind === 'dry' || sit ? c.iris : e.kind === 'bottle' ? c.heather : null;
   return (
     <View style={{ width: size, height: size, borderRadius: size / 2, alignItems: 'center', justifyContent: 'center', backgroundColor: color ? tint(color) : c.wash }}>
       <EntryGlyph e={e} role="lead" text={size < 44 ? 'subheadline' : 'body'} />
