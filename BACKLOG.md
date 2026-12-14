@@ -46,10 +46,6 @@ In order: each needs the one before.
 
 - [ ] The CDC's "Learn the Signs. Act Early." checklist by age on Baby, tick one to date it; ticked ones on the doctor report
 
-## Bedside
-
-- [ ] Bedside mode: full screen in Midnight, time since the last feed and the side up next, tap anywhere to start it, Done from the same screen, screen kept awake; from Today's menu
-
 ## Widgets and Live Activities
 
 - [ ] Sleep in the widgets and a Live Activity, like nursing

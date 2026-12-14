@@ -1,5 +1,5 @@
 // Colors, type and glyphs. Everything visual comes from here (CLAUDE.md design rules).
-import { useEffect, useState, useSyncExternalStore } from 'react';
+import { createContext, useContext, useEffect, useState, useSyncExternalStore, type ReactNode } from 'react';
 import {
   AccessibilityInfo,
   AppState,
@@ -57,7 +57,15 @@ export function subscribeNight(listener: () => void) {
 /** Whether the app is in Midnight: chosen in Settings › Display › Appearance, or in its hours unless
  * Appearance is Light (or the schedule is off). */
 export function useMidnight(): boolean {
-  return useSyncExternalStore(subscribeNight, () => midnightNow);
+  const now = useSyncExternalStore(subscribeNight, () => midnightNow);
+  return useContext(AlwaysMidnight) || now;
+}
+
+const AlwaysMidnight = createContext(false);
+
+/** Draws what's inside in Midnight whatever Appearance says (the bedside screen). */
+export function MidnightScope({ children }: { children: ReactNode }) {
+  return <AlwaysMidnight.Provider value>{children}</AlwaysMidnight.Provider>;
 }
 
 export function usePalette(): Palette {
