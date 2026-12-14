@@ -13,6 +13,7 @@ import { length, temperature, volume, weight } from '../data/units';
 import { nextWellVisit } from '../data/wellVisits';
 import { describePercentile, lms, months, percentile, zScore } from '../features/growth/standards';
 import { light } from '../ui/palette';
+import { firstWeeksSection } from './firstWeeks';
 
 /** A milestone ticked off: the CDC's words, the checklist age it's from ("6 months"), and when it was seen. */
 export type ReportMilestone = { text: string; age: string; at: number };
@@ -237,6 +238,10 @@ export function reportHTML(log: readonly Entry[], baby: ReportBaby, days: number
         fact(date(nextVisit.at), esc(nextVisit.name), 'by age') + '<p class="muted">From the birth date, at the AAP’s well-child visit ages.</p>',
       ),
     );
+
+  // First weeks: under about three weeks old, by day of life.
+  const first = firstWeeksSection(log, baby.birth, now);
+  if (first) sections.push(first);
 
   const temps = of('temperature').sort((a, b) => a.at - b.at);
   if (temps.length)

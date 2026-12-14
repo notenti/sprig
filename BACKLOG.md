@@ -28,9 +28,6 @@ In order: each needs the one before.
 ## Doctor
 
 
-## First two weeks
-
-- [ ] Under about 3 weeks: weight against birth weight as a percentage, feeds and wet diapers by day of life, on Baby and the doctor report; numbers only, no norms
 
 ## Widgets and Live Activities
 
