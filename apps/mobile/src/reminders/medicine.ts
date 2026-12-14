@@ -29,15 +29,15 @@ export function nextDoseAt(log: readonly Entry[], name: string): number | null {
   return gap !== null && last ? last.at + gap * 3600_000 : null;
 }
 
-/** Every medicine with a gap set and a dose given, with when its next dose is allowed. */
-export function nextDoses(log: readonly Entry[]): { name: string; at: number }[] {
-  const out: { name: string; at: number }[] = [];
+/** Every medicine with a gap set and a dose given, with its last dose and when the next is allowed. */
+export function nextDoses(log: readonly Entry[]): { name: string; at: number; last: EventEntry }[] {
+  const out: { name: string; at: number; last: EventEntry }[] = [];
   const seen = new Set<string>();
   for (const e of log) {
     if (!isEvent(e) || e.kind !== 'medicine' || !e.name || seen.has(key(e.name))) continue;
     seen.add(key(e.name));
     const gap = medicineGap(e.name);
-    if (gap !== null) out.push({ name: e.name, at: e.at + gap * 3600_000 });
+    if (gap !== null) out.push({ name: e.name, at: e.at + gap * 3600_000, last: e });
   }
   return out;
 }

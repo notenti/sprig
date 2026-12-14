@@ -38,8 +38,9 @@ The full tour of what Sprig does, screen by screen. The [README](../README.md) h
   switch. While training, the since strip's second column is **since pee** (in the potty, an accident or a
   diaper: when to offer the potty next) instead of since diaper.
   **Coming up** holds only what's due at a time, each with its one action: the next dose of each
-  medicine given lately with the hours between doses set (Gave it opens the medicine at its last
-  dose) and the household's one-off reminders (Done); it's hidden when nothing is due. Sleep starts
+  medicine given lately with the hours between doses set (once given, it reads as given, with a
+  check and when the next dose is allowed, until then; after that Gave it opens the medicine at its
+  last dose) and the household's one-off reminders (Done); it's hidden when nothing is due. Sleep starts
   from the + sheet or a shortcut (its timer keeps running with the app closed). A running sleep or
   tummy-time timer moves to the top of Today as an ink card with its clock and Woke up or Stop. **Today so far**
   counts feeds, pee, poop (in a diaper or the potty) and sleep since midnight, and while potty training

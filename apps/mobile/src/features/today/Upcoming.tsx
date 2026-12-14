@@ -2,7 +2,7 @@
 // allows, the household's one-off reminders), and today so far. Everything else is logged from the + sheet.
 import { router } from 'expo-router';
 import { Pressable, View } from 'react-native';
-import { ago, duration, time } from '../../data/format';
+import { ago, duration, time, timeOnDay } from '../../data/format';
 import { elapsed } from '../../data/model';
 import { useReminders } from '../../data/reminders';
 import { addDays, startOfDay, type DayCounts } from '../../data/queries';
@@ -84,7 +84,8 @@ type Item = {
   glyph: Glyph;
   title: string;
   caption: string;
-  button: string;
+  /** Its one action; none when it's already taken care of, and the row opens what took care of it. */
+  button?: string;
   label: string;
   hint?: string;
   onPress: () => void;
@@ -94,6 +95,8 @@ type Item = {
 /**
  * Coming up: only what's due at a time, each with its one action: the next dose of each medicine given lately that
  * has a gap set, and the household's one-off reminders from an hour ago to 12 hours ahead. Hidden when there's nothing.
+ * A medicine given within its gap reads as done (who gave it, on either phone, doesn't matter: it's been given) until
+ * its next dose is allowed, so nobody gives it twice.
  * (Sleep isn't here: it starts from the + sheet or a shortcut, and how long the baby's been awake is in Since last.)
  */
 export function ComingUp({ log, now }: { log: Entry[]; now: number }) {
@@ -107,11 +110,26 @@ export function ComingUp({ log, now }: { log: Entry[]; now: number }) {
     .sort((a, b) => a.at - b.at);
   for (const d of doses) {
     const gap = medicineGap(d.name) ?? 0;
+    const key = `medicine:${d.name.toLowerCase()}`;
+    if (d.at > now) {
+      const given = `${d.name} given ${timeOnDay(d.last.at, now)}`;
+      const next = `Next from ${timeOnDay(d.at, now)}`;
+      items.push({
+        key,
+        glyph: 'done',
+        title: given,
+        caption: next,
+        label: `${given}. ${next}.`,
+        hint: 'Opens the dose',
+        onPress: () => showEntry(d.last),
+      });
+      continue;
+    }
     items.push({
-      key: `medicine:${d.name.toLowerCase()}`,
+      key,
       glyph: 'medicine',
-      title: d.at > now ? `${d.name} from ${time(d.at)}` : `${d.name} allowed now`,
-      caption: `Last dose ${time(d.at - gap * HOUR)} · ${gap}h apart`,
+      title: `${d.name} allowed now`,
+      caption: `Last dose ${timeOnDay(d.last.at, now)} · ${gap}h apart`,
       button: 'Gave it',
       label: `Log a dose of ${d.name}`,
       hint: 'Opens the medicine at its last dose',
@@ -143,33 +161,53 @@ export function ComingUp({ log, now }: { log: Entry[]; now: number }) {
       <Hairline />
       <View style={{ height: 18 }} />
       <SectionHead title="Coming up" />
-      {items.map((it, i) => (
-        <View key={it.key}>
-          {i > 0 && <Hairline />}
-          <View style={{ flexDirection: 'row', alignItems: 'center', gap: 14, paddingVertical: 12 }}>
+      {items.map((it, i) => {
+        const body = (
+          <>
             <Icon name={it.glyph} role="lead" text="title3" color={c.ink} />
             <View style={{ flex: 1, gap: 2 }}>
-              <Text variant="body" weight={600} numberOfLines={2}>
+              <Text variant="body" weight={600} figures numberOfLines={2}>
                 {it.title}
               </Text>
               <Text variant="footnote" tone="secondary" figures numberOfLines={1}>
                 {it.caption}
               </Text>
             </View>
-            <LineButton
-              style={{ minHeight: 44, paddingHorizontal: 16, borderRadius: 22 }}
-              onPress={it.onPress}
-              onLongPress={it.onLongPress}
-              accessibilityLabel={it.label}
-              accessibilityHint={it.hint}
-            >
-              <Text variant="subheadline" weight={600} color={c.ink}>
-                {it.button}
-              </Text>
-            </LineButton>
+          </>
+        );
+        return (
+          <View key={it.key}>
+            {i > 0 && <Hairline />}
+            {it.button ? (
+              <View style={{ flexDirection: 'row', alignItems: 'center', gap: 14, paddingVertical: 12 }}>
+                {body}
+                <LineButton
+                  style={{ minHeight: 44, paddingHorizontal: 16, borderRadius: 22 }}
+                  onPress={it.onPress}
+                  onLongPress={it.onLongPress}
+                  accessibilityLabel={it.label}
+                  accessibilityHint={it.hint}
+                >
+                  <Text variant="subheadline" weight={600} color={c.ink}>
+                    {it.button}
+                  </Text>
+                </LineButton>
+              </View>
+            ) : (
+              // Taken care of: a check and no action; the row opens what took care of it.
+              <Pressable
+                onPress={it.onPress}
+                accessibilityRole="button"
+                accessibilityLabel={it.label}
+                accessibilityHint={it.hint}
+                style={({ pressed }) => ({ flexDirection: 'row', alignItems: 'center', gap: 14, paddingVertical: 12, minHeight: 68, opacity: pressed ? 0.6 : 1 })}
+              >
+                {body}
+              </Pressable>
+            )}
           </View>
-        </View>
-      ))}
+        );
+      })}
       <View style={{ height: 10 }} />
     </View>
   );
