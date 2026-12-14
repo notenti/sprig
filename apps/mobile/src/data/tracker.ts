@@ -70,6 +70,7 @@ export function blankEvent(kind: EventKind, at = Date.now()): EventEntry {
     text: '',
     askedAt: null,
     lot: null,
+    wellVisit: null,
   };
 }
 

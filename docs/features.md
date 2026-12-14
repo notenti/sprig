@@ -51,7 +51,14 @@ The full tour of what Sprig does, screen by screen. The [README](../README.md) h
   through the next day. Gave it logs the dose at once, with Undo for a few seconds; touch and hold
   for another time or dose. A shorter gap reads by the clock:
   checked off until the next dose is allowed ("again after 2:40 PM"), then "Okay to give now".
-  A dose logged on either phone checks it off, so nobody gives it twice. What's still to do comes
+  A dose logged on either phone checks it off, so nobody gives it twice. With a birth date set, the
+  next **well-child checkup** shows too, at the AAP's visit ages (3–5 days, then 1, 2, 4, 6, 9, 12, 15,
+  18, 24 and 30 months; `src/data/wellVisits.ts`): from a week before the age ("2-month checkup ·
+  Around Dec 31, by age") until a well visit is logged, the next visit's window opens or four weeks
+  pass. **Log visit** opens Growth with **Well visit** on (it's on by default while a checkup is due,
+  and a visit can be logged with nothing measured); its measurements feed Growth as any others do.
+  The schedule isn't stored: a growth entry marked `wellVisit` (CSV `well_visit`) in a visit's window takes care of it,
+  so both phones agree. What's still to do comes
   first; tap something checked off to see the dose. Sleep starts
   from the + sheet or a shortcut (its timer keeps running with the app closed). A running sleep or
   tummy-time timer moves to the top of Today as an ink card with its clock and Woke up or Stop. **Today so far**
@@ -165,7 +172,7 @@ The full tour of what Sprig does, screen by screen. The [README](../README.md) h
   to the log (`src/reminders/`), so a partner's logging moves them too.
 - **Doctor report**: Settings › Export › Doctor report shares a PDF of the last 7 to 90 days:
   questions still to ask the doctor (whenever they were noted) and those asked in the period, feeds, diapers,
-  sleep, growth with percentiles, temperatures, medicine, every milestone ticked so far (with its date and
+  sleep, growth with percentiles (well visits marked), the next checkup by age, temperatures, medicine, every milestone ticked so far (with its date and
   checklist age), every vaccine recorded so far (with its day and lot number), notes and a line a day.
   Averages are over the days with that thing logged, and say how many.
 - **Export and import**: Settings › Export and import shares a doctor report (PDF), the baby shown as a CSV file
