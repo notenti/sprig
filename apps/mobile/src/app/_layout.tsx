@@ -6,6 +6,7 @@ import { Appearance, useColorScheme } from 'react-native';
 import { currentBaby } from '../data/babies';
 import { entries } from '../data/log';
 import { getSettings, updateSettings, useSettings } from '../data/settings';
+import { moveLocalGaps } from '../data/medicines';
 import { moveLocalReminders } from '../data/reminders';
 import { whenReady } from '../data/store';
 import { DrawerProvider } from '../features/drawer/Drawer';
@@ -32,6 +33,7 @@ export default function RootLayout() {
   useEffect(() => {
     whenReady().then(() => {
       moveLocalReminders();
+      moveLocalGaps();
       startPublishing();
       startDrainingPending();
       // Only a fresh install sees the Welcome: a phone that has a log, a baby's details or an account (read once the
@@ -85,6 +87,8 @@ export default function RootLayout() {
         <Stack.Screen name="sleep" />
         <Stack.Screen name="reminders" />
         <Stack.Screen name="reminder" options={sheet} />
+        <Stack.Screen name="medicines" />
+        <Stack.Screen name="medicine" options={sheet} />
         <Stack.Screen name="report" />
       </Stack>
     </DrawerProvider>

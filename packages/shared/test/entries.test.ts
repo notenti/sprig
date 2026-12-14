@@ -11,7 +11,10 @@ import {
 	isValidCell,
 	isValidValue,
 	KINDS,
+	MEDICINES,
+	medicineToRow,
 	parseEntry,
+	parseMedicine,
 	parseReminder,
 	reminderToRow,
 	REMINDERS,
@@ -210,5 +213,34 @@ describe("the household's reminders", () => {
 		const reminder = { id: id(), at, title: "", createdAt: at, deleted: false } as const;
 		const store = phoneStore().setRow(REMINDERS, reminder.id, reminderToRow(reminder) as Record<string, never>);
 		expect(parseReminder(reminder.id, store.getRow(REMINDERS, reminder.id))).toEqual(reminder);
+	});
+});
+
+describe("the household's medicines", () => {
+	it("round-trips a medicine through its row, and every cell is one a phone may write", () => {
+		const medicine = { id: id(), name: "Infant Tylenol", dose: "2.5 mL", gapHours: 4, babyId: id(), finished: false, createdAt: at, deleted: false } as const;
+		const row = medicineToRow(medicine);
+		expect(parseMedicine(medicine.id, row)).toEqual(medicine);
+		for (const [cellId, cell] of Object.entries(row)) expect(isValidCell(MEDICINES, medicine.id, cellId, cell), cellId).toBe(true);
+		expect(parseMedicine(medicine.id, { ...row, deleted: true })).toBeNull();
+		expect(parseMedicine(medicine.id, { ...row, name: null })).toBeNull();
+		const minimal = { id: id(), name: "Vitamin D", dose: "", createdAt: at, deleted: false } as const;
+		const minimalRow = medicineToRow(minimal);
+		expect(minimalRow.gapHours).toBeNull();
+		expect(parseMedicine(minimal.id, minimalRow)).toEqual(minimal);
+	});
+
+	it("refuses cells that aren't a medicine's", () => {
+		const rowId = id();
+		for (const [cellId, cell] of [["note", ""], ["gapHours", -1], ["name", null], ["deleted", undefined], ["kind", "medicine"], ["at", at]] as const) {
+			expect(isValidCell(MEDICINES, rowId, cellId, cell), `${cellId} ${String(cell)}`).toBe(false);
+		}
+		expect(isValidCell(MEDICINES, "not-a-uuid", "name", "")).toBe(false);
+	});
+
+	it("keeps a medicine in a phone's store", () => {
+		const medicine = { id: id(), name: "Amoxicillin", dose: "5 mL", gapHours: 12, createdAt: at, deleted: false } as const;
+		const store = phoneStore().setRow(MEDICINES, medicine.id, medicineToRow(medicine) as Record<string, never>);
+		expect(parseMedicine(medicine.id, store.getRow(MEDICINES, medicine.id))).toEqual(medicine);
 	});
 });

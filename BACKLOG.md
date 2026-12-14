@@ -15,7 +15,7 @@ The plan, with each step's detail and what's done: [docs/public-release.md](docs
 
 ## Sharing
 
-- [ ] Medicine gaps and sleep targets shared by the household (they're per phone now)
+- [ ] Sleep targets shared by the household (they're per phone now)
 
 ## Later
 
