@@ -1,8 +1,30 @@
-import { CLOSE_NOT_A_MEMBER, isInstallId, MAX_TEXT, isUserId, isValidCell, isValidValue, type HouseholdId, type UserId } from "@sprig/shared";
+import {
+	BABIES,
+	CAREGIVER_WINDOW_MS,
+	CLOSE_NOT_A_MEMBER,
+	entriesTableOf,
+	entryToRow,
+	isInstallId,
+	MAX_TEXT,
+	isUserId,
+	isValidCell,
+	isValidValue,
+	MEDICINES,
+	parseBaby,
+	parseEntry,
+	parseMedicine,
+	parseReminder,
+	REMINDERS,
+	type CaregiverLog,
+	type CaregiverView,
+	type Entry,
+	type HouseholdId,
+	type UserId,
+} from "@sprig/shared";
 import { createMergeableStore, type MergeableStore } from "tinybase";
 import { createDurableObjectSqlStoragePersister } from "tinybase/persisters/persister-durable-object-sql-storage";
 import { WsServerDurableObject } from "tinybase/synchronizers/synchronizer-ws-server-durable-object";
-import { DIRECTORY } from "./directory.ts";
+import { DIRECTORY, type LiveLink } from "./directory.ts";
 import { parsePushConfig, wake } from "./push.ts";
 
 /** Set by the Worker on the upgrade request it forwards, after it checks the session. It overwrites any client value. */
@@ -30,6 +52,11 @@ export const LIMITS = {
 };
 /** What a dropped write returns: a cursor with no rows. */
 const MUTED = { toArray: () => [], [Symbol.iterator]: () => [][Symbol.iterator]() } as unknown as SqlStorageCursor<never>;
+/** How far ahead of the server's clock a caregiver's entry may be: a phone's clock a little fast. */
+const CLOCK_SLACK_MS = 5 * 60_000;
+
+export type CaregiverWrite = { id: string; created: boolean } | { error: "link_not_found" | "conflict" | "bad_request" };
+
 const userOf = (socket: WebSocket) => (socket.deserializeAttachment() as Access | null)?.context.user;
 
 /**
@@ -53,6 +80,10 @@ export class Household extends WsServerDurableObject<Env> {
 	constructor(ctx: DurableObjectState, env: Env) {
 		super(ctx, env);
 		ctx.storage.sql.exec("CREATE TABLE IF NOT EXISTS sprig_deleted (at INTEGER NOT NULL)");
+		// Which entries each caregiver link logged, so it can undo its own and nothing else. Kept 48 hours.
+		ctx.storage.sql.exec(
+			"CREATE TABLE IF NOT EXISTS sprig_caregiver_entries (link_id TEXT NOT NULL, table_id TEXT NOT NULL, row_id TEXT NOT NULL, at INTEGER NOT NULL, PRIMARY KEY (table_id, row_id))",
+		);
 		this.deleted = ctx.storage.sql.exec("SELECT 1 FROM sprig_deleted").toArray().length > 0;
 	}
 
@@ -173,6 +204,92 @@ export class Household extends WsServerDurableObject<Env> {
 		const devices = (await directory.devicesOf(household)).filter((device) => !skip.has(device.install));
 		const gone = await wake(devices, config);
 		if (gone.length > 0) await directory.forgetTokens(gone);
+	}
+
+	// MARK: Caregiver links. The Worker has checked the link is live; these act on its baby only.
+
+	/** The baby's table for a link, or null if that baby was removed. */
+	private tableFor(baby: string | null): string | null {
+		if (this.deleted) return null;
+		if (baby !== null && !parseBaby(baby, this.store.getRow(BABIES, baby))) return null;
+		return entriesTableOf(baby);
+	}
+
+	/** What a link's page shows: the baby's last 48 hours, reminders to come in the next 48, its medicines in use. */
+	caregiverView(link: LiveLink, now = Date.now()): CaregiverView | null {
+		const table = this.tableFor(link.baby);
+		if (table === null) return null;
+		const since = now - CAREGIVER_WINDOW_MS;
+		const entries: Entry[] = [];
+		for (const [id, row] of Object.entries(this.store.getTable(table))) {
+			const parsed = parseEntry(id, row);
+			if (parsed.ok && !parsed.entry.deleted && parsed.entry.at >= since && parsed.entry.at <= now + CLOCK_SLACK_MS) entries.push(parsed.entry);
+		}
+		entries.sort((a, b) => a.at - b.at);
+		const reminders = Object.entries(this.store.getTable(REMINDERS))
+			.map(([id, row]) => parseReminder(id, row))
+			.filter((r) => r !== null && r.at >= now - 3600_000 && r.at <= now + CAREGIVER_WINDOW_MS)
+			.sort((a, b) => a!.at - b!.at) as NonNullable<ReturnType<typeof parseReminder>>[];
+		const medicines = Object.entries(this.store.getTable(MEDICINES))
+			.map(([id, row]) => parseMedicine(id, row))
+			.filter((m) => m !== null && (m.babyId ?? null) === link.baby && !m.finished) as NonNullable<ReturnType<typeof parseMedicine>>[];
+		const name = link.baby === null ? this.store.getValue("babyName") : this.store.getCell(BABIES, link.baby, "name");
+		return {
+			caregiver: link.name,
+			baby: { name: typeof name === "string" && name.trim() ? name.trim() : null },
+			now,
+			expiresAt: link.expiresAt,
+			entries,
+			reminders,
+			medicines,
+		};
+	}
+
+	/**
+	 * Logs a caregiver's feed or diaper as a new entry marked with their name. Every cell passes the same checks as a
+	 * phone's write. Logging the same id again is a no-op; an id another entry has is refused.
+	 */
+	caregiverLog(link: LiveLink, log: CaregiverLog, now = Date.now()): CaregiverWrite {
+		const table = this.tableFor(link.baby);
+		if (table === null) return { error: "link_not_found" };
+		const at = log.at ?? now;
+		if (at < now - CAREGIVER_WINDOW_MS || at > now + CLOCK_SLACK_MS) return { error: "bad_request" };
+		if (this.store.hasRow(table, log.id)) {
+			const mine = this.ctx.storage.sql
+				.exec("SELECT 1 FROM sprig_caregiver_entries WHERE link_id = ? AND table_id = ? AND row_id = ?", link.id, table, log.id)
+				.toArray().length;
+			return mine ? { id: log.id, created: false } : { error: "conflict" };
+		}
+		const base = { id: log.id, at, deleted: false, note: "" };
+		const entry: Entry =
+			log.kind === "bottle"
+				? { ...base, kind: "bottle", amountML: log.amountML, contents: log.contents }
+				: { ...base, kind: "diaper", pee: log.pee, poop: log.poop };
+		const row = { ...entryToRow(entry), loggedByName: link.name };
+		for (const [cellId, cell] of Object.entries(row)) {
+			if (!isValidCell(table, log.id, cellId, cell) || this.tooLong(cell)) return { error: "bad_request" };
+		}
+		if (!this.roomFor(table, log.id)) return { error: "bad_request" };
+		this.ctx.storage.sql.exec("DELETE FROM sprig_caregiver_entries WHERE at < ?", now - CAREGIVER_WINDOW_MS);
+		this.ctx.storage.sql.exec("INSERT INTO sprig_caregiver_entries VALUES (?, ?, ?, ?)", link.id, table, log.id, now);
+		this.store.setPartialRow(table, log.id, row);
+		this.changedFrom();
+		return { id: log.id, created: true };
+	}
+
+	/** Deletes (softly) an entry this link logged in the last 48 hours: a caregiver's Undo. */
+	caregiverUndo(link: LiveLink, id: string, now = Date.now()): { ok: true } | { error: "link_not_found" | "conflict" } {
+		const table = this.tableFor(link.baby);
+		if (table === null) return { error: "link_not_found" };
+		const mine = this.ctx.storage.sql
+			.exec("SELECT 1 FROM sprig_caregiver_entries WHERE link_id = ? AND table_id = ? AND row_id = ? AND at >= ?", link.id, table, id, now - CAREGIVER_WINDOW_MS)
+			.toArray().length;
+		if (!mine || !this.store.hasRow(table, id)) return { error: "conflict" };
+		if (this.store.getCell(table, id, "deleted") !== true) {
+			this.store.setCell(table, id, "deleted", true);
+			this.changedFrom();
+		}
+		return { ok: true };
 	}
 
 	/** Closes the user's sockets after they leave. */

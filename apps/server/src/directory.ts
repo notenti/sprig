@@ -1,5 +1,18 @@
 import { DurableObject } from "cloudflare:workers";
-import { INVITE_ALPHABET, INVITE_LENGTH, type DeviceRequest, type HouseholdId, type InviteCode, type InviteResponse, type UserId } from "@sprig/shared";
+import {
+	CAREGIVER_LINK_MS,
+	INVITE_ALPHABET,
+	INVITE_LENGTH,
+	MAX_CAREGIVER_LINKS,
+	type CaregiverCreated,
+	type CaregiverLink,
+	type CaregiverRequest,
+	type DeviceRequest,
+	type HouseholdId,
+	type InviteCode,
+	type InviteResponse,
+	type UserId,
+} from "@sprig/shared";
 import type { Device } from "./push.ts";
 
 /** The one Directory instance's name. */
@@ -21,6 +34,31 @@ const MINUTE = 60 * 1000;
 type Membership = { household_id: string };
 type Invite = { household_id: string; expires_at: number };
 type DeviceRow = { install_id: string; platform: string; token: string; sandbox: number };
+type LinkRow = { id: string; household_id: string; baby_id: string | null; name: string; created_by: string; created_at: number; expires_at: number };
+
+/** A live caregiver link, as the Worker acts on it. */
+export type LiveLink = { id: string; household: HouseholdId; baby: string | null; name: string; expiresAt: number };
+
+const toLink = (row: LinkRow): CaregiverLink => ({
+	id: row.id,
+	name: row.name,
+	baby: row.baby_id,
+	createdBy: row.created_by,
+	createdAt: row.created_at,
+	expiresAt: row.expires_at,
+});
+
+/** 32 random bytes as base64url: the link's token, which is never stored. */
+function randomToken(): string {
+	const bytes = crypto.getRandomValues(new Uint8Array(32));
+	return btoa(String.fromCharCode(...bytes)).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
+}
+
+/** What the Directory keeps of a token: its SHA-256, hex. A leaked database gives no working link. */
+export async function hashToken(token: string): Promise<string> {
+	const digest = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(token));
+	return [...new Uint8Array(digest)].map((byte) => byte.toString(16).padStart(2, "0")).join("");
+}
 
 export type JoinResult =
 	| { household: HouseholdId }
@@ -72,6 +110,17 @@ export class Directory extends DurableObject<Env> {
 			CREATE INDEX IF NOT EXISTS devices_by_user ON devices (user_id);
 			CREATE TABLE IF NOT EXISTS created_households (user_id TEXT NOT NULL, at INTEGER NOT NULL);
 			CREATE INDEX IF NOT EXISTS created_households_by_user ON created_households (user_id, at);
+			CREATE TABLE IF NOT EXISTS caregiver_links (
+				id TEXT PRIMARY KEY,
+				token_hash TEXT NOT NULL UNIQUE,
+				household_id TEXT NOT NULL,
+				baby_id TEXT,
+				name TEXT NOT NULL,
+				created_by TEXT NOT NULL,
+				created_at INTEGER NOT NULL,
+				expires_at INTEGER NOT NULL
+			);
+			CREATE INDEX IF NOT EXISTS caregiver_links_by_household ON caregiver_links (household_id);
 		`);
 	}
 
@@ -238,7 +287,78 @@ export class Directory extends DurableObject<Env> {
 		this.ctx.storage.transactionSync(() => {
 			this.sql.exec("DELETE FROM members WHERE household_id = ?", household);
 			this.sql.exec("DELETE FROM invites WHERE household_id = ?", household);
+			this.sql.exec("DELETE FROM caregiver_links WHERE household_id = ?", household);
 		});
 		return { deleted: household };
+	}
+
+	// MARK: Caregiver links
+
+	/** A new link for the caller's household. Its token is returned once; only its hash is kept. */
+	async createCaregiverLink(user: UserId, request: CaregiverRequest): Promise<CaregiverCreated | { error: "no_household" | "too_many_links" }> {
+		const token = randomToken();
+		const hash = await hashToken(token);
+		// No await from here on, so two requests at once can't both take the last place.
+		const household = this.householdOf(user);
+		if (!household) return { error: "no_household" };
+		const held = this.sql.exec("SELECT 1 FROM caregiver_links WHERE household_id = ?", household).toArray().length;
+		if (held >= MAX_CAREGIVER_LINKS) return { error: "too_many_links" };
+		const now = Date.now();
+		const row: LinkRow = {
+			id: crypto.randomUUID(),
+			household_id: household,
+			baby_id: request.baby,
+			name: request.name,
+			created_by: user,
+			created_at: now,
+			expires_at: now + CAREGIVER_LINK_MS,
+		};
+		this.sql.exec(
+			"INSERT INTO caregiver_links VALUES (?, ?, ?, ?, ?, ?, ?, ?)",
+			row.id,
+			hash,
+			row.household_id,
+			row.baby_id,
+			row.name,
+			row.created_by,
+			row.created_at,
+			row.expires_at,
+		);
+		return { ...toLink(row), token };
+	}
+
+	/** The caller's household's links, newest first, expired ones too (they can be renewed). */
+	caregiverLinks(user: UserId): CaregiverLink[] | { error: "no_household" } {
+		const household = this.householdOf(user);
+		if (!household) return { error: "no_household" };
+		return this.sql
+			.exec<LinkRow>("SELECT * FROM caregiver_links WHERE household_id = ? ORDER BY created_at DESC", household)
+			.toArray()
+			.map(toLink);
+	}
+
+	/** 30 more days from now, for a link of the caller's household, expired or not. */
+	renewCaregiverLink(user: UserId, id: string): CaregiverLink | { error: "no_household" | "link_not_found" } {
+		const household = this.householdOf(user);
+		if (!household) return { error: "no_household" };
+		const row = this.sql
+			.exec<LinkRow>("UPDATE caregiver_links SET expires_at = ? WHERE id = ? AND household_id = ? RETURNING *", Date.now() + CAREGIVER_LINK_MS, id, household)
+			.toArray()[0];
+		return row ? toLink(row) : { error: "link_not_found" };
+	}
+
+	/** Forgets a link of the caller's household: its token opens nothing from now on. link_not_found: already gone. */
+	revokeCaregiverLink(user: UserId, id: string): { error: "no_household" | "link_not_found" } | { revoked: true } {
+		const household = this.householdOf(user);
+		if (!household) return { error: "no_household" };
+		const gone = this.sql.exec("DELETE FROM caregiver_links WHERE id = ? AND household_id = ? RETURNING id", id, household).toArray();
+		return gone.length > 0 ? { revoked: true } : { error: "link_not_found" };
+	}
+
+	/** The live link a token opens, or null for a wrong, revoked or expired one. */
+	async caregiverLink(token: string, now = Date.now()): Promise<LiveLink | null> {
+		const row = this.sql.exec<LinkRow>("SELECT * FROM caregiver_links WHERE token_hash = ?", await hashToken(token)).toArray()[0];
+		if (!row || row.expires_at <= now) return null;
+		return { id: row.id, household: row.household_id as HouseholdId, baby: row.baby_id, name: row.name, expiresAt: row.expires_at };
 	}
 }
