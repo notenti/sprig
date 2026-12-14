@@ -26,6 +26,7 @@ export const EVENT_KINDS = [
   'solids',
   'potty',
   'question',
+  'vaccine',
 ] as const satisfies readonly Shared.Kind[];
 export type EventKind = (typeof EVENT_KINDS)[number];
 export type EntryKind = Shared.Kind;
@@ -96,6 +97,8 @@ export type EventEntry = Base & {
   /** Something to ask the doctor, and when it was asked (null until then). */
   text: string;
   askedAt: number | null;
+  /** A vaccine's lot number, if noted (its name is `name`). */
+  lot: string | null;
 };
 
 export type Entry = FeedEntry | DiaperEntry | EventEntry;
@@ -175,6 +178,7 @@ export function parseEntry(id: string, row: Row): Entry | null {
         prompted: typeof f.prompted === 'boolean' ? f.prompted : null,
         text: typeof f.text === 'string' ? f.text : '',
         askedAt: n('askedAt'),
+        lot: typeof f.lot === 'string' ? f.lot : null,
       };
     }
   }

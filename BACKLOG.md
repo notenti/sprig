@@ -28,7 +28,6 @@ In order: each needs the one before.
 
 ## Doctor
 
-- [ ] Vaccine record: name, date, lot number, optional note; no built-in schedule; on the doctor report
 - [ ] Well visits in Coming up at the AAP ages (3–5 days, 1, 2, 4, 6, 9, 12, 15, 18, 24, 30 months) from the birth date; logging one (weight, length, head, feeding Growth) clears it
 
 ## First two weeks

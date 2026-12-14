@@ -728,6 +728,7 @@ const MENU_SYMBOLS = {
   sleep: 'moon.zzz',
   solids: 'fork.knife',
   potty: 'toilet',
+  vaccine: 'syringe',
 } as const satisfies Record<'feed' | 'diaper' | Exclude<EventKind, 'question'>, string>;
 
 /** Anything from earlier: a past feed, a diaper, or any other kind, in group order. A question for the doctor has no "earlier". */

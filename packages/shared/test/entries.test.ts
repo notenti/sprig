@@ -49,6 +49,7 @@ const FULL: Entry[] = [
 		possibleAllergy: false },
 	{ id: id(), kind: "potty", at, deleted: false, note: "", pee: true, poop: false, outcome: "potty", prompted: true },
 	{ id: id(), kind: "question", at, deleted: false, note: "", text: "Is this rash normal?", askedAt: at + 60 * min },
+	{ id: id(), kind: "vaccine", at, deleted: false, note: "Left thigh", name: "DTaP", lot: "AB123C" },
 ];
 const MINIMAL: Entry[] = [
 	{ id: id(), kind: "feed", at, deleted: false, note: "", segments: [{ side: "right", start: at }] },
@@ -60,6 +61,7 @@ const MINIMAL: Entry[] = [
 	{ id: id(), kind: "solids", at, deleted: false, note: "", foods: "Peas" },
 	{ id: id(), kind: "potty", at, deleted: false, note: "", pee: false, poop: true, outcome: "accident" },
 	{ id: id(), kind: "question", at, deleted: false, note: "", text: "When can she have water?" },
+	{ id: id(), kind: "vaccine", at, deleted: false, note: "", name: "Hepatitis B" },
 ];
 
 const phoneStore = () => createMergeableStore().setTablesSchema(tablesSchema).setValuesSchema(valuesSchema);
