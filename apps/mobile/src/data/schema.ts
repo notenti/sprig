@@ -84,6 +84,8 @@ export type EventEntry = Base & {
   weightKG: number | null;
   lengthCM: number | null;
   headCM: number | null;
+  /** Growth: measured at a well-child checkup. */
+  wellVisit: boolean | null;
   place: SleepPlace | null;
   foods: string;
   solidsAmount: SolidsAmount | null;
@@ -167,6 +169,7 @@ export function parseEntry(id: string, row: Row): Entry | null {
         weightKG: n('weightKG'),
         lengthCM: n('lengthCM'),
         headCM: n('headCM'),
+        wellVisit: typeof f.wellVisit === 'boolean' ? f.wellVisit : null,
         place: (f.place as SleepPlace | undefined) ?? null,
         foods: typeof f.foods === 'string' ? f.foods : '',
         solidsAmount: (f.solidsAmount as SolidsAmount | undefined) ?? null,

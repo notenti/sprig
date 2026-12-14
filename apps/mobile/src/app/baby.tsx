@@ -17,7 +17,7 @@ import { HeaderPill, ScreenHeader } from '../features/timeline/Clock';
 import { ButtonLabel, Hairline, LineButton, Section } from '../ui/components';
 import { Icon, solid, Text, usePalette } from '../ui/theme';
 
-type Measurement = { id: string; at: number; weightKG: number | null; lengthCM: number | null; headCM: number | null; note: string };
+type Measurement = { id: string; at: number; weightKG: number | null; lengthCM: number | null; headCM: number | null; wellVisit?: boolean; note: string };
 
 const DAY = 86_400_000;
 
@@ -46,7 +46,7 @@ export default function Baby() {
     if (isPreview) return preview(opened);
     const own = log
       .filter((e): e is EventEntry => isEvent(e) && e.kind === 'growth')
-      .map((e) => ({ id: e.id, at: e.at, weightKG: e.weightKG, lengthCM: e.lengthCM, headCM: e.headCM, note: e.note }))
+      .map((e) => ({ id: e.id, at: e.at, weightKG: e.weightKG, lengthCM: e.lengthCM, headCM: e.headCM, wellVisit: e.wellVisit === true, note: e.note }))
       .sort((a, b) => a.at - b.at);
     return { measurements: own, profile: birth != null && sex ? { birth, sex } : null };
   }, [isPreview, opened, log, birth, sex]);
@@ -126,6 +126,7 @@ function Measurements({ measurements, disabled }: { measurements: Measurement[];
           m.weightKG != null ? format('weight', m.weightKG) : null,
           m.lengthCM != null ? `Length ${format('length', m.lengthCM)}` : null,
           m.headCM != null ? `Head ${format('head', m.headCM)}` : null,
+          m.wellVisit ? 'Well visit' : null,
           m.note || null,
         ].filter((x): x is string => x !== null);
         const date = shortDay(m.at);
