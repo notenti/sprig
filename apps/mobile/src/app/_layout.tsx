@@ -85,6 +85,7 @@ export default function RootLayout() {
         <Stack.Screen name="settings/details" />
         <Stack.Screen name="settings/export" />
         <Stack.Screen name="settings/import" />
+        <Stack.Screen name="settings/bring" />
         <Stack.Screen name="settings/about" />
         <Stack.Screen name="feed" options={sheet} />
         <Stack.Screen name="diaper" options={sheet} />

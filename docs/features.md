@@ -3,7 +3,8 @@
 The full tour of what Sprig does, screen by screen. The [README](../README.md) has the short version with pictures.
 
 - **Welcome**, on a fresh install only: **Start fresh** or **Join my partner** (which opens Sharing), then,
-  when starting fresh, the baby's name, birth date and sex, all skippable. Asking which first keeps details typed
+  when starting fresh, the baby's name, birth date and sex, all skippable, and **Bring your history from another
+  app**, which keeps what's filled in and opens Settings › Export and import › From another app. Asking which first keeps details typed
   here from overwriting a partner's when the two phones merge. A phone that already has entries, a baby's details
   or an account never sees it. Afterwards, an empty Today has a one-line hint on how to log the first thing.
 - **Today** answers three things: how long since the last feed and the last diaper, each with when it
@@ -193,7 +194,8 @@ The full tour of what Sprig does, screen by screen. The [README](../README.md) h
   every baby, deleted ones included, milestone ticks, the freezer stash and the baby's profile), which you keep in iCloud Drive, Drive or your
   email so a lost phone doesn't lose anything. **Import › From a Sprig file** adds what this phone is missing and never
   changes or removes a row that's already here (format and rules: `packages/shared/src/backup.ts`).
-  **Import › From Huckleberry** reads Huckleberry's CSV export (`packages/shared/src/huckleberry.ts`) and first
+  **Import › From another app** lists the apps Sprig can read an export from (Huckleberry for now); each picks a
+  file and opens its preview. **Huckleberry** reads Huckleberry's CSV export (`packages/shared/src/huckleberry.ts`) and first
   shows what it would add: counts per kind, the dates it covers, one entry of each kind as History will show it,
   and what's left out and why. Nothing is written until **Import**. Breast feeds get each side's minutes, laid end
   to end in the order the export lists them (it doesn't say which came first); bottles, diapers (kind, sizes,
