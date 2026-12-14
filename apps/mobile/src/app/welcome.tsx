@@ -89,16 +89,19 @@ function Baby({ onBack }: { onBack: () => void }) {
   const [sex, setSex] = useState<BabySex | null>(null);
   const filled = name.trim() !== '' || birth != null || sex != null;
 
+  const keep = () => {
+    if (!filled) return;
+    const id = currentBaby().id;
+    Tracker.setBaby({ ...(name.trim() && { name: name.trim() }), ...(birth != null && { birthDate: birth }), ...(sex && { sex }) }, id);
+  };
   const save = () => {
-    if (filled) {
-      const id = currentBaby().id;
-      Tracker.setBaby({ ...(name.trim() && { name: name.trim() }), ...(birth != null && { birthDate: birth }), ...(sex && { sex }) }, id);
-    }
+    keep();
     finish();
   };
-  // Keeps what's filled in, then opens the apps Sprig can import from, over Today.
+  // Keeps what's filled in, then opens the apps Sprig can import from over Welcome, so Back comes here. An import
+  // there finishes Welcome and goes on to Today.
   const bring = () => {
-    save();
+    keep();
     router.push('/settings/bring');
   };
 

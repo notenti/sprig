@@ -4,7 +4,7 @@ The full tour of what Sprig does, screen by screen. The [README](../README.md) h
 
 - **Welcome**, on a fresh install only: **Start fresh** or **Join my partner** (which opens Sharing; Back returns to Welcome until the phone joins), then,
   when starting fresh, the baby's name, birth date and sex, all skippable, and **Bring your history from another
-  app**, which keeps what's filled in and opens Settings › Export and import › From another app. Asking which first keeps details typed
+  app**, which keeps what's filled in and opens Settings › Export and import › From another app (Back returns to Welcome; an import goes on to Today). Asking which first keeps details typed
   here from overwriting a partner's when the two phones merge. A phone that already has entries, a baby's details
   or an account never sees it. Afterwards, an empty Today has a one-line hint on how to log the first thing.
 - **Today** answers three things: how long since the last feed and the last diaper, each with when it
@@ -147,7 +147,7 @@ The full tour of what Sprig does, screen by screen. The [README](../README.md) h
 - **Entry details**: tap an entry to see it in full (sides and times, poop color and consistency,
   bottle contents and amount), how it sits among the others (the feeds or diapers around it), and
   the last seven days of the same thing against the days before. Add a note in place, step to the
-  previous or next entry, or edit and delete.
+  previous or next entry, or edit (Cancel and Save come back to it) and delete.
 - **Baby**: the baby's age, growth and details in one place. **Growth** charts weight, length and
   head over time; with a birth date and sex (Details, at the foot), each chart shades the WHO Child
   Growth Standards bands (15th–85th, 3rd–97th, birth to 24 months). The tables are generated from

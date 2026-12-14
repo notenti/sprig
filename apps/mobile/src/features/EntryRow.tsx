@@ -8,13 +8,12 @@ import { DiaperGlyph } from '../ui/components';
 import { tint } from '../ui/palette';
 import { Icon, kindColor, Text, usePalette, type GlyphFit } from '../ui/theme';
 
-/** Opens an entry's editor; `replace` swaps it in for the detail sheet. */
-export function editEntry(e: Entry, replace = false) {
+/** Opens an entry's editor, over the detail sheet when it comes from there, so Cancel and Save go back to it. */
+export function editEntry(e: Entry) {
   // A running feed is changed with its side buttons on Today, not in the editor.
   if (e.kind === 'feed' && e.endAt === null) return router.navigate('/');
   const pathname = e.kind === 'feed' ? '/feed' : e.kind === 'diaper' ? '/diaper' : e.kind === 'question' ? '/question' : '/event';
-  const go = replace ? router.replace : router.push;
-  go({ pathname, params: { id: e.id } });
+  router.push({ pathname, params: { id: e.id } });
 }
 
 /** Opens an entry's detail sheet (a running feed goes to Today, where its controls are). */
