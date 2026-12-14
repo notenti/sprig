@@ -73,3 +73,9 @@ The Household then reads that baby's last 48 hours, or writes a bottle or diaper
 checked (`isValidCell`, the household's limits), with `loggedByName` set to the caregiver's name. It remembers
 which entries each link logged, for 48 hours, so a caregiver can undo their own and nothing else.
 
+The link opens `sprigbaby.app/c/<token>`, which the website redirects to the sync Worker. There one static page
+(`apps/server/src/caregiver-page.ts`, the same HTML for every link, no referrer, not cached or indexed) reads the
+token from the address and asks `/c/<token>/data`. Allo comes from the Worker's static assets (`apps/server/public`,
+links to the website's font). Coming up works out a scheduled medicine's due times in the caregiver's browser, by
+the same windows as `packages/shared/src/doses.ts`.
+

@@ -181,7 +181,7 @@ async function caregiver(request: Request, token: string, action: string, export
 		const result = await household.caregiverUndo(link, ref.id);
 		return "error" in result ? fail(result.error) : noContent();
 	}
-	return fail(["/data", "/log", "/undo"].includes(action) ? "method_not_allowed" : "not_found");
+	return fail(["", "/data", "/log", "/undo"].includes(action) ? "method_not_allowed" : "not_found");
 }
 
 async function handle(request: Request, env: Env, exports: Cloudflare.Exports): Promise<Response> {
@@ -190,6 +190,8 @@ async function handle(request: Request, env: Env, exports: Cloudflare.Exports): 
 	const { pathname } = new URL(request.url);
 
 	const link = pathname.match(/^\/c\/([^/]+)(\/[a-z]+)?$/);
+	// The page is the same for every link, a wrong one too: it asks for the data, which is where the token counts.
+	if (link && !link[2] && request.method === "GET") return caregiverPage();
 	if (link) return isCaregiverToken(link[1]) ? caregiver(request, link[1], link[2] ?? "", exports) : fail("link_not_found");
 
 	const provider = PROVIDERS.find((name) => pathname === `/auth/${name}`);
