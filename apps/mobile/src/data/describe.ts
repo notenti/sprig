@@ -71,7 +71,7 @@ export function eventTitle(e: EventEntry, now = Date.now()) {
     case 'temperature':
       return e.temperatureC !== null ? temperature(e.temperatureC) : 'Temperature';
     case 'growth':
-      return e.weightKG !== null ? weight(e.weightKG) : 'Growth';
+      return e.weightKG !== null ? weight(e.weightKG) : e.wellVisit ? 'Well visit' : 'Growth';
     case 'tummyTime':
       return eventIsRunning(e) ? 'Tummy time, running' : `Tummy time, ${duration(elapsed(e, now))}`;
     case 'bath':
@@ -115,6 +115,7 @@ export function eventDetail(e: EventEntry): string | null {
       if (e.method) parts.push(methodTitle(e.method));
       break;
     case 'growth':
+      if (e.wellVisit && e.weightKG !== null) parts.push('Well visit');
       if (e.lengthCM !== null) parts.push(`Length ${length(e.lengthCM)}`);
       if (e.headCM !== null) parts.push(`Head ${length(e.headCM)}`);
       break;
@@ -155,7 +156,7 @@ export function eventSummary(e: EventEntry, now = Date.now()) {
     case 'temperature':
       return `${e.temperatureC !== null ? temperature(e.temperatureC) : '—'} · ${when}`;
     case 'growth':
-      return `${e.weightKG !== null ? weight(e.weightKG) : 'Measured'} · ${when}`;
+      return `${e.weightKG !== null ? weight(e.weightKG) : e.wellVisit ? 'Well visit' : 'Measured'} · ${when}`;
     case 'tummyTime':
       return `${duration(elapsed(e, now))} · ${when}`;
     case 'bath':

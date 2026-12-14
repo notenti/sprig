@@ -112,7 +112,8 @@ const KIND_CELLS = {
 	pump: { leftML: optional("number"), rightML: optional("number"), durationSeconds: optional("number") },
 	medicine: { name: required("string"), dose: required("string") },
 	temperature: { temperatureC: optional("number"), method: optional(TEMPERATURE_METHODS) },
-	growth: { weightKG: optional("number"), lengthCM: optional("number"), headCM: optional("number") },
+	/** `wellVisit` is true for measurements taken at a well-child checkup (absent or null for any other weigh-in). */
+	growth: { weightKG: optional("number"), lengthCM: optional("number"), headCM: optional("number"), wellVisit: optional("boolean") },
 	tummyTime: { durationSeconds: optional("number") },
 	bath: {},
 	/** `durationSeconds` is absent or null while the baby is still asleep. */

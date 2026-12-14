@@ -26,6 +26,8 @@ import {
   type SolidsReaction,
   type TemperatureMethod,
 } from '../data/schema';
+import { currentBaby } from '../data/babies';
+import { dueWellVisit } from '../data/wellVisits';
 import { findMedicine, isInUse, lastDoseOf, medicineKey, medicines as savedMedicines, medicineSummary, scheduleOf, useMedicines, type Medicine } from '../data/medicines';
 import { dueCaption, dueState, medicineGap, nextDoseAt } from '../reminders/medicine';
 import { askForReminders, syncReminders } from '../reminders/schedule';
@@ -60,6 +62,8 @@ type Draft = {
   prompted: boolean | null;
   /** A vaccine's lot number, as typed. */
   lot: string;
+  /** Growth: measured at a well-child checkup. */
+  wellVisit: boolean;
 };
 
 /** A new entry starts from the last one of its kind (same bottle size, same medicine…). */
@@ -89,12 +93,16 @@ function newDraft(kind: EventKind, last: EventEntry | undefined): { d: Draft; ml
       outcome: 'potty',
       prompted: kind === 'potty' ? (last?.prompted ?? null) : null,
       lot: '',
+      wellVisit: false,
     },
     ml: kind === 'bottle' ? (last?.amountML ?? (Units.usesMetric() ? 60 : Units.ml(2))) : 0,
     left: kind === 'pump' ? (last?.leftML ?? 0) : 0,
     right: kind === 'pump' ? (last?.rightML ?? 0) : 0,
   };
 }
+
+/** Whether a well-child checkup is on To do now. */
+const checkupDue = () => dueWellVisit(entries(), currentBaby().birth, Date.now()) !== null;
 
 const volumeText = (mL: number) => (mL > 0 ? numberText(Units.usesMetric() ? Math.round(mL) : Units.ounces(mL)) : '');
 const mlFrom = (text: string) => {
@@ -103,7 +111,7 @@ const mlFrom = (text: string) => {
 };
 
 /** A new potty entry from Today's Potty buttons: `type` pee, poop or both, `outcome` potty or accident. */
-type Params = { id?: string; kind?: string; name?: string; type?: string; outcome?: string };
+type Params = { id?: string; kind?: string; name?: string; type?: string; outcome?: string; visit?: string };
 
 export default function EventEditor() {
   // `name` starts a new medicine dose from the last dose of that medicine (Today's To do).
@@ -134,6 +142,8 @@ function EventForm({ params, existing, kind }: { params: Params; existing: Event
         if (type) fresh.d = { ...fresh.d, pee: type !== 'poop', poop: type !== 'pee' };
         if (params.outcome === 'potty' || params.outcome === 'accident') fresh.d = { ...fresh.d, outcome: params.outcome };
       }
+      // A measurement starts as a well visit from To do's Log visit, or while a checkup is due.
+      if (kind === 'growth') fresh.d = { ...fresh.d, wellVisit: params.visit === '1' || checkupDue() };
       return fresh;
     }
     // A running timer opens at its length so far; saving stops it.
@@ -157,12 +167,13 @@ function EventForm({ params, existing, kind }: { params: Params; existing: Event
         outcome: existing.outcome ?? 'potty',
         prompted: existing.prompted,
         lot: existing.lot ?? '',
+        wellVisit: existing.wellVisit ?? false,
       },
       ml: existing.amountML ?? 0,
       left: existing.leftML ?? 0,
       right: existing.rightML ?? 0,
     };
-  }, [existing, kind, running, params.name, params.type, params.outcome]);
+  }, [existing, kind, running, params.name, params.type, params.outcome, params.visit]);
 
   const now = useNow(30_000);
   const [d, setD] = useState<Draft>(initial.d);
@@ -244,7 +255,8 @@ function EventForm({ params, existing, kind }: { params: Params; existing: Event
       case 'temperature':
         return temperatureC !== null && temperatureC > 30 && temperatureC < 45;
       case 'growth':
-        return weightKG !== null || lengthCM !== null || headCM !== null;
+        // A well visit counts even with nothing measured: it's the visit that's logged.
+        return weightKG !== null || lengthCM !== null || headCM !== null || d.wellVisit;
       case 'tummyTime':
         return d.seconds > 0;
       case 'bath':
@@ -281,6 +293,7 @@ function EventForm({ params, existing, kind }: { params: Params; existing: Event
       weightKG: kind === 'growth' ? weightKG : null,
       lengthCM: kind === 'growth' ? lengthCM : null,
       headCM: kind === 'growth' ? headCM : null,
+      wellVisit: kind === 'growth' && d.wellVisit ? true : null,
       place: kind === 'sleep' ? d.place : null,
       foods: kind === 'solids' ? splitFoods(d.foods).join(', ') : '',
       solidsAmount: kind === 'solids' ? d.solidsAmount : null,
@@ -499,7 +512,7 @@ function EventForm({ params, existing, kind }: { params: Params; existing: Event
       )}
 
       {kind === 'growth' && (
-        <Section footer="Fill in whatever was measured.">
+        <Section footer={d.wellVisit ? 'Fill in whatever was measured. A well visit takes its checkup off To do.' : 'Fill in whatever was measured.'}>
           <Row label="Weight">
             {metric ? (
               <NumberInput value={weight.a} onChangeText={(a) => setWeight({ ...weight, a })} unit="kg" autoFocus={!existing} accessibilityLabel="Weight in kilograms" />
@@ -513,8 +526,18 @@ function EventForm({ params, existing, kind }: { params: Params; existing: Event
           <Row label="Length">
             <NumberInput value={lengthText} onChangeText={setLength} unit={Units.lengthUnit()} accessibilityLabel="Length" />
           </Row>
-          <Row label="Head" last>
+          <Row label="Head">
             <NumberInput value={head} onChangeText={setHead} unit={Units.lengthUnit()} accessibilityLabel="Head" />
+          </Row>
+          <Row label="Well visit" last>
+            <Switch
+              accessibilityLabel="Well visit"
+              accessibilityHint="Measured at a well-child checkup"
+              value={d.wellVisit}
+              onValueChange={(wellVisit) => set({ wellVisit })}
+              trackColor={{ true: solid(c, c.ink).fill, false: c.hairline }}
+              thumbColor={d.wellVisit ? solid(c, c.ink).ink : c.stone}
+            />
           </Row>
         </Section>
       )}
