@@ -69,6 +69,7 @@ export function blankEvent(kind: EventKind, at = Date.now()): EventEntry {
     prompted: null,
     text: '',
     askedAt: null,
+    lot: null,
   };
 }
 

@@ -41,6 +41,7 @@ export const KINDS = [
 	"solids",
 	"potty",
 	"question",
+	"vaccine",
 ] as const;
 export const SIDES = ["left", "right"] as const;
 /** Small, medium, large. */
@@ -126,6 +127,8 @@ const KIND_CELLS = {
 	potty: { pee: required("boolean"), poop: required("boolean"), outcome: required(POTTY_OUTCOMES), prompted: optional("boolean") },
 	/** Something to ask the doctor at the next visit. `at` is when it was noted; `askedAt` is absent or null until it's asked. */
 	question: { text: required("string"), askedAt: optional("number") },
+	/** A vaccine given: `at` is the day, `name` as the record card says it, `lot` the lot number if noted. No schedule. */
+	vaccine: { name: required("string"), lot: optional("string") },
 } as const satisfies Record<Kind, Record<string, CellSpec>>;
 
 /** A further baby (the first baby is the store values below). Deletes are soft, like entries. */

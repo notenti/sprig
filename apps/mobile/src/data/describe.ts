@@ -41,6 +41,7 @@ export const KIND_TITLES: Record<EventKind, string> = {
   solids: 'Solids',
   potty: 'Potty',
   question: 'Ask the doctor',
+  vaccine: 'Vaccine',
 };
 
 export const placeTitle = (p: SleepPlace) => capitalize(p);
@@ -83,6 +84,8 @@ export function eventTitle(e: EventEntry, now = Date.now()) {
       return e.outcome === 'accident' ? `Accident, ${pottyWhat(e).toLowerCase()}` : `Potty, ${pottyWhat(e).toLowerCase()}`;
     case 'question':
       return e.text || 'Ask the doctor';
+    case 'vaccine':
+      return e.name || 'Vaccine';
   }
 }
 
@@ -129,6 +132,10 @@ export function eventDetail(e: EventEntry): string | null {
     case 'question':
       parts.push(e.askedAt !== null ? `Asked ${askedOn(e.askedAt)}` : 'To ask the doctor');
       break;
+    case 'vaccine':
+      parts.push('Vaccine');
+      if (e.lot) parts.push(`Lot ${e.lot}`);
+      break;
   }
   return withNote(parts, e.note);
 }
@@ -161,6 +168,8 @@ export function eventSummary(e: EventEntry, now = Date.now()) {
       return `${e.outcome === 'accident' ? 'Accident' : 'Potty'} · ${when}`;
     case 'question':
       return `${e.text || 'Ask the doctor'} · ${when}`;
+    case 'vaccine':
+      return `${e.name || 'Vaccine'} · ${when}`;
   }
 }
 
