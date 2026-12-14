@@ -58,7 +58,11 @@ The full tour of what Sprig does, screen by screen. The [README](../README.md) h
 - **The + sheet** logs everything else in one tap: tummy time and sleep start their timer now;
   pumping, bath, solids (foods, how much, how it went, a possible allergic reaction), potty (pee or
   poop, in the potty or an accident), medicine, temperature (with a fever flag at 100.4 °F / 38 °C)
-  and growth open their sheet at now, each tile showing when it was last logged. **Add something
+  and growth open their sheet at now, each tile showing when it was last logged. **Ask the doctor** notes something
+  to ask at the next visit: its sheet has a field for a new one, then what's still to ask (oldest first, each with
+  **Asked**) and the last few asked, struck through with the day; tap one to change its wording, unmark it or delete
+  it. Its line in the sheet says how many are still to ask. Questions are entries of the baby, so they sync, back up and
+  export (CSV `question`, `asked_at`), and show in History under Health. **Add something
   from earlier** adds any kind, a past feed or diaper too, at an earlier time.
 - **Shortcuts**: holding anything in the + sheet adds it to a Shortcuts section on Today, under
   Diaper, two tiles to a row. While it's held the item rises and its line says "Adding to
@@ -131,7 +135,8 @@ The full tour of what Sprig does, screen by screen. The [README](../README.md) h
   before the next nap and the plan's bedtime. Local notifications worked out again after every change
   to the log (`src/reminders/`), so a partner's logging moves them too.
 - **Doctor report**: Settings › Export › Doctor report shares a PDF of the last 7 to 90 days:
-  feeds, diapers, sleep, growth with percentiles, temperatures, medicine, notes and a line a day.
+  questions still to ask the doctor (whenever they were noted) and those asked in the period, feeds, diapers,
+  sleep, growth with percentiles, temperatures, medicine, notes and a line a day.
   Averages are over the days with that thing logged, and say how many.
 - **Export and import**: Settings › Export and import shares a doctor report (PDF), the baby shown as a CSV file
   for a spreadsheet, or **Everything as a Sprig file** (`sprig-backup-<date>.jsonl`, JSON Lines: every entry of

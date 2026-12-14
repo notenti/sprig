@@ -4,6 +4,7 @@
 import { KIND_TITLES, methodTitle, REACTION_TITLES, sleepName } from '../data/describe';
 import { age, capitalize, duration, time } from '../data/format';
 import { foodsTried } from '../data/foods';
+import { asked, toAsk } from '../data/questions';
 import { eventIsRunning, isDiaper, isEvent, isFeed, isFever, sideSeconds, totalSeconds } from '../data/model';
 import { addDays, startOfDay } from '../data/queries';
 import type { BabySex, DiaperEntry, Entry, EventEntry, FeedEntry } from '../data/schema';
@@ -83,7 +84,22 @@ export function reportHTML(log: readonly Entry[], baby: ReportBaby, days: number
   const sum = (f: (r: Day) => number) => rows.reduce((t, r) => t + f(r), 0);
   const of = (kind: EventEntry['kind']) => events.filter((e) => e.kind === kind);
 
+  // In order: what the visit is for (questions to ask), then the period's figures, then the baby's records, then day by day.
   const sections: string[] = [];
+
+  // Ask the doctor: everything still to ask, whenever it was noted, and what was asked in this period.
+  const open = toAsk(log);
+  const askedHere = asked(log).filter((q) => q.askedAt! >= start && q.askedAt! < end);
+  if (open.length || askedHere.length)
+    sections.push(
+      section(
+        'Questions',
+        [
+          ...open.map((q) => fact(`Noted ${date(q.at)}`, esc(q.text))),
+          ...askedHere.map((q) => fact(`Asked ${date(q.askedAt!)}`, `<span class="note">${esc(q.text)}</span>`)),
+        ].join(''),
+      ),
+    );
 
   // Feeds
   if (fedDays > 0) {

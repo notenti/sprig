@@ -7,8 +7,9 @@ import { ago, duration, time, timeOnDay } from '../../data/format';
 import { elapsed } from '../../data/model';
 import { findMedicine, lastDoseOf, useMedicines } from '../../data/medicines';
 import { useReminders } from '../../data/reminders';
-import { addDays, startOfDay, type DayCounts } from '../../data/queries';
-import type { Entry, EventEntry } from '../../data/schema';
+import { addDays, lastEvent, startOfDay, type DayCounts } from '../../data/queries';
+import type { Entry, EventEntry, EventKind } from '../../data/schema';
+import { questionsCaption } from '../../data/questions';
 import { sleepTotals } from '../../data/sleep';
 import * as Tracker from '../../data/tracker';
 import { dueCaption, medicineGap, nextDoses, scheduledMedicines } from '../../reminders/medicine';
@@ -391,3 +392,7 @@ export function Stat({ value, label, color, wide }: { value: string; label: stri
 
 /** The last time of a kind, for the + sheet. */
 export const lastCaption = (last: EventEntry | undefined, now: number) => (last ? ago(last.at, now) : 'Not yet');
+
+/** A + sheet item's or shortcut's line: when it was last logged, or for Ask the doctor how many are still to ask. */
+export const kindCaption = (log: readonly Entry[], kind: EventKind, now: number) =>
+  kind === 'question' ? questionsCaption(log) : lastCaption(lastEvent(log as Entry[], kind), now);

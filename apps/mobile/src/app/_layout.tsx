@@ -89,6 +89,7 @@ export default function RootLayout() {
         <Stack.Screen name="reminder" options={sheet} />
         <Stack.Screen name="medicines" />
         <Stack.Screen name="medicine" options={sheet} />
+        <Stack.Screen name="question" options={sheet} />
         <Stack.Screen name="report" />
       </Stack>
     </DrawerProvider>
