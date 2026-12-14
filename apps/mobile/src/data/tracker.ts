@@ -67,6 +67,8 @@ export function blankEvent(kind: EventKind, at = Date.now()): EventEntry {
     poop: false,
     outcome: null,
     prompted: null,
+    text: '',
+    askedAt: null,
   };
 }
 
@@ -208,6 +210,30 @@ export function saveFeed(id: string | null, at: number, firstSide: Side, left: n
     t += secs * 1000;
   }
   write({ id: id ?? newId(), kind: 'feed', at, note, endAt: t, segments });
+}
+
+// MARK: Ask the doctor
+
+/** Notes something to ask the doctor at the next visit. Returns its id, or null for empty text. */
+export function addQuestion(text: string, at = Date.now()): string | null {
+  const t = text.trim();
+  if (!t) return null;
+  const e = { ...blankEvent('question', at), text: t };
+  write(e);
+  return e.id;
+}
+
+/** Changes a question's wording, leaving when it was noted and whether it was asked. */
+export function setQuestionText(id: string, text: string) {
+  const e = entry(id);
+  if (e?.kind === 'question' && text.trim()) store.setCell(entriesTable(), id, 'text', text.trim());
+}
+
+/** Marks a question asked (now, or `at`), or back to still to ask. */
+export function markAsked(id: string, asked: boolean, at = Date.now()) {
+  const e = entry(id);
+  if (e?.kind !== 'question') return;
+  store.setPartialRow(entriesTable(), id, { askedAt: asked ? at : null } as unknown as Record<string, never>);
 }
 
 // MARK: Any entry

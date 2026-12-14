@@ -31,11 +31,11 @@ import { clock } from '../../data/format';
 import { KIND_ORDER } from '../../data/groups';
 import { useEntries } from '../../data/log';
 import { elapsed } from '../../data/model';
-import { lastEvent, runningEvent } from '../../data/queries';
+import { runningEvent } from '../../data/queries';
 import type { EventKind } from '../../data/schema';
 import { isTimerKind, logNow, ROW_KINDS, TIMER_KINDS, type ShortcutKind, type TimerKind } from '../../data/shortcuts';
 import { HOLD_MS, SHORTCUTS_TITLE, TileFace } from '../today/Shortcuts';
-import { lastCaption } from '../today/Upcoming';
+import { kindCaption } from '../today/Upcoming';
 import { Hairline, useNow } from '../../ui/components';
 import { CORNER, Icon, kindColor, Text, TILE, usePalette } from '../../ui/theme';
 
@@ -384,7 +384,7 @@ export function LogNowSheet(props: {
                   hold={hold}
                   pinned={props.shortcuts.includes(kind)}
                   busy={!!pinning}
-                  last={lastCaption(lastEvent(log, kind), now)}
+                  last={kindCaption(log, kind, now)}
                   register={register(kind)}
                   onPin={pin}
                   onLog={() => leave(() => logNow(kind))}
@@ -728,12 +728,12 @@ const MENU_SYMBOLS = {
   sleep: 'moon.zzz',
   solids: 'fork.knife',
   potty: 'toilet',
-} as const satisfies Record<'feed' | 'diaper' | EventKind, string>;
+} as const satisfies Record<'feed' | 'diaper' | Exclude<EventKind, 'question'>, string>;
 
-/** Anything from earlier: a past feed, a diaper, or any other kind, in group order. */
+/** Anything from earlier: a past feed, a diaper, or any other kind, in group order. A question for the doctor has no "earlier". */
 function FromEarlier({ width, onPick }: { width: number; onPick: (go: () => void) => void }) {
   const c = usePalette();
-  const actions = KIND_ORDER.map((k) => ({ id: k, title: k === 'feed' ? 'Past feed' : k === 'diaper' ? 'Diaper' : KIND_TITLES[k], image: MENU_SYMBOLS[k] }));
+  const actions = KIND_ORDER.filter((k) => k !== 'question').map((k) => ({ id: k, title: k === 'feed' ? 'Past feed' : k === 'diaper' ? 'Diaper' : KIND_TITLES[k], image: MENU_SYMBOLS[k] }));
   return (
     <MenuView
       title="Add from earlier"
