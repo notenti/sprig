@@ -253,7 +253,8 @@ function down() {
       simctl('shutdown', state.udid);
     } catch {}
   }
-  save({ secret: state.secret });
+  // Keeps appUser: the local Worker keeps its household, and `reset` needs the user to delete it.
+  save({ secret: state.secret, appUser: state.appUser });
 }
 
 async function status() {
@@ -263,7 +264,7 @@ async function status() {
     appInstalled: s.udid ? installed(s.udid) : false,
     metro: (await answers(`http://localhost:${METRO_PORT}/status`)) ? `http://localhost:${METRO_PORT}` : 'off',
     worker: (await answers(WORKER + '/me')) ? WORKER : 'off',
-    appSignedInAs: s.appUser ?? null,
+    lastSignedInAs: s.appUser ?? null,
   };
   console.log(JSON.stringify(report, null, 2));
 }

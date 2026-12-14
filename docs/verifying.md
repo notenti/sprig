@@ -43,7 +43,8 @@ needed. Users are made up: `parent-a` is the app, any other name is another phon
 
 Deep links and `sprig://dev` set the scene; the change itself should be exercised by tapping, as a parent would. In
 the Claude desktop app, drive the simulator with the iOS Simulator tool (`device: "Sprig Verify <folder>"`, as
-`status` prints it): tap, type, swipe, screenshot. Then confirm with `state` that the tap wrote what it should
+`status` prints it): tap, type, swipe, screenshot. A tap can take a second to show, so look again before tapping a second time, and close React Native's
+warnings toast first if it covers what you need. Then confirm with `state` that the tap wrote what it should
 (`state tables` holds the log rows, `state sharing` the account and sync status).
 
 ## What counts as proof
