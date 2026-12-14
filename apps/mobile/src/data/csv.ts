@@ -7,10 +7,11 @@ const HEADER =
   'type,start,end,left_minutes,right_minutes,first_side,pee,poop,note,' +
   'amount_ml,left_ml,right_ml,contents,medicine,dose,temperature_c,method,weight_kg,length_cm,head_cm,' +
   'poop_color,poop_consistency,sleep_place,foods,solids_amount,reaction,possible_allergy,potty_outcome,prompted,' +
-  'question,asked_at,vaccine,lot';
+  'question,asked_at,vaccine,lot,logged_by';
 const COLUMNS = HEADER.split(',').length;
-/** A row with every column, empty past the cells given. */
-const full = (cells: string[]) => [...cells, ...Array<string>(Math.max(0, COLUMNS - cells.length)).fill('')].join(',');
+/** A row with every column, empty past the cells given, and who logged it (logged_by) last. */
+const full = (cells: string[], by = '') =>
+  [...cells, ...Array<string>(Math.max(0, COLUMNS - 1 - cells.length)).fill(''), by].join(',');
 
 const pad = (n: number, w = 2) => String(Math.abs(Math.trunc(n))).padStart(w, '0');
 
@@ -27,6 +28,8 @@ export function iso(ms: number) {
 
 const esc = (s: string) => `"${s.replaceAll('"', '""')}"`;
 const n = (v: number | null) => (v === null ? '' : v.toFixed(2));
+/** A caregiver's (or an imported) name. A household member's account id isn't exported: it means nothing outside. */
+const by = (e: Entry) => esc(e.loggedByName ?? '');
 
 /**
  * Oldest first within each type, like the Swift export. Running feeds are left out. Milestones ticked off come last,
@@ -38,7 +41,7 @@ export function toCSV(log: Entry[], milestones: readonly { text: string; at: num
   for (const f of asc) {
     if (f.kind !== 'feed' || f.endAt === null) continue;
     rows.push(
-      [
+      full([
         'feed',
         iso(f.at),
         iso(f.endAt),
@@ -48,7 +51,7 @@ export function toCSV(log: Entry[], milestones: readonly { text: string; at: num
         '',
         '',
         esc(f.note),
-      ].join(','),
+      ], by(f)),
     );
   }
   for (const d of asc) {
@@ -57,7 +60,7 @@ export function toCSV(log: Entry[], milestones: readonly { text: string; at: num
       full([
         'diaper', iso(d.at), '', '', '', '', d.pee ? '1' : '0', d.poop ? '1' : '0', esc(d.note),
         '', '', '', '', '', '', '', '', '', '', '', d.poopColor ?? '', d.poopConsistency ?? '',
-      ]),
+      ], by(d)),
     );
   }
   for (const e of asc) {
@@ -66,14 +69,14 @@ export function toCSV(log: Entry[], milestones: readonly { text: string; at: num
     const potty = e.kind === 'potty';
     const flag = (b: boolean | null) => (b === null ? '' : b ? '1' : '0');
     rows.push(
-      [
+      full([
         e.kind, iso(e.at), end, '', '', '', potty ? flag(e.pee) : '', potty ? flag(e.poop) : '', esc(e.note),
         n(e.amountML), n(e.leftML), n(e.rightML), e.contents ?? '', e.kind === 'vaccine' ? '' : esc(e.name), esc(e.dose),
         n(e.temperatureC), e.method ?? '', n(e.weightKG), n(e.lengthCM), n(e.headCM),
         '', '', e.place ?? '', esc(e.foods), e.solidsAmount ?? '', e.reaction ?? '', flag(e.possibleAllergy), e.outcome ?? '', flag(e.prompted),
         e.kind === 'question' ? esc(e.text) : '', e.askedAt !== null ? iso(e.askedAt) : '',
         e.kind === 'vaccine' ? esc(e.name) : '', e.lot !== null ? esc(e.lot) : '',
-      ].join(','),
+      ], by(e)),
     );
   }
   for (const m of [...milestones].sort((a, b) => a.at - b.at)) {
