@@ -5,7 +5,7 @@ import { formatInviteCode, parseInviteCode, type InviteCode } from '@sprig/share
 import * as AppleAuthentication from 'expo-apple-authentication';
 import { router } from 'expo-router';
 import { useState, type ReactNode } from 'react';
-import { Alert, Platform, Share, useColorScheme, View } from 'react-native';
+import { Alert, Platform, Share, Switch, useColorScheme, View } from 'react-native';
 import { canSignInWithGoogle } from '../../../modules/google-sign-in';
 import { dateTime } from '../../data/format';
 import { SERVER_URL } from '../../sync/config';
@@ -26,7 +26,8 @@ import {
 } from '../../sync/session';
 import { ButtonLabel, Hairline, LineButton, SectionHead } from '../../ui/components';
 import { SettingsRow } from '../settings/Page';
-import { CORNER, solid, Text, usePalette } from '../../ui/theme';
+import { CORNER, Icon, solid, Text, usePalette } from '../../ui/theme';
+import { updateSettings, useSettings } from '../../data/settings';
 import { TextField } from '../editor/Form';
 import { GoogleSignInButton } from './GoogleSignInButton';
 
@@ -92,6 +93,7 @@ export function Sharing({ code, join }: { code?: InviteCode; join?: boolean }) {
           {s.household && (
             <>
               <SettingsRow glyph="share" title="Caregivers" value="Links, no app needed" onPress={() => router.push('/settings/caregivers')} />
+              <WhoDidWhatRow />
               <SettingsRow glyph="back" title="Leave household" onPress={confirmLeave} action />
               <SettingsRow glyph="trash" title="Stop sharing" value="For everyone" onPress={() => confirmDelete()} action />
             </>
@@ -101,6 +103,35 @@ export function Sharing({ code, join }: { code?: InviteCode; join?: boolean }) {
         </View>
       )}
     </View>
+  );
+}
+
+/** Turns on Who did what in History's Range: night feeds and diaper changes by who logged them. Off by default. */
+function WhoDidWhatRow() {
+  const c = usePalette();
+  const { whoDidWhat } = useSettings();
+  return (
+    <>
+      <View style={{ flexDirection: 'row', alignItems: 'center', gap: 14, minHeight: 56, paddingVertical: 8 }}>
+        <Icon name="history" role="lead" color={c.ink} />
+        <View style={{ flex: 1 }}>
+          <Text variant="body" weight={500}>
+            Who did what
+          </Text>
+          <Text variant="footnote" tone="secondary">
+            Night feeds and diapers, in History
+          </Text>
+        </View>
+        <Switch
+          accessibilityLabel="Who did what in History"
+          value={whoDidWhat}
+          onValueChange={(on) => updateSettings({ whoDidWhat: on })}
+          trackColor={{ true: solid(c, c.ink).fill, false: c.hairline }}
+          thumbColor={whoDidWhat ? solid(c, c.ink).ink : c.stone}
+        />
+      </View>
+      <Hairline inset={38} />
+    </>
   );
 }
 

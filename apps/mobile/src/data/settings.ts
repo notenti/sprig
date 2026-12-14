@@ -64,6 +64,8 @@ export type Settings = {
   askDetails: AskDetails;
   /** The first-launch Welcome is done (app/welcome.tsx), or this phone had a log before it existed. */
   welcomed: boolean;
+  /** History's Range shows night feeds and diaper changes by who logged them (data/who.ts). Off unless turned on. */
+  whoDidWhat: boolean;
 };
 
 const DEFAULTS: Settings = {
@@ -84,6 +86,7 @@ const DEFAULTS: Settings = {
   shortcuts: [],
   askDetails: { peeAmount: false, poopAmount: false, poopColor: false },
   welcomed: false,
+  whoDidWhat: false,
 };
 
 const NO_TARGETS: SleepTargets = { wakeUp: null, bedtime: null, naps: null };

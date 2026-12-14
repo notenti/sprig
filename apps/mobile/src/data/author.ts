@@ -13,8 +13,14 @@ export function setAuthor(id: string | null) {
   else Storage.removeItemSync(KEY);
 }
 
+/** The account logging on this phone, or null when it isn't signed in. */
+export function author(): string | null {
+  if (user === undefined) user = Storage.getItemSync(KEY);
+  return user;
+}
+
 /** The cells that say who logged a new entry: none when this phone isn't signed in. */
 export function authorCells(): { loggedBy: string } | Record<string, never> {
-  if (user === undefined) user = Storage.getItemSync(KEY);
-  return user ? { loggedBy: user } : {};
+  const id = author();
+  return id ? { loggedBy: id } : {};
 }

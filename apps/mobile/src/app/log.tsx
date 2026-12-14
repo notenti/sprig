@@ -17,6 +17,7 @@ import { updateSettings, useSettings } from '../data/settings';
 import * as S from '../features/insights/stats';
 import { Summary } from '../features/insights/Summary';
 import { useTrends } from '../features/insights/Topics';
+import { WhoDidWhat } from '../features/insights/WhoDidWhat';
 import { HeaderIcon, HeaderPill, ScreenHeader } from '../features/timeline/Clock';
 import { DayList } from '../features/timeline/DayList';
 import { PeriodRhythm } from '../features/timeline/PeriodRhythm';
@@ -28,7 +29,7 @@ export default function Log() {
   const log = useEntries();
   const now = useNow(60_000);
   const { current: baby } = useBabies();
-  const { logRange } = useSettings();
+  const { logRange, whoDidWhat } = useSettings();
   const [mode, setMode] = useState<S.Mode>('day');
   const [dayStart, setDayStart] = useState(() => startOfDay(Date.now()));
   // How many whole ranges back from the chosen one: 0 is the latest.
@@ -116,12 +117,13 @@ export default function Log() {
       rangeBuilt && (
         <>
           <Summary log={log} trends={trends} onOpen={openTopic} openDay={openDay} openRange={openRange} />
+          {whoDidWhat && <WhoDidWhat log={log} interval={shownRange} />}
           <Hairline />
           <View style={{ height: 18 }} />
           <PeriodRhythm log={log} interval={shownRange} now={now} openDay={openDay} />
         </>
       ),
-    [rangeBuilt, log, trends, shownRange, now, openTopic, openDay, openRange],
+    [rangeBuilt, log, trends, shownRange, now, openTopic, openDay, openRange, whoDidWhat],
   );
 
   const days = S.rangeDays(range);
