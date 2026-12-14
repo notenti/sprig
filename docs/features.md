@@ -83,6 +83,13 @@ The full tour of what Sprig does, screen by screen. The [README](../README.md) h
   stops it at the time picked. Nothing changes until answered.
 - **Menu**: the button at Today's top left slides a menu in from the left with History and Baby, and
   Settings at the foot. Tap outside it, swipe it left or press Back to close.
+- **Bedside** (in the menu): one dark screen for feeding in the night, always in Midnight whatever
+  Appearance says, with no status bar, and the phone kept awake while it's open. Between feeds it shows the
+  time since the last feed, large, and the side up next (a bottle counts as a feed but doesn't change the
+  side); a tap anywhere starts that side. While a feed runs it shows its clock and side, with Switch to the
+  other side (or Resume, if paused) and Done; a bottle timer shows its clock, and Done opens its sheet.
+  Starting and finishing are the same as on Today, so the widgets, the Live Activity and Android's feed
+  notification follow. Close at the top right, swiping back or Back leaves it.
 - **History**: everything logged, looked back on, by Day or by Range (with arrows, and Today or Now to
   come back). A **day** is a plain list of what was logged, with nothing to measure against: a line of counts
   (feeds, diapers, asleep), then every entry in order under Night, Morning, Afternoon and Evening, each
