@@ -43,7 +43,7 @@ function Questions() {
           onChangeText={setText}
           placeholder="Something to ask"
           multiline
-          autoFocus={open.length === 0}
+          autoFocus
           accessibilityLabel="Something to ask the doctor"
           style={{ minHeight: 48 }}
         />

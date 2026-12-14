@@ -325,7 +325,8 @@ export function SoFar({ log, today, counts, now, potty }: { log: Entry[]; today:
   const c = usePalette();
   const day = startOfDay(now);
   const slept = sleepTotals(log, day, addDays(day, 1), now).totalSec;
-  const latest = today.slice(0, 3);
+  // What the baby did today: a question for the doctor is in its own list (+ › Ask the doctor), not here.
+  const latest = today.filter((e) => e.kind !== 'question').slice(0, 3);
   return (
     <View style={{ gap: 6 }}>
       <Hairline />
