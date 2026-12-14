@@ -37,9 +37,12 @@ The full tour of what Sprig does, screen by screen. The [README](../README.md) h
   first sit on the potty (the small Potty tile is always there) and ends 30 days after the last; there's no
   switch. While training, the since strip's second column is **since pee** (in the potty, an accident or a
   diaper: when to offer the potty next) instead of since diaper.
-  **To do** holds the day's jobs, each with its one action, checked off once done: each medicine
-  given lately with the hours between doses set, and the household's one-off reminders (Done); it's
-  hidden when there's nothing on it. A medicine given about once a day (20 h or more apart) reads by
+  **To do** holds the day's jobs, each with its one action, checked off once done: each medicine on
+  a schedule, each given as needed lately with the hours between doses set, and the household's
+  one-off reminders (Done); it's hidden when there's nothing on it. A medicine on a schedule shows
+  its next dose from 2 hours before it's due ("Due at 8:00 PM · day 3 of 10"), "Due now" at its
+  time and "Due 20m ago" once it's late, then checks off with the next time ("Given at 8:05 PM ·
+  next 8:00 AM"). A dose given early or late counts for the due time it's nearest. A medicine given about once a day (20 h or more apart) reads by
   the day: checked off with the time it was given until midnight, then "Not yet today" with Gave it
   through the next day. Gave it logs the dose at once, with Undo for a few seconds; touch and hold
   for another time or dose. A shorter gap reads by the clock:
@@ -123,7 +126,8 @@ The full tour of what Sprig does, screen by screen. The [README](../README.md) h
   household, and show under Today's To do from 12 h before until an hour after, with **Done** to
   clear them everywhere. The rest are each phone's own, all off at first: a feed due some time after
   the last feed started (every 2 to 4 h), with an optional heads-up 15 min to 1 h before it and the
-  due time under Today's Feed ("Due by 3:40 PM"); a medicine's next allowed dose, and a wind-down
+  due time under Today's Feed ("Due by 3:40 PM"); each dose due of a medicine on a schedule, and
+  the next allowed dose of one given as needed; and a wind-down
   before the next nap and the plan's bedtime. Local notifications worked out again after every change
   to the log (`src/reminders/`), so a partner's logging moves them too.
 - **Doctor report**: Settings › Export › Doctor report shares a PDF of the last 7 to 90 days:
@@ -135,9 +139,11 @@ The full tour of what Sprig does, screen by screen. The [README](../README.md) h
   email so a lost phone doesn't lose anything. **Import › From a Sprig file** adds what this phone is missing and never
   changes or removes a row that's already here (format and rules: `packages/shared/src/backup.ts`).
 - **Medicines** (Settings › Medicines) are the household's, in the shared log (the `medicines` table):
-  a name, the usual dose and the hours between doses, set once for each baby. The medicine sheet
-  lists them under Give now, one tap to log a dose (it asks first if the next dose isn't allowed
-  yet); a new name can be added to the list from the same sheet. Finished with it takes one off the
+  a name, the usual dose, and when it's given, set once for each baby: **as needed**, with the least
+  hours between doses, or **on a schedule**, at times of day (8 AM and 8 PM), ongoing or for a
+  number of days from the day it's set up ("day 3 of 10"; a course that has run its days moves to
+  Finished). The medicine sheet lists them under Give now, one tap to log a dose (it asks first if
+  the next dose isn't allowed yet, or if the dose now due was already given); a new name can be added to the list from the same sheet. Finished with it takes one off the
   list and keeps its doses in History. Doses are matched to a medicine by name, so renaming one
   leaves earlier doses under the old name. Each phone's hours between doses from before moved here
   at the first launch.

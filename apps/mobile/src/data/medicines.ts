@@ -1,9 +1,10 @@
 // The household's medicines: rows of `medicines` in the shared store (@sprig/shared), each set up once (name, dose,
-// the least hours between doses) so a dose is one tap, on either phone. A dose is still a `medicine` entry with the
+// and either the least hours between doses or the times of day it's due) so a dose is one tap, on either phone. A dose is still a `medicine` entry with the
 // name and dose; a medicine's doses are the shown baby's entries with its name (case and spaces aside).
 import * as Shared from '@sprig/shared';
 import { useSyncExternalStore } from 'react';
 import { babies, currentBaby, subscribeBabies } from './babies';
+import { time } from './format';
 import { isEvent } from './model';
 import { entriesTableOf, parseEntry, type Entry, type EventEntry, type Row } from './schema';
 import { getSettings, updateSettings } from './settings';
@@ -60,14 +61,42 @@ export function useMedicines(): Medicine[] {
   }, medicines);
 }
 
-/** "2.5 mL · every 4 h": what a medicine is set to. */
-export const medicineSummary = (m: Medicine) => [m.dose, m.gapHours ? `every ${m.gapHours} h` : ''].filter(Boolean).join(' · ');
+/** A medicine's schedule, or null when it's given as needed. */
+export const scheduleOf = (m: Medicine) => Shared.scheduleOf(m);
+
+/** Still being given: not finished, and its course, if it has one, isn't over. */
+export function isInUse(m: Medicine, now = Date.now()) {
+  if (m.finished) return false;
+  const s = scheduleOf(m);
+  return !(s && Shared.courseIsOver(s, now));
+}
+
+/** "8:00 AM", for minutes after midnight. */
+export const timeOfDay = (minutes: number) => time(new Date(2000, 0, 1, 0, minutes).getTime());
+
+/** "8:00 AM", "8:00 AM and 8:00 PM", "8:00 AM, 2:00 PM and 8:00 PM". */
+export function timesText(times: readonly number[]) {
+  const t = times.map(timeOfDay);
+  return t.length <= 2 ? t.join(' and ') : `${t.slice(0, -1).join(', ')} and ${t.at(-1)}`;
+}
+
+/** "2.5 mL · every 4 h", "5 mL · 8:00 AM and 8:00 PM · 10 days", "Course ended Dec 12": what a medicine is set to. */
+export function medicineSummary(m: Medicine, now = Date.now()) {
+  const s = scheduleOf(m);
+  if (s && !m.finished && Shared.courseIsOver(s, now)) return `Course ended ${new Date(Shared.courseEnd(s)! - 1).toLocaleDateString([], { month: 'short', day: 'numeric' })}`;
+  const when = s ? [timesText(s.times), s.days ? `${s.days} ${s.days === 1 ? 'day' : 'days'}` : ''] : [m.gapHours ? `every ${m.gapHours} h` : ''];
+  return [m.dose, ...when].filter(Boolean).join(' · ');
+}
 
 /** The shown baby's medicine by this name, or undefined. */
 export const findMedicine = (name: string) => {
   const k = medicineKey(name);
   return k ? medicines().find((m) => medicineKey(m.name) === k) : undefined;
 };
+
+/** When this medicine was given, in this log. */
+export const dosesOf = (log: readonly Entry[], name: string) =>
+  log.filter((e) => isEvent(e) && e.kind === 'medicine' && medicineKey(e.name) === medicineKey(name)).map((e) => e.at);
 
 /** The medicine's last dose in this log, or undefined. */
 export const lastDoseOf = (log: readonly Entry[], name: string) =>

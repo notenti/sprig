@@ -5,13 +5,13 @@ import { useEffect, useState } from 'react';
 import { Pressable, View } from 'react-native';
 import { ago, duration, time, timeOnDay } from '../../data/format';
 import { elapsed } from '../../data/model';
-import { findMedicine, useMedicines } from '../../data/medicines';
+import { findMedicine, lastDoseOf, useMedicines } from '../../data/medicines';
 import { useReminders } from '../../data/reminders';
 import { addDays, startOfDay, type DayCounts } from '../../data/queries';
 import type { Entry, EventEntry } from '../../data/schema';
 import { sleepTotals } from '../../data/sleep';
 import * as Tracker from '../../data/tracker';
-import { medicineGap, nextDoses } from '../../reminders/medicine';
+import { dueCaption, medicineGap, nextDoses, scheduledMedicines } from '../../reminders/medicine';
 import { Hairline, LineButton, SectionHead, success, tap, useNow } from '../../ui/components';
 import { tint } from '../../ui/palette';
 import { Icon, solid, Text, TILE, usePalette, type Glyph } from '../../ui/theme';
@@ -112,8 +112,9 @@ function Badge({ glyph, done }: { glyph: Glyph; done?: boolean }) {
 }
 
 /**
- * To do: the day's jobs, each with its one action, checked off once done: each medicine given lately that has a gap
- * set, and the household's one-off reminders from an hour ago to 12 hours ahead. Hidden when there's nothing. A dose
+ * To do: the day's jobs, each with its one action, checked off once done: each medicine on a schedule (due, late, or
+ * given with the next time), each given as needed lately that has a gap set, and the household's one-off reminders
+ * from an hour ago to 12 hours ahead. Hidden when there's nothing. A dose
  * given on either phone checks its medicine off (a daily one until midnight, others until the next dose is allowed),
  * so nobody gives it twice. Gave it logs the medicine's usual dose at once, with Undo for a few seconds; touch and
  * hold it for another time or dose.
@@ -184,6 +185,51 @@ export function ToDo({ log, now }: { log: Entry[]; now: number }) {
     }
   }
 
+  // On a schedule: the dose to give, or the one just given with when the next is due. A course that hasn't started
+  // shows from 2 hours before its first dose, as a dose due does.
+  for (const { medicine: m, state } of scheduledMedicines(log, now)) {
+    if (state.kind === 'starts' && state.due > now + 2 * HOUR) continue;
+    const key = `medicine:${m.name.toLowerCase()}`;
+    const caption = dueCaption(state, now);
+    const last = lastDoseOf(log, m.name);
+    if (state.kind === 'given' && last) {
+      const justGiven = given?.key === key && given.id === last.id ? given : null;
+      items.push({
+        key,
+        glyph: 'medicine',
+        title: m.name,
+        caption,
+        done: true,
+        label: justGiven ? `Undo ${m.name}` : `${m.name}, ${caption}`,
+        hint: justGiven ? 'Takes back the dose just logged' : 'Opens the dose',
+        ...(justGiven && { button: 'Undo' }),
+        onPress: () => {
+          if (!justGiven) return showEntry(last);
+          Tracker.remove(justGiven.id);
+          setGiven(null);
+          tap();
+        },
+        at: state.next ?? state.at,
+      });
+    } else {
+      items.push({
+        key,
+        glyph: 'medicine',
+        title: m.name,
+        caption,
+        button: 'Gave it',
+        label: `Gave ${m.name}`,
+        hint: 'Logs a dose now. Touch and hold for another time or dose',
+        onPress: () => {
+          const id = Tracker.giveDose({ name: m.name, dose: m.dose });
+          success();
+          setGiven({ key, id });
+        },
+        onLongPress: () => router.push({ pathname: '/event', params: { kind: 'medicine', name: m.name } }),
+        at: state.kind === 'given' ? state.at : state.due,
+      });
+    }
+  }
   // A one-off reminder, set on either phone, until it's done or an hour after it went off.
   for (const r of reminders.filter((x) => x.at >= now - HOUR && x.at <= now + 12 * HOUR)) {
     const title = r.title || 'Reminder';

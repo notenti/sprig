@@ -140,6 +140,12 @@ const MEDICINE_CELLS = {
 	name: required("string"),
 	dose: required("string"),
 	gapHours: optional("number"),
+	/** On a schedule: the times of day it's due, as JSON minutes after midnight ("[480,1200]"). Absent: as needed. */
+	times: optional("string"),
+	/** The local midnight of the course's first day (ms). */
+	startDay: optional("number"),
+	/** How many days the course lasts from `startDay`. Absent: ongoing. */
+	days: optional("number"),
 	babyId: optional("string"),
 	finished: optional("boolean"),
 	createdAt: required("number"),

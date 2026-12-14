@@ -13,7 +13,7 @@ import * as Tracker from '../data/tracker';
 import { updateSettings, useSettings, type Reminders } from '../data/settings';
 import { useSharing } from '../sync/session';
 import { ScreenHeader } from '../features/timeline/Clock';
-import { nextDoses } from '../reminders/medicine';
+import { dueDoses, nextDoses } from '../reminders/medicine';
 import { allowReminders, useNotificationsDenied } from '../reminders/permission';
 import { plannedReminders } from '../reminders/schedule';
 import { ButtonLabel, Choices, Hairline, LineButton, Section, SectionHead, useNow } from '../ui/components';
@@ -28,7 +28,12 @@ export default function RemindersScreen() {
   const { current } = useBabies();
   const custom = useReminders();
   const upcoming = useMemo(() => plannedReminders(log, r, custom, current.name, now), [log, r, custom, current.name, now]);
-  const medicines = useMemo(() => nextDoses(log), [log, saved]); // eslint-disable-line react-hooks/exhaustive-deps
+  // As needed: when the next dose is allowed. On a schedule: when the next one is due.
+  const medicines = useMemo(() => {
+    const due = new Map<string, { name: string; at: number; due: boolean }>();
+    for (const d of dueDoses(log, now, now + 48 * 3600_000)) if (!due.has(d.medicine.id)) due.set(d.medicine.id, { name: d.medicine.name, at: d.at, due: true });
+    return [...nextDoses(log).map((d) => ({ ...d, due: false })), ...due.values()];
+  }, [log, saved, now]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const set = (change: Partial<Reminders>) => updateSettings({ reminders: { ...r, ...change } });
   const denied = useNotificationsDenied();
@@ -78,11 +83,11 @@ export default function RemindersScreen() {
           title="Medicine"
           on={r.medicine.on}
           onToggle={(on) => (on ? turnOn({ medicine: { on } }) : set({ medicine: { on } }))}
-          footer="When the next dose of a medicine is allowed. Set the hours between doses in Settings › Medicines."
+          footer="When a dose is due, for a medicine on a schedule, or when the next is allowed, for one given as needed. Set them up in Settings › Medicines."
         >
           {medicines.length === 0 ? (
             <Text variant="subheadline" tone="secondary">
-              No medicine with hours between doses yet.
+              No medicine with times or hours between doses yet.
             </Text>
           ) : (
             medicines.map((m) => (
@@ -91,7 +96,7 @@ export default function RemindersScreen() {
                   {m.name}
                 </Text>
                 <Text variant="subheadline" tone="secondary" figures>
-                  {m.at > now ? `Next ${dateTime(m.at)}` : 'Allowed now'}
+                  {m.due ? `Due ${dateTime(m.at)}` : m.at > now ? `Next ${dateTime(m.at)}` : 'Allowed now'}
                 </Text>
               </View>
             ))

@@ -26,8 +26,8 @@ import {
   type SolidsReaction,
   type TemperatureMethod,
 } from '../data/schema';
-import { findMedicine, lastDoseOf, medicineKey, medicines as savedMedicines, useMedicines, type Medicine } from '../data/medicines';
-import { medicineGap, nextDoseAt } from '../reminders/medicine';
+import { findMedicine, isInUse, lastDoseOf, medicineKey, medicines as savedMedicines, medicineSummary, scheduleOf, useMedicines, type Medicine } from '../data/medicines';
+import { dueCaption, dueState, medicineGap, nextDoseAt } from '../reminders/medicine';
 import * as Tracker from '../data/tracker';
 import * as Units from '../data/units';
 import { DateTimeField, DeleteButton, MissingEntry, NoteField, NumberInput, numberText, parseNumber, Row, Section, Sheet, TextField } from '../features/editor/Form';
@@ -123,7 +123,7 @@ function EventForm({ params, existing, kind }: { params: Params; existing: Event
     if (!existing) {
       const named = kind === 'medicine' && params.name ? recentMedicines(entries(), 50).find((m) => m.name.toLowerCase() === params.name!.toLowerCase()) : undefined;
       // With medicines set up, they're the quick way; the form below starts empty for something else.
-      const listed = kind === 'medicine' && !params.name && savedMedicines().some((m) => !m.finished);
+      const listed = kind === 'medicine' && !params.name && savedMedicines().some((m) => isInUse(m));
       const fresh = newDraft(kind, named ?? (listed ? undefined : lastEvent(entries(), kind)));
       if (kind === 'potty') {
         const type = params.type === 'pee' || params.type === 'poop' || params.type === 'both' ? params.type : null;
@@ -291,7 +291,7 @@ function EventForm({ params, existing, kind }: { params: Params; existing: Event
 
   const title = !existing ? `Add ${KIND_TITLES[kind].toLowerCase()}` : running && kind === 'bottle' ? 'Finish bottle' : `Edit ${KIND_TITLES[kind].toLowerCase()}`;
   const savedMedicine = kind === 'medicine' ? findMedicine(d.name) : undefined;
-  const inUse = kind === 'medicine' && !existing && !params.name ? saved.filter((m) => !m.finished) : [];
+  const inUse = kind === 'medicine' && !existing && !params.name ? saved.filter((m) => isInUse(m, now)) : [];
   // Recent doses as chips, but not the medicines already listed above.
   const medicines = kind === 'medicine' ? recentMedicines(entries()).filter((m) => !inUse.some((u) => medicineKey(u.name) === medicineKey(m.name))) : [];
   const foods = kind === 'solids' ? recentFoods(entries()) : [];
@@ -427,7 +427,13 @@ function EventForm({ params, existing, kind }: { params: Params; existing: Event
         </Section>
       )}
 
-      {kind === 'medicine' && savedMedicine && (
+      {kind === 'medicine' && savedMedicine && scheduleOf(savedMedicine) && (
+        <Section footer="Change its times in Settings › Medicines.">
+          <Row label="On a schedule" sub={medicineSummary(savedMedicine)} last />
+        </Section>
+      )}
+
+      {kind === 'medicine' && savedMedicine && !scheduleOf(savedMedicine) && (
         <Section
           footer={
             nextDose !== null && nextDose > now ? (
@@ -663,12 +669,24 @@ function GiveNow({ medicines, now }: { medicines: Medicine[]; now: number }) {
         const last = lastDoseOf(log, m.name);
         const allowedAt = nextDoseAt(log, m.name);
         const early = last !== undefined && allowedAt !== null && allowedAt > now;
-        const caption = early ? `Next dose allowed at ${timeOnDay(allowedAt, now)}` : [m.dose, last ? `last ${timeOnDay(last.at, now)}` : ''].filter(Boolean).join(' · ');
+        // On a schedule: where it stands ("Due now · day 2 of 10"); its latest due time's dose already given asks first.
+        const due = dueState(log, m, now);
+        const twice = due?.kind === 'given' ? due : null;
+        const caption = early
+          ? `Next dose allowed at ${timeOnDay(allowedAt, now)}`
+          : due
+            ? [m.dose, dueCaption(due, now)].filter(Boolean).join(' · ')
+            : [m.dose, last ? `last ${timeOnDay(last.at, now)}` : ''].filter(Boolean).join(' · ');
         return (
           <View key={m.id}>
             {i > 0 && <Hairline />}
             <Pressable
               onPress={() => {
+                if (twice)
+                  return Alert.alert(`Give ${m.name} again?`, `It was given at ${timeOnDay(twice.at, now)}.${twice.next !== null ? ` The next dose is due ${timeOnDay(twice.next, now)}.` : ''}`, [
+                    { text: 'Give now', onPress: () => give(m) },
+                    { text: 'Cancel', style: 'cancel' },
+                  ]);
                 if (!early) return give(m);
                 Alert.alert(`Give ${m.name} now?`, `The last dose was at ${time(last.at)}. With ${m.gapHours} h between doses, the next is allowed at ${timeOnDay(allowedAt, now)}.`, [
                   { text: 'Give now', onPress: () => give(m) },
@@ -688,7 +706,7 @@ function GiveNow({ medicines, now }: { medicines: Medicine[]; now: number }) {
                 </Text>
                 {caption !== '' && (
                   <View style={{ flexDirection: 'row', alignItems: 'center', gap: 4 }}>
-                    {early && <Icon name="warning" text="footnote" color={c.ink} />}
+                    {(early || (due?.kind === 'due' && due.late)) && <Icon name="warning" text="footnote" color={c.ink} />}
                     <Text variant="footnote" tone={early ? 'ink' : 'secondary'} figures numberOfLines={1}>
                       {caption}
                     </Text>

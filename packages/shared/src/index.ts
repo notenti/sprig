@@ -2,3 +2,4 @@
 export * from "./api.ts";
 export * from "./entries.ts";
 export * from "./backup.ts";
+export * from "./doses.ts";

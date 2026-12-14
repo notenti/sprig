@@ -13,7 +13,7 @@ import { reminders as oneOffs, type Reminder } from '../data/reminders';
 import { getSettings, sleepTargetsOf, type Reminders } from '../data/settings';
 import { nextNap, sleepPlan, typicalDay } from '../data/sleep';
 import { startOfDay } from '../data/queries';
-import { nextDoses } from './medicine';
+import { dueDoses, nextDoses } from './medicine';
 
 const PREFIX = 'sprig-reminder-';
 const CHANNEL = 'reminders';
@@ -56,6 +56,15 @@ export function plannedReminders(log: readonly Entry[], r: Reminders, custom: re
   if (r.medicine.on) {
     for (const dose of nextDoses(log)) {
       out.push({ id: `medicine-${dose.name.toLowerCase()}`, at: dose.at, title: dose.name, body: `The next dose is allowed now.` });
+    }
+    // On a schedule: each time a dose is due over the next two days, but not one already given (early).
+    for (const { medicine, at } of dueDoses(log, now, now + 48 * 60 * MIN)) {
+      out.push({
+        id: `medicine-${medicine.id}-${at}`,
+        at,
+        title: medicine.name,
+        body: medicine.dose ? `${medicine.dose} is due now.` : 'A dose is due now.',
+      });
     }
   }
   if (r.windDown.on) {
