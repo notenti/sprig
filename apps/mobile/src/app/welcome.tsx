@@ -91,6 +91,11 @@ function Baby({ onBack }: { onBack: () => void }) {
     }
     finish();
   };
+  // Keeps what's filled in, then opens the apps Sprig can import from, over Today.
+  const bring = () => {
+    save();
+    router.push('/settings/bring');
+  };
 
   return (
     <>
@@ -127,6 +132,9 @@ function Baby({ onBack }: { onBack: () => void }) {
         </View>
       </ScrollView>
       <View style={{ gap: 10 }}>
+        <LineButton onPress={bring} style={{ minHeight: 52 }} accessibilityHint="Opens the apps Sprig can bring entries from">
+          <Big title="Bring your history from another app" glyph="import" />
+        </LineButton>
         {/* Quiet until something is filled in: skipping is fine, so it shouldn't look like the main step. */}
         <LineButton look={filled ? { kind: 'solid', color: c.ink } : undefined} onPress={save} style={{ minHeight: 52 }}>
           <Big title={filled ? 'Done' : 'Skip for now'} color={filled ? solid(c, c.ink).ink : undefined} />

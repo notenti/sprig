@@ -9,7 +9,6 @@ The plan, with each step's detail and what's done: [docs/public-release.md](docs
 
 ## Import from other apps
 
-- [ ] "Bring your log from another app" on Welcome (starting fresh) and on Export and import
 - [ ] Import from Baby Tracker (waiting on a sample export)
 - [ ] Import from Glow (waiting on a sample export)
 - [ ] Import from Baby Daybook (waiting on a sample export)
