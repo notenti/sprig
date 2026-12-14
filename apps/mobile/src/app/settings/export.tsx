@@ -7,6 +7,7 @@ import * as Share from 'expo-sharing';
 import { Alert } from 'react-native';
 import { currentBaby } from '../../data/babies';
 import { makeBackup, restoreBackup } from '../../data/backup';
+import { holdImport, previewHuckleberry } from '../../data/importing';
 import { toCSV } from '../../data/csv';
 import { tickedList, tickedMilestones } from '../../data/milestones';
 import { entries } from '../../data/log';
@@ -23,8 +24,12 @@ export default function ExportSettings() {
         <SettingsRow glyph="share" title="Spreadsheet (CSV)" action onPress={exportCSV} />
         <SettingsRow glyph="share" title="Everything (Sprig file)" action onPress={backUp} last />
       </Section>
-      <Section title="Import" footer="Adds what this phone is missing from a Sprig file. Nothing already here is changed or removed.">
-        <SettingsRow glyph="import" title="From a Sprig file" action onPress={restore} last />
+      <Section
+        title="Import"
+        footer="Adds what this phone is missing from a Sprig file, or a Huckleberry export (its CSV file) after showing what it would add. Nothing already here is changed or removed."
+      >
+        <SettingsRow glyph="import" title="From a Sprig file" action onPress={restore} />
+        <SettingsRow glyph="import" title="From Huckleberry" action onPress={importHuckleberry} last />
       </Section>
     </SettingsPage>
   );
@@ -55,6 +60,22 @@ async function restore() {
       { text: 'Cancel', style: 'cancel' },
       { text: 'Import', onPress: () => finish(restoreBackup(text)) },
     ]);
+  } catch (error) {
+    Alert.alert("Couldn't open the file", String(error));
+  }
+}
+
+/** Picks a Huckleberry export and opens its preview; nothing is written until Import there. */
+export async function importHuckleberry() {
+  try {
+    const picked = await File.pickFileAsync({ mimeTypes: '*/*' });
+    if (picked.canceled) return;
+    const text = await picked.result.text();
+    if (!previewHuckleberry(text)) {
+      return Alert.alert('That isn’t a Huckleberry export', 'In Huckleberry, export your data as a CSV file, then pick that file here.');
+    }
+    holdImport(text);
+    router.push('/settings/import');
   } catch (error) {
     Alert.alert("Couldn't open the file", String(error));
   }
