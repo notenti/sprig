@@ -15,12 +15,6 @@ The plan, with each step's detail and what's done: [docs/public-release.md](docs
 - [ ] Import from Glow (waiting on a sample export)
 - [ ] Import from Baby Daybook (waiting on a sample export)
 
-## Caregivers
-
-In order: each needs the one before.
-
-- [ ] Who did what (opt-in, off by default): night feeds and diapers by person for History's range
-
 ## Milk storage
 
 - [ ] Freezer stash: bags from a pump entry or by hand (amount, date pumped), oldest first, "use this one next", used or thrown out, age warnings; in the + sheet, not a Today section

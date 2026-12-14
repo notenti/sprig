@@ -131,7 +131,10 @@ The full tour of what Sprig does, screen by screen. The [README](../README.md) h
   only times that have come), with the usual wake-up and bedtime marked, and feeds by the hour they
   start, a day on average, by side. **The nights** chart each evening (7 pm to 6 am): bedtime,
   longest sleep and night feeds, each with its scale, broken where a night has nothing logged and
-  empty until a night is over; tap a night to open its day.
+  empty until a night is over; tap a night to open its day. **Who did what** (off unless turned on in Settings ›
+  Sharing) counts the range's night feeds (starting 7 pm to 6 am, bottles included) and diaper changes by who logged
+  them: You, Partner, each caregiver by name, and Not recorded for entries from before sharing or from a phone that
+  wasn't signed in. Plain counts, no chart.
 - **Entry details**: tap an entry to see it in full (sides and times, poop color and consistency,
   bottle contents and amount), how it sits among the others (the feeds or diapers around it), and
   the last seven days of the same thing against the days before. Add a note in place, step to the
