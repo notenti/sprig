@@ -7,12 +7,12 @@ import { Hairline } from '../../ui/components';
 import { type Glyph } from '../../ui/glyphs';
 import { Icon, Text, usePalette } from '../../ui/theme';
 
-export function SettingsPage({ title, intro, children }: { title: string; intro?: string; children: ReactNode }) {
+export function SettingsPage({ title, intro, children, onBack }: { title: string; intro?: string; children: ReactNode; onBack?: () => void }) {
   const { divider, scrollProps } = useHeaderDivider();
   const c = usePalette();
   return (
     <View style={{ flex: 1, backgroundColor: c.paper }}>
-      <ScreenHeader divider={divider} title={title} />
+      <ScreenHeader divider={divider} title={title} onBack={onBack} />
       <ScrollView {...scrollProps}
         contentInsetAdjustmentBehavior="automatic"
         style={{ flex: 1, backgroundColor: c.paper }}

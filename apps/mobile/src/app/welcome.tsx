@@ -1,14 +1,15 @@
 // First launch on a fresh install: start a new log or join a partner's, then (new log only) the baby's name, birth
 // date and sex, all skippable. Asking which log first matters: details typed before joining would merge into the
-// partner's log and overwrite theirs. Today sends a phone here only until `welcomed` is set, and the root layout sets
+// partner's log and overwrite theirs. Join my partner opens Sharing over this screen; it sets `welcomed` once the
+// phone has a household. Today sends a phone here only until `welcomed` is set, and the root layout sets
 // it at launch on any phone that already has a log, a baby's details or an account, so nobody updating sees it.
-import { router } from 'expo-router';
-import { useEffect, useState } from 'react';
+import { router, useFocusEffect } from 'expo-router';
+import { useCallback, useEffect, useState } from 'react';
 import { BackHandler, Image, KeyboardAvoidingView, Platform, ScrollView, useColorScheme, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { currentBaby } from '../data/babies';
 import { type BabySex } from '../data/schema';
-import { updateSettings } from '../data/settings';
+import { getSettings, updateSettings } from '../data/settings';
 import * as Tracker from '../data/tracker';
 import { DateTimeField, Row, TextField } from '../features/editor/Form';
 import { HeaderIcon } from '../features/timeline/Clock';
@@ -28,6 +29,13 @@ export default function Welcome() {
   const insets = useSafeAreaInsets();
   const [step, setStep] = useState<'choose' | 'baby'>('choose');
 
+  // Swiped back from Sharing after joining there: Welcome is done, so go on to Today.
+  useFocusEffect(
+    useCallback(() => {
+      if (getSettings().welcomed) router.replace('/');
+    }, []),
+  );
+
   useEffect(() => {
     if (step !== 'baby') return;
     const sub = BackHandler.addEventListener('hardwareBackPress', () => (setStep('choose'), true));
@@ -46,11 +54,8 @@ export default function Welcome() {
 function Choose({ onNew }: { onNew: () => void }) {
   const c = usePalette();
   const scheme = useColorScheme();
-  const join = () => {
-    updateSettings({ welcomed: true });
-    router.replace('/');
-    router.push({ pathname: '/settings/sharing', params: { join: '1' } });
-  };
+  // Over Welcome, so Back comes here until the phone has joined (Sharing then sets `welcomed`).
+  const join = () => router.push({ pathname: '/settings/sharing', params: { join: '1' } });
   return (
     <>
       <View style={{ flex: 1, justifyContent: 'center', gap: 12 }}>
