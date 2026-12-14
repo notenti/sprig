@@ -3,7 +3,6 @@ import { Platform, useWindowDimensions, View } from 'react-native';
 import Reanimated, { type EntryAnimationsValues, useAnimatedRef, useAnimatedScrollHandler, useSharedValue, withDelay, withSpring, withTiming } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import * as Haptics from 'expo-haptics';
-import { dismissAway } from '../data/away';
 import { useEntries } from '../data/log';
 import { Redirect } from 'expo-router';
 import { useSettings } from '../data/settings';
@@ -137,7 +136,6 @@ export default function Today() {
         ref={scroll}
         scrollEnabled={scrollOn}
         onMomentumScrollEnd={(e) => (scrollY.current = e.nativeEvent.contentOffset.y)}
-        onScrollBeginDrag={dismissAway}
         onScrollEndDrag={(e) => (scrollY.current = e.nativeEvent.contentOffset.y)}
         onScroll={onScroll}
         scrollEventThrottle={16}
@@ -168,7 +166,6 @@ export default function Today() {
           </View>,
         )}
         <WelcomeNote />
-        <AwayNote />
         <SyncNote />
         <StaleTimerNote />
         {/* Each section under its heading, with a hairline above it. */}
@@ -218,6 +215,7 @@ export default function Today() {
         target={target}
         onFolded={folded}
       />
+      <AwayNote />
     </View>
   );
 }
