@@ -26,6 +26,7 @@ export function MilestonesSection({ birth, disabled }: { birth: number | null; d
   const done = items.filter((m) => ticked.has(m.id)).length;
   const total = CDC_MILESTONES.filter((m) => ticked.has(m.id)).length;
   const who = months <= 12 ? 'babies' : 'children';
+  const on = solid(c, c.ink);
 
   return (
     <>
@@ -45,7 +46,7 @@ export function MilestonesSection({ birth, disabled }: { birth: number | null; d
               const t = ticked.get(m.id);
               return (
                 <View key={m.id}>
-                  {i > 0 && <Hairline inset={34} />}
+                  {i > 0 && <Hairline inset={40} />}
                   <Pressable
                     disabled={disabled}
                     onPress={() => {
@@ -61,7 +62,9 @@ export function MilestonesSection({ birth, disabled }: { birth: number | null; d
                     accessibilityHint={t ? 'Change the date or untick it' : 'Ticks it off today'}
                     style={({ pressed }) => ({ flexDirection: 'row', alignItems: 'center', gap: 12, minHeight: 44, paddingVertical: 10, opacity: pressed ? 0.6 : 1 })}
                   >
-                    <Icon name={t ? 'check' : 'gap'} role="lead" color={t ? c.ink : c.tertiary} />
+                    <View style={{ width: 28, height: 28, borderRadius: 14, alignItems: 'center', justifyContent: 'center', backgroundColor: t ? on.fill : c.wash }}>
+                      {t && <Icon name="check" role="solo" text="footnote" color={on.ink} />}
+                    </View>
                     <Text variant="body" style={{ flex: 1 }}>
                       {m.text}
                     </Text>
