@@ -112,7 +112,11 @@ The full tour of what Sprig does, screen by screen. The [README](../README.md) h
 - **Baby**: the baby's age, growth and details in one place. **Growth** charts weight, length and
   head over time; with a birth date and sex (Details, at the foot), each chart shades the WHO Child
   Growth Standards bands (15th–85th, 3rd–97th, birth to 24 months). The tables are generated from
-  the CDC's copies (`apps/mobile/scripts/generate_growth_standards.py`). **Rhythm** opens a
+  the CDC's copies (`apps/mobile/scripts/generate_growth_standards.py`). **First weeks**, through day
+  21 of life (day 1 is the birth date), lists each day newest first: feeds (nursing and bottles), wet
+  diapers, and the day's weight as a change from birth weight (the first weight logged on the birth
+  date) in percent. Numbers only, no norms; a day with no feeds or no diapers logged shows a dash, not
+  a zero, and today says "so far" (`src/data/firstWeeks.ts`). **Rhythm** opens a
   newborn's day and night rhythm (feeds, diapers, tummy time and naps every three hours from 7 am,
   cluster feeding from 7 pm, bed around 10:30 pm, one night feed) on the timeline's clock, a
   general guide to look at, not a plan to follow; with a bedtime in the sleep plan, the whole rhythm
@@ -131,7 +135,8 @@ The full tour of what Sprig does, screen by screen. The [README](../README.md) h
   before the next nap and the plan's bedtime. Local notifications worked out again after every change
   to the log (`src/reminders/`), so a partner's logging moves them too.
 - **Doctor report**: Settings › Export › Doctor report shares a PDF of the last 7 to 90 days:
-  feeds, diapers, sleep, growth with percentiles, temperatures, medicine, notes and a line a day.
+  feeds, diapers, sleep, growth with percentiles, the first weeks by day of life (under about three
+  weeks old, as on Baby), temperatures, medicine, notes and a line a day.
   Averages are over the days with that thing logged, and say how many.
 - **Export and import**: Settings › Export and import shares a doctor report (PDF), the baby shown as a CSV file
   for a spreadsheet, or **Everything as a Sprig file** (`sprig-backup-<date>.jsonl`, JSON Lines: every entry of

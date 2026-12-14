@@ -11,6 +11,7 @@ import { sleepDays } from '../data/sleep';
 import { length, temperature, volume, weight } from '../data/units';
 import { describePercentile, lms, months, percentile, zScore } from '../features/growth/standards';
 import { light } from '../ui/palette';
+import { firstWeeksSection } from './firstWeeks';
 
 export type ReportBaby = { name: string; birth: number | null; sex: BabySex | null };
 
@@ -206,6 +207,10 @@ export function reportHTML(log: readonly Entry[], baby: ReportBaby, days: number
     const who = baby.birth !== null && baby.sex ? '<p class="muted">Percentiles: WHO Child Growth Standards, by age since birth.</p>' : '';
     sections.push(section('Growth', body + note + who));
   }
+
+  // First weeks: under about three weeks old, by day of life.
+  const first = firstWeeksSection(log, baby.birth, now);
+  if (first) sections.push(first);
 
   const temps = of('temperature').sort((a, b) => a.at - b.at);
   if (temps.length)
