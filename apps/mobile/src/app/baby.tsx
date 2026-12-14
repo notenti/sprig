@@ -1,15 +1,18 @@
-// The baby: age, weight, length and head over time against the WHO curves, every measurement, sleep (the plan and
+// The baby: age, the first weeks by day of life (under three weeks old), weight, length and head over time against the WHO curves, every measurement, sleep (the plan and
 // the newborn rhythm guide) and the foods tried. Name, birth date, sex and the other babies are on Details (babies.tsx).
-// Debug builds: /baby?preview=1 shows made-up measurements and never touches the log.
+// Debug builds: /baby?preview=1 shows made-up measurements, /baby?preview=first those and a made-up first nine days;
+// neither touches the log.
 import { router, useLocalSearchParams } from 'expo-router';
 import { useMemo, useState } from 'react';
 import { Pressable, ScrollView, View } from 'react-native';
 import { useBabies } from '../data/babies';
 import { age } from '../data/format';
+import { firstWeeks, type FirstWeeks as Weeks } from '../data/firstWeeks';
 import { allergensTried, foodsTried } from '../data/foods';
 import { useEntries } from '../data/log';
 import { isEvent } from '../data/model';
 import { type EventEntry } from '../data/schema';
+import { FirstWeeks } from '../features/growth/FirstWeeks';
 import { GrowthChart, METRICS, format, type Point, type Profile } from '../features/growth/GrowthChart';
 import { LinkRow } from '../features/insights/charts';
 import { HeaderPill, ScreenHeader } from '../features/timeline/Clock';
@@ -31,15 +34,36 @@ function preview(now: number): { measurements: Measurement[]; profile: Profile }
   };
 }
 
+/** Nine days old: made-up feeds, wet diapers and weights, with day 4 not logged and today so far. */
+function previewWeeks(now: number): Weeks {
+  const first = new Date(now - 8 * DAY).setHours(0, 0, 0, 0);
+  const rows: [number | null, number | null, number | null][] = [
+    [6, 1, 3.42], [9, 2, null], [10, 3, 3.21], [null, null, null], [11, 5, 3.25], [10, 6, null], [12, 6, 3.36], [11, 7, null], [5, 3, null],
+  ];
+  return {
+    dayOfLife: 9,
+    birthWeightKG: 3.42,
+    days: rows.map(([feeds, wet, kg], i) => ({
+      dayOfLife: i + 1,
+      day: new Date(first).setDate(new Date(first).getDate() + i),
+      today: i === 8,
+      feeds,
+      wet,
+      weight: kg === null ? null : { kg, change: ((kg - 3.42) / 3.42) * 100 },
+    })),
+  };
+}
+
 export default function Baby() {
   const c = usePalette();
   const params = useLocalSearchParams<{ preview?: string }>();
-  const isPreview = __DEV__ && params.preview === '1';
+  const isPreview = __DEV__ && (params.preview === '1' || params.preview === 'first');
   const log = useEntries();
   const { current } = useBabies();
   const { birth, sex, name } = current;
   const [opened] = useState(() => Date.now());
   const foods = useMemo(() => foodsTried(log), [log]);
+  const weeks = useMemo(() => (isPreview ? (params.preview === 'first' ? previewWeeks(opened) : null) : firstWeeks(log, birth, opened)), [isPreview, params.preview, log, birth, opened]);
 
   const { measurements, profile } = useMemo(() => {
     if (isPreview) return preview(opened);
@@ -68,6 +92,7 @@ export default function Baby() {
             <ButtonLabel title="Details" glyph="edit" />
           </LineButton>
         </View>
+        {weeks && <FirstWeeks weeks={weeks} />}
         <Section title="Growth" sub={measurements.length ? `Last measured ${shortDay(measurements.at(-1)!.at)}` : 'Not measured yet'} />
         {measurements.length === 0 ? (
           <View style={{ gap: 12, paddingBottom: 8 }}>
