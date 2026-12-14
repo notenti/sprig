@@ -10,6 +10,7 @@ import { addDays, startOfDay } from '../data/queries';
 import type { BabySex, DiaperEntry, Entry, EventEntry, FeedEntry } from '../data/schema';
 import { sleepDays } from '../data/sleep';
 import { length, temperature, volume, weight } from '../data/units';
+import { nextWellVisit } from '../data/wellVisits';
 import { describePercentile, lms, months, percentile, zScore } from '../features/growth/standards';
 import { light } from '../ui/palette';
 
@@ -218,13 +219,24 @@ export function reportHTML(log: readonly Entry[], baby: ReportBaby, days: number
           g.lengthCM !== null && `Length ${length(g.lengthCM)}${pct('length', g.at, g.lengthCM)}`,
           g.headCM !== null && `Head ${length(g.headCM)}${pct('head', g.at, g.headCM)}`,
         ].filter(Boolean);
-        return fact(date(g.at), parts.join('<br>'));
+        // A well visit can be logged with nothing measured; it still says so.
+        return fact(date(g.at), parts.join('<br>') || 'Well visit', g.wellVisit && parts.length ? 'well visit' : undefined);
       })
       .join('');
     const note = growth.length ? '' : '<p class="muted">None in this period; the latest measurement.</p>';
     const who = baby.birth !== null && baby.sex ? '<p class="muted">Percentiles: WHO Child Growth Standards, by age since birth.</p>' : '';
     sections.push(section('Growth', body + note + who));
   }
+
+  // The next well-child checkup by age, so the visit can be booked from the report.
+  const nextVisit = nextWellVisit(log, baby.birth, now);
+  if (nextVisit)
+    sections.push(
+      section(
+        'Next checkup',
+        fact(date(nextVisit.at), esc(nextVisit.name), 'by age') + '<p class="muted">From the birth date, at the AAP’s well-child visit ages.</p>',
+      ),
+    );
 
   const temps = of('temperature').sort((a, b) => a.at - b.at);
   if (temps.length)

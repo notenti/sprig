@@ -1,12 +1,14 @@
 // Today's lower half: a sleep or tummy-time timer that's running, To do (medicine doses, checked off once given,
-// and the household's one-off reminders), and today so far. Everything else is logged from the + sheet.
+// the household's one-off reminders and the next well-child checkup), and today so far. Everything else is logged from the + sheet.
 import { router } from 'expo-router';
 import { useEffect, useState } from 'react';
 import { Pressable, View } from 'react-native';
 import { ago, duration, time, timeOnDay } from '../../data/format';
 import { elapsed } from '../../data/model';
 import { findMedicine, lastDoseOf, useMedicines } from '../../data/medicines';
+import { useBabies } from '../../data/babies';
 import { useReminders } from '../../data/reminders';
+import { dueWellVisit } from '../../data/wellVisits';
 import { addDays, lastEvent, startOfDay, type DayCounts } from '../../data/queries';
 import type { Entry, EventEntry, EventKind } from '../../data/schema';
 import { questionsCaption } from '../../data/questions';
@@ -124,6 +126,7 @@ function Badge({ glyph, done }: { glyph: Glyph; done?: boolean }) {
 export function ToDo({ log, now }: { log: Entry[]; now: number }) {
   const c = usePalette();
   const reminders = useReminders();
+  const { birth } = useBabies().current;
   useMedicines(); // Their hours between doses decide what's here.
   // The dose just logged here, which its row can take back for a few seconds.
   const [given, setGiven] = useState<{ key: string; id: string } | null>(null);
@@ -247,6 +250,23 @@ export function ToDo({ log, now }: { log: Entry[]; now: number }) {
         tap();
       },
       at: r.at,
+    });
+  }
+
+  // The next well-child checkup, from a week before its age until a well visit is logged (from here or + › Growth).
+  const visit = dueWellVisit(log, birth, now);
+  if (visit) {
+    const day = new Date(visit.at).toLocaleDateString([], { month: 'short', day: 'numeric' });
+    items.push({
+      key: `visit:${visit.name}`,
+      glyph: 'growth',
+      title: visit.name,
+      caption: visit.at >= today ? `Around ${day}, by age` : `Was around ${day}, by age`,
+      button: 'Log visit',
+      label: `Log the ${visit.name}`,
+      hint: 'Opens growth, marked as a well visit, for what was measured',
+      onPress: () => router.push({ pathname: '/event', params: { kind: 'growth', visit: '1' } }),
+      at: visit.at,
     });
   }
 

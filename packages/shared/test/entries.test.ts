@@ -41,7 +41,7 @@ const FULL: Entry[] = [
 	{ id: id(), kind: "pump", at, deleted: false, note: "", leftML: 60, rightML: 45.5, durationSeconds: 900 },
 	{ id: id(), kind: "medicine", at, deleted: false, note: "", name: "Tylenol", dose: "1.25 mL" },
 	{ id: id(), kind: "temperature", at, deleted: false, note: "", temperatureC: 38.1, method: "rectal" },
-	{ id: id(), kind: "growth", at, deleted: false, note: "", weightKG: 5.2, lengthCM: 58, headCM: 39.5 },
+	{ id: id(), kind: "growth", at, deleted: false, note: "", weightKG: 5.2, lengthCM: 58, headCM: 39.5, wellVisit: true },
 	{ id: id(), kind: "tummyTime", at, deleted: false, note: "", durationSeconds: 300 },
 	{ id: id(), kind: "bath", at, deleted: true, note: "first bath" },
 	{ id: id(), kind: "sleep", at, deleted: false, note: "", durationSeconds: 5400, place: "crib" },
