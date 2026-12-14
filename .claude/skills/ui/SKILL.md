@@ -1,6 +1,6 @@
 ---
 name: ui
-description: Sprig's UI design system (Clear sight): which things get color, solid vs tinted vs wash vs outline, section headings, tiles, entry rows, type, spacing, Midnight. Use before building or restyling any screen, sheet, row, button or widget in apps/mobile, and when reviewing whether a piece of UI fits.
+description: Sprig's UI design system (Clear sight): which things get color, solid vs tinted vs wash vs outline, section headings, tiles, entry rows, type, spacing, Midnight, and how things reveal more (they unfold in place). Use before building or restyling any screen, sheet, row, button or widget in apps/mobile, and when reviewing whether a piece of UI fits.
 ---
 
 # Sprig's UI
@@ -113,7 +113,89 @@ A nursing feed adds its sides bar (pine and amber segments as long as each turn)
   always exactly full, with nothing sliding in from outside it. The tiles a tap brings come in from the
   left and go back out to the left; the resting row leaves and comes back on the right.
 
-## 8. Widgets, Live Activity and the feed notification
+## 8. Revealing more: things unfold in place
+
+When something on screen has more to show (a running sleep's start, how it's going, a nursing side's
+start), the thing itself opens up. It doesn't send you to a sheet that rises from the bottom. You
+hold it, and it grows its own lower half with the controls. You finish, and it folds back up. It
+should feel like the card had that half inside it all along.
+
+- **The same surface, one shape.** The revealed half is the held thing's own fill, not a new panel,
+  and nothing sits between the two: no rule, no divider, nothing that shows before the half does. On
+  the ink sleep card the controls are light on ink: white ticks, chips in white at 12 %, and the
+  picked chip solid paper.
+  - A tile can't grow, because the row's footprint is fixed (section 7). So its half grows under the
+    row as one shape with the tile (`UnderPanel`), like a drop.
+  - First the tile seems to stretch: its rounded bottom corners move down, still round. Then the
+    drop spreads sideways under the row, the tile's sides flaring out with concave curves into a
+    panel of the same fill. Solid Poop becomes one solid brown shape; a tinted Right one tinted shape.
+  - The tile's own bottom corners square off on the same frames as the drop deepens (`Box` inside
+    `JoinedTo`), so no corner ever snaps.
+  - A tile flush with the row's edge runs straight down that side.
+  - The controls are clipped to the shape as it spreads, so nothing shows outside it.
+  - It's one SVG path, redrawn every frame from the height, never abutting views: no seam (Android
+    shows one) and no doubled tint.
+  - Never a notch or chevron pointing at the tile, and never a panel in a different fill.
+- **It grows on a spring, and nothing else moves first.**
+  - Only the height changes, from 0 to the content's own height, on the tiles' spring (section 7:
+    about 6 % over, settled in about 420 ms). That little overshoot is what makes it feel alive.
+  - The content is already laid out and the edge simply uncovers it, clipped. Nothing fades or
+    slides in from elsewhere.
+  - Everything below rides down with it. The top half (glyph, title, clock) doesn't move.
+- **The button says what it does now.** The action that sat on the thing turns into the way out:
+  Woke up becomes Done. On a tile, its play, pause or result glyph rolls to a chevron pointing up
+  (`FoldGlyph`).
+  - The chevron only folds. One thing does the action: the half's own button (Start right at
+    2:46 PM, Log pee at 1:20 PM). A check on the tile that also confirmed was tried and dropped: two
+    ways to do it, and nobody could tell what the check did.
+  - Keep the button anyway: it's the one place that spells out what will happen.
+  - A tap on any other tile of the row folds the half without doing anything.
+  - It's the same pill, at the same size and place. The old word rolls up and out while the new one
+    rolls up from below, clipped by the pill, over about 220 ms.
+  - There's one action per state, and Done (or another hold) folds the half back along the same
+    path.
+- **A tap is only a tap.**
+  - Nothing shows while the finger is down: a tap is just a tap, and nothing on the page moves
+    before the hold lands. (A glimpse growing under the finger was tried and dropped: even drawn
+    over the gap, it read as the tap starting something.)
+  - At about 450 ms a firm haptic lands and the unfold starts.
+  - Moving more than about 10 pt before that cancels it, because that's a scroll.
+  - Nothing that opens when held dims or shrinks when pressed: the haptic and the unfold are the feedback.
+- **Taught once, where it would have helped.** Long-press can't be seen, so it isn't labelled on
+  every tile. When someone does the long way what a hold does (moves a diaper's time back in its
+  editor, or a feed's start), the section's status line says once, the next time Today shows, "Next
+  time, hold Pee or Poop to log it earlier". Then never again (`src/data/tips.ts`).
+- **Ending says so, then folds away.** When a running thing is stopped from its card (Woke up,
+  Stop), it doesn't vanish.
+  - It's saved the moment it's tapped.
+  - The card stays about a second: its clock stops, its title turns to the past ("Slept from 1:40 PM")
+    and the pill rolls to a check with how long it lasted.
+  - Then the card folds up from the bottom, critically damped (`FoldAway`), and what's below rides up
+    into its place.
+- **Changes save as they're made.** An unfolded thing is live, so there's no Save. Folding it is
+  only putting it away.
+- **Time reads left to right.** A time control in a reveal is the ruler (`TimeRuler`): earlier is
+  to the left, and the start as it was (or now) is at the right end.
+  - You drag the marker left to go back, and the stretch it adds fills in.
+  - A tick for every minute and a taller one every 5, with a selection haptic per minute and a
+    light impact on each 5.
+- **Reduce Motion** keeps all of it but drops the travel: the height snaps open and the words swap
+  without rolling.
+- **What stays a sheet.** A sheet is still right for a whole form: adding an entry from the
+  + sheet, or editing a saved one in full by holding its row. Nothing on Today raises a sheet
+  when it's held. The reveal is for the few things you
+  change while something is happening, on the thing that's happening.
+- **In code**, with Reanimated on the UI thread:
+  - measure the half with `onLayout` and spring its container's height with `withSpring(h, SPRING)`
+    (`src/ui/unfold.tsx`), with `overflow: 'hidden'`;
+  - roll a label with two stacked `Text`s in a clipped box, each animating `translateY` between
+    `0` and `±100 %` of the line height.
+  - The pieces are in `src/ui/unfold.tsx`: `Unfold`, `Roll`, `useHold` (with its `charge`, the
+    growth), `UnderPanel`, `Box` and `JoinedTo`, and `useLinger` (keeps the tile
+    joined until the fold has finished). `EarlierPanel` and
+    `StartedRuler` in `src/features/today/Unfolds.tsx` are the halves Today uses.
+
+## 9. Widgets, Live Activity and the feed notification
 
 Everything the app draws outside itself is a small Today, with the same colors, fills, glyphs,
 words and Midnight:
@@ -139,5 +221,8 @@ words and Midnight:
 5. Rows: badge, title, detail, time on the right, hairlines between?
 6. Only palette keys, `Text` variants and `Icon` glyphs; no hex, emoji or system icons?
 7. Looked at in light, dark and Midnight, on iPhone and Android?
-8. If Today changed, did the widgets, Live Activity and feed notification follow? (Re-cut
+8. Does anything with more to show unfold in place (same surface, one shape, grows down on the
+   spring, the button rolls to its new word), rather than raising a
+   sheet?
+9. If Today changed, did the widgets, Live Activity and feed notification follow? (Re-cut
    Android's picker previews with `scripts/widget-preview.swift` if a widget's look changed.)

@@ -8,6 +8,7 @@ import { entry } from '../data/log';
 import { firstSide as feedFirstSide, other, sideName, sideSeconds } from '../data/model';
 import type { FeedEntry, Side } from '../data/schema';
 import * as Tracker from '../data/tracker';
+import * as Tips from '../data/tips';
 import { DeleteButton, DateTimeField, MissingEntry, NoteField, Row, Section, Sheet } from '../features/editor/Form';
 import { ButtonLabel, LineButton, Segmented, success, useNow } from '../ui/components';
 import { sideColor, usePalette } from '../ui/theme';
@@ -100,6 +101,8 @@ function FeedForm({ existing }: { existing: FeedEntry | null }) {
         first === 'right' ? firstSeconds : second,
         note,
       );
+      // A feed from the last hour, moved to start earlier: holding its side on Today does that as it starts.
+      if (existing && Tips.longWay(start, existing.at)) Tips.due('feed');
     }
     success();
     router.back();
@@ -175,3 +178,4 @@ function FeedForm({ existing }: { existing: FeedEntry | null }) {
     </Sheet>
   );
 }
+

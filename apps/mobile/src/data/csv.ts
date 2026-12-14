@@ -8,7 +8,7 @@ const HEADER =
   'type,start,end,left_minutes,right_minutes,first_side,pee,poop,note,' +
   'amount_ml,left_ml,right_ml,contents,medicine,dose,temperature_c,method,weight_kg,length_cm,head_cm,' +
   'poop_color,poop_consistency,sleep_place,foods,solids_amount,reaction,possible_allergy,potty_outcome,prompted,' +
-  'question,asked_at,vaccine,lot,well_visit,logged_by,bag';
+  'question,asked_at,vaccine,lot,well_visit,sleep_quality,logged_by,bag';
 const COLUMNS = HEADER.split(',').length;
 /** A row with every column, empty past the cells given, then who logged it (logged_by) and a freezer bag's state (bag). */
 const full = (cells: string[], by = '', bag = '') =>
@@ -85,7 +85,7 @@ export function toCSV(
         n(e.temperatureC), e.method ?? '', n(e.weightKG), n(e.lengthCM), n(e.headCM),
         '', '', e.place ?? '', esc(e.foods), e.solidsAmount ?? '', e.reaction ?? '', flag(e.possibleAllergy), e.outcome ?? '', flag(e.prompted),
         e.kind === 'question' ? esc(e.text) : '', e.askedAt !== null ? iso(e.askedAt) : '',
-        e.kind === 'vaccine' ? esc(e.name) : '', e.lot !== null ? esc(e.lot) : '', flag(e.wellVisit),
+        e.kind === 'vaccine' ? esc(e.name) : '', e.lot !== null ? esc(e.lot) : '', flag(e.wellVisit), e.sleepQuality ?? '',
       ], by(e)),
     );
   }

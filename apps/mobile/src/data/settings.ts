@@ -66,6 +66,8 @@ export type Settings = {
   welcomed: boolean;
   /** History's Range shows night feeds and diaper changes by who logged them (data/who.ts). Off unless turned on. */
   whoDidWhat: boolean;
+  /** One-time tips (data/tips.ts): due once something was done the long way, shown until it's been seen. */
+  tips: Record<string, 'due' | 'done'>;
 };
 
 const DEFAULTS: Settings = {
@@ -87,6 +89,7 @@ const DEFAULTS: Settings = {
   askDetails: { peeAmount: false, poopAmount: false, poopColor: false },
   welcomed: false,
   whoDidWhat: false,
+  tips: {},
 };
 
 const NO_TARGETS: SleepTargets = { wakeUp: null, bedtime: null, naps: null };

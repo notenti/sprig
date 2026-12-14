@@ -4,7 +4,7 @@
 import { router, useLocalSearchParams } from 'expo-router';
 import { useMemo, useState } from 'react';
 import { Alert, Pressable, ScrollView, Switch, View } from 'react-native';
-import { contentsTitle, KIND_TITLES, methodTitle, OUTCOME_TITLES, placeTitle, REACTION_TITLES, SOLIDS_AMOUNT_TITLES } from '../data/describe';
+import { contentsTitle, KIND_TITLES, methodTitle, OUTCOME_TITLES, placeTitle, QUALITY_TITLES, REACTION_TITLES, SOLIDS_AMOUNT_TITLES } from '../data/describe';
 import { duration, time, timeOnDay } from '../data/format';
 import { entries, entry } from '../data/log';
 import { elapsed, eventIsRunning } from '../data/model';
@@ -14,6 +14,7 @@ import {
   isEventKind,
   POTTY_OUTCOMES,
   SLEEP_PLACES,
+  SLEEP_QUALITIES,
   SOLIDS_AMOUNTS,
   SOLIDS_REACTIONS,
   TEMPERATURE_METHODS,
@@ -22,6 +23,7 @@ import {
   type EventKind,
   type PottyOutcome,
   type SleepPlace,
+  type SleepQuality,
   type SolidsAmount,
   type SolidsReaction,
   type TemperatureMethod,
@@ -53,6 +55,7 @@ type Draft = {
   dose: string;
   method: TemperatureMethod;
   place: SleepPlace | null;
+  sleepQuality: SleepQuality | null;
   foods: string;
   solidsAmount: SolidsAmount | null;
   reaction: SolidsReaction | null;
@@ -85,6 +88,7 @@ function newDraft(kind: EventKind, last: EventEntry | undefined): { d: Draft; ml
       dose: kind === 'medicine' ? (last?.dose ?? '') : '',
       method: last?.method ?? 'armpit',
       place: kind === 'sleep' ? (last?.place ?? null) : null,
+      sleepQuality: null,
       foods: '',
       solidsAmount: kind === 'solids' ? (last?.solidsAmount ?? null) : null,
       reaction: null,
@@ -159,6 +163,7 @@ function EventForm({ params, existing, kind }: { params: Params; existing: Event
         dose: existing.dose,
         method: existing.method ?? 'armpit',
         place: existing.place,
+        sleepQuality: existing.sleepQuality,
         foods: existing.foods,
         solidsAmount: existing.solidsAmount,
         reaction: existing.reaction,
@@ -233,8 +238,10 @@ function EventForm({ params, existing, kind }: { params: Params; existing: Event
   const lengthCM = toCM(lengthText, shown.lengthText, existing?.lengthCM);
   const headCM = toCM(head, shown.head, existing?.headCM);
 
+  /** A sleep or tummy time still going stays going: saving changes it without ending it (Woke up on Today does). */
+  const still = running && (kind === 'sleep' || kind === 'tummyTime');
   /** Pumping and tummy time always have an end; a bottle only once it's timed. */
-  const hasEnd = timed(kind) || (kind === 'bottle' && d.seconds > 0);
+  const hasEnd = !still && (timed(kind) || (kind === 'bottle' && d.seconds > 0));
   const end = d.at + d.seconds * 1000;
 
   /** Moving the start keeps the end where it was. A move that would leave no length or more than
@@ -291,7 +298,7 @@ function EventForm({ params, existing, kind }: { params: Params; existing: Event
       leftML: kind === 'pump' ? leftML : null,
       rightML: kind === 'pump' ? rightML : null,
       // A bottle's length is optional: zero means it wasn't timed.
-      durationSeconds: timed(kind) ? d.seconds : kind === 'bottle' && d.seconds > 0 ? d.seconds : null,
+      durationSeconds: still ? null : timed(kind) ? d.seconds : kind === 'bottle' && d.seconds > 0 ? d.seconds : null,
       name: kind === 'medicine' || kind === 'vaccine' ? d.name.trim() : '',
       dose: kind === 'medicine' ? d.dose.trim() : '',
       temperatureC: kind === 'temperature' ? temperatureC : null,
@@ -301,6 +308,7 @@ function EventForm({ params, existing, kind }: { params: Params; existing: Event
       headCM: kind === 'growth' ? headCM : null,
       wellVisit: kind === 'growth' && d.wellVisit ? true : null,
       place: kind === 'sleep' ? d.place : null,
+      sleepQuality: kind === 'sleep' ? d.sleepQuality : null,
       foods: kind === 'solids' ? splitFoods(d.foods).join(', ') : '',
       solidsAmount: kind === 'solids' ? d.solidsAmount : null,
       reaction: kind === 'solids' ? d.reaction : null,
@@ -337,10 +345,12 @@ function EventForm({ params, existing, kind }: { params: Params; existing: Event
       <Section
         header={inUse.length > 0 ? 'Something else' : undefined}
         footer={
-          running
+          still
             ? kind === 'sleep'
-              ? 'Still asleep. Saving ends the sleep at the end time.'
-              : 'The timer is running. Saving stops it at the end time.'
+              ? 'Still asleep. Woke up on Today ends it.'
+              : 'Still going. Stop on Today ends it.'
+            : running
+              ? 'The timer is running. Saving stops it at the end time.'
             : kind === 'bottle' && !existing ? (
                 <LineButton
                   look={{ kind: 'tinted', colors: [c.heather] }}
@@ -370,8 +380,8 @@ function EventForm({ params, existing, kind }: { params: Params; existing: Event
             />
           </View>
         )}
-        <Row label={hasEnd ? 'Started' : kind === 'vaccine' ? 'Given' : 'Time'} last={!hasEnd && kind !== 'bottle'}>
-          <DateTimeField value={d.at} onChange={setStart} />
+        <Row label={hasEnd || still ? 'Started' : kind === 'vaccine' ? 'Given' : 'Time'} last={!hasEnd && kind !== 'bottle'}>
+          <DateTimeField value={d.at} max={still ? now : undefined} onChange={setStart} />
         </Row>
         {hasEnd ? (
           <Row label="Ended" sub={duration(d.seconds)} last>
@@ -567,17 +577,7 @@ function EventForm({ params, existing, kind }: { params: Params; existing: Event
       )}
 
       {kind === 'sleep' && (
-        <Section header="Where">
-          <View style={{ paddingVertical: 10 }}>
-            <Choices
-              label="Where"
-              optional
-              value={d.place}
-              onChange={(place) => set({ place })}
-              options={SLEEP_PLACES.map((p) => ({ value: p, title: placeTitle(p) }))}
-            />
-          </View>
-        </Section>
+        <SleepDetails live={still} place={d.place} quality={d.sleepQuality} onPlace={(place) => set({ place })} onQuality={(sleepQuality) => set({ sleepQuality })} />
       )}
 
       {kind === 'solids' && (
@@ -789,3 +789,35 @@ function GiveNow({ medicines, now }: { medicines: Medicine[]; now: number }) {
     </Section>
   );
 }
+
+/** How a sleep went and where, as Today's running card asks it. While it still runs (`live`) it asks how it's going. */
+function SleepDetails({
+  place,
+  quality,
+  onPlace,
+  onQuality,
+  live,
+}: {
+  live?: boolean;
+  place: SleepPlace | null;
+  quality: SleepQuality | null;
+  onPlace: (p: SleepPlace | null) => void;
+  onQuality: (q: SleepQuality | null) => void;
+}) {
+  const how = live ? 'How it’s going' : 'How it went';
+  return (
+    <>
+      <Section header={how}>
+        <View style={{ paddingVertical: 10 }}>
+          <Choices label={how} optional value={quality} onChange={onQuality} options={SLEEP_QUALITIES.map((q) => ({ value: q, title: live && q === 'wokeOften' ? 'Waking a lot' : QUALITY_TITLES[q] }))} />
+        </View>
+      </Section>
+      <Section header="Where">
+        <View style={{ paddingVertical: 10 }}>
+          <Choices label="Where" optional value={place} onChange={onPlace} options={SLEEP_PLACES.map((p) => ({ value: p, title: placeTitle(p) }))} />
+        </View>
+      </Section>
+    </>
+  );
+}
+

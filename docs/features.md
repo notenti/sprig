@@ -62,7 +62,12 @@ The full tour of what Sprig does, screen by screen. The [README](../README.md) h
   so both phones agree. What's still to do comes
   first; tap something checked off to see the dose. Sleep starts
   from the + sheet or a shortcut (its timer keeps running with the app closed). A running sleep or
-  tummy-time timer moves to the top of Today as an ink card with its clock and Woke up or Stop. **Today so far**
+  tummy-time timer moves to the top of Today as an ink card with its clock and Woke up or Stop. Touch and hold
+  the card to change it as it happens: it unfolds in place, growing a lower half with when it started (the
+  time ruler, up to an hour back) and for a sleep How it’s going and Where, saved the moment they change, while
+  Woke up rolls to Done, which folds it back. Tapping Woke up (or Stop) saves it at once; the card stays a moment,
+  saying how long it was ("Slept from 1:40 PM", ✓ 1h 7m), then folds away. A start more than an hour back, or a note, goes in the editor
+  once it has ended (touch and hold its row). **Today so far**
   counts feeds, pee, poop (in a diaper or the potty) and sleep since midnight, and while potty training
   (or on a day with a potty entry) the trips that came to something in the potty and the accidents; it
   lists the latest three entries, with the whole day one tap away in History. A potty pee or poop counts
@@ -100,6 +105,29 @@ The full tour of what Sprig does, screen by screen. The [README](../README.md) h
   its sheet at now. **Edit** (or holding a tile) lets the tiles be dragged into another order and
   removed with their ×; a removed kind stays in the + sheet. Each phone keeps its own shortcuts,
   in its settings, not the log. With none, the section isn't there.
+- **Touch and hold an entry in Today so far** to edit it: the same editor as Edit in History (one still
+  running keeps running). A tap still shows it in full.
+- **Touch and hold a Feed or Diaper tile** and, like a drop, it stretches down and spreads into a panel under
+  the row, one shape in the tile's own fill, while its glyph rolls to a chevron pointing up. A tap on it (or on any
+  tile in the row) only folds the panel away; the panel's own button (Start left at 3:39 PM, Log pee at 1:20 PM) is
+  what does anything, and a running side's changes are already saved.
+  Nothing moves until the hold lands, so a tap is only a tap. While feeding, each side is about its own start:
+  - the side that began the feed: when the feed started, on the ruler;
+  - a side switched to later: when it was switched to. Moving it back takes those minutes from the side
+    before (never leaving it under a minute), so the two still meet;
+  - a side that hasn't had a turn: switch to it a little earlier ("Switch to left at 1:46 PM").
+
+  All of it saves as it's changed. The bottle being timed: when it started. At rest: start that side a little
+  earlier, with a button that says the time ("Start right at 1:46 PM"), without the off-turn question. A
+  Diaper result (Pee, Poop, Both, Dry or Nothing) logs it a little earlier: "Log pee at 1:20 PM".
+- **Taught once.** After a diaper's time is moved back in its editor (or a recent feed's start), the section's
+  status line says once, the next time Today shows, "Next time, hold Pee or Poop to log it earlier" (or "hold
+  a side to start it earlier"). It never shows again on that phone.
+- **The time ruler** reads like a timeline: earlier to the left, the start as it was (or now) at the right
+  end. Drag the marker left to go back; the stretch it adds is filled in. A tick a minute, taller every 5 with
+  a firmer click, the time under every half hour. VoiceOver and TalkBack step it a minute at a time.
+- **Choices** in the editors (where a sleep was, how it went, and the like) are separate chips that wrap, the
+  picked one solid ink; tapping the picked one again clears it where it's optional.
 - **More than one baby**: Baby › Babies adds another baby, with a log of its own. Today's title
   then switches between them (each phone picks which it shows); widgets, reminders, exports and
   reports follow the baby shown.

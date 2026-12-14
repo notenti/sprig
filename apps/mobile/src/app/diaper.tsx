@@ -14,6 +14,7 @@ import {
   type PoopColor,
   type PoopConsistency,
 } from '../data/schema';
+import * as Tips from '../data/tips';
 import * as Tracker from '../data/tracker';
 import { DateTimeField, DeleteButton, MissingEntry, NoteField, Row, Section, Sheet } from '../features/editor/Form';
 import { Choices, DiaperGlyph, Segmented, success } from '../ui/components';
@@ -58,6 +59,8 @@ function DiaperForm({ params, existing }: { params: Params; existing: DiaperEntr
       poopColor: color,
       poopConsistency: consistency,
     });
+    // Logged a little earlier by hand: holding Pee or Poop on Today does that in a tap.
+    if (Tips.longWay(at, existing?.at ?? null)) Tips.due('diaper');
     success();
     router.back();
   }

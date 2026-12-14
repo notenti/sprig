@@ -130,7 +130,8 @@ npm workspaces:
 - The app icon is drawn once, in `apps/mobile/assets/source/icon.svg`; `node apps/mobile/scripts/icons.mts`
   makes the app's icon files and the kit in `docs/brand/icon` (its README says what each is for). Never
   edit a generated icon by hand.
-- Motion stays small and must respect Reduce Motion.
+- Motion stays small and must respect Reduce Motion. Something with more to show unfolds in place (its own
+  surface grows down, its button rolls to its new word), not a sheet from the bottom: ui skill §8.
 - UI copy is short, plain and sentence case.
 - Sprig is a simple baby tracker, not "a log". In UI copy, website and store text, "log" is only a verb
   ("Log pee", "nothing logged yet"); the screen of past entries is **History**; what two parents share is
