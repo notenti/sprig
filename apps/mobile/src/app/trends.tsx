@@ -9,11 +9,12 @@ import { EntryRow, showEntry } from '../features/EntryRow';
 import { LinkRow } from '../features/insights/charts';
 import * as S from '../features/insights/stats';
 import { useTrends, type Trends } from '../features/insights/Topics';
-import { ScreenHeader } from '../features/timeline/Clock';
+import { ScreenHeader, useHeaderDivider } from '../features/timeline/Clock';
 import { Hairline, useNow } from '../ui/components';
 import { Text, usePalette } from '../ui/theme';
 
 export default function TopicScreen() {
+  const { divider, scrollProps } = useHeaderDivider();
   const c = usePalette();
   const params = useLocalSearchParams<{ start?: string; end?: string }>();
   const log = useEntries();
@@ -26,11 +27,11 @@ export default function TopicScreen() {
 
   return (
     <View style={{ flex: 1, backgroundColor: c.paper }}>
-      <ScreenHeader title={GROUPS.find((g) => g.id === 'health')!.title} />
+      <ScreenHeader divider={divider} title={GROUPS.find((g) => g.id === 'health')!.title} />
       <Text variant="subheadline" tone="secondary" style={{ paddingHorizontal: 20, paddingBottom: 12 }}>
         {day ? S.dayTitle(interval, now) : S.rangeTitle(interval, now)}
       </Text>
-      <ScrollView contentContainerStyle={{ paddingHorizontal: 20, paddingBottom: 32 }}>
+      <ScrollView {...scrollProps} contentContainerStyle={{ paddingHorizontal: 20, paddingBottom: 32 }}>
         <Health log={log} trends={trends} day={day} now={now} />
       </ScrollView>
     </View>

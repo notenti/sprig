@@ -69,8 +69,8 @@ export function dueWellVisit(log: readonly Entry[], birth: number | null, now: n
   );
 }
 
-/** The next visit not yet logged whose day hasn't passed, for the doctor report. */
+/** The visit for the doctor report: the one Today shows (late ones too), else the next not yet logged whose day hasn't passed. */
 export function nextWellVisit(log: readonly Entry[], birth: number | null, now: number): WellVisit | null {
   if (birth === null) return null;
-  return wellVisits(log, birth).find((v) => !v.done && v.at >= startOfDay(now)) ?? null;
+  return dueWellVisit(log, birth, now) ?? wellVisits(log, birth).find((v) => !v.done && v.at >= startOfDay(now)) ?? null;
 }

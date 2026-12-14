@@ -185,7 +185,7 @@ The full tour of what Sprig does, screen by screen. The [README](../README.md) h
   to the log (`src/reminders/`), so a partner's logging moves them too.
 - **Doctor report**: Settings › Export › Doctor report shares a PDF of the last 7 to 90 days:
   questions still to ask the doctor (whenever they were noted) and those asked in the period, feeds, diapers,
-  sleep, growth with percentiles (well visits marked), the next checkup by age, the first weeks by day of life
+  sleep, growth with percentiles (well visits marked), the next checkup by age (the one To do shows, even if it's late), the first weeks by day of life
   (under about three weeks old, as on Baby), temperatures, medicine, every milestone ticked so far (with its
   date and checklist age), every vaccine recorded so far (with its day and lot number), notes and a line a day.
   Averages are over the days with that thing logged, and say how many.

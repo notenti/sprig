@@ -12,13 +12,14 @@ import { setSleepTargets, sleepTargetsOf, useSettings } from '../data/settings';
 import { clockTime, LOOK_BACK_DAYS, nextNap, sleepPlan, typicalDay, wakeWindows, type ClockTime, type SleepTargets } from '../data/sleep';
 import { DateTimeField, Row } from '../features/editor/Form';
 import { LinkRow } from '../features/insights/charts';
-import { ScreenHeader } from '../features/timeline/Clock';
+import { ScreenHeader, useHeaderDivider } from '../features/timeline/Clock';
 import { ButtonLabel, Choices, Hairline, LineButton, Section, useNow } from '../ui/components';
 import { Icon, Text, usePalette } from '../ui/theme';
 
 const MIN = 60_000;
 
 export default function SleepPlanScreen() {
+  const { divider, scrollProps } = useHeaderDivider();
   const c = usePalette();
   const log = useEntries();
   const now = useNow(60_000);
@@ -37,8 +38,8 @@ export default function SleepPlanScreen() {
 
   return (
     <View style={{ flex: 1, backgroundColor: c.paper }}>
-      <ScreenHeader title="Sleep plan" />
-      <ScrollView contentContainerStyle={{ paddingHorizontal: 20, paddingBottom: 40 }}>
+      <ScreenHeader divider={divider} title="Sleep plan" />
+      <ScrollView {...scrollProps} contentContainerStyle={{ paddingHorizontal: 20, paddingBottom: 40 }}>
         <Text variant="subheadline" tone="secondary" style={{ paddingTop: 4 }}>
           Your targets, with anything you leave open filled in from {who}’s own sleep over the last {LOOK_BACK_DAYS} days. A plan to adjust,
           not a rule: check sleep questions with your pediatrician.

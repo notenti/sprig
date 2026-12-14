@@ -26,7 +26,7 @@ export function BabyList() {
   };
 
   const remove = (id: string, title: string) =>
-    Alert.alert(`Remove ${title}?`, `${title}'s log stays saved but is hidden on every phone in the household.`, [
+    Alert.alert(`Remove ${title}?`, `Everything logged for ${title} stays saved but is hidden on every phone in the household.`, [
       { text: 'Cancel', style: 'cancel' },
       {
         text: 'Remove',
@@ -56,7 +56,7 @@ export function BabyList() {
                 onPress={() => switchBaby(b.id)}
                 accessibilityRole="radio"
                 accessibilityState={{ selected: shown }}
-                accessibilityHint="Shows this baby's log on this phone"
+                accessibilityHint="Shows this baby on this phone"
                 style={({ pressed }) => ({ flex: 1, flexDirection: 'row', alignItems: 'center', gap: 10, paddingVertical: 12, opacity: pressed ? 0.6 : 1 })}
               >
                 <View style={{ width: checkSize }}>{shown && <Icon name="check" role="lead" color={c.ink} />}</View>

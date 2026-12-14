@@ -12,7 +12,7 @@ import { useReminders, type Reminder } from '../data/reminders';
 import * as Tracker from '../data/tracker';
 import { updateSettings, useSettings, type Reminders } from '../data/settings';
 import { useSharing } from '../sync/session';
-import { ScreenHeader } from '../features/timeline/Clock';
+import { ScreenHeader, useHeaderDivider } from '../features/timeline/Clock';
 import { dueDoses, nextDoses } from '../reminders/medicine';
 import { allowReminders, useNotificationsDenied } from '../reminders/permission';
 import { plannedReminders } from '../reminders/schedule';
@@ -20,6 +20,7 @@ import { ButtonLabel, Choices, Hairline, LineButton, Section, SectionHead, useNo
 import { Icon, solid, Text, usePalette } from '../ui/theme';
 
 export default function RemindersScreen() {
+  const { divider, scrollProps } = useHeaderDivider();
   const c = usePalette();
   const log = useEntries();
   const now = useNow(30_000);
@@ -45,8 +46,8 @@ export default function RemindersScreen() {
 
   return (
     <View style={{ flex: 1, backgroundColor: c.paper }}>
-      <ScreenHeader title="Reminders" />
-      <ScrollView contentContainerStyle={{ paddingHorizontal: 20, paddingBottom: 40 }}>
+      <ScreenHeader divider={divider} title="Reminders" />
+      <ScrollView {...scrollProps} contentContainerStyle={{ paddingHorizontal: 20, paddingBottom: 40 }}>
         {denied && (
           <View style={{ paddingTop: 12, gap: 10 }}>
             <SectionHead title="Notifications are off" sub="Reminders here won’t go off until notifications for Sprig are allowed." />

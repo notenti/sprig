@@ -2,17 +2,18 @@
 // and the rows on Settings that open a page (a glyph, a title, what it's set to now, a chevron).
 import { type ReactNode } from 'react';
 import { Pressable, ScrollView, useWindowDimensions, View } from 'react-native';
-import { ScreenHeader } from '../timeline/Clock';
+import { ScreenHeader, useHeaderDivider } from '../timeline/Clock';
 import { Hairline } from '../../ui/components';
 import { type Glyph } from '../../ui/glyphs';
 import { Icon, Text, usePalette } from '../../ui/theme';
 
 export function SettingsPage({ title, intro, children }: { title: string; intro?: string; children: ReactNode }) {
+  const { divider, scrollProps } = useHeaderDivider();
   const c = usePalette();
   return (
     <View style={{ flex: 1, backgroundColor: c.paper }}>
-      <ScreenHeader title={title} />
-      <ScrollView
+      <ScreenHeader divider={divider} title={title} />
+      <ScrollView {...scrollProps}
         contentInsetAdjustmentBehavior="automatic"
         style={{ flex: 1, backgroundColor: c.paper }}
         contentContainerStyle={{ paddingHorizontal: 20, paddingBottom: 40 }}
