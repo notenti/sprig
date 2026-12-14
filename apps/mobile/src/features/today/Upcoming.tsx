@@ -97,12 +97,12 @@ type Item = {
 /** A medicine given about once a day reads by the day ("Not yet today"); a shorter gap reads by the clock. */
 const DAILY_GAP = 20;
 
-/** An item's glyph in a round badge on wash, like Today so far's rows; a check once it's done. */
+/** An item's glyph in a round badge on wash, like Today so far's rows; a faded check once it's done. */
 function Badge({ glyph, done }: { glyph: Glyph; done?: boolean }) {
   const c = usePalette();
   return (
     <View style={{ width: 44, height: 44, borderRadius: 22, alignItems: 'center', justifyContent: 'center', backgroundColor: c.wash }}>
-      <Icon name={done ? 'check' : glyph} role="lead" text="body" color={c.ink} />
+      <Icon name={done ? 'check' : glyph} role="lead" text="body" color={done ? c.tertiary : c.ink} />
     </View>
   );
 }
@@ -183,7 +183,16 @@ export function ToDo({ log, now }: { log: Entry[]; now: number }) {
           <>
             <Badge glyph={it.glyph} done={it.done} />
             <View style={{ flex: 1, gap: 2 }}>
-              <Text variant="subheadline" weight={600} figures numberOfLines={1}>
+              {/* Done: the name is struck and faded so what's left stands out; the caption stays
+                  readable, since when it was given is what you come looking for. */}
+              <Text
+                variant="subheadline"
+                weight={600}
+                tone={it.done ? 'tertiary' : 'ink'}
+                figures
+                numberOfLines={1}
+                style={it.done && { textDecorationLine: 'line-through' }}
+              >
                 {it.title}
               </Text>
               <Text variant="footnote" tone="secondary" figures numberOfLines={1}>
