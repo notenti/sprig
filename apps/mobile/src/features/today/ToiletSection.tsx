@@ -10,7 +10,7 @@
 //
 // The row rides the belt (src/ui/belt.tsx), one belt per lane. The results come in from the left and go back out to
 // the left, the acts go out to the right and come back from the right. So opening runs the belt right, and logging
-// or Cancel runs it left. A detail lane below the first grows in, and shrinks away, in place. Under Reduce Motion
+// or Cancel runs it left. The detail lanes below the first ride the same way, just behind it. Under Reduce Motion
 // the row just changes.
 import { useEffect, useState } from 'react';
 import { Pressable, View } from 'react-native';
@@ -125,6 +125,9 @@ export function ToiletSection(p: { log: Entry[]; lead: 'diaper' | 'potty'; train
   // A tap on a tile still arriving (a quick Diaper, then Pee) is felt at once and acted on when the belt stops.
   const [queued, setQueued] = useState<Queued | null>(null);
 
+  // How much of the details' wait is left, for Done's ring.
+  const left = useSharedValue(1);
+
   function go(to: Shown, forward: boolean, next: Row, picked: DiaperKind | null = null) {
     if (move) return;
     if (reduce || !width) {
@@ -147,6 +150,8 @@ export function ToiletSection(p: { log: Entry[]; lead: 'diaper' | 'potty'; train
         tiles: order.map((o) => ({ ...o.t, key: `${o.arriving < 0 ? 'out' : 'in'}-${o.t.key}`, arriving: o.arriving >= 0 })),
       });
     }
+    // Done's ring comes in full with the details and starts to unwind once they've landed.
+    if (to.kind === 'details') left.set(1);
     setMove({ lanes, from: shown, to, row: next, picked });
     // Every lane has stopped: draw the new row at rest, with nothing moved or scaled.
     let running = lanes.length;
@@ -193,7 +198,6 @@ export function ToiletSection(p: { log: Entry[]; lead: 'diaper' | 'potty'; train
     go({ kind: 'acts' }, true, { lead: p.lead, training: p.training });
   };
   // The details wait a few seconds for a pick, then go back on their own. Done's ring unwinds as they wait.
-  const left = useSharedValue(1);
   const waiting = shown.kind === 'details' && !move;
   useEffect(() => {
     if (!waiting) return;
@@ -247,7 +251,7 @@ export function ToiletSection(p: { log: Entry[]; lead: 'diaper' | 'potty'; train
             <LineButton style={{ minHeight: 44, paddingHorizontal: 14, borderRadius: 10 }} onPress={undo} accessibilityHint="Takes back the diaper just logged">
               <ButtonLabel title="Undo" />
             </LineButton>
-            <DoneButton left={left} waiting={waiting && !reduce} onPress={done} />
+            <DoneButton left={left} ring={!reduce} onPress={done} />
           </View>
         ) : justLogged ? (
           <LineButton style={{ minHeight: 44, paddingHorizontal: 16, borderRadius: 10 }} onPress={() => editEntry(justLogged)} accessibilityHint="Opens what you just logged, to change the time or add details">
@@ -347,13 +351,13 @@ function askLine(fields: Field[]) {
  * Done, while the details wait: a small ring in it unwinds as the seconds go, and the row goes back when it's gone.
  * Under Reduce Motion it's plain Done (the wait still runs).
  */
-function DoneButton({ left, waiting, onPress }: { left: ReturnType<typeof useSharedValue<number>>; waiting: boolean; onPress: () => void }) {
+function DoneButton({ left, ring: showRing, onPress }: { left: ReturnType<typeof useSharedValue<number>>; ring: boolean; onPress: () => void }) {
   const c = usePalette();
   const ring = useAnimatedProps(() => ({ strokeDashoffset: RING_LENGTH * (1 - left.get()) }));
   return (
     <LineButton style={{ minHeight: 44, paddingHorizontal: 14, borderRadius: 10 }} onPress={onPress} accessibilityHint="Goes back; the diaper stays logged">
       <View style={{ flexDirection: 'row', alignItems: 'center', gap: 7 }}>
-        {waiting && (
+        {showRing && (
           <Svg width={20} height={20} viewBox="0 0 20 20" accessible={false}>
             <Circle cx={10} cy={10} r={RING_R} fill="none" stroke={c.hairline} strokeWidth={2.25} />
             <AnimatedCircle

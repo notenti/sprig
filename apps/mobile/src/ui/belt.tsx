@@ -44,6 +44,7 @@ export function beltWidths(weights: number[], width: number) {
  *
  * A row can be one lane of several stacked rows (Diaper's details). A lane below the first sets `gapAbove`: the
  * gap above it opens and closes with its height, so a lane that comes or goes takes nothing more than its tiles.
+ * A lane that only comes or only goes rides the belt like the rest, packed against its end, as tall as its tallest tile.
  */
 export function useBelt(moving: boolean, gapAbove = false) {
   const s0 = useSharedValue(1);
@@ -131,6 +132,29 @@ export function Moving({ index, layout, spec, children }: { index: number; layou
 }
 
 /**
+ * A lane laid out with no spare room spread in: its tiles side by side at their scales, against the left end of the
+ * row (or the right, `atEnd`), with each gap the smaller of its neighbours' scales, and the lane as tall as its
+ * tallest tile.
+ */
+function packed(sp: BeltSpec, sc: number[], atEnd: boolean): Layout {
+  'worklet';
+  const n = sp.slots.length;
+  let used = 0;
+  let h = 0;
+  for (let k = 0; k < n; k++) {
+    used += sc[k] * sp.slots[k].w + (k < n - 1 ? BELT_GAP * Math.min(sc[k], sc[k + 1]) : 0);
+    h = Math.max(h, Math.min(1, sc[k]) * sp.slots[k].h);
+  }
+  const tiles: { x: number; y: number; s: number }[] = [];
+  let x = atEnd ? sp.width - used : 0;
+  for (let k = 0; k < n; k++) {
+    tiles.push({ x, y: (h - sc[k] * sp.slots[k].h) / 2, s: sc[k] });
+    x += sc[k] * sp.slots[k].w + (k < n - 1 ? BELT_GAP * Math.min(sc[k], sc[k + 1]) : 0);
+  }
+  return { tiles, h };
+}
+
+/**
  * Where every tile on the belt is, for the arriving tiles' spring values. The row is always exactly `width`: the
  * arriving tiles take what they've grown to (all evenly smaller, if a spring's overshoot would overfill the row),
  * and the leaving ones keep what's left, the one nearest the arriving tiles first, so the tile at the exit end
@@ -141,18 +165,25 @@ function belt(sp: BeltSpec | null, springs: number[]): Layout | null {
   'worklet';
   if (!sp) return null;
   const n = sp.slots.length;
-  // Nothing arriving (a lane going away): every tile shrinks evenly, the gaps with them, and the lane closes up.
+  // Nothing arriving (a lane going away): it rides out like a lane whose arriving tiles take no room. The room left
+  // shrinks on the spring, the tile at the exit end gives up its room first, the rest slide after it, and the lane
+  // is as tall as its tallest tile, so it closes as the last one goes.
   if (!sp.slots.some((slot) => slot.arriving >= 0)) {
     const p = Math.min(1, Math.max(0, springs[0]));
-    const s = 1 - p;
-    const h = sp.hFrom + (sp.hTo - sp.hFrom) * p;
-    const out: { x: number; y: number; s: number }[] = [];
-    let x = 0;
-    for (let k = 0; k < n; k++) {
-      out.push({ x, y: (h - s * sp.slots[k].h) / 2, s });
-      x += s * (sp.slots[k].w + BELT_GAP);
+    const sc: number[] = [];
+    for (let k = 0; k < n; k++) sc.push(0);
+    let room = sp.width * (1 - p);
+    let beside = 0;
+    for (let i = 0; i < n; i++) {
+      const k = sp.forward ? n - 1 - i : i;
+      const w = sp.slots[k].w;
+      const wide = (room - BELT_GAP * beside) / w;
+      const s = wide >= beside ? Math.min(1, wide) : Math.min(1, Math.max(0, room / (w + BELT_GAP)));
+      sc[k] = s;
+      room -= s * w + BELT_GAP * Math.min(s, beside);
+      beside = s;
     }
-    return { tiles: out, h };
+    return packed(sp, sc, !sp.forward);
   }
   const sc: number[] = [];
   for (let k = 0; k < MAX_TILES; k++) sc.push(0);
@@ -178,6 +209,9 @@ function belt(sp: BeltSpec | null, springs: number[]): Layout | null {
     grown *= f;
     arrivingGaps *= f;
   }
+  // Only arriving tiles (a lane coming in): they come in at their end of the belt, pushing the ones ahead of them
+  // along, and the lane is as tall as its tallest tile. Nothing is spread into the gaps.
+  if (first === 0 && lastA === n - 1) return packed(sp, sc, sp.forward);
   // The leaving tiles, from the one beside the arriving tiles out to the exit end.
   let room = sp.width - grown - arrivingGaps;
   let beside = sp.forward ? sc[first] : sc[lastA];
@@ -191,6 +225,11 @@ function belt(sp: BeltSpec | null, springs: number[]): Layout | null {
     room -= s * w + BELT_GAP * Math.min(s, beside);
     beside = s;
   }
+  // A leaving tile taller than the lane is becoming (a full row's tile in a detail lane) shrinks with it, so it never
+  // spills over the heading or the lane below.
+  const share0 = full > 0 ? Math.min(1, Math.max(0, grown / full)) : 1;
+  const hNow = sp.hFrom + (sp.hTo - sp.hFrom) * share0;
+  for (let k = 0; k < n; k++) if (sp.slots[k].arriving < 0) sc[k] = Math.min(sc[k], hNow / sp.slots[k].h);
   // Lay them out left to right; what rounding leaves over is shared by the gaps.
   let used = 0;
   for (let k = 0; k < n; k++) used += sc[k] * sp.slots[k].w + (k < n - 1 ? BELT_GAP * Math.min(sc[k], sc[k + 1]) : 0);
@@ -206,3 +245,4 @@ function belt(sp: BeltSpec | null, springs: number[]): Layout | null {
   }
   return { tiles, h };
 }
+
