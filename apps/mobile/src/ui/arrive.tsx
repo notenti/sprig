@@ -5,6 +5,7 @@
 // It's the unfold's language: only the height moves, the edge uncovers the row (nothing fades or slides in), and the
 // new row's badge lands a beat later (`Pop`). What's there when the screen opens is simply there.
 import { createContext, type ReactNode, useContext, useEffect, useRef, useState } from 'react';
+import type { ViewStyle } from 'react-native';
 import Reanimated, { LinearTransition, useAnimatedStyle, useSharedValue, withDelay, withSpring } from 'react-native-reanimated';
 import { SPRINGS } from './physics';
 import { useReduceMotion } from './theme';
@@ -107,4 +108,34 @@ export function Pop({ children }: { children: ReactNode }) {
   }, [arriving, reduce, s]);
   const style = useAnimatedStyle(() => ({ transform: [{ scale: s.value }] }));
   return <Reanimated.View style={style}>{children}</Reanimated.View>;
+}
+
+/**
+ * What's inside changes to the next or the previous of something (a day in History, a step in Welcome): it comes in
+ * from the side it moved toward, a short nudge on `row` that fades up from 30 %, so the eye knows which way it went.
+ * `at` orders the pages: higher is later, and comes in from the right. Each page is its own view, keyed by `at`, so
+ * the nudge starts on the UI thread in the frame the page is first drawn (nothing flashes in place first). Nothing
+ * moves under Reduce Motion.
+ */
+export function Turn({ at, distance = 32, style, children }: { at: number; distance?: number; style?: ViewStyle; children: ReactNode }) {
+  const reduce = useReduceMotion();
+  // Which way the last change went, worked out while rendering so the new page is born knowing it.
+  const [turn, setTurn] = useState({ at, dir: 0 });
+  if (at !== turn.at) setTurn({ at, dir: Math.sign(at - turn.at) });
+  const dir = turn.dir;
+  const entering =
+    reduce || dir === 0
+      ? undefined
+      : () => {
+          'worklet';
+          return {
+            initialValues: { opacity: 0.3, transform: [{ translateX: dir * distance }] },
+            animations: { opacity: withSpring(1, SPRINGS.row), transform: [{ translateX: withSpring(0, SPRINGS.row) }] },
+          };
+        };
+  return (
+    <Reanimated.View key={at} entering={entering} style={style}>
+      {children}
+    </Reanimated.View>
+  );
 }

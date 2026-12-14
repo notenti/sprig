@@ -10,6 +10,7 @@ import { startTransition, useCallback, useDeferredValue, useEffect, useMemo, use
 import Reanimated, { useAnimatedStyle, useSharedValue, withTiming } from 'react-native-reanimated';
 import { ScrollView, StyleSheet, View } from 'react-native';
 import { MS } from '../ui/physics';
+import { Turn } from '../ui/arrive';
 import { pressedSolid } from '../ui/palette';
 import { Press } from '../ui/press';
 import { useBabies } from '../data/babies';
@@ -161,7 +162,10 @@ export default function Log() {
       </View>
       <View style={{ flex: 1 }}>
         <Reanimated.View style={[StyleSheet.absoluteFill, dayStyle]} pointerEvents={mode === 'day' ? 'auto' : 'none'} accessibilityElementsHidden={mode !== 'day'} importantForAccessibility={mode === 'day' ? 'auto' : 'no-hide-descendants'}>
-          <ScrollView contentContainerStyle={{ paddingHorizontal: 20, paddingTop: 8, paddingBottom: 32 }}>{dayPage}</ScrollView>
+          {/* A day stepped to comes in from the side it's on: earlier from the left. */}
+          <Turn at={shownDay} style={{ flex: 1 }}>
+            <ScrollView contentContainerStyle={{ paddingHorizontal: 20, paddingTop: 8, paddingBottom: 32 }}>{dayPage}</ScrollView>
+          </Turn>
         </Reanimated.View>
         <Reanimated.View style={[StyleSheet.absoluteFill, rangeStyle]} pointerEvents={mode === 'range' ? 'auto' : 'none'} accessibilityElementsHidden={mode !== 'range'} importantForAccessibility={mode === 'range' ? 'auto' : 'no-hide-descendants'}>
           <RangeChips

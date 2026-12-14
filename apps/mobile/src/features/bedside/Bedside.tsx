@@ -7,7 +7,7 @@ import { router } from 'expo-router';
 import { useKeepAwake } from 'expo-keep-awake';
 import { useMemo, type ReactNode } from 'react';
 import { Pressable, View } from 'react-native';
-import { PRESS_SCALE } from '../../ui/physics';
+import { MS, PRESS_SCALE } from '../../ui/physics';
 import { Press } from '../../ui/press';
 import Reanimated, { FadeIn } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -69,7 +69,7 @@ function Screen() {
 function Fade({ children }: { children: ReactNode }) {
   const reduce = useReduceMotion();
   return (
-    <Reanimated.View entering={reduce ? undefined : FadeIn.duration(220)} style={{ flex: 1 }}>
+    <Reanimated.View entering={reduce ? undefined : FadeIn.duration(MS.fade)} style={{ flex: 1 }}>
       {children}
     </Reanimated.View>
   );

@@ -13,6 +13,7 @@ import { getSettings, updateSettings } from '../data/settings';
 import * as Tracker from '../data/tracker';
 import { DateTimeField, Row, TextField } from '../features/editor/Form';
 import { HeaderIcon } from '../features/timeline/Clock';
+import { Turn } from '../ui/arrive';
 import { ButtonLabel, LineButton, Segmented } from '../ui/components';
 import { type Glyph } from '../ui/glyphs';
 import { Icon, solid, Text, usePalette } from '../ui/theme';
@@ -45,7 +46,10 @@ export default function Welcome() {
   return (
     <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : undefined} style={{ flex: 1, backgroundColor: c.paper }}>
       <View style={{ flex: 1, paddingTop: insets.top + 8, paddingBottom: insets.bottom + 16, paddingHorizontal: 20 }}>
-        {step === 'choose' ? <Choose onNew={() => setStep('baby')} /> : <Baby onBack={() => setStep('choose')} />}
+        {/* The baby step comes in from the right, and Back brings the first one in from the left. */}
+        <Turn at={step === 'choose' ? 0 : 1} style={{ flex: 1 }}>
+          {step === 'choose' ? <Choose onNew={() => setStep('baby')} /> : <Baby onBack={() => setStep('choose')} />}
+        </Turn>
       </View>
     </KeyboardAvoidingView>
   );
