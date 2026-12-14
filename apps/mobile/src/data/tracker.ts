@@ -7,7 +7,7 @@ import { randomUUID as uuid } from 'expo-crypto';
 import { entries, entriesTable, entry } from './log';
 import { other, runningSegment, totalSeconds, type DiaperKind, hasPee, hasPoop } from './model';
 import { activeFeed, lastEvent, runningEvent, suggestedSide } from './queries';
-import { MEDICINES, medicineToRow, REMINDERS, reminderToRow, timesCell, type EntryId, type Medicine } from '@sprig/shared';
+import { MEDICINES, medicineToRow, MILESTONES, milestoneTickToRow, REMINDERS, reminderToRow, timesCell, type EntryId, type Medicine } from '@sprig/shared';
 import { authorCells } from './author';
 import { currentBaby } from './babies';
 import {
@@ -343,4 +343,29 @@ export function giveDose(m: { name: string; dose: string }, at = Date.now()) {
   const e = { ...blankEvent('medicine', at), name: m.name.trim(), dose: m.dose.trim() };
   write(e);
   return e.id;
+}
+
+// MARK: Milestones
+
+/** Ticks a milestone off for the shown baby (or the one named), seen at `at`. Returns the tick's id. */
+export function tickMilestone(milestone: string, at = Date.now(), babyId: string | null = currentBaby().id) {
+  const id = newId() as EntryId;
+  store.setPartialRow(
+    MILESTONES,
+    id,
+    milestoneTickToRow({ id, milestone, at, babyId: babyId ?? undefined, createdAt: Date.now(), deleted: false }) as Record<string, never>,
+  );
+  return id;
+}
+
+/** Changes when a ticked milestone was seen. */
+export function dateMilestone(tickId: string, at: number) {
+  if (store.hasRow(MILESTONES, tickId)) store.setCell(MILESTONES, tickId, 'at', at);
+}
+
+/** Unticks: a soft delete of each of these ticks (two phones ticking the same one offline make two). */
+export function untickMilestone(tickIds: readonly string[]) {
+  store.transaction(() => {
+    for (const id of tickIds) if (store.hasRow(MILESTONES, id)) store.setCell(MILESTONES, id, 'deleted', true);
+  });
 }
