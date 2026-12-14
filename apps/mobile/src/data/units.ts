@@ -8,6 +8,13 @@ export function usesMetric(): boolean {
   return getLocales()[0]?.measurementSystem !== 'us';
 }
 
+/** Temperature has its own choice; Automatic goes with the units above. */
+export function usesCelsius(): boolean {
+  const unit = getSettings().temperatureUnit;
+  if (unit !== 'automatic') return unit === 'c';
+  return usesMetric();
+}
+
 export const ML_PER_OUNCE = 29.5735;
 export const ml = (oz: number) => oz * ML_PER_OUNCE;
 export const ounces = (mL: number) => mL / ML_PER_OUNCE;
@@ -17,6 +24,9 @@ export const inches = (cm: number) => cm / 2.54;
 export const cmFromInches = (inch: number) => inch * 2.54;
 export const fahrenheit = (c: number) => (c * 9) / 5 + 32;
 export const celsius = (f: number) => ((f - 32) * 5) / 9;
+/** A reading in the unit shown, and back to °C for storing. */
+export const shownTemperature = (c: number) => (usesCelsius() ? c : fahrenheit(c));
+export const storedTemperature = (shown: number) => (usesCelsius() ? shown : celsius(shown));
 
 /** Up to `digits` decimals, no trailing zeros. */
 export const num = (value: number, digits: number) =>
@@ -39,11 +49,11 @@ export const length = (cm: number) =>
   usesMetric() ? `${num(cm, 1)} cm` : `${num(Math.round(inches(cm) * 20) / 20, 2)} in`;
 
 /** "37.8 °C" or "100.1 °F" */
-export const temperature = (c: number) => (usesMetric() ? `${num(c, 1)} °C` : `${num(fahrenheit(c), 1)} °F`);
+export const temperature = (c: number) => (usesCelsius() ? `${num(c, 1)} °C` : `${num(fahrenheit(c), 1)} °F`);
 
 export const volumeUnit = () => (usesMetric() ? 'mL' : 'oz');
 export const lengthUnit = () => (usesMetric() ? 'cm' : 'in');
-export const temperatureUnit = () => (usesMetric() ? '°C' : '°F');
+export const temperatureUnit = () => (usesCelsius() ? '°C' : '°F');
 
 /** A signed change: "+250 g", "+1.25 kg" or "+8 oz", "+1 lb 2 oz". */
 export function weightChange(kg: number) {

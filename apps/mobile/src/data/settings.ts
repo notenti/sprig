@@ -23,6 +23,10 @@ export type Reminders = {
 };
 
 export type UnitSystem = 'automatic' | 'metric' | 'us';
+/** Temperature on its own: 'automatic' follows the units above. */
+export type TemperatureUnit = 'automatic' | 'c' | 'f';
+/** 12- or 24-hour times: 'automatic' follows the phone's own clock setting. */
+export type TimeFormat = 'automatic' | '12h' | '24h';
 
 /** Light, dark or midnight (dark, dimmed for a dark room): 'system' follows the phone. */
 export type Appearance = 'system' | 'light' | 'dark' | 'midnight';
@@ -35,6 +39,8 @@ export type AskDetails = { peeAmount: boolean; poopAmount: boolean; poopColor: b
 
 export type Settings = {
   unitSystem: UnitSystem;
+  temperatureUnit: TemperatureUnit;
+  timeFormat: TimeFormat;
   appearance: Appearance;
   /** Midnight in its hours (below), unless Appearance is Light. */
   midnightAtNight: boolean;
@@ -62,6 +68,8 @@ export type Settings = {
 
 const DEFAULTS: Settings = {
   unitSystem: 'automatic',
+  temperatureUnit: 'automatic',
+  timeFormat: 'automatic',
   appearance: 'system',
   midnightAtNight: true,
   midnightFrom: 22 * 60,

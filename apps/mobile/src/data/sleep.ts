@@ -4,6 +4,7 @@
 // Nothing here comes from age norms or a sleep-training method: predictions are the baby's own recent sleep, and
 // the plan is the parent's targets, filled in from that sleep where they haven't set one.
 import { elapsed, eventIsRunning, isEvent } from './model';
+import { clockOptions } from './format';
 import { addDays, startOfDay } from './queries';
 import type { Entry, EventEntry } from './schema';
 
@@ -259,8 +260,8 @@ export function sleepPlan(targets: SleepTargets, typical: TypicalDay): SleepPlan
   };
 }
 
-/** "7:30 AM" for minutes since midnight (past 24:00 wraps to the next morning). */
+/** "7:30 AM" or "07:30" for minutes since midnight (past 24:00 wraps to the next morning). */
 export function clockTime(m: ClockTime) {
   const d = new Date(2000, 0, 1, 0, Math.round(m) % (24 * 60));
-  return d.toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' });
+  return d.toLocaleTimeString([], clockOptions());
 }

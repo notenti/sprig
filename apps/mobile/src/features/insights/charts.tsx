@@ -2,12 +2,14 @@
 // a titled section and a link row.
 import { type ReactNode } from 'react';
 import { Pressable, View } from 'react-native';
+import { uses24Hour } from '../../data/format';
 import { Hairline, SectionHead } from '../../ui/components';
 import { Icon, Text, usePalette } from '../../ui/theme';
 
-/** "12a", "6a", "12p", "6p": short enough to sit under narrow hourly bars. */
+/** "12a", "6a", "12p", "6p" (or "00", "06", "12", "18"): short enough to sit under narrow hourly bars. */
 export function shortHour(hour: number) {
   const h = ((hour % 24) + 24) % 24;
+  if (uses24Hour()) return String(h).padStart(2, '0');
   if (h === 0) return '12a';
   if (h === 12) return '12p';
   return h < 12 ? `${h}a` : `${h - 12}p`;

@@ -6,7 +6,7 @@ import { useMemo, useState } from 'react';
 import { View } from 'react-native';
 import Reanimated, { useAnimatedProps } from 'react-native-reanimated';
 import Svg, { Circle, Path, Rect } from 'react-native-svg';
-import { duration } from '../../data/format';
+import { duration, uses24Hour } from '../../data/format';
 import type { Entry } from '../../data/schema';
 import { clockTime } from '../../data/sleep';
 import { Hairline, SectionHead } from '../../ui/components';
@@ -355,10 +355,11 @@ function Key({ color, title, faded }: { color: string; title: string; faded?: bo
   );
 }
 
-/** "7:05p", "12:16a": a clock time short enough for a chart's scale. */
+/** "7:05p", "12:16a" (or "19:05", "00:16"): a clock time short enough for a chart's scale. */
 function shortClock(m: number) {
   const t = Math.round(m) % (24 * 60);
   const h = Math.floor(t / 60);
+  if (uses24Hour()) return `${String(h).padStart(2, '0')}:${String(t % 60).padStart(2, '0')}`;
   return `${h % 12 || 12}:${String(t % 60).padStart(2, '0')}${h < 12 ? 'a' : 'p'}`;
 }
 

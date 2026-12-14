@@ -29,6 +29,15 @@ enum Units {
         }
     }
 
+    /// Temperature's own choice (Settings › Display › Units): "c", "f", or Automatic, which goes with the units.
+    static var usesCelsius: Bool {
+        switch SprigSettings.defaults.string(forKey: "temperatureUnit") {
+        case "c": true
+        case "f": false
+        default: usesMetric
+        }
+    }
+
     // MARK: Conversions
 
     static let mlPerOunce = 29.5735
@@ -71,7 +80,7 @@ enum Units {
 
     /// "37.8 °C" or "100.1 °F"
     static func temperature(_ c: Double) -> String {
-        usesMetric ? "\(num(c, 1)) °C" : "\(num(fahrenheit(fromC: c), 1)) °F"
+        usesCelsius ? "\(num(c, 1)) °C" : "\(num(fahrenheit(fromC: c), 1)) °F"
     }
 
     /// A signed change: "+6 oz", "+1 lb 2 oz", "+170 g", "+1.2 kg".
@@ -94,5 +103,5 @@ enum Units {
 
     static var volumeUnit: String { usesMetric ? "mL" : "oz" }
     static var lengthUnit: String { usesMetric ? "cm" : "in" }
-    static var temperatureUnit: String { usesMetric ? "°C" : "°F" }
+    static var temperatureUnit: String { usesCelsius ? "°C" : "°F" }
 }

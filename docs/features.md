@@ -132,7 +132,9 @@ The full tour of what Sprig does, screen by screen. The [README](../README.md) h
   it is set to and opening a page of its own. About has the version, that Sprig isn't medical advice, the
   credits, and links to the privacy policy and support pages once the website's address is set
   (`expo.extra.siteUrl`).
-- **Units**: Settings › Display › Units, automatic from the region or set to metric or US.
+- **Units**: Settings › Display › Units, three rows with a small control each. Measurements: Auto (from the region),
+  Metric or US. Temperature: Auto (goes with measurements), °C or °F. Time: Auto (the phone's 24-hour switch), 12h or
+  24h; Today, History, the editor, the charts' hour labels and the widgets all follow it.
 - **Appearance**: Settings › Display › Appearance, System (follows the phone), Light, Dark or Midnight, on
   each phone.
 - **Midnight**: for a dark nursery at night. A black background (OLED pixels off), warm parchment text

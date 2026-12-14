@@ -1,7 +1,8 @@
-// Settings › Display: light, dark or midnight, and the units numbers are shown in.
+// Settings › Display: light, dark or midnight, the units numbers are shown in, and 12- or 24-hour times.
+import type { ReactNode } from 'react';
 import { Switch, View } from 'react-native';
-import { updateSettings, useSettings, type Appearance, type UnitSystem } from '../../data/settings';
-import { APPEARANCE_TITLES, UNIT_TITLES } from '../../features/settings/display';
+import { updateSettings, useSettings, type Appearance, type TemperatureUnit, type TimeFormat, type UnitSystem } from '../../data/settings';
+import { APPEARANCE_TITLES, TEMPERATURE_TITLES, TIME_TITLES, UNIT_TITLES } from '../../features/settings/display';
 import { DateTimeField, Row } from '../../features/editor/Form';
 import { SettingsPage } from '../../features/settings/Page';
 import { startOfDay } from '../../data/queries';
@@ -49,15 +50,51 @@ export default function DisplaySettings() {
           )}
         </Section>
       )}
-      <Section title="Units" footer="Automatic follows the phone's region. Entries are always stored in metric.">
-        <Segmented<UnitSystem>
-          label="Units"
-          value={settings.unitSystem}
-          onChange={(unitSystem) => updateSettings({ unitSystem })}
-          options={(['automatic', 'metric', 'us'] as const).map((value) => ({ value, title: UNIT_TITLES[value] }))}
-        />
+      <Section title="Units" footer="Auto follows the phone: its region for measurements, its 24-hour switch for time. Auto temperature goes with measurements. Entries are always stored in metric.">
+        <UnitRow label="Measurements">
+          <Segmented<UnitSystem>
+            compact
+            label="Measurements"
+            value={settings.unitSystem}
+            onChange={(unitSystem) => updateSettings({ unitSystem })}
+            options={(['automatic', 'metric', 'us'] as const).map((value) => ({ value, title: UNIT_TITLES[value] }))}
+          />
+        </UnitRow>
+        <UnitRow label="Temperature">
+          <Segmented<TemperatureUnit>
+            compact
+            label="Temperature"
+            value={settings.temperatureUnit}
+            onChange={(temperatureUnit) => updateSettings({ temperatureUnit })}
+            options={(['automatic', 'c', 'f'] as const).map((value) => ({ value, title: TEMPERATURE_TITLES[value] }))}
+          />
+        </UnitRow>
+        <UnitRow label="Time" last>
+          <Segmented<TimeFormat>
+            compact
+            label="Time"
+            value={settings.timeFormat}
+            onChange={(timeFormat) => updateSettings({ timeFormat })}
+            options={(['automatic', '12h', '24h'] as const).map((value) => ({ value, title: TIME_TITLES[value] }))}
+          />
+        </UnitRow>
       </Section>
     </SettingsPage>
+  );
+}
+
+/** A label, and its choice at the end of the row. */
+function UnitRow({ label, last, children }: { label: string; last?: boolean; children: ReactNode }) {
+  return (
+    <>
+      <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12, minHeight: 52 }}>
+        <Text variant="body" weight={500} style={{ flex: 1 }}>
+          {label}
+        </Text>
+        {children}
+      </View>
+      {!last && <Hairline />}
+    </>
   );
 }
 

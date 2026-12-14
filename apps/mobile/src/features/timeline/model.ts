@@ -1,6 +1,7 @@
 // One day, midnight to midnight: its entries clamped to the day, for the Log's day list. And the hour scale the
 // rhythm screen is drawn on. Pure data, no views.
 import { endOf, eventIsRunning, feedIsActive, isDiaper, isEvent, isFeed } from '../../data/model';
+import { uses24Hour } from '../../data/format';
 import { addDays } from '../../data/queries';
 import type { Entry } from '../../data/schema';
 
@@ -25,7 +26,9 @@ export const CLOCK = {
 export const railX = (gutter: number) => gutter + 12;
 export const textX = (gutter: number) => railX(gutter) + 18;
 
+/** "12 am", "3", "noon" (or "00", "03", "12"). */
 export function hourLabel(h: number) {
+  if (uses24Hour()) return String(h % 24).padStart(2, '0');
   if (h === 0 || h === 24) return '12 am';
   if (h === 12) return 'noon';
   return String(h % 12);

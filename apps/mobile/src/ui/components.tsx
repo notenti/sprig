@@ -200,21 +200,28 @@ export function DiaperGlyph({ kind, ...fit }: GlyphFit & { kind: DiaperKind }) {
   return <Icon name="peeAndPoop" {...fit} color={c.rain} second={c.bark} />;
 }
 
-/** One row of choices, as a segmented control. */
+const COMPACT_WIDTH = 196;
+
+/**
+ * One row of choices, as a segmented control. Compact is one fixed width, so a column of them lines up at the end of
+ * labelled rows (Settings › Display › Units); each segment still answers a 44 pt touch.
+ */
 export function Segmented<T extends string | number>({
   options,
   value,
   onChange,
   label,
+  compact,
 }: {
   options: { value: T; title: string; color?: string }[];
   value: T | null;
   onChange: (v: T) => void;
   label: string;
+  compact?: boolean;
 }) {
   const c = usePalette();
   return (
-    <View accessibilityRole="radiogroup" accessibilityLabel={label} style={{ flexDirection: 'row', backgroundColor: c.wash, borderRadius: CORNER, padding: 3, gap: 3 }}>
+    <View accessibilityRole="radiogroup" accessibilityLabel={label} style={{ flexDirection: 'row', backgroundColor: c.wash, borderRadius: CORNER, padding: 3, gap: compact ? 2 : 3, width: compact ? COMPACT_WIDTH : undefined }}>
       {options.map((o) => {
         const selected = o.value === value;
         return (
@@ -223,9 +230,10 @@ export function Segmented<T extends string | number>({
             accessibilityRole="radio"
             accessibilityState={{ selected }}
             onPress={() => onChange(o.value)}
+            hitSlop={compact ? { top: 8, bottom: 8 } : undefined}
             style={{
               flex: 1,
-              minHeight: 38,
+              minHeight: compact ? 32 : 38,
               borderRadius: CORNER - 3,
               alignItems: 'center',
               justifyContent: 'center',

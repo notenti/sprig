@@ -2,6 +2,7 @@
 // native date and time pickers, number and note fields.
 import { MAX_TEXT } from '@sprig/shared';
 import NativeDateTimePicker from '@react-native-community/datetimepicker';
+import { clockLocale, clockOptions, uses24Hour } from '../../data/format';
 import { router } from 'expo-router';
 import { useState, type ReactNode } from 'react';
 import { Alert, Platform, Pressable, ScrollView, TextInput, View, type TextInputProps } from 'react-native';
@@ -163,9 +164,12 @@ export function DateTimeField({
   if (Platform.OS === 'ios') {
     return (
       <NativeDateTimePicker
+        // A new picker when the 12/24-hour choice changes: one that loses its locale keeps the old one.
+        key={clockLocale() ?? 'phone'}
         value={new Date(value)}
         mode={timeOnly ? 'time' : 'datetime'}
         display="compact"
+        locale={clockLocale()}
         accentColor={c.ink}
         minimumDate={min !== undefined ? new Date(min) : undefined}
         maximumDate={new Date(max)}
@@ -189,12 +193,13 @@ export function DateTimeField({
   return (
     <View style={{ flexDirection: 'row', gap: 8 }}>
       {!timeOnly && chip(d.toLocaleDateString([], { month: 'short', day: 'numeric' }), 'date')}
-      {chip(d.toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' }), 'time')}
+      {chip(d.toLocaleTimeString([], clockOptions()), 'time')}
       {open && (
         <NativeDateTimePicker
           value={d}
           mode={open}
           design="material"
+          is24Hour={uses24Hour()}
           accentColor={c.ink}
           minimumDate={min !== undefined ? new Date(min) : undefined}
           maximumDate={new Date(max)}
