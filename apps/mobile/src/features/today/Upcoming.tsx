@@ -97,6 +97,16 @@ type Item = {
 /** A medicine given about once a day reads by the day ("Not yet today"); a shorter gap reads by the clock. */
 const DAILY_GAP = 20;
 
+/** An item's glyph in a round badge on wash, like Today so far's rows; a check once it's done. */
+function Badge({ glyph, done }: { glyph: Glyph; done?: boolean }) {
+  const c = usePalette();
+  return (
+    <View style={{ width: 44, height: 44, borderRadius: 22, alignItems: 'center', justifyContent: 'center', backgroundColor: c.wash }}>
+      <Icon name={done ? 'check' : glyph} role="lead" text="body" color={c.ink} />
+    </View>
+  );
+}
+
 /**
  * To do: the day's jobs, each with its one action, checked off once done: each medicine given lately that has a gap
  * set, and the household's one-off reminders from an hour ago to 12 hours ahead. Hidden when there's nothing. A dose
@@ -126,7 +136,7 @@ export function ToDo({ log, now }: { log: Entry[]; now: number }) {
         onPress: () => router.push({ pathname: '/event', params: { kind: 'medicine', name: d.name } }),
       });
     const given = (caption: string) =>
-      items.push({ ...base, glyph: 'done', done: true, caption, label: `${d.name}, ${caption}`, hint: 'Opens the dose', onPress: () => showEntry(d.last) });
+      items.push({ ...base, glyph: 'medicine', done: true, caption, label: `${d.name}, ${caption}`, hint: 'Opens the dose', onPress: () => showEntry(d.last) });
 
     if (gap >= DAILY_GAP) {
       // By the day: checked off from the dose until midnight, then "Not yet today" until the day after; then it drops off.
@@ -171,9 +181,9 @@ export function ToDo({ log, now }: { log: Entry[]; now: number }) {
       {items.map((it, i) => {
         const body = (
           <>
-            <Icon name={it.glyph} role="lead" text="title3" color={c.ink} />
+            <Badge glyph={it.glyph} done={it.done} />
             <View style={{ flex: 1, gap: 2 }}>
-              <Text variant="body" weight={600} figures numberOfLines={2}>
+              <Text variant="subheadline" weight={600} figures numberOfLines={1}>
                 {it.title}
               </Text>
               <Text variant="footnote" tone="secondary" figures numberOfLines={1}>
@@ -186,7 +196,7 @@ export function ToDo({ log, now }: { log: Entry[]; now: number }) {
           <View key={it.key}>
             {i > 0 && <Hairline />}
             {it.button ? (
-              <View style={{ flexDirection: 'row', alignItems: 'center', gap: 14, paddingVertical: 12 }}>
+              <View style={{ flexDirection: 'row', alignItems: 'center', gap: 14, paddingVertical: 11 }}>
                 {body}
                 <LineButton
                   style={{ minHeight: 44, paddingHorizontal: 16, borderRadius: 22 }}
@@ -207,7 +217,7 @@ export function ToDo({ log, now }: { log: Entry[]; now: number }) {
                 accessibilityRole="button"
                 accessibilityLabel={it.label}
                 accessibilityHint={it.hint}
-                style={({ pressed }) => ({ flexDirection: 'row', alignItems: 'center', gap: 14, paddingVertical: 12, minHeight: 68, opacity: pressed ? 0.6 : 1 })}
+                style={({ pressed }) => ({ flexDirection: 'row', alignItems: 'center', gap: 14, paddingVertical: 11, opacity: pressed ? 0.6 : 1 })}
               >
                 {body}
               </Pressable>
