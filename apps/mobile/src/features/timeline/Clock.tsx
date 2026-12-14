@@ -1,8 +1,8 @@
 // The pieces the day timeline and the rhythm share: the screen's header, the night shading, the
 // rail, the hour labels and the line at now.
 import { router } from 'expo-router';
-import { useMemo, type ReactNode } from 'react';
-import { Pressable, useWindowDimensions, View } from 'react-native';
+import { useCallback, useMemo, useState, type ReactNode } from 'react';
+import { Pressable, StyleSheet, useWindowDimensions, View, type NativeScrollEvent, type NativeSyntheticEvent } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Line, Rect } from 'react-native-svg';
 import { time } from '../../data/format';
@@ -78,10 +78,22 @@ export function HeaderPill({ title, glyph, onPress }: { title: string; glyph: Gl
 }
 
 /** Back and any buttons on the top row; the title under them, with `beside` on its right. */
-export function ScreenHeader({ title, children, beside }: { title: string; children?: ReactNode; beside?: ReactNode }) {
+/** A hairline under ScreenHeader once the content under it has scrolled, so rows aren't cut off flush against the title. */
+export function useHeaderDivider() {
+  const [divider, setDivider] = useState(false);
+  const onScroll = useCallback((e: NativeSyntheticEvent<NativeScrollEvent>) => {
+    const scrolled = e.nativeEvent.contentOffset.y > 0;
+    setDivider((was) => (was === scrolled ? was : scrolled));
+  }, []);
+  return { divider, scrollProps: { onScroll, scrollEventThrottle: 32 } };
+}
+
+export function ScreenHeader({ title, children, beside, divider }: { title: string; children?: ReactNode; beside?: ReactNode; divider?: boolean }) {
   const insets = useSafeAreaInsets();
+  const c = usePalette();
   return (
     <View style={{ paddingTop: insets.top + 8, paddingHorizontal: 20, gap: 8 }}>
+      {divider && <View style={{ position: 'absolute', left: 0, right: 0, bottom: 0, height: StyleSheet.hairlineWidth, backgroundColor: c.hairline }} />}
       <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
         <HeaderIcon glyph="back" label="Back" onPress={() => router.back()} />
         <View style={{ flex: 1 }} />

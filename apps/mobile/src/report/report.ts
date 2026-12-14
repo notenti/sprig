@@ -235,7 +235,7 @@ export function reportHTML(log: readonly Entry[], baby: ReportBaby, days: number
     sections.push(
       section(
         'Next checkup',
-        fact(date(nextVisit.at), esc(nextVisit.name), 'by age') + '<p class="muted">From the birth date, at the AAP’s well-child visit ages.</p>',
+        fact(date(nextVisit.at), esc(nextVisit.name), nextVisit.at < startOfDay(now) ? 'by age, not logged yet' : 'by age') + '<p class="muted">From the birth date, at the AAP’s well-child visit ages.</p>',
       ),
     );
 

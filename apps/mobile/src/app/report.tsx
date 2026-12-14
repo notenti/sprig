@@ -8,7 +8,7 @@ import { currentBaby, useBabies } from '../data/babies';
 import { CDC_AGES } from '../data/cdcMilestones';
 import { entries } from '../data/log';
 import { tickedList, tickedMilestones } from '../data/milestones';
-import { ScreenHeader } from '../features/timeline/Clock';
+import { ScreenHeader, useHeaderDivider } from '../features/timeline/Clock';
 import { reportHTML } from '../report/report';
 import { ButtonLabel, Hairline, LineButton, Segmented } from '../ui/components';
 import { solid, Text, usePalette } from '../ui/theme';
@@ -20,6 +20,7 @@ const reportMilestones = () =>
   tickedList(tickedMilestones()).map((m) => ({ text: m.text, age: CDC_AGES.find((a) => a.months === m.months)!.title, at: m.at }));
 
 export default function ReportScreen() {
+  const { divider, scrollProps } = useHeaderDivider();
   const c = usePalette();
   const { current } = useBabies();
   const [days, setDays] = useState<(typeof PERIODS)[number]>(14);
@@ -45,10 +46,10 @@ export default function ReportScreen() {
 
   return (
     <View style={{ flex: 1, backgroundColor: c.paper }}>
-      <ScreenHeader title="Doctor report" />
-      <ScrollView contentContainerStyle={{ paddingHorizontal: 20, paddingBottom: 40, gap: 16 }}>
+      <ScreenHeader divider={divider} title="Doctor report" />
+      <ScrollView {...scrollProps} contentContainerStyle={{ paddingHorizontal: 20, paddingBottom: 40, gap: 16 }}>
         <Text variant="subheadline" tone="secondary" style={{ paddingTop: 4 }}>
-          A PDF of {current.name || 'the baby'}’s log to share with your pediatrician: your questions to ask, feeds, diapers, sleep, growth, the next checkup, vaccines,
+          A PDF to share with your pediatrician: your questions to ask, then {current.name || 'the baby'}’s feeds, diapers, sleep, growth, the next checkup, vaccines,
           temperatures, medicine, milestones and notes, with a line for each day. Only what was logged, with units and periods on every figure.
         </Text>
         <Segmented<number>

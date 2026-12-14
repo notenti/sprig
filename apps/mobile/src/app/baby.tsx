@@ -17,7 +17,7 @@ import { FirstWeeks } from '../features/growth/FirstWeeks';
 import { GrowthChart, METRICS, format, type Point, type Profile } from '../features/growth/GrowthChart';
 import { LinkRow } from '../features/insights/charts';
 import { MilestonesSection } from '../features/milestones/Milestones';
-import { HeaderPill, ScreenHeader } from '../features/timeline/Clock';
+import { HeaderPill, ScreenHeader, useHeaderDivider } from '../features/timeline/Clock';
 import { ButtonLabel, Hairline, LineButton, Section } from '../ui/components';
 import { Icon, solid, Text, usePalette } from '../ui/theme';
 
@@ -57,6 +57,7 @@ function previewWeeks(now: number): Weeks {
 }
 
 export default function Baby() {
+  const { divider, scrollProps } = useHeaderDivider();
   const c = usePalette();
   const params = useLocalSearchParams<{ preview?: string }>();
   const isPreview = __DEV__ && (params.preview === '1' || params.preview === 'first');
@@ -86,8 +87,8 @@ export default function Baby() {
 
   return (
     <View style={{ flex: 1, backgroundColor: c.paper }}>
-      <ScreenHeader title={name || 'Baby'}>{!isPreview && measurements.length > 0 && <HeaderPill title="Measure" glyph="plus" onPress={add} />}</ScreenHeader>
-      <ScrollView contentContainerStyle={{ paddingHorizontal: 20, paddingBottom: 40 }}>
+      <ScreenHeader divider={divider} title={name || 'Baby'}>{!isPreview && measurements.length > 0 && <HeaderPill title="Measure" glyph="plus" onPress={add} />}</ScreenHeader>
+      <ScrollView {...scrollProps} contentContainerStyle={{ paddingHorizontal: 20, paddingBottom: 40 }}>
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8, paddingTop: 2 }}>
           <Text variant="body" tone="secondary" style={{ flex: 1 }}>
             {years ?? 'Birth date not set'}
