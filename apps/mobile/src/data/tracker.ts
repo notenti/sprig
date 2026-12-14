@@ -7,7 +7,7 @@ import { randomUUID as uuid } from 'expo-crypto';
 import { entries, entriesTable, entry } from './log';
 import { other, runningSegment, totalSeconds, type DiaperKind, hasPee, hasPoop } from './model';
 import { activeFeed, lastEvent, runningEvent, suggestedSide } from './queries';
-import { MEDICINES, medicineToRow, REMINDERS, reminderToRow, type EntryId, type Medicine } from '@sprig/shared';
+import { MEDICINES, medicineToRow, REMINDERS, reminderToRow, timesCell, type EntryId, type Medicine } from '@sprig/shared';
 import { currentBaby } from './babies';
 import {
   dateKey,
@@ -294,14 +294,25 @@ export function removeReminder(id: string) {
 
 // MARK: Medicines
 
-type MedicineFields = { name: string; dose: string; gapHours: number | null };
+/** On a schedule: its times of day (minutes after midnight), the course's first day (local midnight) and how many
+ * days it lasts (null: ongoing). Null: as needed. */
+export type MedicineSchedule = { times: number[]; startDay: number; days: number | null };
+type MedicineFields = { name: string; dose: string; gapHours: number | null; schedule?: MedicineSchedule | null };
+
+/** The cells a schedule (or as needed, for null) is written as. */
+const scheduleCells = (s: MedicineSchedule | null) => ({
+  times: s ? timesCell(s.times) : null,
+  startDay: s?.times.length ? s.startDay : null,
+  days: s?.times.length && s.days !== null && s.days >= 1 ? Math.round(s.days) : null,
+});
 
 /** A medicine set up for the household, for the shown baby unless another is named. Returns its id. */
 export function addMedicine(f: MedicineFields, babyId: string | null = currentBaby().id) {
   const id = newId() as EntryId;
   const gapHours = f.gapHours !== null && f.gapHours > 0 ? f.gapHours : undefined;
   const m: Medicine = { id, name: f.name.trim(), dose: f.dose.trim(), gapHours, babyId: babyId ?? undefined, createdAt: Date.now(), deleted: false };
-  store.setPartialRow(MEDICINES, id, medicineToRow(m) as Record<string, never>);
+  const row: Record<string, string | number | boolean | null> = { ...medicineToRow(m), ...scheduleCells(f.schedule ?? null) };
+  store.setPartialRow(MEDICINES, id, row as Record<string, never>);
   return id;
 }
 
@@ -312,6 +323,7 @@ export function updateMedicine(id: string, f: Partial<MedicineFields> & { finish
   if (f.name !== undefined) row.name = f.name.trim();
   if (f.dose !== undefined) row.dose = f.dose.trim();
   if (f.gapHours !== undefined) row.gapHours = f.gapHours !== null && f.gapHours > 0 ? f.gapHours : null;
+  if (f.schedule !== undefined) Object.assign(row, scheduleCells(f.schedule));
   if (f.finished !== undefined) row.finished = f.finished;
   store.setPartialRow(MEDICINES, id, row as Record<string, never>);
 }

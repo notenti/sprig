@@ -3,7 +3,7 @@
 import { router } from 'expo-router';
 import { Pressable, View } from 'react-native';
 import { useBabies } from '../data/babies';
-import { medicineSummary, useMedicines, type Medicine } from '../data/medicines';
+import { isInUse, medicineSummary, useMedicines, type Medicine } from '../data/medicines';
 import { SettingsPage } from '../features/settings/Page';
 import { ButtonLabel, Hairline, LineButton, SectionHead } from '../ui/components';
 import { Icon, Text, usePalette } from '../ui/theme';
@@ -11,8 +11,9 @@ import { Icon, Text, usePalette } from '../ui/theme';
 export default function Medicines() {
   const all = useMedicines();
   const { babies, current } = useBabies();
-  const inUse = all.filter((m) => !m.finished);
-  const finished = all.filter((m) => m.finished);
+  // A course that has run its days is done too, though nobody tapped Finished.
+  const inUse = all.filter((m) => isInUse(m));
+  const finished = all.filter((m) => !isInUse(m));
   const whose = babies.length > 1 && current.name ? `${current.name}'s medicines` : 'Your medicines';
 
   return (
@@ -47,6 +48,7 @@ export default function Medicines() {
 function MedicineRow({ m, first }: { m: Medicine; first: boolean }) {
   const c = usePalette();
   const summary = medicineSummary(m);
+  const done = !isInUse(m);
   return (
     <>
       {!first && <Hairline inset={38} />}
@@ -64,9 +66,9 @@ function MedicineRow({ m, first }: { m: Medicine; first: boolean }) {
           opacity: pressed ? 0.6 : 1,
         })}
       >
-        <Icon name="medicine" role="lead" color={m.finished ? c.tertiary : c.ink} />
+        <Icon name="medicine" role="lead" color={done ? c.tertiary : c.ink} />
         <View style={{ flex: 1, gap: 2 }}>
-          <Text variant="body" weight={500} color={m.finished ? c.secondary : c.ink} numberOfLines={1}>
+          <Text variant="body" weight={500} color={done ? c.secondary : c.ink} numberOfLines={1}>
             {m.name}
           </Text>
           {summary !== '' && (
