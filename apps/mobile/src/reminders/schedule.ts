@@ -14,6 +14,8 @@ import { getSettings, sleepTargetsOf, type Reminders } from '../data/settings';
 import { nextNap, sleepPlan, typicalDay } from '../data/sleep';
 import { startOfDay } from '../data/queries';
 import { dueDoses, nextDoses } from './medicine';
+import { bottleRule, bottleUseBy } from '../data/milk';
+import { contentsTitle } from '../data/describe';
 
 const PREFIX = 'sprig-reminder-';
 const CHANNEL = 'reminders';
@@ -84,6 +86,17 @@ export function plannedReminders(log: readonly Entry[], r: Reminders, custom: re
       out.push({ id: 'bedtime', at: bed - r.windDown.minutes * MIN, title: 'Bedtime soon', body: `Bedtime is ${time(bed)}.` });
     }
   }
+  // A bottle being fed reminds at its use-by on every phone, with no switch: it's over within the hour or two.
+  const bottle = runningBottle(log);
+  const useBy = bottle && bottleUseBy(bottle);
+  if (bottle?.contents && useBy) {
+    out.push({
+      id: `bottle-${bottle.id}`,
+      at: useBy,
+      title: `${contentsTitle(bottle.contents)} bottle past its use-by`,
+      body: `Started at ${time(bottle.at)}. ${bottleRule(bottle.contents)}`,
+    });
+  }
   for (const c of custom) out.push({ id: `custom-${c.id}`, at: c.at, title: c.title || 'Reminder', body: babyName ? babyName : 'Sprig' });
   // Whole seconds, as the system keeps them; and not one due in the next moment, which it would refuse.
   return out
@@ -114,8 +127,10 @@ Notifications.setNotificationHandler({
   handleNotification: async () => ({ shouldShowBanner: true, shouldShowList: true, shouldPlaySound: true, shouldSetBadge: false }),
 });
 
-const anyOn = (r: Reminders, custom: readonly Reminder[], now: number) =>
-  r.feed.on || r.medicine.on || r.windDown.on || custom.some((c) => c.at > now);
+const runningBottle = (log: readonly Entry[]) => log.find((e): e is EventEntry => e.kind === 'bottle' && eventIsRunning(e as EventEntry));
+
+const anyOn = (r: Reminders, custom: readonly Reminder[], log: readonly Entry[], now: number) =>
+  r.feed.on || r.medicine.on || r.windDown.on || custom.some((c) => c.at > now) || !!runningBottle(log);
 let running: Promise<void> = Promise.resolve();
 
 /** Replaces this phone's scheduled reminders with the ones due now. Safe to call after every change. */
@@ -130,7 +145,7 @@ async function sync(log: readonly Entry[]) {
   const now = Date.now();
   const scheduled = await Notifications.getAllScheduledNotificationsAsync();
   const ours = scheduled.filter((n) => n.identifier.startsWith(PREFIX));
-  if (!anyOn(r, custom, now)) {
+  if (!anyOn(r, custom, log, now)) {
     await Promise.all(ours.map((n) => Notifications.cancelScheduledNotificationAsync(n.identifier)));
     return;
   }
