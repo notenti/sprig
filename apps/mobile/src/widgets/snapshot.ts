@@ -1,7 +1,7 @@
 // What the widgets show, computed from the log. Times are epoch ms here; ios.ts converts them
 // for Swift (targets/widget/WidgetSnapshot.swift).
 import { lastSide, nextStartSide, runningSegment, runs, type SideRun } from '../data/model';
-import { activeFeed, dayCounts, lastEvent, lastFinishedFeed, lastPee, lastPoop, onDay, startOfDay } from '../data/queries';
+import { activeFeed, dayCounts, lastEvent, lastFinishedFeed, lastPee, lastPoop, onDay, startOfDay, toiletRow } from '../data/queries';
 import type { Entry, Side } from '../data/schema';
 
 export type Nursing = {
@@ -31,14 +31,22 @@ export type WidgetState = {
   nursing: Nursing | null;
   /** When the running feed began. */
   nursingStart: number | null;
+  /** Potty training: the pee and poop buttons log a trip to the potty, and the strip says since pee. */
+  potty: boolean;
+  /** Where the last pee was, for "At 3:10 PM · in the potty". */
+  lastPeeWhere: 'potty' | 'accident' | 'diaper' | null;
 };
 
 export function makeWidgetState(log: Entry[], now = Date.now()): WidgetState {
+  // The widgets follow Today's toilet row: in the potty, while the potty is its big tile.
+  const row = toiletRow(log, now);
+  const toilet = row.training && row.lead === 'potty' ? 'potty' : 'diaper';
   const day = startOfDay(now);
   const feed = lastFinishedFeed(log);
   const bottle = lastEvent(log, 'bottle');
   const counts = dayCounts(onDay(log, day));
   const active = activeFeed(log);
+  const pee = lastPee(log);
   let nursing: Nursing | null = null;
   if (active) {
     const running = runningSegment(active);
@@ -65,7 +73,7 @@ export function makeWidgetState(log: Entry[], now = Date.now()): WidgetState {
     lastFeedRuns: feed ? runs(feed) : null,
     lastBottle: bottle?.at ?? null,
     lastBottleML: bottle?.amountML ?? null,
-    lastPee: lastPee(log)?.at ?? null,
+    lastPee: pee?.at ?? null,
     lastPoop: lastPoop(log)?.at ?? null,
     lastPump: lastEvent(log, 'pump')?.at ?? null,
     todayFeeds: counts.feeds,
@@ -73,6 +81,8 @@ export function makeWidgetState(log: Entry[], now = Date.now()): WidgetState {
     todayPoop: counts.poop,
     nursing,
     nursingStart: active?.at ?? null,
+    potty: toilet === 'potty',
+    lastPeeWhere: !pee ? null : pee.kind === 'diaper' ? 'diaper' : pee.outcome === 'accident' ? 'accident' : 'potty',
   };
 }
 
@@ -80,6 +90,13 @@ export function makeWidgetState(log: Entry[], now = Date.now()): WidgetState {
 export function lastFedAt(s: WidgetState) {
   if (s.lastBottle !== null && s.lastBottle > (s.lastFeedStart ?? 0)) return s.lastBottle;
   return s.lastFeedStart;
+}
+
+/** "At 3:10 PM · in the potty": the strip's note while potty training. */
+export function peeNote(s: WidgetState, time: (ms: number) => string) {
+  if (s.lastPee === null) return 'No pee yet';
+  const where = s.lastPeeWhere === 'diaper' ? 'diaper' : s.lastPeeWhere === 'accident' ? 'accident' : 'in the potty';
+  return `At ${time(s.lastPee)} · ${where}`;
 }
 
 /** The last diaper, as Today's strip has it: when, which kind, and the other kind's time when it differs. */

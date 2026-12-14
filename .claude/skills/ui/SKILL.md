@@ -104,6 +104,11 @@ A nursing feed adds its sides bar (pine and amber segments as long as each turn)
   reads in the dark. Pee, Poop and Done stay plain strong tints.
 - Motion is small (fades, a settle, a tile growing), runs on the UI thread with Reanimated and
   stops under Reduce Motion (`useReduceMotion`). Nothing pulses at Midnight.
+- Tiles are solid things. When a row of tiles turns into other tiles (starting or finishing a feed,
+  opening Diaper's results), it rides the belt in `src/ui/belt.tsx`: a tile never stretches, flattens,
+  fades, turns or changes color; it only grows or shrinks evenly, so it keeps its shape; and the row is
+  always exactly full, with nothing sliding in from outside it. The tiles a tap brings come in from the
+  left and go back out to the left; the resting row leaves and comes back on the right.
 
 ## 8. Widgets, Live Activity and the feed notification
 
@@ -112,6 +117,7 @@ words and Midnight:
 
 - Since Last (medium) and Android's Since last feed: Today's since strip (since feed and since diaper,
   each after its glyph, with a hairline between) over a row of tiles. Quick Log: the Feed tile over Pee, Poop and Both.
+  While the potty is Today's big toilet tile, since diaper becomes since pee and the pee and poop tiles log a trip to the potty.
 - A tile is a glyph over a short word. Between feeds the side tile says which side to start;
   during a feed the tiles become a remote (Pause or Resume, the other side, Done).
 - A running feed is named one way everywhere: "Feeding · Left", or "Feeding · paused"

@@ -1,13 +1,12 @@
-// Today's since strip and Diaper buttons.
-import { router } from 'expo-router';
+// Today's since strip.
 import { useEffect, type ReactNode } from 'react';
 import { View } from 'react-native';
 import Reanimated, { cancelAnimation, Easing, useAnimatedStyle, useSharedValue, withDelay, withRepeat, withSequence, withTiming } from 'react-native-reanimated';
 import { clock, since, sinceFigure, time } from '../../data/format';
-import { diaperShortTitle, diaperTitle, elapsed, feedingLabel, nextStartSide, runningSide, sideName, totalSeconds, type DiaperKind } from '../../data/model';
-import type { EventEntry, FeedEntry } from '../../data/schema';
-import { DiaperGlyph, Hairline, LineButton, SectionHead, useNow } from '../../ui/components';
-import { Icon, sideColor, solid, Text, TILE, usePalette, useReduceMotion } from '../../ui/theme';
+import { elapsed, feedingLabel, nextStartSide, runningSide, sideName, totalSeconds, type DiaperKind } from '../../data/model';
+import type { DiaperEntry, EventEntry, FeedEntry } from '../../data/schema';
+import { DiaperGlyph, Hairline, useNow } from '../../ui/components';
+import { Icon, sideColor, Text, usePalette, useReduceMotion } from '../../ui/theme';
 
 /** Two columns that read as sentences: "3h 26m / since feed / At 2:26 PM · left next", and the same for the
  * diaper (pee and poop as one: the Diaper buttons right below tell them apart). While feeding, the first column
@@ -20,6 +19,8 @@ export function SinceStrip(p: {
   activeFeed: FeedEntry | undefined;
   lastPee: number | undefined;
   lastPoop: number | undefined;
+  /** While potty training, the second column is "since pee" (when to try the potty next), not "since diaper". */
+  potty: { lastPee: EventEntry | DiaperEntry | undefined } | null;
   /** When the next feed is due, while this phone's feed reminder is on. */
   dueAt: number | null;
 }) {
@@ -37,7 +38,7 @@ export function SinceStrip(p: {
         <FeedColumn {...p} now={now} />
       )}
       <Hairline vertical />
-      <DiaperColumn pee={p.lastPee} poop={p.lastPoop} now={now} />
+      {p.potty ? <PeeColumn last={p.potty.lastPee} now={now} /> : <DiaperColumn pee={p.lastPee} poop={p.lastPoop} now={now} />}
     </View>
   );
 }
@@ -89,6 +90,15 @@ function DiaperColumn({ pee, poop, now }: { pee: number | undefined; poop: numbe
           ? `Pee · poop ${since(poop, now)}`
           : `Poop · pee ${since(pee, now)}`;
   return <Column value={sinceFigure(latest, now)} line="since diaper" glyph={<DiaperGlyph kind={kind} role="lead" text="subheadline" />} note={note} divided />;
+}
+
+/** While potty training: since the last pee, in the potty, an accident or a diaper, which is when to offer the
+ * potty next. "At 3:10 PM · in the potty". */
+function PeeColumn({ last, now }: { last: EventEntry | DiaperEntry | undefined; now: number }) {
+  const c = usePalette();
+  if (!last) return <Column value="—" line="since pee" note="No pee yet" divided />;
+  const where = last.kind === 'diaper' ? 'diaper' : last.outcome === 'accident' ? 'accident' : 'in the potty';
+  return <Column value={sinceFigure(last.at, now)} line="since pee" glyph={<Icon name="pee" role="lead" text="subheadline" color={c.rain} />} note={`At ${time(last.at)} · ${where}`} divided />;
 }
 
 /** The figure, then what it is after a small glyph of the last one (nursing or bottle; pee, poop or both), or a
@@ -157,53 +167,4 @@ function SuckleBar({ height, lag, color }: { height: number; lag: number; color:
   }, [reduce, scale, lag]);
   const style = useAnimatedStyle(() => ({ transform: [{ scaleY: scale.value }] }));
   return <Reanimated.View style={[{ width: 3, height, borderRadius: 1.5, backgroundColor: color, transformOrigin: 'bottom' }, style]} />;
-}
-
-/** The Diaper heading, then pee and poop as the two big buttons (the common taps), with both as a bar under them. */
-export function DiaperSection({ lastPee, lastPoop }: { lastPee: number | undefined; lastPoop: number | undefined }) {
-  const c = usePalette();
-  const pee = lastPee ?? 0;
-  const poop = lastPoop ?? 0;
-  const sub = !pee && !poop ? 'Not logged yet' : pee === poop ? `Pee and poop at ${time(pee)}` : pee > poop ? `Pee at ${time(pee)}` : `Poop at ${time(poop)}`;
-  const open = (k: DiaperKind) => router.push({ pathname: '/diaper', params: { type: k } });
-  const big = (k: 'pee' | 'poop', color: string) => (
-    <LineButton
-      look={{ kind: 'solid', color }}
-      style={{ flex: 1, minHeight: 96, borderRadius: TILE, paddingHorizontal: 18 }}
-      onPress={() => open(k)}
-      accessibilityLabel={`Log ${diaperTitle(k).toLowerCase()}`}
-      accessibilityHint="Opens a sheet to set the time and amount"
-    >
-      <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
-        <Icon name={k} role="solo" text="title3" color={solid(c, color).ink} />
-        <Text variant="title3" weight={600} color={solid(c, color).ink}>
-          {diaperShortTitle(k)}
-        </Text>
-      </View>
-    </LineButton>
-  );
-  return (
-    <View>
-      <SectionHead title="Diaper" sub={sub} />
-      <View style={{ gap: 8 }}>
-        <View style={{ flexDirection: 'row', gap: 8 }}>
-          {big('pee', c.rain)}
-          {big('poop', c.bark)}
-        </View>
-        <LineButton
-          style={{ minHeight: 52, borderRadius: 14, alignItems: 'center' }}
-          onPress={() => open('both')}
-          accessibilityLabel={`Log ${diaperTitle('both').toLowerCase()}`}
-          accessibilityHint="Opens a sheet to set the time and amount"
-        >
-          <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
-            <DiaperGlyph kind="both" role="lead" text="body" />
-            <Text variant="body" weight={600}>
-              {diaperShortTitle('both')}
-            </Text>
-          </View>
-        </LineButton>
-      </View>
-    </View>
-  );
 }

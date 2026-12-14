@@ -37,10 +37,16 @@ export function DayList({ log, day, now }: { log: readonly Entry[]; day: number;
   );
   const asleep = model.items.filter((i) => i.entry.kind === 'sleep').reduce((t, i) => t + (i.end - i.start), 0) / 1000;
   const diapers = model.items.filter((i) => i.entry.kind === 'diaper').length;
+  // Sits on the potty and accidents, named only on days that have them.
+  const potty = model.items.filter((i) => i.entry.kind === 'potty');
+  const accidents = potty.filter((i) => (i.entry as { outcome?: string }).outcome === 'accident').length;
+  const sits = potty.length - accidents;
 
   const counts = [
     `${model.feeds} ${model.feeds === 1 ? 'feed' : 'feeds'}`,
     `${diapers} ${diapers === 1 ? 'diaper' : 'diapers'}`,
+    sits > 0 ? `${sits} on the potty` : null,
+    accidents > 0 ? `${accidents} ${accidents === 1 ? 'accident' : 'accidents'}` : null,
     asleep > 0 ? `${duration(asleep)} asleep` : null,
   ].filter(Boolean);
 

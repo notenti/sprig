@@ -6,14 +6,15 @@ import * as Haptics from 'expo-haptics';
 import { useEntries } from '../data/log';
 import { Redirect } from 'expo-router';
 import { useSettings } from '../data/settings';
-import { activeFeed, dayCounts, lastEvent, lastFinishedFeed, lastPee, lastPoop, onDay, runningEvent, startOfDay } from '../data/queries';
+import { activeFeed, dayCounts, lastEvent, lastFinishedFeed, lastPee, lastPoop, onDay, runningEvent, startOfDay, toiletRow } from '../data/queries';
 import { addShortcut, useShortcuts, type ShortcutKind } from '../data/shortcuts';
 import { useDrawer } from '../features/drawer/Drawer';
 import { LogNowSheet, type Rect } from '../features/lognow/LogNowSheet';
 import { FeedSection } from '../features/today/FeedSection';
 import { SyncNote } from '../features/today/SyncNote';
 import { StaleTimerNote } from '../features/today/StaleTimerNote';
-import { DiaperSection, SinceStrip } from '../features/today/Sections';
+import { SinceStrip } from '../features/today/Sections';
+import { ToiletSection } from '../features/today/ToiletSection';
 import { GAP, Shortcuts, TILE_HEIGHT } from '../features/today/Shortcuts';
 import { ComingUp, RunningTimer, SoFar } from '../features/today/Upcoming';
 import { TodayHeader } from '../features/today/TodayHeader';
@@ -42,11 +43,13 @@ export default function Today() {
       lastFeed: lastFinishedFeed(log),
       lastBottle: lastEvent(log, 'bottle'),
       runningBottle: runningEvent(log, 'bottle'),
+      lastPeeEntry: lastPee(log),
       lastPee: lastPee(log)?.at,
       lastPoop: lastPoop(log)?.at,
+      toilet: toiletRow(log, now),
       counts: dayCounts(today),
     };
-  }, [log, day]);
+  }, [log, day, now]);
 
   const reduce = useReduceMotion();
   const y = useSharedValue(0);
@@ -156,6 +159,7 @@ export default function Today() {
               runningBottle={t.runningBottle}
               lastPee={t.lastPee}
               lastPoop={t.lastPoop}
+              potty={t.toilet.training ? { lastPee: t.lastPeeEntry } : null}
               dueAt={feedReminder.on ? (feedDue(log, feedReminder)?.at ?? null) : null}
             />
           </View>,
@@ -173,7 +177,7 @@ export default function Today() {
         <Hairline />
         {part(
           <View style={{ paddingVertical: 18 }}>
-            <DiaperSection lastPee={t.lastPee} lastPoop={t.lastPoop} />
+            <ToiletSection log={log} lead={t.toilet.lead} training={t.toilet.training} last={t.toilet.last} />
           </View>,
         )}
         {part(
@@ -194,7 +198,7 @@ export default function Today() {
           </View>,
         )}
         {part(<ComingUp log={log} now={now} />)}
-        {part(<SoFar log={log} today={t.today} counts={t.counts} now={now} />)}
+        {part(<SoFar log={log} today={t.today} counts={t.counts} now={now} potty={t.toilet.training || t.counts.inPotty + t.counts.accidents > 0} />)}
       </Reanimated.ScrollView>
       <LogNowSheet
         open={adding}

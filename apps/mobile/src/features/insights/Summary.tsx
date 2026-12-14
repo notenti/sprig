@@ -83,7 +83,7 @@ export function Summary({ log, trends, onOpen, openDay, openRange }: { log: read
         </Tiles>
       )}
 
-      <Section top={0} title="Diaper" sub={status} />
+      <Section top={0} title={po.tries > 0 ? 'Diaper and potty' : 'Diaper'} sub={status} />
       <Tiles>
         <Stat value={number(per(s.pee))} label="Pee" color={p.rain} />
         <Stat value={number(per(s.poop))} label="Poop" color={p.bark} />
@@ -101,6 +101,7 @@ export function Summary({ log, trends, onOpen, openDay, openRange }: { log: read
         </Tiles>
       )}
       {mini('Pee and poop', (n) => String(Math.round(n)), days.map((d) => ({ day: d.day, stacks: [{ value: d.pee, color: p.rain }, { value: d.poop, color: p.bark }] })))}
+      {po.tries > 0 && mini('In the potty and accidents', (n) => String(Math.round(n)), days.map((d) => ({ day: d.day, stacks: [{ value: d.inPotty, color: p.ink }, { value: d.accidents, color: nap }] })))}
 
       <Section top={0} title="Sleep" sub={slept ? status : 'Not logged'} />
       <Tiles>

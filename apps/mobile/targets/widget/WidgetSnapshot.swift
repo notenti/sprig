@@ -28,6 +28,20 @@ struct WidgetSnapshot: Codable, Sendable {
     var nursingStart: Date?
     /// A diaper just logged from a widget button, for a brief "Logged" on that tile.
     var quickLog: QuickLog?
+    /// Potty training: the pee and poop buttons log a trip to the potty, and the strip says since pee.
+    /// Optional, so a snapshot from an older app still decodes.
+    var potty: Bool?
+    /// Where the last pee was: "potty", "accident" or "diaper".
+    var lastPeeWhere: String?
+
+    var isPotty: Bool { potty ?? false }
+
+    /// "At 3:10 PM · in the potty": the strip's note while potty training.
+    var peeNote: String {
+        guard let lastPee else { return "No pee yet" }
+        let where_ = lastPeeWhere == "diaper" ? "diaper" : lastPeeWhere == "accident" ? "accident" : "in the potty"
+        return "At \(Fmt.time(lastPee)) · \(where_)"
+    }
 
     static let preview = WidgetSnapshot(
         lastFeedStart: .now.addingTimeInterval(-80 * 60), lastFeedSide: .left, nextSide: .left,

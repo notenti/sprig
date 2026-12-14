@@ -23,11 +23,13 @@ export function showEntry(e: Entry) {
   router.push({ pathname: '/entry', params: { id: e.id } });
 }
 
-/** An entry's glyph: nursing for a feed, pee and poop for a diaper. Sized like an `Icon`. */
+/** An entry's glyph: nursing for a feed, pee and poop for a diaper, the wet floor sign for an accident. Sized like an `Icon`. */
 export function EntryGlyph({ e, ...fit }: GlyphFit & { e: Entry }) {
   const c = usePalette();
   if (e.kind === 'feed') return <Icon name="nursing" {...fit} color={c.ink} />;
   if (e.kind === 'diaper') return <DiaperGlyph kind={diaperKind(e)} {...fit} />;
+  // An accident is a potty entry, but it's drawn as one, not as a sit on the potty.
+  if (e.kind === 'potty' && e.outcome === 'accident') return <Icon name="accident" {...fit} color={c.ink} />;
   const alert = (e.kind === 'temperature' && isFever(e)) || eventIsRunning(e);
   return <Icon name={e.kind} {...fit} color={alert ? c.ink : kindColor(c, e.kind)} />;
 }
@@ -35,7 +37,9 @@ export function EntryGlyph({ e, ...fit }: GlyphFit & { e: Entry }) {
 /** An entry's glyph in a 44 pt round badge: tinted in the entry's color (pee, poop, bottle), else on wash. */
 export function EntryBadge({ e, size = 44 }: { e: Entry; size?: number }) {
   const c = usePalette();
-  const color = e.kind === 'diaper' ? (diaperKind(e) === 'poop' ? c.bark : c.rain) : e.kind === 'bottle' ? c.heather : null;
+  const kind = e.kind === 'diaper' ? diaperKind(e) : null;
+  // A dry diaper has no pee or poop to color: it sits on wash, like an ink kind.
+  const color = kind === 'poop' ? c.bark : kind === 'pee' || kind === 'both' ? c.rain : e.kind === 'bottle' ? c.heather : null;
   return (
     <View style={{ width: size, height: size, borderRadius: size / 2, alignItems: 'center', justifyContent: 'center', backgroundColor: color ? tint(color) : c.wash }}>
       <EntryGlyph e={e} role="lead" text={size < 44 ? 'subheadline' : 'body'} />

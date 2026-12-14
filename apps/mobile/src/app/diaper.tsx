@@ -153,7 +153,7 @@ function DiaperForm({ params, existing }: { params: Params; existing: DiaperEntr
   );
 }
 
-/** A diaper type as on Today: pee and poop tinted in their colors, both on wash; the chosen one solid. */
+/** A diaper type as on Today: pee and poop tinted in their colors, both and dry on wash; the chosen one solid. */
 function TypeTile({ kind, selected, onPress }: { kind: DiaperKind; selected: boolean; onPress: () => void }) {
   const c = usePalette();
   const color = kind === 'pee' ? c.rain : kind === 'poop' ? c.bark : null;
@@ -167,7 +167,7 @@ function TypeTile({ kind, selected, onPress }: { kind: DiaperKind; selected: boo
       onPress={onPress}
       style={({ pressed }) => ({ flex: 1, minHeight: 64, borderRadius: TILE, backgroundColor: fill, opacity: pressed ? 0.8 : 1, alignItems: 'center', justifyContent: 'center', gap: 4 })}
     >
-      {kind === 'both' && !selected ? <DiaperGlyph kind="both" role="lead" text="body" /> : <Icon name={kind === 'both' ? 'peeAndPoop' : kind} role="lead" text="body" color={ink} />}
+      {kind === 'both' && !selected ? <DiaperGlyph kind="both" role="lead" text="body" /> : <Icon name={kind === 'both' ? 'peeAndPoop' : kind === 'dry' ? 'diaper' : kind} role="lead" text="body" color={ink} />}
       <Text variant="subheadline" weight={600} color={ink}>
         {diaperShortTitle(kind)}
       </Text>
