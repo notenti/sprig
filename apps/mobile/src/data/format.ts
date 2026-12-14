@@ -16,9 +16,15 @@ export function uses24Hour(): boolean {
 export const clockOptions = (): Intl.DateTimeFormatOptions =>
   uses24Hour() ? { hour: '2-digit', minute: '2-digit', hourCycle: 'h23' } : { hour: 'numeric', minute: '2-digit', hourCycle: 'h12' };
 
-/** "45m", "1h 5m", "2h", "40s" */
+/** "45m", "1h 5m", "2h", "40s"; past a day "1d 6h", and from two days whole days, "3d", like `since`. */
 export function duration(seconds: number) {
   const total = Math.max(0, Math.round(seconds));
+  const d = Math.floor(total / 86_400);
+  if (d >= 2) return `${d}d`;
+  if (d === 1) {
+    const rest = Math.floor((total % 86_400) / 3600);
+    return rest > 0 ? `1d ${rest}h` : '1d';
+  }
   const h = Math.floor(total / 3600);
   const m = Math.floor((total % 3600) / 60);
   if (h > 0) return m > 0 ? `${h}h ${m}m` : `${h}h`;
