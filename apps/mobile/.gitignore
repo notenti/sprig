@@ -40,3 +40,6 @@ yarn-error.*
 /ios
 /android
 google-services.json
+
+# npm run verify (scripts/verify.mts): state, logs, screenshots, the debug build
+.verify/

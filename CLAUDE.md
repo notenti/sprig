@@ -18,7 +18,7 @@ pull against each other:
 `README.md` is the overview with screenshots (`docs/img/readme/`; `sprig://demo` in a debug build
 fills an empty log with made-up data for them), `docs/features.md` describes every feature,
 `docs/design.md` the design language, `docs/architecture.md` how it fits together,
-`docs/releasing.md` how builds reach phones, and `BACKLOG.md` is the to-do list (delete items there when they're done). Read them before
+`docs/releasing.md` how builds reach phones, `docs/verifying.md` how to check a change in the running app, and `BACKLOG.md` is the to-do list (delete items there when they're done). Read them before
 larger changes. Sprig began as a SwiftUI app; the Expo app replaced it in place (same iPhone bundle
 id) in December 2026, and its code is gone from the tree (git history has it).
 
@@ -74,6 +74,13 @@ npm workspaces:
   `.github/workflows/checks.yml` does on every pull request; then the change on the Android
   emulator and the iOS Simulator, light and dark. Delete test entries you add. The family's real
   log is on their phones and in the household on the deployed Worker: never touch it.
+- Verify every change end to end before opening a pull request, like a parent would use it, and
+  keep the proof (screenshots, the app's stored state): `docs/verifying.md`. In short,
+  `npm run verify -- up` starts a local Worker, Metro (:8091) and this checkout's own simulator with
+  the debug build; `reset`, `demo`, `open <route>`, `signin`, `share` and `partner <user> …` set the
+  scene; tap through the change; `shot <name>` and `state` are the proof; `down` stops it all. It
+  never uses another session's simulator, Metro or the deployed Worker. Debug builds answer
+  `sprig://dev` (`src/app/dev.tsx`) for this.
 
 ## Git and CI
 
