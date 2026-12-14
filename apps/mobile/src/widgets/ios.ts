@@ -54,6 +54,8 @@ export function writeIOSSnapshot(s: WidgetState, settings: Settings) {
   syncLiveActivity(json.nursing ? JSON.stringify(json.nursing) : null, s.nursingStart === null ? null : swift(s.nursingStart));
   // The widget's Settings reads this key with the same raw values.
   storage.set('unitSystem', settings.unitSystem);
+  storage.set('temperatureUnit', settings.temperatureUnit);
+  storage.set('timeFormat', settings.timeFormat);
   // And Midnight's two settings (Theme.swift, Midnight.isOn), so the widget switches at its start and end by itself.
   storage.set('appearance', settings.appearance);
   storage.set('midnightAtNight', settings.midnightAtNight ? 1 : 0);

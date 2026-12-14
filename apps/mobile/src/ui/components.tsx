@@ -200,32 +200,42 @@ export function DiaperGlyph({ kind, ...fit }: GlyphFit & { kind: DiaperKind }) {
   return <Icon name="peeAndPoop" {...fit} color={c.rain} second={c.bark} />;
 }
 
-/** One row of choices, as a segmented control. */
+const COMPACT_WIDTH = 196;
+
+/**
+ * One row of choices, as a segmented control. Compact is one fixed width, so a column of them lines up at the end of
+ * labelled rows (Settings › Display); each segment still answers a 44 pt touch. An option with a glyph shows the
+ * glyph (filled when chosen) and keeps its title for screen readers.
+ */
 export function Segmented<T extends string | number>({
   options,
   value,
   onChange,
   label,
+  compact,
 }: {
-  options: { value: T; title: string; color?: string }[];
+  options: { value: T; title: string; color?: string; glyph?: Glyph }[];
   value: T | null;
   onChange: (v: T) => void;
   label: string;
+  compact?: boolean;
 }) {
   const c = usePalette();
   return (
-    <View accessibilityRole="radiogroup" accessibilityLabel={label} style={{ flexDirection: 'row', backgroundColor: c.wash, borderRadius: CORNER, padding: 3, gap: 3 }}>
+    <View accessibilityRole="radiogroup" accessibilityLabel={label} style={{ flexDirection: 'row', backgroundColor: c.wash, borderRadius: CORNER, padding: 3, gap: compact ? 2 : 3, width: compact ? COMPACT_WIDTH : undefined }}>
       {options.map((o) => {
         const selected = o.value === value;
         return (
           <Pressable
             key={String(o.value)}
             accessibilityRole="radio"
+            accessibilityLabel={o.glyph ? o.title : undefined}
             accessibilityState={{ selected }}
             onPress={() => onChange(o.value)}
+            hitSlop={compact ? { top: 8, bottom: 8 } : undefined}
             style={{
               flex: 1,
-              minHeight: 38,
+              minHeight: compact ? 32 : 38,
               borderRadius: CORNER - 3,
               alignItems: 'center',
               justifyContent: 'center',
@@ -234,9 +244,13 @@ export function Segmented<T extends string | number>({
               borderColor: c.hairline,
             }}
           >
-            <Text variant="subheadline" weight={selected ? 600 : 400} figures color={selected ? (o.color ?? c.ink) : c.secondary}>
-              {o.title}
-            </Text>
+            {o.glyph ? (
+              <Icon name={o.glyph} role="solo" text="subheadline" filled={selected} color={selected ? (o.color ?? c.ink) : c.secondary} />
+            ) : (
+              <Text variant="subheadline" weight={selected ? 600 : 400} figures color={selected ? (o.color ?? c.ink) : c.secondary}>
+                {o.title}
+              </Text>
+            )}
           </Pressable>
         );
       })}

@@ -1,4 +1,20 @@
 // Times and lengths as Sprig writes them.
+import { getCalendars, getLocales } from 'expo-localization';
+import { getSettings } from './settings';
+
+/**
+ * 24-hour times? An explicit choice wins; Automatic follows the phone's own 24-hour switch, which the JS locale
+ * alone doesn't carry (an en-US phone with 24-hour time on still formats 12-hour).
+ */
+export function uses24Hour(): boolean {
+  const format = getSettings().timeFormat;
+  if (format !== 'automatic') return format === '24h';
+  return getCalendars()[0]?.uses24hourClock ?? false;
+}
+
+/** Hour and minute, in the 12- or 24-hour clock this phone shows. Every clock time goes through this. */
+export const clockOptions = (): Intl.DateTimeFormatOptions =>
+  uses24Hour() ? { hour: '2-digit', minute: '2-digit', hourCycle: 'h23' } : { hour: 'numeric', minute: '2-digit', hourCycle: 'h12' };
 
 /** "45m", "1h 5m", "2h", "40s" */
 export function duration(seconds: number) {
@@ -49,8 +65,19 @@ export function since(at: number | null | undefined, now = Date.now()) {
 /** A since figure that reads before "since feed" (Today's strip, the widgets): "0m" for the first minute, not "just now". */
 export const sinceFigure = (at: number, now = Date.now()) => (now - at < 60_000 ? '0m' : since(at, now));
 
-/** "2:15 PM" in the phone's locale. */
-export const time = (at: number) => new Date(at).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' });
+/**
+ * For the iPhone's own time picker, which takes no 12/24-hour flag: the phone's locale with the hour cycle chosen,
+ * or undefined (the phone's own) on Automatic.
+ */
+export function clockLocale(): string | undefined {
+  const format = getSettings().timeFormat;
+  if (format === 'automatic') return undefined;
+  const tag = (getLocales()[0]?.languageTag ?? 'en-US').replace(/-/g, '_');
+  return `${tag}@hours=${format === '24h' ? 'h23' : 'h12'}`;
+}
+
+/** "2:15 PM" or "14:15", in the phone's locale. */
+export const time = (at: number) => new Date(at).toLocaleTimeString([], clockOptions());
 
 /** A time with its day when that isn't today: "2:15 PM", "2:15 PM tomorrow", "2:15 PM yesterday", "Mar 4, 2:15 PM". */
 export function timeOnDay(at: number, now = Date.now()) {
@@ -77,9 +104,8 @@ export function dayTitle(day: number, now = Date.now()) {
   return d.toLocaleDateString([], { weekday: 'long', month: 'long', day: 'numeric' });
 }
 
-/** "Mar 4, 2:15 PM" */
-export const dateTime = (at: number) =>
-  new Date(at).toLocaleString([], { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' });
+/** "Mar 4, 2:15 PM" or "Mar 4, 14:15" */
+export const dateTime = (at: number) => new Date(at).toLocaleString([], { month: 'short', day: 'numeric', ...clockOptions() });
 
 export const capitalize = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
 

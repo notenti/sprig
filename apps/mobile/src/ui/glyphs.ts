@@ -250,6 +250,23 @@ export const GLYPH_PATHS = {
     { d: 'M4 7h8M16.5 7H20M4 17h3.5M12 17h8' },
     { d: 'M14.25 4.75a2.25 2.25 0 1 1 0 4.5 2.25 2.25 0 0 1 0-4.5ZM9.75 14.75a2.25 2.25 0 1 1 0 4.5 2.25 2.25 0 0 1 0-4.5Z', fill: 'state' },
   ],
+  // Settings › Display › Appearance. System is a half-filled circle (light and dark both); Dark is a moon facing
+  // the other way from sleep's, so the two don't read as one; Midnight is that moon with a star in its hollow.
+  appearanceSystem: [
+    { d: 'M12 3a9 9 0 1 1 0 18 9 9 0 0 1 0-18Z' },
+    { d: 'M12 3a9 9 0 0 0 0 18Z', fill: 'always' },
+  ],
+  appearanceLight: [
+    { d: 'M12 8a4 4 0 1 1 0 8 4 4 0 0 1 0-8Z', fill: 'state' },
+    { d: 'M12 2.5v2M12 19.5v2M2.5 12h2M19.5 12h2M5.28 5.28l1.42 1.42M17.3 17.3l1.42 1.42M5.28 18.72l1.42-1.42M17.3 6.7l1.42-1.42' },
+  ],
+  appearanceDark: [
+    { d: 'M3 14.14A8.79 8.79 0 0 0 14.14 3a9.15 9.15 0 1 1-11.14 11.14Z', fill: 'state' },
+  ],
+  appearanceMidnight: [
+    { d: 'M5.7 15.17A7.47 7.47 0 0 0 15.17 5.7a7.78 7.78 0 1 1-9.47 9.47Z', fill: 'state' },
+    { d: 'M6 3v5.5M3.25 5.75h5.5' },
+  ],
 } satisfies Record<string, GlyphPart[]>;
 
 export type Glyph = keyof typeof GLYPH_PATHS;

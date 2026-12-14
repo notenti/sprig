@@ -170,7 +170,7 @@ function EventForm({ params, existing, kind }: { params: Params; existing: Event
   const [left, setLeft] = useState(volumeText(initial.left));
   const [right, setRight] = useState(volumeText(initial.right));
   const [temp, setTemp] = useState(() =>
-    existing?.temperatureC != null ? numberText(metric ? existing.temperatureC : Units.fahrenheit(existing.temperatureC)) : '',
+    existing?.temperatureC != null ? numberText(Units.shownTemperature(existing.temperatureC)) : '',
   );
   const [weight, setWeight] = useState(() => {
     const kg = existing?.weightKG;
@@ -195,7 +195,7 @@ function EventForm({ params, existing, kind }: { params: Params; existing: Event
   const temperatureC = (() => {
     if (temp === shown.temp && existing) return existing.temperatureC;
     const v = parseNumber(temp);
-    return v === null ? null : metric ? v : Units.celsius(v);
+    return v === null ? null : Units.storedTemperature(v);
   })();
   const weightKG = (() => {
     if (weight.a === shown.weight.a && weight.oz === shown.weight.oz && existing) return existing.weightKG;

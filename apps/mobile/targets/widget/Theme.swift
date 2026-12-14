@@ -350,8 +350,18 @@ enum Fmt {
         now.timeIntervalSince(date) < 60 ? "0m" : since(date, now: now)
     }
 
-    /// "2:15 PM" in the phone's locale.
-    static func time(_ date: Date) -> String { date.formatted(date: .omitted, time: .shortened) }
+    /// "2:15 PM" or "14:15" in the phone's locale; the app's Time choice ("12h", "24h") wins over the phone's clock.
+    static func time(_ date: Date) -> String {
+        let template: String
+        switch SprigSettings.defaults.string(forKey: "timeFormat") {
+        case "12h": template = "hmm"
+        case "24h": template = "HHmm"
+        default: return date.formatted(date: .omitted, time: .shortened)
+        }
+        let f = DateFormatter()
+        f.dateFormat = DateFormatter.dateFormat(fromTemplate: template, options: 0, locale: .current)
+        return f.string(from: date)
+    }
 
     static func axisMinutes(_ minutes: Double) -> String {
         let m = Int(minutes.rounded())
