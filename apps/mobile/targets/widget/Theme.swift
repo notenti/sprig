@@ -9,7 +9,7 @@ enum Theme {
     // Clear sight (src/ui/palette.ts). Only left, right, pee, poop, bottle and diaper (with potty) get a color; the rest are ink.
     static let moss = dynamic(light: 0x15181C, dark: 0xF1F3F5, midnight: 0xCDB896)   // app accent, primary actions
     static let pine = dynamic(light: 0x007A5E, dark: 0x2FC79B, midnight: 0x4FA585)   // left side
-    static let amber = dynamic(light: 0xB05A00, dark: 0xF2A33A, midnight: 0xD3954A)  // right side
+    static let amber = dynamic(light: 0xBF5200, dark: 0xF58C34, midnight: 0xDD864B)  // right side
     static let berry = dynamic(light: 0x15181C, dark: 0xF1F3F5, midnight: 0xCDB896)  // something running right now
     static let rain = dynamic(light: 0x0066B3, dark: 0x5BB4F0, midnight: 0x6F9FCB)   // pee
     static let bark = dynamic(light: 0x6E5540, dark: 0xC4A182, midnight: 0xB09378)   // poop
