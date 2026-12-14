@@ -82,6 +82,14 @@ const optional = <T extends CellType>(type: T) => ({ type, optional: true as con
 const COMMON_CELLS = { at: required("number"), deleted: required("boolean"), note: required("string") };
 
 /**
+ * Who logged an entry, written once when it's made and never by an edit, so entryToRow leaves them out (an edit by
+ * someone else keeps the first author). Entries from before these cells, or made on a phone that isn't signed in,
+ * have neither: unattributed. `loggedBy` is a household member's UserId (`google:<sub>` or `apple:<sub>`);
+ * `loggedByName` is the name of someone without an account: a caregiver link's caregiver, or an imported "logged by".
+ */
+const ATTRIBUTION_CELLS = { loggedBy: optional("string"), loggedByName: optional("string") };
+
+/**
  * Each kind's own cells. A feed's segments are one cell, so its sides never half-merge. `endAt` is absent or
  * null while the feed runs.
  */
@@ -183,7 +191,7 @@ export type Reminder = Simplify<{ id: EntryId } & Fields<typeof REMINDER_CELLS>>
 export type Medicine = Simplify<{ id: EntryId } & Fields<typeof MEDICINE_CELLS>>;
 
 export type EntryOf<K extends Kind> = Simplify<
-	{ id: EntryId; kind: K } & Fields<typeof COMMON_CELLS> & Fields<(typeof KIND_CELLS)[K]>
+	{ id: EntryId; kind: K } & Fields<typeof COMMON_CELLS> & Fields<(typeof KIND_CELLS)[K]> & Fields<typeof ATTRIBUTION_CELLS>
 >;
 /** A parsed entry. Optional fields that weren't recorded are absent. */
 export type Entry = { [K in Kind]: EntryOf<K> }[Kind];
@@ -191,11 +199,14 @@ export type Entry = { [K in Kind]: EntryOf<K> }[Kind];
 /** A row as `entryToRow` writes it: TinyBase cells, with null for an optional field that wasn't recorded. */
 export type EntryRow = Record<string, string | number | boolean | null>;
 
+/** The cells an edit writes: every cell of the kind, but not who logged it. */
 const cellsOf = (kind: Kind): Record<string, CellSpec> => ({ ...COMMON_CELLS, ...KIND_CELLS[kind] });
+/** The cells a stored row is read from. */
+const readCellsOf = (kind: Kind): Record<string, CellSpec> => ({ ...cellsOf(kind), ...ATTRIBUTION_CELLS });
 
 /** Every cell id in the table. A cell shared by kinds, like `durationSeconds`, must mean the same in each. */
 const CELLS = new Map<string, CellSpec>([["kind", required(KINDS)]]);
-for (const cells of [COMMON_CELLS, ...Object.values<Record<string, CellSpec>>(KIND_CELLS)]) {
+for (const cells of [COMMON_CELLS, ATTRIBUTION_CELLS, ...Object.values<Record<string, CellSpec>>(KIND_CELLS)]) {
 	for (const [cellId, spec] of Object.entries(cells)) {
 		const seen = CELLS.get(cellId);
 		if (seen && (seen.type !== spec.type || seen.optional !== spec.optional)) {
@@ -345,7 +356,7 @@ export function parseEntry(id: string, row: Readonly<Record<string, unknown>>): 
 	const kind = row.kind;
 	if (!isKind(kind)) return { ok: false, problem: `kind ${String(kind)} is not a known kind` };
 	const entry: Record<string, unknown> = { id, kind };
-	for (const [cellId, spec] of Object.entries(cellsOf(kind))) {
+	for (const [cellId, spec] of Object.entries(readCellsOf(kind))) {
 		const cell = row[cellId];
 		if (cell === undefined || cell === null) {
 			if (spec.optional) continue;
@@ -360,7 +371,8 @@ export function parseEntry(id: string, row: Readonly<Record<string, unknown>>): 
 
 /**
  * The row to save for an entry: every cell of its kind, with null for an optional field that wasn't recorded,
- * so an edit that clears a field clears it on every phone. Save it with `setPartialRow`: unchanged cells keep
+ * so an edit that clears a field clears it on every phone. Who logged it is left out: set it once, on a new row
+ * (`loggedBy`, `loggedByName`). Save it with `setPartialRow`: unchanged cells keep
  * their old stamps, so a partner's edit to another cell survives. `setRow` would remove cells, which the server
  * refuses.
  */

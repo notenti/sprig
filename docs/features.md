@@ -172,7 +172,9 @@ The full tour of what Sprig does, screen by screen. The [README](../README.md) h
   over five minutes, Today says so under the clocks ("Not synced since 9:40"); Sharing shows the last sync.
   **Delete account** leaves the household (deleting it with its shared entries if no one else is in it), forgets
   the user on the server and signs out; everything stays on the phone. An Apple account confirms with Apple once more,
-  so the server can revoke Sign in with Apple.
+  so the server can revoke Sign in with Apple. A phone that's signed in records who logged each new entry (the
+  account, in `loggedBy`), widget taps included; an edit never changes it, and entries from before, or from a
+  phone that isn't signed in, stay unattributed.
 - **Widgets**. iPhone: "Since last feed" (small, medium with buttons, and the Lock Screen sizes; the rectangular
   Lock Screen one adds the time since the last pump when there was one in the last day) and
   "Quick Log" (start the side up next, or log a pee, poop or both), plus Control Center controls
