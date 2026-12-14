@@ -52,6 +52,19 @@ export const sinceFigure = (at: number, now = Date.now()) => (now - at < 60_000 
 /** "2:15 PM" in the phone's locale. */
 export const time = (at: number) => new Date(at).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' });
 
+/** A time with its day when that isn't today: "2:15 PM", "2:15 PM tomorrow", "2:15 PM yesterday", "Mar 4, 2:15 PM". */
+export function timeOnDay(at: number, now = Date.now()) {
+  const day = (t: number) => {
+    const d = new Date(t);
+    return new Date(d.getFullYear(), d.getMonth(), d.getDate()).getTime();
+  };
+  const days = Math.round((day(at) - day(now)) / 86_400_000);
+  if (days === 0) return time(at);
+  if (days === 1) return `${time(at)} tomorrow`;
+  if (days === -1) return `${time(at)} yesterday`;
+  return dateTime(at);
+}
+
 /** "Today", "Yesterday", or "Tuesday, March 4". */
 export function dayTitle(day: number, now = Date.now()) {
   const today = new Date(now);

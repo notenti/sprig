@@ -37,9 +37,14 @@ The full tour of what Sprig does, screen by screen. The [README](../README.md) h
   first sit on the potty (the small Potty tile is always there) and ends 30 days after the last; there's no
   switch. While training, the since strip's second column is **since pee** (in the potty, an accident or a
   diaper: when to offer the potty next) instead of since diaper.
-  **Coming up** holds only what's due at a time, each with its one action: the next dose of each
-  medicine given lately with the hours between doses set (Gave it opens the medicine at its last
-  dose) and the household's one-off reminders (Done); it's hidden when nothing is due. Sleep starts
+  **To do** holds the day's jobs, each with its one action, checked off once done: each medicine
+  given lately with the hours between doses set, and the household's one-off reminders (Done); it's
+  hidden when there's nothing on it. A medicine given about once a day (20 h or more apart) reads by
+  the day: checked off with the time it was given until midnight, then "Not yet today" with Gave it
+  (which opens the medicine at its last dose) through the next day. A shorter gap reads by the clock:
+  checked off until the next dose is allowed ("again after 2:40 PM"), then "Okay to give now".
+  A dose logged on either phone checks it off, so nobody gives it twice. What's still to do comes
+  first; tap something checked off to see the dose. Sleep starts
   from the + sheet or a shortcut (its timer keeps running with the app closed). A running sleep or
   tummy-time timer moves to the top of Today as an ink card with its clock and Woke up or Stop. **Today so far**
   counts feeds, pee, poop (in a diaper or the potty) and sleep since midnight, and while potty training
@@ -114,7 +119,7 @@ The full tour of what Sprig does, screen by screen. The [README](../README.md) h
   **Babies** the household's babies.
 - **Reminders** (in the menu): **one-off reminders** (what for, and when) are the household's: set
   on either phone, they're in the shared log (the `reminders` table), go off on every phone in the
-  household, and show under Today's Coming up from 12 h before until an hour after, with **Done** to
+  household, and show under Today's To do from 12 h before until an hour after, with **Done** to
   clear them everywhere. The rest are each phone's own, all off at first: a feed due some time after
   the last feed started (every 2 to 4 h), with an optional heads-up 15 min to 1 h before it and the
   due time under Today's Feed ("Due by 3:40 PM"); a medicine's next allowed dose, and a wind-down

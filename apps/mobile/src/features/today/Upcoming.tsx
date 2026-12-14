@@ -1,8 +1,8 @@
-// Today's lower half: a sleep or tummy-time timer that's running, what's coming up (the next dose a medicine
-// allows, the household's one-off reminders), and today so far. Everything else is logged from the + sheet.
+// Today's lower half: a sleep or tummy-time timer that's running, To do (medicine doses, checked off once given,
+// and the household's one-off reminders), and today so far. Everything else is logged from the + sheet.
 import { router } from 'expo-router';
 import { Pressable, View } from 'react-native';
-import { ago, duration, time } from '../../data/format';
+import { ago, duration, time, timeOnDay } from '../../data/format';
 import { elapsed } from '../../data/model';
 import { useReminders } from '../../data/reminders';
 import { addDays, startOfDay, type DayCounts } from '../../data/queries';
@@ -84,39 +84,70 @@ type Item = {
   glyph: Glyph;
   title: string;
   caption: string;
-  button: string;
+  /** Checked off: no action, listed after what's still to do, and the row opens what took care of it. */
+  done?: boolean;
+  button?: string;
   label: string;
   hint?: string;
   onPress: () => void;
   onLongPress?: () => void;
+  at: number;
 };
 
+/** A medicine given about once a day reads by the day ("Not yet today"); a shorter gap reads by the clock. */
+const DAILY_GAP = 20;
+
+/** An item's glyph in a round badge on wash, like Today so far's rows; a faded check once it's done. */
+function Badge({ glyph, done }: { glyph: Glyph; done?: boolean }) {
+  const c = usePalette();
+  return (
+    <View style={{ width: 44, height: 44, borderRadius: 22, alignItems: 'center', justifyContent: 'center', backgroundColor: c.wash }}>
+      <Icon name={done ? 'check' : glyph} role="lead" text="body" color={done ? c.tertiary : c.ink} />
+    </View>
+  );
+}
+
 /**
- * Coming up: only what's due at a time, each with its one action: the next dose of each medicine given lately that
- * has a gap set, and the household's one-off reminders from an hour ago to 12 hours ahead. Hidden when there's nothing.
+ * To do: the day's jobs, each with its one action, checked off once done: each medicine given lately that has a gap
+ * set, and the household's one-off reminders from an hour ago to 12 hours ahead. Hidden when there's nothing. A dose
+ * given on either phone checks its medicine off (a daily one until midnight, others until the next dose is allowed),
+ * so nobody gives it twice.
  * (Sleep isn't here: it starts from the + sheet or a shortcut, and how long the baby's been awake is in Since last.)
  */
-export function ComingUp({ log, now }: { log: Entry[]; now: number }) {
+export function ToDo({ log, now }: { log: Entry[]; now: number }) {
   const c = usePalette();
   const reminders = useReminders();
   const items: Item[] = [];
+  const today = startOfDay(now);
 
-  // A dose stays here until 6 hours after its next one was allowed, then drops off.
-  const doses = nextDoses(log)
-    .filter((d) => d.at >= now - 6 * HOUR)
-    .sort((a, b) => a.at - b.at);
-  for (const d of doses) {
+  for (const d of nextDoses(log)) {
     const gap = medicineGap(d.name) ?? 0;
-    items.push({
-      key: `medicine:${d.name.toLowerCase()}`,
-      glyph: 'medicine',
-      title: d.at > now ? `${d.name} from ${time(d.at)}` : `${d.name} allowed now`,
-      caption: `Last dose ${time(d.at - gap * HOUR)} · ${gap}h apart`,
-      button: 'Gave it',
-      label: `Log a dose of ${d.name}`,
-      hint: 'Opens the medicine at its last dose',
-      onPress: () => router.push({ pathname: '/event', params: { kind: 'medicine', name: d.name } }),
-    });
+    const last = d.last.at;
+    const allowed = d.at <= now;
+    const base = { key: `medicine:${d.name.toLowerCase()}`, title: d.name, at: d.at };
+    const give = (caption: string) =>
+      items.push({
+        ...base,
+        glyph: 'medicine',
+        caption,
+        button: 'Gave it',
+        label: `Log a dose of ${d.name}`,
+        hint: 'Opens the medicine at its last dose',
+        onPress: () => router.push({ pathname: '/event', params: { kind: 'medicine', name: d.name } }),
+      });
+    const given = (caption: string) =>
+      items.push({ ...base, glyph: 'medicine', done: true, caption, label: `${d.name}, ${caption}`, hint: 'Opens the dose', onPress: () => showEntry(d.last) });
+
+    if (gap >= DAILY_GAP) {
+      // By the day: checked off from the dose until midnight, then "Not yet today" until the day after; then it drops off.
+      if (last >= today) given(`Given at ${time(last)} · again tomorrow`);
+      else if (last >= addDays(today, -1)) give(allowed ? `Not yet today · last ${time(last)}` : `Not yet today · okay after ${time(d.at)}`);
+    } else if (!allowed) {
+      // By the clock: checked off until the next dose is allowed, then it can be given until 6 hours past that.
+      given(`Given at ${time(last)} · again after ${time(d.at)}`);
+    } else if (d.at >= now - 6 * HOUR) {
+      give(`Okay to give now · last ${time(last)}`);
+    }
   }
 
   // A one-off reminder, set on either phone, until it's done or an hour after it went off.
@@ -126,7 +157,7 @@ export function ComingUp({ log, now }: { log: Entry[]; now: number }) {
       key: `reminder:${r.id}`,
       glyph: 'bell',
       title,
-      caption: r.at > now ? `Reminder at ${time(r.at)}` : `Reminder went off ${ago(r.at, now)}`,
+      caption: r.at > now ? `At ${timeOnDay(r.at, now)}` : `Went off ${ago(r.at, now)}`,
       button: 'Done',
       label: `${title} done`,
       hint: r.at > now ? "Removes the reminder from every phone, so it won't go off" : 'Removes the reminder from every phone',
@@ -134,42 +165,75 @@ export function ComingUp({ log, now }: { log: Entry[]; now: number }) {
         Tracker.removeReminder(r.id);
         tap();
       },
+      at: r.at,
     });
   }
+
+  // What's still to do first, soonest first; what's checked off after it.
+  items.sort((a, b) => Number(!!a.done) - Number(!!b.done) || a.at - b.at);
 
   if (!items.length) return null;
   return (
     <View>
       <Hairline />
       <View style={{ height: 18 }} />
-      <SectionHead title="Coming up" />
-      {items.map((it, i) => (
-        <View key={it.key}>
-          {i > 0 && <Hairline />}
-          <View style={{ flexDirection: 'row', alignItems: 'center', gap: 14, paddingVertical: 12 }}>
-            <Icon name={it.glyph} role="lead" text="title3" color={c.ink} />
+      <SectionHead title="To do" />
+      {items.map((it, i) => {
+        const body = (
+          <>
+            <Badge glyph={it.glyph} done={it.done} />
             <View style={{ flex: 1, gap: 2 }}>
-              <Text variant="body" weight={600} numberOfLines={2}>
+              {/* Done: the name is struck and faded so what's left stands out; the caption stays
+                  readable, since when it was given is what you come looking for. */}
+              <Text
+                variant="subheadline"
+                weight={600}
+                tone={it.done ? 'tertiary' : 'ink'}
+                figures
+                numberOfLines={1}
+                style={it.done && { textDecorationLine: 'line-through' }}
+              >
                 {it.title}
               </Text>
               <Text variant="footnote" tone="secondary" figures numberOfLines={1}>
                 {it.caption}
               </Text>
             </View>
-            <LineButton
-              style={{ minHeight: 44, paddingHorizontal: 16, borderRadius: 22 }}
-              onPress={it.onPress}
-              onLongPress={it.onLongPress}
-              accessibilityLabel={it.label}
-              accessibilityHint={it.hint}
-            >
-              <Text variant="subheadline" weight={600} color={c.ink}>
-                {it.button}
-              </Text>
-            </LineButton>
+          </>
+        );
+        return (
+          <View key={it.key}>
+            {i > 0 && <Hairline />}
+            {it.button ? (
+              <View style={{ flexDirection: 'row', alignItems: 'center', gap: 14, paddingVertical: 11 }}>
+                {body}
+                <LineButton
+                  style={{ minHeight: 44, paddingHorizontal: 16, borderRadius: 22 }}
+                  onPress={it.onPress}
+                  onLongPress={it.onLongPress}
+                  accessibilityLabel={it.label}
+                  accessibilityHint={it.hint}
+                >
+                  <Text variant="subheadline" weight={600} color={c.ink}>
+                    {it.button}
+                  </Text>
+                </LineButton>
+              </View>
+            ) : (
+              // Checked off: no action; the row opens what took care of it.
+              <Pressable
+                onPress={it.onPress}
+                accessibilityRole="button"
+                accessibilityLabel={it.label}
+                accessibilityHint={it.hint}
+                style={({ pressed }) => ({ flexDirection: 'row', alignItems: 'center', gap: 14, paddingVertical: 11, opacity: pressed ? 0.6 : 1 })}
+              >
+                {body}
+              </Pressable>
+            )}
           </View>
-        </View>
-      ))}
+        );
+      })}
       <View style={{ height: 10 }} />
     </View>
   );
