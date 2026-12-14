@@ -94,6 +94,21 @@ describe("an entry and its row", () => {
 		expect(parseEntry(diaper.id, store.getRow(ENTRIES, diaper.id))).toEqual({ ok: true, entry: edited });
 	});
 
+	it("reads who logged an entry, and an edit never rewrites it", () => {
+		const diaper = FULL[1] as Extract<Entry, { kind: "diaper" }>;
+		const store = phoneStore();
+		store.setPartialRow(ENTRIES, diaper.id, { ...entryToRow(diaper), loggedBy: "google:123" });
+		expect(isValidCell(ENTRIES, diaper.id, "loggedBy", "google:123")).toBe(true);
+		expect(isValidCell(ENTRIES, diaper.id, "loggedByName", "Grandma")).toBe(true);
+		expect(isValidCell(ENTRIES, diaper.id, "loggedByName", 3)).toBe(false);
+		expect(entryToRow({ ...diaper, loggedByName: "Grandma" })).not.toHaveProperty("loggedByName");
+		store.setPartialRow(ENTRIES, diaper.id, entryToRow({ ...diaper, note: "edited" }));
+		expect(parseEntry(diaper.id, store.getRow(ENTRIES, diaper.id))).toEqual({
+			ok: true,
+			entry: { ...diaper, note: "edited", loggedBy: "google:123" },
+		});
+	});
+
 	it("ignores cells of other kinds when reading", () => {
 		const bath = FULL[8];
 		expect(parseEntry(bath.id, { ...entryToRow(bath), pee: true })).toEqual({ ok: true, entry: bath });

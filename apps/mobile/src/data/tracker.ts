@@ -8,6 +8,7 @@ import { entries, entriesTable, entry } from './log';
 import { other, runningSegment, totalSeconds, type DiaperKind, hasPee, hasPoop } from './model';
 import { activeFeed, lastEvent, runningEvent, suggestedSide } from './queries';
 import { MEDICINES, medicineToRow, REMINDERS, reminderToRow, timesCell, type EntryId, type Medicine } from '@sprig/shared';
+import { authorCells } from './author';
 import { currentBaby } from './babies';
 import {
   dateKey,
@@ -31,8 +32,12 @@ import { store } from './store';
 /** A new row id: a lowercase UUID, which the server requires. */
 const newId = () => uuid().toLowerCase();
 
-/** Writes to the shown baby's log. */
-const write = (e: Entry) => store.setPartialRow(entriesTable(), e.id, entryToRow(e) as Record<string, never>);
+/** Writes to the shown baby's log. A new entry also says who logged it; an edit never changes that. */
+function write(e: Entry) {
+  const table = entriesTable();
+  const by = store.hasRow(table, e.id) ? {} : authorCells();
+  store.setPartialRow(table, e.id, { ...entryToRow(e), ...by } as Record<string, never>);
+}
 
 /** A blank event of a kind: every field present, nothing set. */
 export function blankEvent(kind: EventKind, at = Date.now()): EventEntry {

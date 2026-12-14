@@ -19,9 +19,6 @@ The plan, with each step's detail and what's done: [docs/public-release.md](docs
 
 In order: each needs the one before.
 
-- [ ] Record who logged each entry: a new optional cell, set on new entries only; old entries stay unattributed
-- [ ] Caregiver links on the server: made and revoked by household members, one baby, 30 days and renewable, read the last 48 hours, write only feeds and diapers through the same validation, marked with the caregiver's name
-- [ ] The page a caregiver link opens (sprigbaby.app/c/<token>), served by the Worker, no app or account: since-strip, Coming up, Log feed and Log diaper, Sprig's palette and type, light and dark
 - [ ] Settings › Sharing › Caregivers: create, name, send, renew and revoke links; a caregiver's name on their entries in History and the entry details
 - [ ] Who did what (opt-in, off by default): night feeds and diapers by person for History's range
 
@@ -31,7 +28,6 @@ In order: each needs the one before.
 
 ## Milk storage
 
-- [ ] Bottle timers: a "use by" countdown when a bottle is made (formula and breast milk differ, per the CDC), on Today's running-timer card, with a reminder
 - [ ] Freezer stash: bags from a pump entry or by hand (amount, date pumped), oldest first, "use this one next", used or thrown out, age warnings; in the + sheet, not a Today section
 
 ## Doctor
@@ -46,10 +42,6 @@ In order: each needs the one before.
 ## Milestones
 
 - [ ] The CDC's "Learn the Signs. Act Early." checklist by age on Baby, tick one to date it; ticked ones on the doctor report
-
-## Bedside
-
-- [ ] Bedside mode: full screen in Midnight, time since the last feed and the side up next, tap anywhere to start it, Done from the same screen, screen kept awake; from Today's menu
 
 ## Widgets and Live Activities
 

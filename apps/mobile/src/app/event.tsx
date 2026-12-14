@@ -28,6 +28,7 @@ import {
 } from '../data/schema';
 import { findMedicine, isInUse, lastDoseOf, medicineKey, medicines as savedMedicines, medicineSummary, scheduleOf, useMedicines, type Medicine } from '../data/medicines';
 import { dueCaption, dueState, medicineGap, nextDoseAt } from '../reminders/medicine';
+import { askForReminders, syncReminders } from '../reminders/schedule';
 import * as Tracker from '../data/tracker';
 import * as Units from '../data/units';
 import { DateTimeField, DeleteButton, MissingEntry, NoteField, NumberInput, numberText, parseNumber, Row, Section, Sheet, TextField } from '../features/editor/Form';
@@ -321,8 +322,12 @@ function EventForm({ params, existing, kind }: { params: Params; existing: Event
                     Tracker.startBottle(d.contents);
                     success();
                     router.back();
+                    // The bottle reminds at its use-by: the first one asks to allow notifications (only once).
+                    askForReminders()
+                      .then((ok) => (ok ? syncReminders(entries()) : undefined))
+                      .catch(() => undefined);
                   }}
-                  accessibilityHint="Starts timing now. Set the amount when it's done."
+                  accessibilityHint={`Starts timing now, with a reminder at its use-by (${d.contents === 'formula' ? '1 hour' : '2 hours'}). Set the amount when it's done.`}
                 >
                   <ButtonLabel title="Start bottle timer" glyph="feed" center />
                 </LineButton>

@@ -1,5 +1,13 @@
 import {
 	ERROR_STATUS,
+	isCaregiverToken,
+	parseCaregiverLog,
+	parseCaregiverRef,
+	parseCaregiverRequest,
+	type CaregiverCreated,
+	type CaregiverLink,
+	type CaregiverLogged,
+	type CaregiversResponse,
 	isHouseholdId,
 	parseAccountDeletion,
 	parseDeviceRemoval,
@@ -16,6 +24,7 @@ import {
 } from "@sprig/shared";
 import { parseAppleSignInConfig, revokeAppleTokens, type AppleSignInConfig } from "./apple.ts";
 import { issueSession, parseAuthConfig, verifyIdToken, verifySession, type AuthConfig } from "./auth.ts";
+import { caregiverPage } from "./caregiver-page.ts";
 import { Directory, DIRECTORY } from "./directory.ts";
 import { Household, USER_HEADER } from "./household.ts";
 
@@ -61,6 +70,28 @@ const ROUTES: Record<string, (call: Call) => Promise<Response>> = {
 
 	"POST /household/leave": async ({ user, directory }) => {
 		const result = await directory.leave(user);
+		return "error" in result ? fail(result.error) : noContent();
+	},
+
+	"POST /caregivers": async ({ request, user, directory }) => {
+		const body = parseCaregiverRequest(await readJson(request));
+		return body ? reply<CaregiverCreated>(await directory.createCaregiverLink(user, body), 201) : fail("bad_request");
+	},
+
+	"GET /caregivers": async ({ user, directory }) => {
+		const links = await directory.caregiverLinks(user);
+		return "error" in links ? fail(links.error) : json<CaregiversResponse>({ links });
+	},
+
+	"POST /caregivers/renew": async ({ request, user, directory }) => {
+		const ref = parseCaregiverRef(await readJson(request));
+		return ref ? reply<CaregiverLink>(await directory.renewCaregiverLink(user, ref.id)) : fail("bad_request");
+	},
+
+	"POST /caregivers/revoke": async ({ request, user, directory }) => {
+		const ref = parseCaregiverRef(await readJson(request));
+		if (!ref) return fail("bad_request");
+		const result = await directory.revokeCaregiverLink(user, ref.id);
 		return "error" in result ? fail(result.error) : noContent();
 	},
 
@@ -123,10 +154,45 @@ async function signIn(provider: Provider, request: Request, config: AuthConfig):
 	return json<SignInResponse>({ user: verified.user, ...(await issueSession(verified.user, config)) });
 }
 
+/**
+ * A caregiver link: no session, the token in the path is the credential. A wrong, revoked or expired token gets
+ * link_not_found and nothing else. Each link may make MAX_REQUESTS_PER_MINUTE requests a minute.
+ */
+async function caregiver(request: Request, token: string, action: string, exports: Cloudflare.Exports): Promise<Response> {
+	const directory = exports.Directory.getByName(DIRECTORY);
+	const link = await directory.caregiverLink(token);
+	if (!link) return fail("link_not_found");
+	if (!(await directory.admit(`caregiver:${link.id}` as UserId))) return fail("too_many_requests");
+	const household = exports.Household.getByName(link.household);
+	const route = `${request.method} ${action}`;
+	if (route === "GET /data") {
+		const view = await household.caregiverView(link);
+		return view ? json(view) : fail("link_not_found");
+	}
+	if (route === "POST /log") {
+		const log = parseCaregiverLog(await readJson(request));
+		if (!log) return fail("bad_request");
+		const result = await household.caregiverLog(link, log);
+		return "error" in result ? fail(result.error) : json<CaregiverLogged>({ id: log.id as CaregiverLogged["id"] }, result.created ? 201 : 200);
+	}
+	if (route === "POST /undo") {
+		const ref = parseCaregiverRef(await readJson(request));
+		if (!ref) return fail("bad_request");
+		const result = await household.caregiverUndo(link, ref.id);
+		return "error" in result ? fail(result.error) : noContent();
+	}
+	return fail(["", "/data", "/log", "/undo"].includes(action) ? "method_not_allowed" : "not_found");
+}
+
 async function handle(request: Request, env: Env, exports: Cloudflare.Exports): Promise<Response> {
 	const config = parseAuthConfig(env);
 	if (!config) return fail("server_error");
 	const { pathname } = new URL(request.url);
+
+	const link = pathname.match(/^\/c\/([^/]+)(\/[a-z]+)?$/);
+	// The page is the same for every link, a wrong one too: it asks for the data, which is where the token counts.
+	if (link && !link[2] && request.method === "GET") return caregiverPage();
+	if (link) return isCaregiverToken(link[1]) ? caregiver(request, link[1], link[2] ?? "", exports) : fail("link_not_found");
 
 	const provider = PROVIDERS.find((name) => pathname === `/auth/${name}`);
 	if (provider) return request.method === "POST" ? signIn(provider, request, config) : fail("method_not_allowed");

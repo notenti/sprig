@@ -11,7 +11,8 @@ import { moveLocalReminders } from '../data/reminders';
 import { whenReady } from '../data/store';
 import { DrawerProvider } from '../features/drawer/Drawer';
 import { sharingState, startSharing } from '../sync/session';
-import { useMidnight, usePalette } from '../ui/theme';
+import { midnight } from '../ui/palette';
+import { useMidnight, usePalette, useReduceMotion } from '../ui/theme';
 import { startDrainingPending } from '../widgets/pending';
 import { startPublishing } from '../widgets/publish';
 
@@ -23,6 +24,7 @@ export default function RootLayout() {
   const { appearance } = useSettings();
   const isMidnight = useMidnight();
   const scheme = useColorScheme();
+  const reduceMotion = useReduceMotion();
 
   // Settings › Display › Appearance: the whole app, its sheets and alerts follow it. Midnight is dark to the
   // system, so its menus, alerts and keyboard never flash white. The widgets follow the phone.
@@ -91,6 +93,11 @@ export default function RootLayout() {
         <Stack.Screen name="medicine" options={sheet} />
         <Stack.Screen name="question" options={sheet} />
         <Stack.Screen name="report" />
+        {/* Always Midnight, with no status bar to light the room. */}
+        <Stack.Screen
+          name="bedside"
+          options={{ animation: reduceMotion ? 'none' : 'fade', statusBarHidden: true, statusBarStyle: 'light', contentStyle: { backgroundColor: midnight.paper } }}
+        />
       </Stack>
     </DrawerProvider>
   );

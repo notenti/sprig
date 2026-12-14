@@ -12,6 +12,7 @@
 //   PUT    /device                    DeviceRequest -> 204 (this install's push token; replaces its previous one)
 //   DELETE /device                    DeviceRemoval -> 204 (before signing out)
 //   DELETE /account                   AccountDeletion -> 204 (leaves or deletes the household, forgets the user)
+//   /caregivers and /c/<token>        caregiver links: see caregivers.ts
 //
 // A failed request answers `ErrorResponse` with the status in ERROR_STATUS.
 
@@ -85,6 +86,12 @@ export const ERROR_STATUS = {
 	invite_expired: 410,
 	/** /household/sync without a WebSocket upgrade. */
 	upgrade_required: 426,
+	/** The household already holds MAX_CAREGIVER_LINKS links. */
+	too_many_links: 409,
+	/** No live caregiver link has this token: wrong, revoked or expired. Also a link id the household doesn't have. */
+	link_not_found: 404,
+	/** A caregiver's log with an id already used by another entry, or an undo of an entry the link didn't log. */
+	conflict: 409,
 	/** Five wrong codes in the past hour. */
 	too_many_attempts: 429,
 	/** Too many requests a minute, or households made a day, for one user. Wait, then try again. */
