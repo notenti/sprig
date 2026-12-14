@@ -84,6 +84,9 @@ Every buzz is one word from `apps/mobile/src/ui/haptics.ts`, so the same thing a
   visual partner of `haptic.logged`.
 - **`pressedSolid`** (`src/ui/palette.ts`). A solid fill's pressed shade: a little deeper by day, a stronger wash at
   Midnight. `Press` takes it as `fill.pressed` for solid buttons and chosen chips.
+- **`Turn`** (`src/ui/arrive.tsx`). Something that steps to its next or previous page (a day in History, Welcome's
+  two steps) brings the new page in from the side it stepped toward, a 32-point nudge on `row` fading up from 30 %.
+  The page is keyed, so the nudge starts in the frame the page is first drawn.
 - **`Segmented`** has a thumb that slides on `thumb`.
 - **The drawer** follows the finger and closes at the speed it's thrown.
 
@@ -105,6 +108,8 @@ Every buzz is one word from `apps/mobile/src/ui/haptics.ts`, so the same thing a
 | A hold landing (+ sheet, Shortcuts) | Medium | `hold`, the same as every hold |
 | Shortcuts | Tiles slid to a new slot on a 220 ms timing | Tiles spring to their slot, and from under the finger when dropped; a lifted tile springs back down |
 | Display's Midnight hours | Rows below slid on a 220 ms timing | They ride `row`, like every list |
+| Step a day in History | The list swapped in place | The new day comes in from the side you stepped toward: earlier from the left |
+| Welcome's steps | Swapped in place | The baby step comes in from the right; Back brings the first in from the left |
 | Springs | 7 inline configs, 3 of them copies | 10 named tokens, each with its intent, checked by `npm test` |
 
 ## Measuring it
