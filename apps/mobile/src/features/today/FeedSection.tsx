@@ -8,6 +8,7 @@ import { Alert, Pressable, View } from 'react-native';
 import Reanimated, { cancelAnimation, Easing, useAnimatedStyle, useSharedValue, withRepeat, withSequence, withTiming } from 'react-native-reanimated';
 import { contentsTitle } from '../../data/describe';
 import { clock, duration, time } from '../../data/format';
+import { bottleUseBy } from '../../data/milk';
 import { elapsed, lastSide, other, runningSide, sideName, sideSeconds } from '../../data/model';
 import type { EventEntry, FeedEntry, Side } from '../../data/schema';
 import * as Tracker from '../../data/tracker';
@@ -326,14 +327,15 @@ function BottleTile({ bottle }: { bottle: EventEntry }) {
   const title = `Bottle${bottle.contents ? ` of ${contentsTitle(bottle.contents).toLowerCase()}` : ''}`;
   const seconds = elapsed(bottle, now);
   const clockText = clock(seconds);
+  const useBy = useByLine(bottle, now);
   return (
     <Pressable
       onPress={() => router.push({ pathname: '/event', params: { id: bottle.id } })}
       accessibilityRole="button"
-      accessibilityLabel={`${title}, ${clockText}`}
+      accessibilityLabel={`${title}, ${clockText}${useBy ? `. ${useBy}` : ''}`}
       accessibilityHint="Opens the bottle"
       style={({ pressed }) => ({
-        height: TILE_H,
+        minHeight: TILE_H,
         borderRadius: TILE,
         backgroundColor: fill,
         opacity: pressed ? 0.85 : 1,
@@ -343,10 +345,24 @@ function BottleTile({ bottle }: { bottle: EventEntry }) {
         paddingVertical: 12,
       })}
     >
-      <TimerFace glyph="bottle" title={title} seconds={seconds} ink={ink} />
+      <View style={{ flex: 1 }}>
+        <TimerFace glyph="bottle" title={title} seconds={seconds} ink={ink} />
+        {useBy && (
+          <Text variant="footnote" weight={600} figures color={ink} numberOfLines={1} style={{ opacity: c.night ? 1 : 0.85 }}>
+            {useBy}
+          </Text>
+        )}
+      </View>
       <TippingBottle color={ink} />
     </Pressable>
   );
+}
+
+/** "Use by 3:10 PM · 48m left", then "Past use by 3:10 PM" (the CDC's limit for its contents, src/data/milk.ts). */
+function useByLine(bottle: EventEntry, now: number): string | null {
+  const at = bottleUseBy(bottle);
+  if (at === null) return null;
+  return at > now ? `Use by ${time(at)} · ${duration(Math.ceil((at - now) / 60_000) * 60)} left` : `Past use by ${time(at)}`;
 }
 
 /** The bottle tips back and forth while it's being fed. Still with Reduce Motion, and at Midnight. */

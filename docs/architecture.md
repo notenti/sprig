@@ -61,3 +61,15 @@ session for a made-up user such as `google:test-a` with that secret (HS256, issu
 audience `sprig-session`), and paste it into Settings › Sharing › Sign in with a session in a debug
 build. On the Android emulator run `adb reverse tcp:8787 tcp:8787` and use `http://localhost:8787`,
 as on the iOS Simulator.
+
+## Caregiver links
+
+A household member can make a link for someone who looks after the baby without the app or an account
+(`packages/shared/src/caregivers.ts` has the endpoints). The Directory keeps each link: its household, one baby,
+the caregiver's name, 30 days from when it was made or last renewed, and only the SHA-256 of its token (32 random
+bytes), so the phone that made a link is the one that can send it again. A request to `/c/<token>/…` needs no
+session: the Worker hashes the token, and a wrong, revoked or expired one gets `link_not_found` and nothing else.
+The Household then reads that baby's last 48 hours, or writes a bottle or diaper the way a phone's change is
+checked (`isValidCell`, the household's limits), with `loggedByName` set to the caregiver's name. It remembers
+which entries each link logged, for 48 hours, so a caregiver can undo their own and nothing else.
+

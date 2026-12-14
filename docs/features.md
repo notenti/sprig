@@ -20,7 +20,11 @@ The full tour of what Sprig does, screen by screen. The [README](../README.md) h
   feed move the row on the same belt as Diaper's: the side clocks come in from the left as the Start row
   leaves to the right, and the other way after Done. Bottles count as a
   feed but don't change which breast is next. A bottle can be logged afterwards or timed with the
-  bottle timer. **Diaper** (headed **Diaper and potty** while potty training) is a row of what you did:
+  bottle timer. A timed bottle shows its use-by under the clock ("Use by 3:10 PM · 48m left", then "Past use by"),
+  counted from the start of the feed by the CDC's limits: formula within 1 hour, breast milk within 2 hours once
+  warmed or at room temperature (`src/data/milk.ts` cites the pages). Every phone in the household reminds at the
+  use-by while the bottle is still running, with no switch to turn on; the first bottle timer asks to allow
+  notifications. **Diaper** (headed **Diaper and potty** while potty training) is a row of what you did:
   a diaper change, a sit on the potty, or (while training) an accident, each in its own place, with the one
   done last big and solid with when it was. Tap one and the same row becomes what happened: Pee and Poop big
   in their colors, then Both, and Dry for a diaper or Nothing for the potty (an accident is pee, poop or
@@ -79,6 +83,13 @@ The full tour of what Sprig does, screen by screen. The [README](../README.md) h
   stops it at the time picked. Nothing changes until answered.
 - **Menu**: the button at Today's top left slides a menu in from the left with History and Baby, and
   Settings at the foot. Tap outside it, swipe it left or press Back to close.
+- **Bedside** (in the menu): one dark screen for feeding in the night, always in Midnight whatever
+  Appearance says, with no status bar, and the phone kept awake while it's open. Between feeds it shows the
+  time since the last feed, large, and the side up next (a bottle counts as a feed but doesn't change the
+  side); a tap anywhere starts that side. While a feed runs it shows its clock and side, with Switch to the
+  other side (or Resume, if paused) and Done; a bottle timer shows its clock, and Done opens its sheet.
+  Starting and finishing are the same as on Today, so the widgets, the Live Activity and Android's feed
+  notification follow. Close at the top right, swiping back or Back leaves it.
 - **History**: everything logged, looked back on, by Day or by Range (with arrows, and Today or Now to
   come back). A **day** is a plain list of what was logged, with nothing to measure against: a line of counts
   (feeds, diapers, asleep), then every entry in order under Night, Morning, Afternoon and Evening, each

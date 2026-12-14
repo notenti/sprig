@@ -19,6 +19,7 @@ const PLACES: { title: string; glyph: Glyph; href: Href }[] = [
   { title: 'History', glyph: 'history', href: '/log' },
   { title: 'Baby', glyph: 'growth', href: '/baby' },
   { title: 'Reminders', glyph: 'bell', href: '/reminders' },
+  { title: 'Bedside', glyph: 'appearanceMidnight', href: '/bedside' },
 ];
 
 export function DrawerProvider({ children }: { children: ReactNode }) {
