@@ -59,6 +59,11 @@ The full tour of what Sprig does, screen by screen. The [README](../README.md) h
   (or on a day with a potty entry) the trips that came to something in the potty and the accidents; it
   lists the latest three entries, with the whole day one tap away in History. A potty pee or poop counts
   for "since pee" and "since poop".
+  **While you were away**: opening the app after 3 hours or more out of it (on this phone), Today says under the
+  clocks what was logged meanwhile, usually by a partner: the feeds with the last one's time and the side it ended
+  on, the diapers (and potty trips) with how many had pee and poop, and the sleep. It shows only when one of those
+  was logged, and goes away on a tap or when Today is scrolled. When the app was last open is kept on the phone,
+  not in the shared log.
 - **The + sheet** logs everything else in one tap: tummy time and sleep start their timer now;
   pumping, bath, solids (foods, how much, how it went, a possible allergic reaction), potty (pee or
   poop, in the potty or an accident), medicine, temperature (with a fever flag at 100.4 °F / 38 °C)

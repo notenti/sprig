@@ -3,6 +3,7 @@ import { Platform, useWindowDimensions, View } from 'react-native';
 import Reanimated, { type EntryAnimationsValues, useAnimatedRef, useAnimatedScrollHandler, useSharedValue, withDelay, withSpring, withTiming } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import * as Haptics from 'expo-haptics';
+import { dismissAway } from '../data/away';
 import { useEntries } from '../data/log';
 import { Redirect } from 'expo-router';
 import { useSettings } from '../data/settings';
@@ -11,6 +12,7 @@ import { addShortcut, useShortcuts, type ShortcutKind } from '../data/shortcuts'
 import { useDrawer } from '../features/drawer/Drawer';
 import { LogNowSheet, type Rect } from '../features/lognow/LogNowSheet';
 import { FeedSection } from '../features/today/FeedSection';
+import { AwayNote } from '../features/today/AwayNote';
 import { SyncNote } from '../features/today/SyncNote';
 import { StaleTimerNote } from '../features/today/StaleTimerNote';
 import { SinceStrip } from '../features/today/Sections';
@@ -135,6 +137,7 @@ export default function Today() {
         ref={scroll}
         scrollEnabled={scrollOn}
         onMomentumScrollEnd={(e) => (scrollY.current = e.nativeEvent.contentOffset.y)}
+        onScrollBeginDrag={dismissAway}
         onScrollEndDrag={(e) => (scrollY.current = e.nativeEvent.contentOffset.y)}
         onScroll={onScroll}
         scrollEventThrottle={16}
@@ -165,6 +168,7 @@ export default function Today() {
           </View>,
         )}
         <WelcomeNote />
+        <AwayNote />
         <SyncNote />
         <StaleTimerNote />
         {/* Each section under its heading, with a hairline above it. */}

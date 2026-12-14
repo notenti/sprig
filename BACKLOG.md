@@ -23,10 +23,6 @@ In order: each needs the one before.
 - [ ] Settings › Sharing › Caregivers: create, name, send, renew and revoke links; a caregiver's name on their entries in History and the entry details
 - [ ] Who did what (opt-in, off by default): night feeds and diapers by person for History's range
 
-## Handoff
-
-- [ ] "While you were away" on Today after 3 hours or more away, if something was logged: feeds (last time and side), diapers, sleep; goes on scroll or a tap
-
 ## Milk storage
 
 - [ ] Freezer stash: bags from a pump entry or by hand (amount, date pumped), oldest first, "use this one next", used or thrown out, age warnings; in the + sheet, not a Today section
