@@ -24,6 +24,7 @@ import * as SecureStore from 'expo-secure-store';
 import { useSyncExternalStore } from 'react';
 import { AppState, Platform } from 'react-native';
 import { signInWithGoogle, signOutOfGoogle } from '../../modules/google-sign-in';
+import { setAuthor } from '../data/author';
 import { resetLog, store } from '../data/store';
 import { startSync, type SyncClient, type SyncStatus } from './client';
 import { GOOGLE_SERVER_CLIENT_ID, SERVER_URL } from './config';
@@ -91,6 +92,7 @@ let snapshot: SharingState = { user: null, label: null, household: null, status:
 const listeners = new Set<() => void>();
 
 function emit() {
+  setAuthor(account?.user ?? null);
   snapshot = {
     user: account?.user ?? null,
     label: account?.label ?? null,
