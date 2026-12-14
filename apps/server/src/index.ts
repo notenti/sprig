@@ -16,6 +16,7 @@ import {
 } from "@sprig/shared";
 import { parseAppleSignInConfig, revokeAppleTokens, type AppleSignInConfig } from "./apple.ts";
 import { issueSession, parseAuthConfig, verifyIdToken, verifySession, type AuthConfig } from "./auth.ts";
+import { caregiverPage } from "./caregiver-page.ts";
 import { Directory, DIRECTORY } from "./directory.ts";
 import { Household, USER_HEADER } from "./household.ts";
 
