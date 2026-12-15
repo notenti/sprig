@@ -6,6 +6,7 @@
 //   sprig://dev?do=signin&server=…&token=…       sign in with a session from a local Worker (past the Welcome)
 //   sprig://dev?do=share                         start a household (signed in, not in one yet)
 //   sprig://dev?do=signout
+//   sprig://dev?do=crash                         throw while drawing, to show the crash screen
 //
 // Every action ends by writing the state file, with `nonce` echoed and `error` set if it failed, then goes to `to`
 // (a route such as /log; Today when absent).
@@ -37,6 +38,8 @@ async function act(p: Params) {
       return createHousehold();
     case 'signout':
       return signOut();
+    case 'crash':
+      return;
     default:
       throw new Error(`unknown action ${p.do}`);
   }
@@ -58,6 +61,7 @@ function writeState(p: Params, error: string | null) {
 
 export default function Dev() {
   const params = useLocalSearchParams<Params>();
+  if (__DEV__ && params.do === 'crash') throw new Error('A test crash from sprig://dev');
   useEffect(() => {
     if (!__DEV__) {
       router.replace('/');

@@ -258,10 +258,16 @@ The full tour of what Sprig does, screen by screen. The [README](../README.md) h
   leaves earlier doses under the old name. Each phone's hours between doses from before moved here
   at the first launch.
 - **Settings**: a short list grouped by who a setting reaches: **This phone** (Display; Details when logging; Add
-  widget, on Android), **Shared** (Sharing; Caregivers, once sharing) and **Your data** (Export; Import), then About.
+  widget, on Android), **Shared** (Sharing; Caregivers, once sharing) and **Your data** (Export; Import), then Send feedback and About.
   Each row says what it is set to and opens a page of its own. What's about the baby is in the menu. About has the version, that Sprig isn't medical advice, the
   credits, and links to the privacy policy and support pages once the website's address is set
-  (`expo.extra.siteUrl`).
+  (`expo.extra.siteUrl`). **Send feedback**, above About, opens an email to support@sprigbaby.app with Sprig's version
+  and build, the phone and its system, and whether it shares, under a line for the parent's own words; with no mail app
+  it says where to write and what to include.
+- **When something breaks**: if a screen throws while drawing, Sprig shows **Something went wrong** instead of a blank
+  screen. It says that what was logged is still on the phone and offers **Try again** (back to Today), **Save a copy
+  of everything** (the Sprig file, as Export makes it) and **Email us what happened** (the feedback email, with the
+  error). Debug builds show it with `sprig://dev?do=crash`.
 - **Units**: Settings › Display › Units, three rows with a small control each. Measurements: Auto (from the region),
   Metric or US. Temperature: Auto (goes with measurements), °C or °F. Time: Auto (the phone's 24-hour switch), 12h or
   24h; Today, History, the editor, the charts' hour labels and the widgets all follow it.
