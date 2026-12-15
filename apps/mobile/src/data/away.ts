@@ -3,7 +3,7 @@
 //
 // When the app was last in the foreground is this phone's own, kept in the key-value store, never in the synced
 // log. It's written when the app leaves the foreground and once a minute while it's in it, so a crash or a kill
-// doesn't lose it. The away window lasts until the person scrolls Today, taps the summary, or leaves the app.
+// doesn't lose it. The away window lasts until the person puts its sheet away or leaves the app.
 import Storage from 'expo-sqlite/kv-store';
 import { useSyncExternalStore } from 'react';
 import { AppState } from 'react-native';
@@ -57,7 +57,7 @@ export function watchForeground() {
   });
 }
 
-/** Scrolling Today or tapping the summary puts it away. */
+/** Putting the sheet away (app/while-away.tsx) ends the window. */
 export const dismissAway = () => set(null);
 
 /** Debug builds (sprig://away): open an away window by hand. */

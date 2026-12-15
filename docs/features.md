@@ -76,11 +76,11 @@ The full tour of what Sprig does, screen by screen. The [README](../README.md) h
   (or on a day with a potty entry) the trips that came to something in the potty and the accidents; it
   lists the latest three entries, with the whole day one tap away in History. Each count tile opens what it counted (a chevron after its label says so): today's feeds, pee, poop, sleep, trips in the potty or accidents, newest first, counted by the same rule as the tile so the figures always match (a pee-and-poop diaper is in both Pee and Poop; Sleep lists every sleep that touched today, and says when last night's counts only from midnight). Tap a row to open it in full. A potty pee or poop counts
   for "since pee" and "since poop".
-  **While you were away**: opening the app after 3 hours or more out of it (on this phone), a sheet rises over
+  **While you were away**: opening the app after 3 hours or more out of it (on this phone), a system sheet rises over
   Today with what was logged meanwhile, usually by a partner: the feeds with the last one's time and the side it
   ended on, the diapers (and potty trips) with how many had pee and poop, and the sleep with when the baby woke
-  (or "Asleep since"). It shows only when one of those was logged, and only on Today; Got it, a tap outside it or
-  a swipe down puts it away. When the app was last open is kept on the phone, not in the shared log.
+  (or "Asleep since"). It shows only when one of those was logged, and only on Today; Got it or a swipe down puts
+  it away. When the app was last open is kept on the phone, not in the shared log.
 - **The + sheet** logs everything else in one tap: tummy time and sleep start their timer now;
   pumping, bath, solids (foods, how much, how it went, a possible allergic reaction), potty (pee or
   poop, in the potty or an accident), medicine, temperature (with a fever flag at 100.4 °F / 38 °C),
