@@ -12,6 +12,9 @@ export const addDays = (day: number, n: number) => {
   return new Date(d.getFullYear(), d.getMonth(), d.getDate() + n).getTime();
 };
 
+/** The days (their midnights) with anything logged, counted on the day each entry starts. */
+export const loggedDays = (log: Entry[]) => new Set(log.map((e) => startOfDay(e.at)));
+
 export const activeFeed = (log: Entry[]) => log.find((e): e is FeedEntry => isFeed(e) && feedIsActive(e));
 export const lastFinishedFeed = (log: Entry[]) => log.find((e): e is FeedEntry => isFeed(e) && !feedIsActive(e));
 

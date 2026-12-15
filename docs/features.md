@@ -158,7 +158,7 @@ The full tour of what Sprig does, screen by screen. The [README](../README.md) h
   last one it came (not past 6 hours, which more likely means one wasn't logged). A sleep from the
   night before opens the night. Tap an entry to open it in place. A **range** is the last 7, 14 or 30 days, everything since birth (from
   the first feed, diaper or sleep when logging began later), or two dates picked on a calendar (the
-  calendar button pinned at the end of the presets, solid while picked dates show: tap the first day, then the last). This phone remembers the choice; the arrows step back a
+  calendar button pinned at the end of the presets, solid while picked dates show: tap the first day, then the last; a dot under a day means something was logged that day, and the picked range says how many of its days have nothing logged). This phone remembers the choice; the arrows step back a
   whole range at a time. Nothing is compared with the days before: days not logged would read as a
   baby who fed or slept less. A range has
   everything on one page, with no separate charts screen. It opens on Today's sections as count tiles, each a day's average
@@ -186,7 +186,7 @@ The full tour of what Sprig does, screen by screen. The [README](../README.md) h
   previous or next entry, or edit (Cancel and Save come back to it) and delete.
 - **Baby**: the baby's age, growth and details in one place. **Growth** charts weight, length and
   head over time; with a birth date and sex (Details, at the foot), each chart shades the WHO Child
-  Growth Standards bands (15th–85th, 3rd–97th, birth to 24 months). The tables are generated from
+  Growth Standards bands (15th–85th, 3rd–97th, birth to 24 months). Drag along a chart to read an earlier measurement: its heading shows the one nearest the finger (a measurement, never a value between two), with its change since the one before and its percentile, and goes back to the latest when the finger lifts. The tables are generated from
   the CDC's copies (`apps/mobile/scripts/generate_growth_standards.py`). **First weeks**, through day
   21 of life (day 1 is the birth date), lists each day newest first: feeds (nursing and bottles), wet
   diapers, and the day's weight as a change from birth weight (the first weight logged on the birth
