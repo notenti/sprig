@@ -11,7 +11,7 @@ As of 2026-12-13.
 | iPhone → TestFlight | **Working.** CI uploads on `mobile-v*` tags to the OT testing group. The family iPhone runs it. |
 | Android → Play internal testing | **Working.** CI uploads on `mobile-v*` tags. The Pixel still runs a sideloaded build (Android, step 4). |
 | The sync Worker | **Deployed** from main. The Sign in with Apple key is still empty (`apps/server/README.md`, step 9). |
-| Partner pushes | **Keys set** on the Worker (APNs and FCM); not yet checked on two phones. |
+| Partner pushes | **Keys set** on the Worker (APNs and FCM). FCM is the Firebase project on `sprig-517314` (added 2026-12-15, Blaze plan, no Analytics); its key is `~/.config/sprig/fcm-service-account.json`. Not yet checked on two phones. |
 | The website | **Live** at https://sprigbaby.app (`apps/web`). |
 
 ## Shipping a build
