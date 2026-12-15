@@ -65,10 +65,8 @@ export function ContextRow({ row }: { row: D.ContextRow }) {
   );
 }
 
-const LABEL = 140;
-
-/** Seven daily bars, the entry's day in full colour and the rest quieter, that day's value above
- *  it and a dashed line at the average of the days before, named beside the title. */
+/** Seven daily bars, the entry's day in full colour and the rest quieter, and a dashed line at the average of the
+ *  days before. The day's figure and the average are named beside the title. */
 export function WeekBars({
   chart,
   now,
@@ -90,30 +88,24 @@ export function WeekBars({
   const caption = { ...font(SIZES.caption), color: c.secondary };
   const height = compact ? 72 : 110;
   const maxValue = top > 0 ? top * 1.3 : 1;
-  /** How far above its own bar the day's label sits so it clears the bars it spans (its width is guessed from its
-   *  characters, generously). `mid` is the middle of its box, `shift` which way it's pulled in at an end. */
-  const labelLift = (text: string, mid: number, shift: number, value: number) => {
-    const w = text.length * SIZES.caption * 0.62 + 6;
-    const left = shift < 0 ? mid + LABEL / 2 - w : shift > 0 ? mid - LABEL / 2 : mid - w / 2;
-    const right = left + w;
-    const tallest = Math.max(
-      value,
-      ...chart.bars.filter((_b, j) => j * slot < right && (j + 1) * slot > left).map((x) => x.value),
-    );
-    return ((tallest - value) / maxValue) * height;
-  };
+  const day = chart.bars.find((b) => b.day === chart.highlight);
   return (
     <View style={{ paddingTop: compact ? 14 : 28, gap: compact ? 6 : 10 }}>
-      {/* The average is named beside the title, not on its line in the chart, where it sat on the first bars. */}
+      {/* The day's figure and the average are named beside the title, not in the chart: a label over the day's bar
+          ran into taller bars beside it, and the average's sat on the first bars. */}
       <View style={{ flexDirection: 'row', alignItems: 'baseline', justifyContent: 'space-between', gap: 12 }}>
         <Text variant={compact ? 'footnote' : 'subheadline'} weight={600} tone="secondary" style={{ flexShrink: 1 }}>
           {chart.title}
         </Text>
-        {avg !== null && (
-          <Text variant="caption" figures tone="secondary">
-            {`avg ${chart.format(avg)}`}
-          </Text>
-        )}
+        <Text variant="caption" figures tone="secondary" numberOfLines={1}>
+          {day && (
+            <Text variant="caption" weight={600} figures>
+              {isToday ? `${chart.format(day.value)} so far` : `${weekday(day.day)} ${chart.format(day.value)}`}
+            </Text>
+          )}
+          {day && avg !== null ? ' · ' : ''}
+          {avg !== null ? `avg ${chart.format(avg)}` : ''}
+        </Text>
       </View>
       <View
         onLayout={(ev) => setWidth(ev.nativeEvent.layout.width)}
@@ -129,44 +121,14 @@ export function WeekBars({
           <View importantForAccessibility="no-hide-descendants" accessibilityElementsHidden>
             <BarChart
               key={`${width}-${chart.highlight}`}
-              data={chart.bars.map((b, i) => {
+              data={chart.bars.map((b) => {
                 const isDay = b.day === chart.highlight;
-                // Centred over its bar, but kept inside the chart at either end.
-                const center = slot * 0.225 + i * slot + slot * 0.275;
-                const shift = Math.min(Math.max(center, LABEL / 2), width - LABEL / 2) - center;
-                const text = chart.format(b.value) + (isToday ? ' so far' : '');
-                // The label is wider than its bar: lifted clear of any taller bar it spans.
-                const lift = isDay ? labelLift(text, center + shift, shift, b.value) : 0;
                 return {
                   value: b.value,
                   label: weekday(b.day),
+                  // The day's bar in full colour and its weekday in ink: its figure is in the title row.
+                  labelTextStyle: isDay ? { ...font(SIZES.caption, 600), color: c.ink } : undefined,
                   frontColor: isDay ? tint : `${tint}59`,
-                  topLabelComponent: isDay
-                    ? () => (
-                        <View
-                          style={{
-                            width: LABEL,
-                            marginBottom: 4 + lift,
-                            transform: [{ translateX: shift }],
-                            alignItems: shift < 0 ? 'flex-end' : shift > 0 ? 'flex-start' : 'center',
-                          }}
-                        >
-                          <Text
-                            variant="caption"
-                            weight={600}
-                            figures
-                            numberOfLines={1}
-                            style={{
-                              backgroundColor: c.paper,
-                              paddingHorizontal: 3,
-                              borderRadius: 3,
-                            }}
-                          >
-                            {text}
-                          </Text>
-                        </View>
-                      )
-                    : undefined,
                 };
               })}
               width={width}
