@@ -45,6 +45,17 @@ struct SprigProvider: TimelineProvider {
             let date = start.addingTimeInterval(Double(i) * 60)
             return SprigEntry(date: max(date, now), snapshot: i == 0 ? snapshot : .read(now: date))
         }
+        // A running feed's "3m" turns over on the feed's own minutes, not the clock's, so it says what
+        // the Live Activity says: an entry at each whole minute of this side's and the whole feed's time.
+        if let n = snapshot.nursing {
+            for feedStart in [n.runningSide.flatMap { n.timerStart($0) }, n.totalTimerStart].compactMap({ $0 }) {
+                let done = (now.timeIntervalSince(feedStart) / 60).rounded(.down)
+                for k in 1...60 {
+                    let date = feedStart.addingTimeInterval((done + Double(k)) * 60)
+                    entries.append(SprigEntry(date: date, snapshot: .read(now: date)))
+                }
+            }
+        }
         // A diaper just logged from a widget shows "Logged" until this entry puts the tile back.
         if let q = snapshot.quickLog {
             let back = q.date.addingTimeInterval(QuickLog.confirmation)
@@ -106,7 +117,10 @@ struct NursingSideButton: View {
         Button(intent: NursingTapIntent(side: side)) {
             SideTile(side: side, symbol: symbol, filled: running) {
                 // A live timer takes all the width it can, so pin it to stay beside its heart.
-                SideTimerText(side: side, state: state).frame(width: 40, alignment: .leading)
+                SideTimerText(side: side, state: state, detail: .minutes)
+                    .lineLimit(1)
+                    .minimumScaleFactor(0.7)
+                    .frame(width: 48, alignment: .leading)
             }
         }
         .buttonStyle(.plain)
@@ -194,15 +208,16 @@ struct StatusWidgetView: View {
         let side = n.runningSide ?? n.lastSide ?? .left
         return VStack(alignment: .leading, spacing: 2) {
             FeedingHeading(state: n)
-            SideTimerText(side: side, state: n)
+            SideTimerText(side: side, state: n, at: entry.date)
                 .font(Theme.figure(28))
                 .foregroundStyle(Theme.ink)
+                .lineLimit(1)
+                .minimumScaleFactor(0.5)
+            // The small widget has room for one more figure: the whole feed's time (the other side's
+            // is on the medium widget and the Live Activity).
             HStack(spacing: 4) {
-                Text(side.other.name)
-                SideTimerText(side: side.other, state: n)
-                Text("· total")
-                // A live timer text takes all the width it's offered, so it goes last.
-                TotalTimerText(state: n)
+                Text("Total")
+                TotalTimerText(state: n, detail: .minutes, at: entry.date)
             }
             .font(.allo(.caption))
             .foregroundStyle(.secondary)
@@ -237,7 +252,7 @@ struct StatusWidgetView: View {
                 Group {
                     if let n = s.nursing {
                         SinceSentence(note: s.nursingStart.map { "Started \(Fmt.time($0))" }) {
-                            TotalTimerText(state: n)
+                            TotalTimerText(state: n, at: entry.date)
                         } line: {
                             FeedingHeading(state: n)
                         }
@@ -302,7 +317,7 @@ struct StatusWidgetView: View {
     private var circular: some View {
         ZStack {
             AccessoryWidgetBackground()
-            AccessoryCircularView(snapshot: s)
+            AccessoryCircularView(snapshot: s, now: entry.date)
         }
         .widgetLabel { AccessoryCircularLabel(snapshot: s) }
     }
@@ -345,6 +360,7 @@ struct SinceSentence<Value: View, Line: View>: View {
                 .font(Theme.figure(24))
                 .foregroundStyle(Theme.ink)
                 .lineLimit(1)
+                .minimumScaleFactor(0.6)
                 .frame(height: 29, alignment: .leading)
             line
                 .font(.allo(.caption, .semibold))
@@ -544,7 +560,7 @@ struct QuickLogSmallView: View {
                     Spacer(minLength: 0)
                     Glyph(n.isPaused ? "play" : "pause", size: Theme.tileGlyph)
                 }
-                SideTimerText(side: side, state: n)
+                SideTimerText(side: side, state: n, detail: .minutes, at: now)
                     .font(Theme.figure(28))
                     .lineLimit(1)
                     .minimumScaleFactor(0.6)

@@ -51,14 +51,16 @@ struct NursingLiveActivity: Widget {
             } compactTrailing: {
                 // A timer Text claims all the width it's offered: a fixed frame keeps the island
                 // snug and still fits an hour or more ("1:02:03").
-                SideTimerText(side: current, state: state)
+                SideTimerText(side: current, state: state, detail: .minutes)
                     .font(.allo(.caption, .semibold))
+                    .lineLimit(1)
+                    .minimumScaleFactor(0.8)
                     .foregroundStyle(state.isPaused ? Color.secondary : Theme.color(current))
                     .multilineTextAlignment(.trailing)
                     .frame(width: 52, alignment: .trailing)
             } minimal: {
                 // Shown when another app's Live Activity shares the island: still the side's time.
-                SideTimerText(side: current, state: state)
+                SideTimerText(side: current, state: state, detail: .minutes)
                     .font(.allo(size: 11, .semibold))
                     .minimumScaleFactor(0.7)
                     .foregroundStyle(state.isPaused ? Color.secondary : Theme.color(current))
@@ -79,6 +81,8 @@ struct NursingLockScreenView: View {
                     FeedingHeading(state: state)
                     TotalTimerText(state: state)
                         .font(Theme.figure(34))
+                        .lineLimit(1)
+                        .minimumScaleFactor(0.7)
                 }
                 Spacer()
             }

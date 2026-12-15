@@ -315,13 +315,20 @@ enum Fmt {
         return total > 0 ? "\(total)s" : "0m"
     }
 
-    /// "4:05", "1:02:09"
-    static func clock(_ seconds: TimeInterval) -> String {
-        let total = max(0, Int(seconds))
-        let h = total / 3600, m = (total % 3600) / 60, s = total % 60
-        return h > 0
-            ? String(format: "%d:%02d:%02d", h, m, s)
-            : String(format: "%d:%02d", m, s)
+    /// A feed's time outside the app, running (FeedTimeText) or paused (feedTime): "4m 41s", or without
+    /// seconds "4m"; "1h 2m" past the hour. Whole units only, rounded down, like the app's own figures.
+    static func feedTimeStyle(seconds withSeconds: Bool) -> Duration.UnitsFormatStyle {
+        .units(
+            allowed: withSeconds ? [.hours, .minutes, .seconds] : [.hours, .minutes],
+            width: .narrow,
+            maximumUnitCount: 2,
+            fractionalPart: .hide(rounded: .towardZero)
+        )
+    }
+
+    /// A paused feed's time in the same words as a running one: "4m 41s", or "4m" without seconds.
+    static func feedTime(_ seconds: TimeInterval, seconds withSeconds: Bool = true) -> String {
+        Duration.seconds(Int(max(0, seconds))).formatted(feedTimeStyle(seconds: withSeconds))
     }
 
     /// "just now", "25m ago", "1h 20m ago", "1d 6h ago", "2d+ ago". The same as `ago` in src/data/format.ts.

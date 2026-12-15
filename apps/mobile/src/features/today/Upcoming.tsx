@@ -440,7 +440,7 @@ export function ToDo({ log, now }: { log: Entry[]; now: number }) {
     const day = new Date(visit.at).toLocaleDateString([], { month: 'short', day: 'numeric' });
     items.push({
       key: `visit:${visit.name}`,
-      glyph: 'growth',
+      glyph: 'doctor',
       title: visit.name,
       caption: visit.at >= today ? `Around ${day}, by age` : `Was around ${day}, by age`,
       button: 'Log visit',

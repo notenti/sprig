@@ -83,17 +83,17 @@ export const GLYPH_PATHS = {
     },
     { d: 'M11.05 19.1C10.2 19.85 9.85 20.75 9.85 21.85' },
   ],
+  // A baby bottle: a rounded teat, the collar, and a body pinched at the waist, so it never reads as the trash can.
   bottle: [
-    { d: 'M10 6.12V5a2 2 0 0 1 4 0v1.12', fill: 'state' },
+    { d: 'M9.75 6.25C9.75 4 10.75 2.75 12 2.75S14.25 4 14.25 6.25', fill: 'state' },
     {
-      d: 'M6.5 7.12a1 1 0 0 1 1-1h9a1 1 0 0 1 1 1v1.36a1 1 0 0 1-1 1h-9a1 1 0 0 1-1-1Z',
+      d: 'M6.75 7.25a1 1 0 0 1 1-1h8.5a1 1 0 0 1 1 1v1.25a1 1 0 0 1-1 1h-8.5a1 1 0 0 1-1-1Z',
       fill: 'state',
     },
     {
-      d: 'M7.75 9.48h8.5V18.5a2.5 2.5 0 0 1-2.5 2.5h-3.5a2.5 2.5 0 0 1-2.5-2.5Z',
+      d: 'M7.75 9.5h8.5v2.25c0 1-1 1.5-1 2.5s1 1.5 1 2.5v1.5a2.75 2.75 0 0 1-2.75 2.75h-3a2.75 2.75 0 0 1-2.75-2.75v-1.5c0-1 1-1.5 1-2.5s-1-1.5-1-2.5Z',
       fill: 'state',
     },
-    { d: 'M7.75 12.84H10.75M7.75 16.2H10.75', detail: true },
   ],
   pump: [
     {
