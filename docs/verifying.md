@@ -76,5 +76,6 @@ the log's tables and values, the settings, the sharing state, and `error` if the
 | `sprig://dev?do=signin&server=…&token=…` | Signs in with a session, past the Welcome |
 | `sprig://dev?do=share` | Starts a household |
 | `sprig://dev?do=signout` | Signs out |
+| `sprig://dev?do=crash` | Throws while drawing, to show the crash screen (Try again goes back) |
 
 Add `&to=/route` to land somewhere other than Today, and `&nonce=…` to tell this answer from an earlier one.

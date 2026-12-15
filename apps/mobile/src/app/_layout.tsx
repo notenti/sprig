@@ -11,6 +11,7 @@ import { moveLocalGaps } from '../data/medicines';
 import { moveLocalReminders } from '../data/reminders';
 import { whenReady } from '../data/store';
 import { DrawerProvider } from '../features/drawer/Drawer';
+import { CrashScreen } from '../features/crash/CrashScreen';
 import { sharingState, startSharing } from '../sync/session';
 import { midnight } from '../ui/palette';
 import { useMidnight, usePalette, useReduceMotion } from '../ui/theme';
@@ -18,6 +19,9 @@ import { startDrainingPending } from '../widgets/pending';
 import { startPublishing } from '../widgets/publish';
 
 SplashScreen.preventAutoHideAsync().catch(() => undefined);
+
+// Anything that throws while drawing, here or in any screen, shows this instead of a blank screen.
+export { CrashScreen as ErrorBoundary };
 
 export default function RootLayout() {
   const c = usePalette();

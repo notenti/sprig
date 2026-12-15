@@ -1,5 +1,6 @@
 // Settings, grouped by who a setting reaches: this phone (Display, Details when logging, Android's widget), the
-// household you share with (Sharing, and Caregivers once sharing), and your data (Export, Import); then About. Each
+// household you share with (Sharing, and Caregivers once sharing), and your data (Export, Import); then Send feedback
+// and About. Each
 // row shows what it's set to now, so most visits don't need to open anything. What's about the baby (Medicines,
 // Doctor, Reminders) is in the menu.
 import { router } from 'expo-router';
@@ -7,6 +8,7 @@ import { Platform } from 'react-native';
 import { requestPinWidget } from 'react-native-android-widget';
 import { useSettings } from '../../data/settings';
 import { VERSION } from '../../features/settings/about';
+import { sendFeedback } from '../../features/settings/feedback';
 import { APPEARANCE_TITLES, detailsSummary, UNIT_SUMMARY } from '../../features/settings/display';
 import { SettingsPage, SettingsRow } from '../../features/settings/Page';
 import { useSharing, type SharingState } from '../../sync/session';
@@ -52,6 +54,7 @@ export default function Settings() {
       </Section>
 
       <Section>
+        <SettingsRow glyph="edit" title="Send feedback" action onPress={sendFeedback} />
         <SettingsRow glyph="more" title="About" value={`Version ${VERSION}`} onPress={() => router.push('/settings/about')} last />
       </Section>
     </SettingsPage>
