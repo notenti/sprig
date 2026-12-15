@@ -1,54 +1,54 @@
-// An entry row that opens in place (ui skill §8), tried in the motion lab before it replaces Today's and History's
-// rows. A tap grows the row's own lower half on the paper, under its words: how it sits among the others, the ruler to
-// nudge when it happened (saved as it's let go; the row's time rolls along), and the way to the editor. Tap it again,
-// or another row, and it folds back up.
-import { useState } from 'react';
-import { View } from 'react-native';
-import { entryDetail, entryTitle } from '../data/describe';
-import * as D from './detail/context';
-import { time } from '../data/format';
-import { eventIsRunning } from '../data/model';
+// Entry rows that open in place (ui skill §8), in Today so far and History: the one way to change an entry. A tap grows
+// the row's own lower half on the paper, under its words, with what can be done to it: edit it, delete it, or see it in
+// full. Tap it again, or another row, and it folds back up. Each list keeps its own row (`face`); this adds the half.
+import { useCallback, useState, type ReactNode } from 'react';
+import { Alert, View, type ViewStyle } from 'react-native';
 import type { Entry } from '../data/schema';
-import * as Tracker from '../data/tracker';
-import { LineButton, ButtonLabel, TimeRuler } from '../ui/components';
+import { ButtonLabel, LineButton } from '../ui/components';
 import { haptic } from '../ui/haptics';
+import * as Tracker from '../data/tracker';
 import { Press } from '../ui/press';
-import { Rolling } from '../ui/rolling';
-import { Text } from '../ui/theme';
 import { Unfold } from '../ui/unfold';
-import { EntryBadge, editEntry, showEntry } from './EntryRow';
-import { Line } from './today/Unfolds';
+import * as D from './detail/context';
+import { editEntry, showEntry } from './EntryRow';
 
-const MINUTE = 60_000;
-/** How far either way the ruler reaches from when it was logged. */
-const REACH = 30;
-/** Where the words start: past the 44 pt badge and its gap, so the half lines up under them. */
-const INSET = 58;
+/** A running feed is changed with its tiles on Today: its row goes there rather than opening. */
+const live = (e: Entry) => e.kind === 'feed' && e.endAt === null;
 
-/** Whether its time can move here: a diaper or a finished event. A feed's sides keep their own times (its editor). */
-const movable = (e: Entry) => e.kind !== 'feed' && (e.kind === 'diaper' || !eventIsRunning(e));
+/** One list's open row: one at a time, and tapping it again folds it. */
+export function useOpenRows() {
+  const [openId, setOpenId] = useState<string | null>(null);
+  // Stable, so a long list's memoized rows don't all redraw when one opens.
+  const toggle = useCallback((id: string) => setOpenId((x) => (x === id ? null : id)), []);
+  return { openId, toggle };
+}
 
 export function OpenRow({
   e,
-  log,
-  now,
   open,
   onToggle,
-  onMove,
+  inset,
+  label,
+  style,
+  face,
 }: {
   e: Entry;
-  log: Entry[];
-  now: number;
   open: boolean;
   onToggle: () => void;
-  /** Its time is being moved: the list lets rows glide to their new order (and only then, or they'd trail an unfold). */
-  onMove?: () => void;
+  /** Where the row's words start, so the options line up under them. */
+  inset: number;
+  label: string;
+  style: ViewStyle;
+  /** The row as its list draws it. */
+  face: ReactNode;
 }) {
-  const title = entryTitle(e, now);
-  const detail = entryDetail(e, now);
-  // The ruler's offset while it's dragged, so the row's time follows the finger before it's saved.
-  const [dragAt, setDragAt] = useState<number | null>(null);
-  const shown = dragAt ?? e.at;
+  if (live(e)) {
+    return (
+      <Press give="fade" onPress={() => showEntry(e)} accessibilityRole="button" accessibilityLabel={label} accessibilityHint="Goes to its timer on Today" style={style}>
+        {face}
+      </Press>
+    );
+  }
   return (
     <View>
       <Press
@@ -59,78 +59,44 @@ export function OpenRow({
         }}
         accessibilityRole="button"
         accessibilityState={{ expanded: open }}
-        accessibilityLabel={[time(e.at), title, detail].filter(Boolean).join(', ')}
-        accessibilityHint={open ? 'Folds it back up' : 'Opens it here'}
-        style={{ flexDirection: 'row', alignItems: 'center', paddingVertical: 11, gap: 14 }}
+        accessibilityLabel={label}
+        accessibilityHint={open ? 'Folds it back up' : 'Shows what you can do with it'}
+        style={style}
       >
-        <EntryBadge e={e} />
-        <View style={{ flex: 1, gap: 2 }}>
-          <Text variant="subheadline" weight={600} figures numberOfLines={1}>
-            {title}
-          </Text>
-          {detail && (
-            <Text variant="footnote" tone="secondary" figures numberOfLines={2}>
-              {detail}
-            </Text>
-          )}
-        </View>
-        <Rolling value={time(shown)} n={shown} variant="body" weight={600} figures />
+        {face}
       </Press>
       <Unfold open={open}>
-        <Half e={e} log={log} now={now} onDrag={(at) => (setDragAt(at), onMove?.())} />
+        <Options e={e} inset={inset} />
       </Unfold>
     </View>
   );
 }
 
-function Half({ e, log, now, onDrag }: { e: Entry; log: Entry[]; now: number; onDrag: (at: number | null) => void }) {
-  const rows = D.contextRows(e, log, now).slice(0, 2);
+function Options({ e, inset }: { e: Entry; inset: number }) {
+  const what = D.noun(e);
+  // Three equal buttons on one line, however narrow the row's words are (History's, beside the times, are narrower).
+  const fill = { flex: 1, paddingHorizontal: 8 };
   return (
-    <View style={{ paddingLeft: INSET, paddingBottom: 14, gap: 12 }}>
-      {rows.map((r) => (
-        <Line key={r.label} left={r.label} right={r.value} />
-      ))}
-      {movable(e) && <When e={e} now={now} onDrag={onDrag} />}
-      <View style={{ flexDirection: 'row', gap: 8 }}>
-        <LineButton compact onPress={() => editEntry(e)} accessibilityHint="Opens the editor">
-          <ButtonLabel title="Edit" glyph="edit" />
-        </LineButton>
-        <LineButton compact onPress={() => showEntry(e)} accessibilityHint="Opens it in full, with its week">
-          <ButtonLabel title="In full" />
-        </LineButton>
-      </View>
-    </View>
-  );
-}
-
-/**
- * When it happened, on the ruler. The ruler only reaches back from its right end, so the right end is a little after
- * the logged time (never past now): dragging right makes it later, left earlier. Saved as it's let go.
- */
-function When({ e, now, onDrag }: { e: Entry; now: number; onDrag: (at: number | null) => void }) {
-  const [origin] = useState(e.at);
-  const [end] = useState(() => Math.min(now, origin + REACH * MINUTE));
-  const [back, setBack] = useState(() => Math.round((end - origin) / MINUTE));
-  const at = end - back * MINUTE;
-  const moved = Math.round((at - origin) / MINUTE);
-  const right = moved === 0 ? 'As logged' : `${Math.abs(moved)} min ${moved < 0 ? 'earlier' : 'later'}`;
-  return (
-    <View>
-      <Line left="When" right={right} />
-      <TimeRuler
-        end={end}
-        back={back}
-        max={Math.round((end - origin) / MINUTE) + REACH}
-        onChange={(m) => {
-          setBack(m);
-          onDrag(end - m * MINUTE);
-        }}
-        onRelease={(m) => {
-          Tracker.moveAt(e.id, end - m * MINUTE);
-          onDrag(null);
-        }}
-        label={`When it happened, ${time(at)}`}
-      />
+    <View style={{ paddingLeft: inset, paddingBottom: 14, flexDirection: 'row', gap: 8 }}>
+      <LineButton compact style={fill} onPress={() => editEntry(e)} accessibilityHint="Opens the editor">
+        <ButtonLabel title="Edit" glyph="edit" center />
+      </LineButton>
+      <LineButton
+        compact
+        style={fill}
+        onPress={() =>
+          Alert.alert(`Delete this ${what}?`, undefined, [
+            { text: `Delete ${what}`, style: 'destructive', onPress: () => Tracker.remove(e.id) },
+            { text: 'Cancel', style: 'cancel' },
+          ])
+        }
+        accessibilityHint="Asks first"
+      >
+        <ButtonLabel title="Delete" glyph="trash" center />
+      </LineButton>
+      <LineButton compact style={fill} onPress={() => showEntry(e)} accessibilityHint="Opens it in full, with how it compares to its week">
+        <ButtonLabel title="Details" center />
+      </LineButton>
     </View>
   );
 }

@@ -67,7 +67,7 @@ The full tour of what Sprig does, screen by screen. The [README](../README.md) h
   time ruler, up to an hour back) and for a sleep How it’s going and Where, saved the moment they change, while
   Woke up rolls to Done, which folds it back. Tapping Woke up (or Stop) saves it at once; the card stays a moment,
   saying how long it was ("Slept from 1:40 PM", ✓ 1h 7m), then folds away. A start more than an hour back, or a note, goes in the editor
-  once it has ended (touch and hold its row). **Today so far**
+  once it has ended (tap its row, then Edit). **Today so far**
   counts feeds, pee, poop (in a diaper or the potty) and sleep since midnight, and while potty training
   (or on a day with a potty entry) the trips that came to something in the potty and the accidents; it
   lists the latest three entries, with the whole day one tap away in History. A potty pee or poop counts
@@ -105,8 +105,9 @@ The full tour of what Sprig does, screen by screen. The [README](../README.md) h
   its sheet at now. **Edit** (or holding a tile) lets the tiles be dragged into another order and
   removed with their ×; a removed kind stays in the + sheet. Each phone keeps its own shortcuts,
   in its settings, not the log. With none, the section isn't there.
-- **Touch and hold an entry in Today so far** to edit it: the same editor as Edit in History (one still
-  running keeps running). A tap still shows it in full.
+- **Tap an entry** in Today so far or History and the row opens in place to what can be done with it: **Edit**
+  (one still running keeps running), **Delete** (it asks first) and **Details**, the entry in full. Tap it again,
+  or another, and it folds back up. This is the one way into an entry; a running feed's row goes to its timer.
 - **Touch and hold a Feed or Diaper tile** and, like a drop, it stretches down and spreads into a panel under
   the row, one shape in the tile's own fill, while its glyph rolls to a chevron pointing up. A tap on it (or on any
   tile in the row) only folds the panel away; the panel's own button (Start left at 3:39 PM, Log pee at 1:20 PM) is
@@ -148,7 +149,7 @@ The full tour of what Sprig does, screen by screen. The [README](../README.md) h
   (feeds, diapers, asleep), then every entry in order under Night, Morning, Afternoon and Evening, each
   with its time, its icon and what it was; a sleep says when it ended, and a feed how long after the
   last one it came (not past 6 hours, which more likely means one wasn't logged). A sleep from the
-  night before opens the night. Tap an entry to open it. A **range** is the last 7, 14 or 30 days, everything since birth (from
+  night before opens the night. Tap an entry to open its options (Edit, Delete, Details). A **range** is the last 7, 14 or 30 days, everything since birth (from
   the first feed, diaper or sleep when logging began later), or two dates picked on a calendar (the
   calendar button pinned at the end of the presets, solid while picked dates show: tap the first day, then the last). This phone remembers the choice; the arrows step back a
   whole range at a time. Nothing is compared with the days before: days not logged would read as a
@@ -172,7 +173,7 @@ The full tour of what Sprig does, screen by screen. The [README](../README.md) h
   Sharing) counts the range's night feeds (starting 7 pm to 6 am, bottles included) and diaper changes by who logged
   them: You, Partner, each caregiver by name, and Not recorded for entries from before sharing or from a phone that
   wasn't signed in. Plain counts, no chart.
-- **Entry details**: tap an entry to see it in full (sides and times, poop color and consistency,
+- **Entry details**: Details on an open entry shows it in full (sides and times, poop color and consistency,
   bottle contents and amount), how it sits among the others (the feeds or diapers around it), and
   the last seven days of the same thing against the days before. Add a note in place, step to the
   previous or next entry, or edit (Cancel and Save come back to it) and delete.

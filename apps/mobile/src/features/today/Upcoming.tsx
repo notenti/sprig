@@ -29,6 +29,7 @@ import { TimerUnfold } from './Unfolds';
 import { Roll, Unfold, useHold } from '../../ui/unfold';
 import { showEntry } from '../EntryRow';
 import { TodayRow } from './TodayRow';
+import { useOpenRows } from '../OpenRow';
 
 const HOUR = 3600_000;
 
@@ -423,7 +424,10 @@ export function SoFar({ log, today, counts, now, potty }: { log: Entry[]; today:
   const day = startOfDay(now);
   const slept = sleepTotals(log, day, addDays(day, 1), now).totalSec;
   // What the baby did today: a question for the doctor is in its own list (+ › Ask the doctor), not here.
-  const latest = today.filter((e) => e.kind !== 'question').slice(0, 3);
+  const shown = today.filter((e) => e.kind !== 'question');
+  // Rows open in place (`OpenRow`).
+  const opens = useOpenRows();
+  const latest = shown.slice(0, 3);
   // A row logged here or on the other phone grows in at the top, and the oldest folds away (src/ui/arrive.tsx).
   const rows = useArrivals(latest, (e) => e.id);
   return (
@@ -452,7 +456,7 @@ export function SoFar({ log, today, counts, now, potty }: { log: Entry[]; today:
         rows.map(({ item: e, key, arrival }, i) => (
           <Arrive key={key} arrival={arrival}>
             {i > 0 && <Hairline />}
-            <TodayRow e={e} now={now} open={showEntry} />
+            <TodayRow e={e} now={now} open={opens.openId === e.id} onToggle={() => opens.toggle(e.id)} />
           </Arrive>
         ))
       )}

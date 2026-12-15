@@ -5,7 +5,7 @@
 // Writes use setPartialRow and never remove a row or cell: deletes are soft, "not set" is null.
 import { randomUUID as uuid } from 'expo-crypto';
 import { entries, entriesTable, entry } from './log';
-import { eventIsRunning, other, runningSegment, totalSeconds, type DiaperKind, hasPee, hasPoop } from './model';
+import { other, runningSegment, totalSeconds, type DiaperKind, hasPee, hasPoop } from './model';
 import { activeFeed, lastEvent, runningEvent, suggestedSide } from './queries';
 import { MEDICINES, medicineToRow, MILESTONES, milestoneTickToRow, MILK_BAGS, milkBagToRow, REMINDERS, reminderToRow, timesCell, type EntryId, type Medicine } from '@sprig/shared';
 import { authorCells } from './author';
@@ -145,16 +145,6 @@ export function stopTimer(kind: 'tummyTime' | 'sleep', now = Date.now()) {
 export function moveStart(id: string, at: number) {
   const e = entry(id);
   if (!e || e.kind === 'feed' || e.kind === 'diaper' || e.durationSeconds !== null || at > Date.now()) return;
-  store.setPartialRow(entriesTable(), id, { at: Math.max(0, at) });
-}
-
-/**
- * Moves a finished entry to `at`, keeping everything else (a timed one keeps its length). For a diaper or a finished
- * event; a feed's sides carry their own times, so it's moved in its editor. Never into the future.
- */
-export function moveAt(id: string, at: number) {
-  const e = entry(id);
-  if (!e || e.kind === 'feed' || (e.kind !== 'diaper' && eventIsRunning(e)) || at > Date.now()) return;
   store.setPartialRow(entriesTable(), id, { at: Math.max(0, at) });
 }
 
