@@ -1,5 +1,5 @@
 // A report for the pediatrician: one baby over a chosen number of days, as an HTML page printed to PDF
-// (app/report.tsx). Only what was logged: every figure says its unit and period, averages are over the days that
+// (app/doctor.tsx). Only what was logged: every figure says its unit and period, averages are over the days that
 // had any of that thing logged (and say how many), and a section with nothing logged is left out.
 import { KIND_TITLES, methodTitle, REACTION_TITLES, sleepName } from '../data/describe';
 import { age, capitalize, duration, time } from '../data/format';

@@ -85,7 +85,7 @@ export default function RemindersScreen() {
           title="Medicine"
           on={r.medicine.on}
           onToggle={(on) => (on ? turnOn({ medicine: { on } }) : set({ medicine: { on } }))}
-          footer="When a dose is due, for a medicine on a schedule, or when the next is allowed, for one given as needed. Set them up in Settings › Medicines."
+          footer="When a dose is due, for a medicine on a schedule, or when the next is allowed, for one given as needed. Set them up in Medicines, in the menu."
         >
           {medicines.length === 0 ? (
             <Text variant="subheadline" tone="secondary">

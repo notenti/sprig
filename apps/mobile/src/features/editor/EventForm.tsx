@@ -474,7 +474,7 @@ export function EventForm({ params, existing, kind }: { params: Params; existing
       )}
 
       {kind === 'medicine' && d.name.trim() !== '' && !savedMedicine && !existing && (
-        <Section footer="Set up once, it's one tap to give next time, from the top of this sheet. Change it in Settings › Medicines.">
+        <Section footer="Set up once, it's one tap to give next time, from the top of this sheet. Change it in Medicines, in the menu.">
           <Row label="Add to your medicines" last={!keep}>
             <Toggle
               accessibilityLabel="Add to your medicines"
@@ -493,7 +493,7 @@ export function EventForm({ params, existing, kind }: { params: Params; existing
       )}
 
       {kind === 'medicine' && savedMedicine && scheduleOf(savedMedicine) && (
-        <Section footer="Change its times in Settings › Medicines.">
+        <Section footer="Change its times in Medicines, in the menu.">
           <Row label="On a schedule" sub={medicineSummary(savedMedicine)} last />
         </Section>
       )}

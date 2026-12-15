@@ -1,4 +1,4 @@
-// Settings › Medicines: the household's medicines for the shown baby, the ones in use and the finished ones, to add,
+// Medicines, from the menu: the household's medicines for the shown baby, the ones in use and the finished ones, to add,
 // change or finish. Giving one is in the + sheet's Medicine and Today's To do.
 import { router } from 'expo-router';
 import { View } from 'react-native';

@@ -1,4 +1,4 @@
-// Settings › Export and import › From Huckleberry: what the picked file would add, before anything is written.
+// Settings › Import › From Huckleberry: what the picked file would add, before anything is written.
 // Counts per kind, the dates it covers, one entry of each kind as History will show it, and what's left out and
 // why. Import writes it; Cancel (or going back) writes nothing.
 import { router } from 'expo-router';

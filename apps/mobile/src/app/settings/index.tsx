@@ -1,51 +1,54 @@
-// Settings: one row per group, each opening its own page (Sharing, Display, Medicines, Details when logging, Export, About). Reminders are in the menu.
-// and showing what it's set to now so most visits don't need to open anything.
-import { Section } from '../../ui/components';
+// Settings, grouped by who a setting reaches: this phone (Display, Details when logging, Android's widget), the
+// household you share with (Sharing, and Caregivers once sharing), and your data (Export, Import); then About. Each
+// row shows what it's set to now, so most visits don't need to open anything. What's about the baby (Medicines,
+// Doctor, Reminders) is in the menu.
 import { router } from 'expo-router';
 import { Platform } from 'react-native';
 import { requestPinWidget } from 'react-native-android-widget';
-import { useMedicines, type Medicine } from '../../data/medicines';
 import { useSettings } from '../../data/settings';
+import { VERSION } from '../../features/settings/about';
 import { APPEARANCE_TITLES, detailsSummary, UNIT_SUMMARY } from '../../features/settings/display';
 import { SettingsPage, SettingsRow } from '../../features/settings/Page';
 import { useSharing, type SharingState } from '../../sync/session';
-import { VERSION } from '../../features/settings/about';
+import { Section } from '../../ui/components';
 import { WIDGET_NAME } from '../../widgets/android/SinceLastFeedWidget';
 
 export default function Settings() {
   const settings = useSettings();
   const sharing = useSharing();
-  const medicines = useMedicines();
+  const android = Platform.OS === 'android';
 
   return (
     <SettingsPage title="Settings">
-      <Section>
-        <SettingsRow glyph="sync" title="Sharing" value={sharingSummary(sharing)} onPress={() => router.push('/settings/sharing')} last />
-      </Section>
-
-      <Section>
+      <Section title="This phone">
         <SettingsRow
           glyph="settings"
           title="Display"
           value={`${APPEARANCE_TITLES[settings.appearance]} · ${UNIT_SUMMARY[settings.unitSystem]}`}
           onPress={() => router.push('/settings/display')}
-          last={Platform.OS !== 'android'}
         />
-        {Platform.OS === 'android' && (
+        <SettingsRow
+          glyph="diaper"
+          title="Details when logging"
+          value={detailsSummary(settings.askDetails)}
+          onPress={() => router.push('/settings/details')}
+          last={!android}
+        />
+        {android && (
           <SettingsRow glyph="plus" title="Add widget to home screen" action onPress={() => requestPinWidget({ widgetName: WIDGET_NAME }).catch(() => undefined)} last />
         )}
       </Section>
 
-      <Section>
-        <SettingsRow glyph="medicine" title="Medicines" value={medicinesSummary(medicines)} onPress={() => router.push('/medicines')} last />
+      <Section title="Shared">
+        <SettingsRow glyph="sync" title="Sharing" value={sharingSummary(sharing)} onPress={() => router.push('/settings/sharing')} last={!sharing.household} />
+        {sharing.household && (
+          <SettingsRow glyph="share" title="Caregivers" value="Links, no app needed" onPress={() => router.push('/settings/caregivers')} last />
+        )}
       </Section>
 
-      <Section>
-        <SettingsRow glyph="diaper" title="Details when logging" value={detailsSummary(settings.askDetails)} onPress={() => router.push('/settings/details')} last />
-      </Section>
-
-      <Section>
-        <SettingsRow glyph="share" title="Export and import" value="PDF, CSV, Sprig file" onPress={() => router.push('/settings/export')} last />
+      <Section title="Your data">
+        <SettingsRow glyph="share" title="Export" value="CSV, Sprig file" onPress={() => router.push('/settings/export')} />
+        <SettingsRow glyph="import" title="Import" value="Sprig file, Huckleberry" onPress={() => router.push('/settings/restore')} last />
       </Section>
 
       <Section>
@@ -53,11 +56,6 @@ export default function Settings() {
       </Section>
     </SettingsPage>
   );
-}
-
-function medicinesSummary(all: Medicine[]) {
-  const n = all.filter((m) => !m.finished).length;
-  return n === 0 ? 'None' : n === 1 ? '1 in use' : `${n} in use`;
 }
 
 function sharingSummary(s: SharingState) {

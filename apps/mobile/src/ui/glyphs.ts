@@ -137,6 +137,12 @@ export const GLYPH_PATHS = {
     { d: 'M9.9 8.6a2.1 2.1 0 0 1 4.2 0c0 1.4-2.1 1.5-2.1 2.9', detail: true },
     { d: 'M12 13.55a1.2 1.2 0 1 1 0 2.4 1.2 1.2 0 0 1 0-2.4Z', fill: 'always', detail: true },
   ],
+  // The doctor (the Doctor page, in the menu): a stethoscope, its earpieces up and its chest piece on the right.
+  doctor: [
+    { d: 'M4.5 3.5v5a5 5 0 0 0 10 0v-5M3.5 3.5h2M13.5 3.5h2' },
+    { d: 'M9.5 13.5v2.5a4.25 4.25 0 0 0 8.5 0v-.75' },
+    { d: 'M18 10.75a2.25 2.25 0 1 1 0 4.5 2.25 2.25 0 0 1 0-4.5Z', fill: 'state' },
+  ],
   // A vaccine: a syringe on the diagonal, its plunger up and to the right.
   vaccine: [
     { d: 'M11.82 6.52L6.52 11.82A2 2 0 0 0 6.52 14.65L9.35 17.48A2 2 0 0 0 12.18 17.48L17.48 12.18Z', fill: 'state' },
