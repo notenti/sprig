@@ -6,7 +6,7 @@ import NativeDateTimePicker from '@react-native-community/datetimepicker';
 import { router } from 'expo-router';
 import { createContext, useContext, useEffect, useRef, useState, type ReactNode } from 'react';
 import { clockLocale, clockOptions, uses24Hour } from '../../data/format';
-import { Alert, Platform, ScrollView, TextInput, View, type TextInputProps } from 'react-native';
+import { Alert, Platform, ScrollView, Switch, TextInput, View, type SwitchProps, type TextInputProps } from 'react-native';
 import { Press } from '../../ui/press';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { ButtonLabel, Hairline, LineButton, useNow } from '../../ui/components';
@@ -344,7 +344,7 @@ export function NumberInput({ value, onChangeText, unit, width = 96, ...rest }: 
         style={[font(size, 400, true), { color: c.ink, textAlign: 'right', minWidth: width, paddingVertical: 8, paddingHorizontal: 10, backgroundColor: c.wash, borderRadius: CORNER }]}
         {...rest}
       />
-      <Text tone="secondary" style={{ minWidth: 24 }}>
+      <Text variant={size === SIZES.body ? 'body' : 'subheadline'} tone="secondary" style={{ minWidth: 24 }}>
         {unit}
       </Text>
     </View>
@@ -419,3 +419,9 @@ export function parseNumber(text: string): number | null {
 /** A number as editable text: up to two decimals, no grouping. */
 export const numberText = (v: number) => String(Math.round(v * 100) / 100);
 
+
+/** A form's on/off: inline, under an entry's row, a size smaller, like the fields around it. */
+export function Toggle(props: SwitchProps) {
+  const inline = useInline();
+  return <Switch {...props} style={[inline && { transform: [{ scale: 0.8 }], marginRight: -6 }, props.style]} />;
+}
