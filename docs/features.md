@@ -79,8 +79,8 @@ The full tour of what Sprig does, screen by screen. The [README](../README.md) h
   **While you were away**: opening the app after 3 hours or more out of it (on this phone), a system sheet rises over
   Today with what was logged meanwhile, usually by a partner: the feeds with the last one's time and the side it
   ended on, the diapers (and potty trips) with how many had pee and poop, and the sleep with when the baby woke
-  (or "Asleep since"). It shows only when one of those was logged, and only on Today; Got it or a swipe down puts
-  it away. When the app was last open is kept on the phone, not in the shared log.
+  (or "Asleep since"). It shows only when one of those was logged, and only on Today; Got it, a tap outside it or a
+  swipe down puts it away. When the app was last open is kept on the phone, not in the shared log.
 - **The + sheet** logs everything else in one tap: tummy time and sleep start their timer now;
   pumping, bath, solids (foods, how much, how it went, a possible allergic reaction), potty (pee or
   poop, in the potty or an accident), medicine, temperature (with a fever flag at 100.4 °F / 38 °C),
