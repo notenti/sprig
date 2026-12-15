@@ -156,7 +156,20 @@ The full tour of what Sprig does, screen by screen. The [README](../README.md) h
   (feeds, diapers, asleep), then every entry in order under Night, Morning, Afternoon and Evening, each
   with its time, its icon and what it was; a sleep says when it ended, and a feed how long after the
   last one it came (not past 6 hours, which more likely means one wasn't logged). A sleep from the
-  night before opens the night. Tap an entry to open it in place. A **range** is the last 7, 14 or 30 days, everything since birth (from
+  night before opens the night. Tap an entry to open it in place. Under a day, **adding what was missed**: a + in
+  the corner unfolds into Sleep, Feed, Bottle and Diaper, to carry onto the list. The rows part where it would land,
+  with the time it would get, and stepping to the next slot ticks; let go and it glides into the gap (a tap on a chip
+  puts it in at now, or noon on a past day). It stays in the list as a card, not yet saved, in the color its row will
+  have (a diaper the color of what was in it), unfolded to its time on a ruler. A sleep has both its ends on it: drag
+  Fell asleep or Woke up, or the bar between them to move the whole sleep. A feed, bottle or diaper has its one time,
+  and under the ruler a feed has which side it started on (pine left, amber right) and each side's minutes (12 each
+  to begin with; a side at none wasn't fed on), a bottle what was in it and how much (like the last bottle, in 10 mL
+  or half-ounce steps), a diaper pee, poop, pee + poop or dry. A quick drag moves 15 minutes at a time, an ordinary
+  one 5, and slowing right down gives single minutes (a firm tap says so, and the pill over the handle reads 1 min).
+  Arrows step a time by 5 minutes (also the way in for VoiceOver); 5 minutes is the shortest sleep, and nothing goes
+  past now. Then Save or Discard; colors, notes and the rest are in the row once it's saved. While one is being set, iOS's swipe back works only from the edge. When it's past 9 AM, something was
+  logged overnight and no sleep covers it, a card at the top says no sleep was logged last night and offers the
+  baby's usual night (the middle of the last two weeks' nights, from three of them) to put in and adjust. A **range** is the last 7, 14 or 30 days, everything since birth (from
   the first feed, diaper or sleep when logging began later), or two dates picked on a calendar (the
   calendar button pinned at the end of the presets, solid while picked dates show: tap the first day, then the last; a dot under a day means something was logged that day, and the picked range says how many of its days have nothing logged). This phone remembers the choice; the arrows step back a
   whole range at a time. Nothing is compared with the days before: days not logged would read as a

@@ -5,7 +5,7 @@
 // charts by day (by week past 60 days), then the range added up, a typical day and the nights. Tapping a day's
 // bar or a night opens that day here; the arrows step a whole day or range at a time. Opens on today.
 import { haptic } from '../ui/haptics';
-import { router, useLocalSearchParams } from 'expo-router';
+import { router, Stack, useLocalSearchParams } from 'expo-router';
 import { startTransition, useCallback, useDeferredValue, useEffect, useMemo, useState } from 'react';
 import Reanimated, { useAnimatedStyle, useSharedValue, withTiming } from 'react-native-reanimated';
 import { ScrollView, StyleSheet, View } from 'react-native';
@@ -23,6 +23,7 @@ import { Summary } from '../features/insights/Summary';
 import { useTrends } from '../features/insights/Topics';
 import { WhoDidWhat } from '../features/insights/WhoDidWhat';
 import { HeaderIcon, HeaderPill, ScreenHeader } from '../features/timeline/Clock';
+import { AddCorner, CORNER_CLEARANCE, Ghost, useAdding } from '../features/timeline/AddTray';
 import { DayList } from '../features/timeline/DayList';
 import { PeriodRhythm } from '../features/timeline/PeriodRhythm';
 import { Hairline, Segmented, useNow } from '../ui/components';
@@ -115,7 +116,10 @@ export default function Log() {
 
   // Each page redraws only when what it shows changes, not on the tap that asks for it (useDeferredValue's first,
   // urgent render): the chip or arrow answers at once, and the page follows with one redraw.
-  const dayPage = useMemo(() => <DayList log={log} day={shownDay} now={now} />, [log, shownDay, now]);
+  // The + in a day's corner: carry what was missed onto it (`AddTray.tsx`).
+  const add = useAdding(shownDay, now);
+  const { setBox, setScroll } = add;
+  const dayPage = useMemo(() => <DayList log={log} day={shownDay} now={now} adding={add.adding} />, [log, shownDay, now, add.adding]);
   const rangePage = useMemo(
     () =>
       rangeBuilt && (
@@ -137,6 +141,9 @@ export default function Log() {
 
   return (
     <View style={{ flex: 1, backgroundColor: c.paper }}>
+      {/* iOS 26 goes back on a swipe right from anywhere, which would take a sleep's ruler (or a carried chip) out from
+          under the finger: while one is being set, only the edge swipe goes back. */}
+      <Stack.Screen options={{ fullScreenGestureEnabled: !(add.draft || add.still) }} />
       <ScreenHeader
         title={title}
         beside={
@@ -163,12 +170,27 @@ export default function Log() {
       <View style={{ flex: 1 }}>
         <Reanimated.View style={[StyleSheet.absoluteFill, dayStyle]} pointerEvents={mode === 'day' ? 'auto' : 'none'} accessibilityElementsHidden={mode !== 'day'} importantForAccessibility={mode === 'day' ? 'auto' : 'no-hide-descendants'}>
           {/* A day stepped to comes in from the side it's on: earlier from the left. */}
-          <Turn at={shownDay} style={{ flex: 1 }}>
-            {/* An entry opened in its row has a note to type: the keyboard makes room for it. */}
-            <ScrollView automaticallyAdjustKeyboardInsets keyboardShouldPersistTaps="handled" contentContainerStyle={{ paddingHorizontal: 20, paddingTop: 8, paddingBottom: 32 }}>
-              {dayPage}
-            </ScrollView>
-          </Turn>
+          <View ref={setBox} collapsable={false} style={{ flex: 1 }}>
+            <Turn at={shownDay} style={{ flex: 1 }}>
+              {/* An entry opened in its row has a note to type: the keyboard makes room for it. While something is
+                  carried onto the day the list holds still, and scrolls only under it at the edges. */}
+              <ScrollView
+                ref={setScroll}
+                scrollEnabled={!add.still}
+                onScroll={(e) => add.onScroll(e.nativeEvent.contentOffset.y)}
+                scrollEventThrottle={16}
+                onContentSizeChange={(_w, h) => add.onContent(h)}
+                onLayout={(e) => add.onFrame(e.nativeEvent.layout.height)}
+                automaticallyAdjustKeyboardInsets
+                keyboardShouldPersistTaps="handled"
+                contentContainerStyle={{ paddingHorizontal: 20, paddingTop: 8, paddingBottom: CORNER_CLEARANCE }}
+              >
+                {dayPage}
+              </ScrollView>
+            </Turn>
+            <AddCorner s={add} day={shownDay} now={now} />
+            <Ghost s={add} day={shownDay} />
+          </View>
         </Reanimated.View>
         <Reanimated.View style={[StyleSheet.absoluteFill, rangeStyle]} pointerEvents={mode === 'range' ? 'auto' : 'none'} accessibilityElementsHidden={mode !== 'range'} importantForAccessibility={mode === 'range' ? 'auto' : 'no-hide-descendants'}>
           <RangeChips

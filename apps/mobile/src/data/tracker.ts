@@ -197,6 +197,13 @@ export function setSleepDetail(id: string, detail: Partial<Pick<EventEntry, 'pla
 
 export const startTummyTime = (now = Date.now()) => startTimer('tummyTime', now);
 export const stopTummyTime = (now = Date.now()) => stopTimer('tummyTime', now);
+/** A sleep that was missed, added afterwards from History: a start and an end, both past. Returns its id. */
+export function logPastSleep(at: number, end: number): string {
+  const e = { ...blankEvent('sleep', at), durationSeconds: Math.max(60, (end - at) / 1000) };
+  write(e);
+  return e.id;
+}
+
 export const startSleep = (now = Date.now()) => startTimer('sleep', now);
 export const stopSleep = (now = Date.now()) => stopTimer('sleep', now);
 

@@ -44,6 +44,7 @@ how long it takes to come to rest (within half a point in 100).
 | `sheet` | 0.5 % | 385 ms | The + sheet rising. |
 | `arrive` | 1 % | 475 ms | Today settling in as it opens, a note arriving. |
 | `row` | 0.6 % | 265 ms | A row growing into a list, rows moving to their new place. |
+| `carry` | 0 | 180 ms | Something carried easing after the finger, never past it. |
 
 Don't write a spring inline. If nothing here fits, add a token with its intent, and say what it's for.
 
@@ -82,6 +83,10 @@ Every buzz is one word from `apps/mobile/src/ui/haptics.ts`, so the same thing a
   with a small ink check that opens in front of them and folds away after 2.6 s. Feed and Diaper use it. The heading
   is already where the eye is, and it says what was saved, so nothing needs to slide in over the screen. It is the
   visual partner of `haptic.logged`.
+- **`AddedBadge` and `Flash`** (`src/features/timeline/JustAdded.tsx`). Something added afterwards in History's Day
+  says it's new where it landed: its badge lands on `release` and rolls to an ink check, and a wash lies behind the
+  row, for `MS.added` (1.6 s); then the check rolls back to the badge and the wash fades over `MS.unmark`. `useFresh`
+  tells which rows are new. The visual partner of the Save's `haptic.logged`.
 - **`pressedSolid`** (`src/ui/palette.ts`). A solid fill's pressed shade: a little deeper by day, a stronger wash at
   Midnight. `Press` takes it as `fill.pressed` for solid buttons and chosen chips.
 - **`Turn`** (`src/ui/arrive.tsx`). Something that steps to its next or previous page (a day in History, Welcome's
@@ -110,6 +115,7 @@ Every buzz is one word from `apps/mobile/src/ui/haptics.ts`, so the same thing a
 | Display's Midnight hours | Rows below slid on a 220 ms timing | They ride `row`, like every list |
 | Step a day in History | The list swapped in place | The new day comes in from the side you stepped toward: earlier from the left |
 | History's Today pill | Appeared and vanished | Pops up from small once you step off today, and shrinks away when you go back; a pill there as the screen opens is simply there |
+| Carry something missed onto a day in History | (new) | The + unfolds its chips and rolls to a close mark. A chip lifts off on `release` and eases after the finger on `carry`; the rows part on `row` where it would land (the gap only moves once the finger passes a row's middle), a `select` tick at each new slot; let go, it glides into the gap. What's dropped unfolds in place as its card; on its ruler 15- and 5-minute steps `notch`, minutes `select`, going fine is one `act`, an end `edge`. a choice or an amount `select` (`edge` at its end). Save is `logged`, Discard `undo` |
 | Welcome's steps | Swapped in place | The baby step comes in from the right; Back brings the first in from the left |
 | Ticking off a milestone | The circle turned ink at once | The ink fills out from the middle, the check lands a beat later and a little spray of ink flies off it (`Burst`, only for rare happy things; still at Midnight) |
 | A new growth measurement | The figure changed in place | It rolls to the new value (`Rolling`) |
