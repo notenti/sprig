@@ -21,7 +21,7 @@ export default function Settings() {
   const android = Platform.OS === 'android';
 
   return (
-    <SettingsPage title="Settings">
+    <SettingsPage title="Settings" native>
       <Section title="This phone">
         <SettingsRow
           glyph="settings"

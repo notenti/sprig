@@ -1,44 +1,80 @@
 // The pieces Settings and its pages share: a page with a short intro (its sections are ui/components' Section),
 // and the rows on Settings that open a page (a glyph, a title, what it's set to now, a chevron).
+import { Stack } from 'expo-router';
 import { type ReactNode } from 'react';
-import { ScrollView, useWindowDimensions, View } from 'react-native';
+import { Platform, ScrollView, useWindowDimensions, View } from 'react-native';
 import { Press } from '../../ui/press';
 import { ScreenHeader, useHeaderDivider } from '../timeline/Clock';
 import { Hairline } from '../../ui/components';
 import { type Glyph } from '../../ui/glyphs';
-import { Icon, Text, usePalette } from '../../ui/theme';
+import { font, Icon, SIZES, Text, usePalette } from '../../ui/theme';
 
 export function SettingsPage({
   title,
   intro,
   children,
   onBack,
+  native,
 }: {
   title: string;
   intro?: string;
   children: ReactNode;
   onBack?: () => void;
+  /** Preview: the platform's own header (iOS's large title that folds into the bar, Android's top app bar). */
+  native?: boolean;
 }) {
   const { divider, scrollProps } = useHeaderDivider();
   const c = usePalette();
+  const scroll = (
+    <ScrollView
+      {...(native ? null : scrollProps)}
+      contentInsetAdjustmentBehavior="automatic"
+      style={{ flex: 1, backgroundColor: c.paper }}
+      contentContainerStyle={{ paddingHorizontal: 20, paddingBottom: 40 }}
+    >
+      {intro && (
+        <Text variant="subheadline" tone="secondary" style={{ paddingTop: 4 }}>
+          {intro}
+        </Text>
+      )}
+      {children}
+    </ScrollView>
+  );
+  if (native) {
+    // The scroll view is the screen's first view, so iOS can fold the large title into the bar as it scrolls.
+    return (
+      <>
+        <Stack.Screen
+          options={{
+            headerShown: true,
+            title,
+            headerLargeTitle: true,
+            headerBackButtonDisplayMode: 'minimal',
+            headerTintColor: c.ink,
+            headerShadowVisible: false,
+            headerLargeTitleShadowVisible: false,
+            // iOS 26 draws the bar as Liquid Glass over the page; Android's top bar is paper.
+            headerTransparent: Platform.OS === 'ios',
+            headerStyle: Platform.OS === 'ios' ? undefined : { backgroundColor: c.paper },
+            headerTitleStyle: { ...pick(font(SIZES.body, 600)), color: c.ink },
+            headerLargeTitleStyle: { ...pick(font(SIZES.largeTitle, 700)), color: c.ink },
+          }}
+        />
+        {scroll}
+      </>
+    );
+  }
   return (
     <View style={{ flex: 1, backgroundColor: c.paper }}>
       <ScreenHeader divider={divider} title={title} onBack={onBack} />
-      <ScrollView
-        {...scrollProps}
-        contentInsetAdjustmentBehavior="automatic"
-        style={{ flex: 1, backgroundColor: c.paper }}
-        contentContainerStyle={{ paddingHorizontal: 20, paddingBottom: 40 }}
-      >
-        {intro && (
-          <Text variant="subheadline" tone="secondary" style={{ paddingTop: 4 }}>
-            {intro}
-          </Text>
-        )}
-        {children}
-      </ScrollView>
+      {scroll}
     </View>
   );
+}
+
+/** The header takes only a family, a size and a weight (as a string). */
+function pick(f: ReturnType<typeof font>) {
+  return { fontFamily: f.fontFamily as string, fontSize: f.fontSize as number, fontWeight: f.fontWeight as '600' };
 }
 
 /** A row on Settings. With `value` it opens a page and shows what that page is set to; `action` rows do it at once. */
