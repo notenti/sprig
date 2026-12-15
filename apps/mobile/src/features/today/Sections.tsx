@@ -91,7 +91,8 @@ export function SinceStrip(p: {
 
 /** "12s" through the first minute, so a feed just started is seen to be running (the tile beside it reads the same
  * then), then "1m", "12m", "1h 5m": from there only the tile ticks seconds. */
-const minutes = (seconds: number) => duration(seconds);
+// A feed that has just started reads "0s", never "0m": it counts seconds through its first minute.
+const minutes = (seconds: number) => (seconds < 60 ? `${Math.max(0, Math.floor(seconds))}s` : duration(seconds));
 
 const activeColor = (c: ReturnType<typeof usePalette>, f: FeedEntry) => {
   const side = runningSide(f);

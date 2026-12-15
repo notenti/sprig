@@ -68,7 +68,7 @@ export function ContextRow({ row }: { row: D.ContextRow }) {
 const LABEL = 140;
 
 /** Seven daily bars, the entry's day in full colour and the rest quieter, that day's value above
- *  it and a dashed line at the average of the days before. */
+ *  it and a dashed line at the average of the days before, named beside the title. */
 export function WeekBars({
   chart,
   now,
@@ -90,9 +90,17 @@ export function WeekBars({
   const caption = { ...font(SIZES.caption), color: c.secondary };
   return (
     <View style={{ paddingTop: compact ? 14 : 28, gap: compact ? 6 : 10 }}>
-      <Text variant={compact ? 'footnote' : 'subheadline'} weight={600} tone="secondary">
-        {chart.title}
-      </Text>
+      {/* The average is named beside the title, not on its line in the chart, where it sat on the first bars. */}
+      <View style={{ flexDirection: 'row', alignItems: 'baseline', justifyContent: 'space-between', gap: 12 }}>
+        <Text variant={compact ? 'footnote' : 'subheadline'} weight={600} tone="secondary" style={{ flexShrink: 1 }}>
+          {chart.title}
+        </Text>
+        {avg !== null && (
+          <Text variant="caption" figures tone="secondary">
+            {`avg ${chart.format(avg)}`}
+          </Text>
+        )}
+      </View>
       <View
         onLayout={(ev) => setWidth(ev.nativeEvent.layout.width)}
         accessible
@@ -168,15 +176,10 @@ export function WeekBars({
                 thickness: 1,
                 dashWidth: 3,
                 dashGap: 3,
-                labelText: avg !== null ? `avg ${chart.format(avg)}` : '',
-                labelTextStyle: {
-                  ...font(SIZES.caption),
-                  color: c.secondary,
-                  backgroundColor: c.paper,
-                  paddingHorizontal: 3,
-                  top: -16,
-                },
               }}
+              // Under the bars and the day's label (whose paper hides it), not through them: on Android it was
+              // drawn over both.
+              referenceLinesOverChartContent={false}
               isAnimated={!reduceMotion}
               animationDuration={400}
             />

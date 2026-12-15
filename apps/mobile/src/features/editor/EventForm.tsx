@@ -510,7 +510,7 @@ export function EventForm({
             <NumberInput value={right} onChangeText={setRight} unit={Units.volumeUnit()} accessibilityLabel="Right" />
           </Row>
           <Row label="Total" last>
-            <Text figures tone="secondary">
+            <Text variant={inline ? 'subheadline' : 'body'} figures tone="secondary">
               {Units.volume(leftML + rightML)}
             </Text>
           </Row>
