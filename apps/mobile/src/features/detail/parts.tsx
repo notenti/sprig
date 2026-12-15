@@ -4,6 +4,7 @@ import { useState } from 'react';
 import { View } from 'react-native';
 import { BarChart } from 'react-native-gifted-charts';
 import { font, POOP_SWATCH, sideColor, SIZES, Text, usePalette, useReduceMotion } from '../../ui/theme';
+import { over } from '../../ui/palette';
 import * as D from './context';
 
 /** Labels above values, side by side, wrapping on large type. */
@@ -138,7 +139,8 @@ export function WeekBars({
                   label: weekday(b.day),
                   // The day's bar in full colour and its weekday in ink: its figure is in the title row.
                   labelTextStyle: isDay ? { ...font(SIZES.caption, 600), color: c.ink } : undefined,
-                  frontColor: isDay ? tint : `${tint}59`,
+                  // Opaque, so the average's line runs behind the quieter bars, not through them.
+                  frontColor: isDay ? tint : over(tint, 0x59 / 255, c.paper),
                 };
               })}
               width={width}
