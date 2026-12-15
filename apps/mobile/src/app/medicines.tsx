@@ -1,12 +1,13 @@
 // Medicines, from the menu: the household's medicines for the shown baby, the ones in use and the finished ones, to add,
-// change or finish. Giving one is in the + sheet's Medicine and Today's To do.
+// change or finish, and this phone's medicine reminder (the same switch as Reminders' Medicine). Giving one is in the + sheet's Medicine and Today's To do.
 import { router } from 'expo-router';
 import { View } from 'react-native';
 import { Press } from '../ui/press';
 import { useBabies } from '../data/babies';
 import { isInUse, medicineSummary, useMedicines, type Medicine } from '../data/medicines';
 import { SettingsPage } from '../features/settings/Page';
-import { ButtonLabel, Hairline, LineButton, SectionHead } from '../ui/components';
+import { MedicineReminderSwitch } from '../reminders/MedicineReminderSwitch';
+import { ButtonLabel, Hairline, LineButton, Section, SectionHead } from '../ui/components';
 import { Icon, Text, usePalette } from '../ui/theme';
 
 export default function Medicines() {
@@ -33,6 +34,10 @@ export default function Medicines() {
           <ButtonLabel title="Add a medicine" glyph="plus" center />
         </LineButton>
       </View>
+
+      {inUse.length > 0 && (
+        <Section title="Remind me" sub="On this phone, when a dose is due" action={<MedicineReminderSwitch label="Remind me when a dose is due" />} top={28} />
+      )}
 
       {finished.length > 0 && (
         <View style={{ paddingTop: 28 }}>

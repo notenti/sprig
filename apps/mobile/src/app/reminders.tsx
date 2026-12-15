@@ -8,13 +8,14 @@ import { Press } from '../ui/press';
 import { useBabies } from '../data/babies';
 import { dateTime, duration } from '../data/format';
 import { useEntries } from '../data/log';
-import { useMedicines } from '../data/medicines';
+import { findMedicine, useMedicines } from '../data/medicines';
 import { useReminders, type Reminder } from '../data/reminders';
 import * as Tracker from '../data/tracker';
 import { updateSettings, useSettings, type Reminders } from '../data/settings';
 import { useSharing } from '../sync/session';
 import { ScreenHeader, useHeaderDivider } from '../features/timeline/Clock';
 import { dueDoses, nextDoses } from '../reminders/medicine';
+import { useMedicineReminder } from '../reminders/MedicineReminderSwitch';
 import { allowReminders, useNotificationsDenied } from '../reminders/permission';
 import { plannedReminders } from '../reminders/schedule';
 import { ButtonLabel, Choices, Hairline, LineButton, Section, SectionHead, useNow } from '../ui/components';
@@ -32,13 +33,14 @@ export default function RemindersScreen() {
   const upcoming = useMemo(() => plannedReminders(log, r, custom, current.name, now), [log, r, custom, current.name, now]);
   // As needed: when the next dose is allowed. On a schedule: when the next one is due.
   const medicines = useMemo(() => {
-    const due = new Map<string, { name: string; at: number; due: boolean }>();
-    for (const d of dueDoses(log, now, now + 48 * 3600_000)) if (!due.has(d.medicine.id)) due.set(d.medicine.id, { name: d.medicine.name, at: d.at, due: true });
-    return [...nextDoses(log).map((d) => ({ ...d, due: false })), ...due.values()];
+    const due = new Map<string, { id: string | undefined; name: string; at: number; due: boolean }>();
+    for (const d of dueDoses(log, now, now + 48 * 3600_000)) if (!due.has(d.medicine.id)) due.set(d.medicine.id, { id: d.medicine.id, name: d.medicine.name, at: d.at, due: true });
+    return [...nextDoses(log).map((d) => ({ id: findMedicine(d.name)?.id, name: d.name, at: d.at, due: false })), ...due.values()];
   }, [log, saved, now]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const set = (change: Partial<Reminders>) => updateSettings({ reminders: { ...r, ...change } });
   const denied = useNotificationsDenied();
+  const [medicineOn, setMedicineOn] = useMedicineReminder();
 
   /** Asks for permission the first time one is turned on; a no leaves it off and says where to change that. */
   async function turnOn(change: Partial<Reminders>) {
@@ -83,8 +85,8 @@ export default function RemindersScreen() {
 
         <Group
           title="Medicine"
-          on={r.medicine.on}
-          onToggle={(on) => (on ? turnOn({ medicine: { on } }) : set({ medicine: { on } }))}
+          on={medicineOn}
+          onToggle={setMedicineOn}
           footer="When a dose is due, for a medicine on a schedule, or when the next is allowed, for one given as needed. Set them up in Medicines, in the menu."
         >
           {medicines.length === 0 ? (
@@ -93,14 +95,23 @@ export default function RemindersScreen() {
             </Text>
           ) : (
             medicines.map((m) => (
-              <View key={m.name} style={{ flexDirection: 'row', paddingVertical: 6 }}>
+              <Press
+                key={m.name}
+                give="fade"
+                disabled={!m.id}
+                onPress={() => m.id && router.push({ pathname: '/medicine', params: { id: m.id } })}
+                accessibilityRole="button"
+                accessibilityHint="Opens the medicine"
+                style={{ flexDirection: 'row', alignItems: 'center', gap: 8, minHeight: 44 }}
+              >
                 <Text variant="body" style={{ flex: 1 }}>
                   {m.name}
                 </Text>
                 <Text variant="subheadline" tone="secondary" figures>
                   {m.due ? `Due ${dateTime(m.at)}` : m.at > now ? `Next ${dateTime(m.at)}` : 'Allowed now'}
                 </Text>
-              </View>
+                <Icon name="chevron" color={c.tertiary} />
+              </Press>
             ))
           )}
         </Group>

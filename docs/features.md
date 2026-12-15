@@ -216,7 +216,8 @@ The full tour of what Sprig does, screen by screen. The [README](../README.md) h
   clear them everywhere. The rest are each phone's own, all off at first: a feed due some time after
   the last feed started (every 2 to 4 h), with an optional heads-up 15 min to 1 h before it and the
   due time under Today's Feed ("Due by 3:40 PM"); each dose due of a medicine on a schedule, and
-  the next allowed dose of one given as needed; and a wind-down
+  the next allowed dose of one given as needed (each medicine listed there opens it; the same switch is on the
+  Medicines page); and a wind-down
   before the next nap and the plan's bedtime. Local notifications worked out again after every change
   to the log (`src/reminders/`), so a partner's logging moves them too.
 - **Doctor** (in the menu): what a checkup needs in one place. **Next checkup** is the next well-child checkup by
@@ -251,7 +252,9 @@ The full tour of what Sprig does, screen by screen. The [README](../README.md) h
   number of days from the day it's set up ("day 3 of 10"; a course that has run its days moves to
   Finished). The medicine sheet lists them under Give now, one tap to log a dose (it asks first if
   the next dose isn't allowed yet, or if the dose now due was already given); a new name can be added to the list from the same sheet. Finished with it takes one off the
-  list and keeps its doses in History. Doses are matched to a medicine by name, so renaming one
+  list and keeps its doses in History. This phone's medicine reminder (one switch for every medicine, the same as
+  Reminders › Medicine) is on the Medicines page under the list, and the medicine sheet offers it when a medicine is
+  given times or hours between doses while it's off; turning it on asks for notifications first. Doses are matched to a medicine by name, so renaming one
   leaves earlier doses under the old name. Each phone's hours between doses from before moved here
   at the first launch.
 - **Settings**: a short list grouped by who a setting reaches: **This phone** (Display; Details when logging; Add

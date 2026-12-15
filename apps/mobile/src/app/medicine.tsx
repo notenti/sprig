@@ -9,6 +9,7 @@ import { Press } from '../ui/press';
 import { findMedicine, medicines, scheduleOf, timeOfDay } from '../data/medicines';
 import { addDays, startOfDay } from '../data/queries';
 import * as Tracker from '../data/tracker';
+import { MedicineReminderSwitch, useMedicineReminder } from '../reminders/MedicineReminderSwitch';
 import { DateTimeField, DeleteButton, MissingEntry, NumberInput, numberText, parseNumber, Row, Section, Sheet, TextField } from '../features/editor/Form';
 import { ButtonLabel, LineButton, Segmented, useNow } from '../ui/components';
 import { haptic } from '../ui/haptics';
@@ -33,6 +34,9 @@ export default function MedicineSheet() {
   const [times, setTimes] = useState<number[]>(schedule?.times ?? [nextTime([])]);
   const [length, setLength] = useState<Length>(schedule?.days ? 'days' : 'ongoing');
   const [days, setDays] = useState(schedule?.days ? String(schedule.days) : '');
+  // Offered only to a phone that had it off when the sheet opened, and stays while the sheet does.
+  const [reminderOn] = useMedicineReminder();
+  const [offerReminder] = useState(!reminderOn);
   if (id && !existing) return <MissingEntry />;
 
   // Another medicine of the same name would be two lists of the same doses.
@@ -150,6 +154,14 @@ export default function MedicineSheet() {
             )}
           </Section>
         </>
+      )}
+
+      {offerReminder && (when === 'scheduled' || parseNumber(gap) !== null) && (
+        <Section footer="On this phone, for every medicine. It’s the same as Medicine in Reminders.">
+          <Row label="Remind me when it’s due" last>
+            <MedicineReminderSwitch label="Remind me when a dose is due" />
+          </Row>
+        </Section>
       )}
 
       {existing && (
