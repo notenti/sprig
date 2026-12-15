@@ -20,7 +20,14 @@ import Reanimated, { Easing, useSharedValue, withTiming } from 'react-native-rea
 import { CountdownRing } from '../../ui/countdown';
 import { capitalize, time } from '../../data/format';
 import { hasPee, hasPoop, type DiaperKind } from '../../data/model';
-import { POOP_COLORS, type DiaperAmount, type DiaperEntry, type Entry, type EventEntry, type PoopColor } from '../../data/schema';
+import {
+  POOP_COLORS,
+  type DiaperAmount,
+  type DiaperEntry,
+  type Entry,
+  type EventEntry,
+  type PoopColor,
+} from '../../data/schema';
 import { useSettings, type AskDetails } from '../../data/settings';
 import { useTip } from '../../data/tips';
 import * as Tracker from '../../data/tracker';
@@ -45,14 +52,27 @@ const EDIT_MS = 30_000;
 /** How long the details wait for a pick before the row goes back on its own; each pick starts it again. */
 const DETAILS_MS = 5_000;
 
-const ACT_TITLES: Record<ToiletAct, string> = { diaper: 'Diaper', potty: 'Potty', accident: 'Accident' };
-const ACT_GLYPHS: Record<ToiletAct, Glyph> = { diaper: 'diaper', potty: 'potty', accident: 'accident' };
+const ACT_TITLES: Record<ToiletAct, string> = {
+  diaper: 'Diaper',
+  potty: 'Potty',
+  accident: 'Accident',
+};
+const ACT_GLYPHS: Record<ToiletAct, Glyph> = {
+  diaper: 'diaper',
+  potty: 'potty',
+  accident: 'accident',
+};
 const RESULTS: Record<ToiletAct, DiaperKind[]> = {
   diaper: ['pee', 'poop', 'both', 'dry'],
   potty: ['pee', 'poop', 'both', 'dry'],
   accident: ['pee', 'poop', 'both'],
 };
-const DETAIL_TITLES: Record<DiaperKind, string> = { pee: 'Pee', poop: 'Poop', both: 'Pee and poop', dry: 'Dry diaper' };
+const DETAIL_TITLES: Record<DiaperKind, string> = {
+  pee: 'Pee',
+  poop: 'Poop',
+  both: 'Pee and poop',
+  dry: 'Dry diaper',
+};
 
 type Field = keyof AskDetails;
 const AMOUNTS = [0, 1, 2] as const satisfies readonly DiaperAmount[];
@@ -71,20 +91,43 @@ type Shown =
   | { kind: 'acts' }
   | { kind: 'results'; act: ToiletAct }
   | { kind: 'details'; act: ToiletAct; result: DiaperKind; id: string; fields: Field[] };
-type Tile = { key: string; weight: number; act?: ToiletAct; result?: DiaperKind; field?: Field; value?: DiaperAmount | PoopColor };
+type Tile = {
+  key: string;
+  weight: number;
+  act?: ToiletAct;
+  result?: DiaperKind;
+  field?: Field;
+  value?: DiaperAmount | PoopColor;
+};
 type Row = { lead: 'diaper' | 'potty'; training: boolean };
 
 const actTiles = (r: Row): Tile[] =>
-  (r.training ? (['diaper', 'potty', 'accident'] as const) : (['diaper', 'potty'] as const)).map((a) => ({ key: `a-${a}`, weight: a === r.lead ? 2.2 : 1, act: a }));
-const resultTiles = (act: ToiletAct): Tile[] => RESULTS[act].map((r) => ({ key: `r-${r}`, weight: r === 'pee' || r === 'poop' ? 1.3 : 1, result: r }));
+  (r.training ? (['diaper', 'potty', 'accident'] as const) : (['diaper', 'potty'] as const)).map((a) => ({
+    key: `a-${a}`,
+    weight: a === r.lead ? 2.2 : 1,
+    act: a,
+  }));
+const resultTiles = (act: ToiletAct): Tile[] =>
+  RESULTS[act].map((r) => ({
+    key: `r-${r}`,
+    weight: r === 'pee' || r === 'poop' ? 1.3 : 1,
+    result: r,
+  }));
 const detailTiles = (f: Field): Tile[] =>
-  f === 'poopColor' ? POOP_COLORS.map((c) => ({ key: `c-${c}`, weight: 1, field: f, value: c })) : AMOUNTS.map((a) => ({ key: `${f}-${a}`, weight: 1, field: f, value: a }));
+  f === 'poopColor'
+    ? POOP_COLORS.map((c) => ({ key: `c-${c}`, weight: 1, field: f, value: c }))
+    : AMOUNTS.map((a) => ({ key: `${f}-${a}`, weight: 1, field: f, value: a }));
 /** Each lane's tiles, top to bottom. */
-const lanesOf = (s: Shown, r: Row): Tile[][] => (s.kind === 'acts' ? [actTiles(r)] : s.kind === 'results' ? [resultTiles(s.act)] : s.fields.map(detailTiles));
+const lanesOf = (s: Shown, r: Row): Tile[][] =>
+  s.kind === 'acts' ? [actTiles(r)] : s.kind === 'results' ? [resultTiles(s.act)] : s.fields.map(detailTiles);
 /** A lane's height: one row of tiles is the big tiles' 96; two or three detail lanes share a little more. */
 const laneH = (s: Shown) => (s.kind !== 'details' || s.fields.length === 1 ? ROW_H : s.fields.length === 2 ? 72 : 60);
 
-const widths = (tiles: Tile[], width: number) => beltWidths(tiles.map((t) => t.weight), width);
+const widths = (tiles: Tile[], width: number) =>
+  beltWidths(
+    tiles.map((t) => t.weight),
+    width,
+  );
 
 /** The tile that will rest at `x` once a move ends (a tap in a gap goes to the nearer tile). */
 function restingAt(tiles: Tile[], width: number, x: number) {
@@ -109,7 +152,12 @@ type Move = { lanes: Lane[]; from: Shown; to: Shown; row: Row; picked: DiaperKin
 /** A result tapped, saved at the tap (stamped with the tap's time, even if it waited for a moving belt). */
 const write = (act: ToiletAct, result: DiaperKind, at: number) => Tracker.logToilet(act, result, at);
 
-export function ToiletSection(p: { log: Entry[]; lead: 'diaper' | 'potty'; training: boolean; last: DiaperEntry | EventEntry | undefined }) {
+export function ToiletSection(p: {
+  log: Entry[];
+  lead: 'diaper' | 'potty';
+  training: boolean;
+  last: DiaperEntry | EventEntry | undefined;
+}) {
   const reduce = useReduceMotion();
   const { askDetails } = useSettings();
   // Once, after a diaper's time was moved back in the editor: how holding a result does it.
@@ -155,8 +203,18 @@ export function ToiletSection(p: { log: Entry[]; lead: 'diaper' | 'potty'; train
       const arriving = into.map((t, k) => ({ t, w: wTo[k], h: laneH(to), arriving: k }));
       const order = forward ? [...leaving, ...arriving] : [...arriving, ...leaving];
       lanes.push({
-        spec: { width, forward, slots: order.map((o) => ({ w: o.w, h: o.h, arriving: o.arriving })), hFrom: from.length ? laneH(shown) : 0, hTo: into.length ? laneH(to) : 0 },
-        tiles: order.map((o) => ({ ...o.t, key: `${o.arriving < 0 ? 'out' : 'in'}-${o.t.key}`, arriving: o.arriving >= 0 })),
+        spec: {
+          width,
+          forward,
+          slots: order.map((o) => ({ w: o.w, h: o.h, arriving: o.arriving })),
+          hFrom: from.length ? laneH(shown) : 0,
+          hTo: into.length ? laneH(to) : 0,
+        },
+        tiles: order.map((o) => ({
+          ...o.t,
+          key: `${o.arriving < 0 ? 'out' : 'in'}-${o.t.key}`,
+          arriving: o.arriving >= 0,
+        })),
       });
     }
     // Done's ring comes in full with the details and starts to unwind once they've landed.
@@ -188,7 +246,15 @@ export function ToiletSection(p: { log: Entry[]; lead: 'diaper' | 'potty'; train
     if (fields.length) return go({ kind: 'details', act, result, id, fields }, false, row, result);
     // The row the log now makes: the act just done is the big one (an accident leaves it as it was), and a sit on
     // the potty or an accident starts training.
-    go({ kind: 'acts' }, true, { lead: act === 'accident' ? row.lead : act, training: row.training || act !== 'diaper' }, result);
+    go(
+      { kind: 'acts' },
+      true,
+      {
+        lead: act === 'accident' ? row.lead : act,
+        training: row.training || act !== 'diaper',
+      },
+      result,
+    );
   };
   const detail = (field: Field, value: DiaperAmount | PoopColor) => {
     if (shown.kind !== 'details' || move) return;
@@ -196,7 +262,8 @@ export function ToiletSection(p: { log: Entry[]; lead: 'diaper' | 'potty'; train
     const e = p.log.find((x) => x.id === shown.id) as DiaperEntry | undefined;
     const now = { ...e, [field]: value } as Partial<DiaperEntry>;
     // Everything asked is picked: back at once. Otherwise the wait starts again.
-    if (shown.fields.every((f) => now[f] != null)) go({ kind: 'acts' }, true, { lead: 'diaper', training: row.training });
+    if (shown.fields.every((f) => now[f] != null))
+      go({ kind: 'acts' }, true, { lead: 'diaper', training: row.training });
     else setPicks((n) => n + 1);
   };
   const done = () => go({ kind: 'acts' }, true, { lead: p.lead, training: p.training });
@@ -214,7 +281,7 @@ export function ToiletSection(p: { log: Entry[]; lead: 'diaper' | 'potty'; train
     if (!reduce) left.set(withTiming(0, { duration: DETAILS_MS, easing: Easing.linear }));
     const t = setTimeout(() => go({ kind: 'acts' }, true, { lead: p.lead, training: p.training }), DETAILS_MS);
     return () => clearTimeout(t);
-    // eslint-disable-next-line react-hooks/exhaustive-deps
+    // oxlint-disable-next-line react/exhaustive-deps
   }, [waiting, picks]);
 
   // A tap felt now; done now, or once the belt stops if it's moving.
@@ -226,19 +293,25 @@ export function ToiletSection(p: { log: Entry[]; lead: 'diaper' | 'potty'; train
     if (move) setQueued(q);
     else act(q);
   };
-  const act = (q: Queued) => (q.kind === 'open' ? open(q.act) : q.kind === 'pick' ? pick(q.act, q.result, q.at) : detail(q.field, q.value));
+  const act = (q: Queued) =>
+    q.kind === 'open' ? open(q.act) : q.kind === 'pick' ? pick(q.act, q.result, q.at) : detail(q.field, q.value);
   // The belt has stopped: do what was tapped while it moved.
   useEffect(() => {
     if (move || !queued) return;
-    // eslint-disable-next-line react-hooks/set-state-in-effect
+    // oxlint-disable-next-line react/set-state-in-effect
     setQueued(null);
     act(queued);
-    // eslint-disable-next-line react-hooks/exhaustive-deps
+    // oxlint-disable-next-line react/exhaustive-deps
   }, [move, queued]);
 
   // A result held open, its half unfolded under the row to log it a little earlier. Anything else folds it.
   // The result held open, and when it opened (its ruler counts back from then).
-  const [opened, setOpened] = useState<{ key: string; act: ToiletAct; result: DiaperKind; end: number } | null>(null);
+  const [opened, setOpened] = useState<{
+    key: string;
+    act: ToiletAct;
+    result: DiaperKind;
+    end: number;
+  } | null>(null);
   const [back, setBack] = useState(5);
   if (opened && (move || shown.kind !== 'results' || shown.act !== opened.act)) setOpened(null);
   const joined = useLinger(opened);
@@ -247,11 +320,24 @@ export function ToiletSection(p: { log: Entry[]; lead: 'diaper' | 'potty'; train
   const growth = useSharedValue(0);
 
   const target = move?.to ?? shown;
-  const sub = target.kind === 'results' ? 'What happened?' : target.kind === 'details' ? `Saved. ${askLine(target.fields)}` : (tip.line ?? lastLine(p.last));
-  const title = target.kind === 'results' ? ACT_TITLES[target.act] : target.kind === 'details' ? DETAIL_TITLES[target.result] : row.training ? 'Diaper and potty' : 'Diaper';
+  const sub =
+    target.kind === 'results'
+      ? 'What happened?'
+      : target.kind === 'details'
+        ? `Saved. ${askLine(target.fields)}`
+        : (tip.line ?? lastLine(p.last));
+  const title =
+    target.kind === 'results'
+      ? ACT_TITLES[target.act]
+      : target.kind === 'details'
+        ? DETAIL_TITLES[target.result]
+        : row.training
+          ? 'Diaper and potty'
+          : 'Diaper';
   const justLogged = logged && target.kind === 'acts' ? p.log.find((e) => e.id === logged.id) : undefined;
   // The entry the details fill in, for the picks it shows.
-  const detailOf = (s: Shown) => (s.kind === 'details' ? (p.log.find((e) => e.id === s.id) as DiaperEntry | undefined) : undefined);
+  const detailOf = (s: Shown) =>
+    s.kind === 'details' ? (p.log.find((e) => e.id === s.id) as DiaperEntry | undefined) : undefined;
   // The result tapped: drawn picked as it leaves (or, tapped while arriving, as it lands).
   const queuedResult = queued?.kind === 'pick' ? queued.result : null;
 
@@ -267,18 +353,30 @@ export function ToiletSection(p: { log: Entry[]; lead: 'diaper' | 'potty'; train
     <View>
       <SectionHead title={title} sub={sub} saved={logged?.id ?? null}>
         {target.kind === 'results' ? (
-          <LineButton style={{ minHeight: 44, paddingHorizontal: 16, borderRadius: 10 }} onPress={cancel} accessibilityHint="Goes back without logging anything">
+          <LineButton
+            style={{ minHeight: 44, paddingHorizontal: 16, borderRadius: 10 }}
+            onPress={cancel}
+            accessibilityHint="Goes back without logging anything"
+          >
             <ButtonLabel title="Cancel" />
           </LineButton>
         ) : target.kind === 'details' ? (
           <View style={{ flexDirection: 'row', gap: 6 }}>
-            <LineButton style={{ minHeight: 44, paddingHorizontal: 14, borderRadius: 10 }} onPress={undo} accessibilityHint="Takes back the diaper just logged">
+            <LineButton
+              style={{ minHeight: 44, paddingHorizontal: 14, borderRadius: 10 }}
+              onPress={undo}
+              accessibilityHint="Takes back the diaper just logged"
+            >
               <ButtonLabel title="Undo" />
             </LineButton>
             <DoneButton left={left} ring={!reduce} onPress={done} />
           </View>
         ) : justLogged ? (
-          <LineButton style={{ minHeight: 44, paddingHorizontal: 16, borderRadius: 10 }} onPress={() => editEntry(justLogged)} accessibilityHint="Opens what you just logged, to change the time or add details">
+          <LineButton
+            style={{ minHeight: 44, paddingHorizontal: 16, borderRadius: 10 }}
+            onPress={() => editEntry(justLogged)}
+            accessibilityHint="Opens what you just logged, to change the time or add details"
+          >
             <ButtonLabel title="Edit" glyph="edit" />
           </LineButton>
         ) : null}
@@ -315,30 +413,50 @@ export function ToiletSection(p: { log: Entry[]; lead: 'diaper' | 'potty'; train
                         if (!act || !result) return;
                         tip.hide();
                         setBack(5);
-                        setOpened((o) => (o?.key === t.key ? null : { key: t.key, act, result, end: Date.now() }));
+                        setOpened((o) =>
+                          o?.key === t.key
+                            ? null
+                            : {
+                                key: t.key,
+                                act,
+                                result,
+                                end: Date.now(),
+                              },
+                        );
                       }}
                       onPress={() => {
                         // With a half open, any tap on the row only folds it: the half's button is what logs.
                         if (opened) return setOpened(null);
                         if (t.act) press({ kind: 'open', act: t.act });
-                        else if (t.field && t.value !== undefined) press({ kind: 'detail', field: t.field, value: t.value });
-                        else if (act && t.result) press({ kind: 'pick', act, result: t.result, at: Date.now() });
+                        else if (t.field && t.value !== undefined)
+                          press({
+                            kind: 'detail',
+                            field: t.field,
+                            value: t.value,
+                          });
+                        else if (act && t.result)
+                          press({
+                            kind: 'pick',
+                            act,
+                            result: t.result,
+                            at: Date.now(),
+                          });
                       }}
                       left={x}
                       width={ws[i]}
                       height={laneH(shown)}
                     >
                       <JoinedTo growth={t.key === (joined?.key ?? pressing) ? growth : null}>
-                      <Face
-                        tile={t}
-                        act={act}
-                        row={row}
-                        log={p.log}
-                        height={laneH(shown)}
-                        entry={detailOf(shown)}
-                        picked={queuedResult != null && t.result === queuedResult}
-                        open={opened?.key === t.key}
-                      />
+                        <Face
+                          tile={t}
+                          act={act}
+                          row={row}
+                          log={p.log}
+                          height={laneH(shown)}
+                          entry={detailOf(shown)}
+                          picked={queuedResult != null && t.result === queuedResult}
+                          open={opened?.key === t.key}
+                        />
                       </JoinedTo>
                     </ToiletTile>
                   );
@@ -368,13 +486,25 @@ export function ToiletSection(p: { log: Entry[]; lead: 'diaper' | 'potty'; train
               // there: a quick thumb aims where Pee will be.
               <Pressable
                 accessible={false}
-                style={{ position: 'absolute', left: 0, top: 0, right: 0, bottom: 0 }}
+                style={{
+                  position: 'absolute',
+                  left: 0,
+                  top: 0,
+                  right: 0,
+                  bottom: 0,
+                }}
                 onPress={(e) => {
                   const t = restingAt(toTiles, width, e.nativeEvent.locationX);
                   const act = move.to.kind === 'results' ? move.to.act : null;
                   if (t.act) press({ kind: 'open', act: t.act });
                   else if (t.field && t.value !== undefined) press({ kind: 'detail', field: t.field, value: t.value });
-                  else if (act && t.result) press({ kind: 'pick', act, result: t.result, at: Date.now() });
+                  else if (act && t.result)
+                    press({
+                      kind: 'pick',
+                      act,
+                      result: t.result,
+                      at: Date.now(),
+                    });
                 }}
               />
             )}
@@ -445,7 +575,9 @@ function ToiletTile(p: {
         {...(holdable ? hold : {})}
         {...(p.open ? { accessibilityHint: 'Logs it at the time picked below' } : {})}
         accessibilityState={holdable ? { expanded: p.open } : undefined}
-        accessibilityActions={holdable ? [{ name: 'longpress', label: p.open ? 'Fold it away' : p.holdLabel! }] : undefined}
+        accessibilityActions={
+          holdable ? [{ name: 'longpress', label: p.open ? 'Fold it away' : p.holdLabel! }] : undefined
+        }
         onAccessibilityAction={holdable ? p.onHold : undefined}
         onPress={p.onPress}
         style={{ flex: 1 }}
@@ -469,10 +601,22 @@ function askLine(fields: Field[]) {
  * Done, while the details wait: a small ring in it unwinds as the seconds go, and the row goes back when it's gone.
  * Under Reduce Motion it's plain Done (the wait still runs).
  */
-function DoneButton({ left, ring: showRing, onPress }: { left: ReturnType<typeof useSharedValue<number>>; ring: boolean; onPress: () => void }) {
+function DoneButton({
+  left,
+  ring: showRing,
+  onPress,
+}: {
+  left: ReturnType<typeof useSharedValue<number>>;
+  ring: boolean;
+  onPress: () => void;
+}) {
   const c = usePalette();
   return (
-    <LineButton style={{ minHeight: 44, paddingHorizontal: 14, borderRadius: 10 }} onPress={onPress} accessibilityHint="Goes back; the diaper stays logged">
+    <LineButton
+      style={{ minHeight: 44, paddingHorizontal: 14, borderRadius: 10 }}
+      onPress={onPress}
+      accessibilityHint="Goes back; the diaper stays logged"
+    >
       <View style={{ flexDirection: 'row', alignItems: 'center', gap: 7 }}>
         {showRing && <CountdownRing left={left} ink={c.ink} track={c.hairline} />}
         <ButtonLabel title="Done" />
@@ -480,8 +624,6 @@ function DoneButton({ left, ring: showRing, onPress }: { left: ReturnType<typeof
     </LineButton>
   );
 }
-
-
 
 /** A tile's face, the same at rest and on the belt. */
 function Face({
@@ -507,12 +649,20 @@ function Face({
   picked?: boolean;
 }) {
   const c = usePalette();
-  const box = { flex: 1, height, borderRadius: TILE, alignItems: 'center' as const, justifyContent: 'center' as const, gap: 4 };
+  const box = {
+    flex: 1,
+    height,
+    borderRadius: TILE,
+    alignItems: 'center' as const,
+    justifyContent: 'center' as const,
+    gap: 4,
+  };
   // A result's glyph, rolling to the fold chevron while its half is open.
   const roll = (glyph: ReactNode, color: string, text: 'title3' | 'subheadline') => (
     <Roll index={open ? 1 : 0} items={[glyph, <FoldGlyph key="fold" role="solo" text={text} color={color} />]} />
   );
-  if (tile.field && tile.value !== undefined) return <DetailFace field={tile.field} value={tile.value} on={entry?.[tile.field] === tile.value} height={height} />;
+  if (tile.field && tile.value !== undefined)
+    return <DetailFace field={tile.field} value={tile.value} on={entry?.[tile.field] === tile.value} height={height} />;
   if (tile.act) {
     const a = tile.act;
     // A diaper and the potty are iris (the act; pee and poop are what came of it); an accident is ink.
@@ -521,7 +671,18 @@ function Face({
       const { fill, ink } = solid(c, color ?? c.ink);
       const last = lastOf(log, a);
       return (
-        <Box style={[box, { backgroundColor: fill, flexDirection: 'row', justifyContent: 'flex-start', gap: 10, paddingHorizontal: 16 }]}>
+        <Box
+          style={[
+            box,
+            {
+              backgroundColor: fill,
+              flexDirection: 'row',
+              justifyContent: 'flex-start',
+              gap: 10,
+              paddingHorizontal: 16,
+            },
+          ]}
+        >
           <Icon name={ACT_GLYPHS[a]} role="lead" color={ink} />
           <View style={{ flexShrink: 1 }}>
             <Text size={19} weight={600} color={ink} numberOfLines={1}>
@@ -560,9 +721,34 @@ function Face({
     // Both fills with both its colors, pee then poop; Dry and Nothing are the act alone, in iris.
     const ink = solid(c, r === 'both' ? c.rain : c.iris).ink;
     return (
-      <Box style={[box, { backgroundColor: solid(c, r === 'both' ? c.bark : c.iris).fill, overflow: 'hidden' }]}>
-        {r === 'both' && <View style={{ position: 'absolute', left: 0, top: 0, bottom: 0, width: '50%', backgroundColor: solid(c, c.rain).fill }} />}
-        <Icon name={r === 'both' ? 'peeAndPoop' : act === 'potty' ? 'potty' : 'diaper'} role="solo" text="subheadline" color={ink} second={ink} />
+      <Box
+        style={[
+          box,
+          {
+            backgroundColor: solid(c, r === 'both' ? c.bark : c.iris).fill,
+            overflow: 'hidden',
+          },
+        ]}
+      >
+        {r === 'both' && (
+          <View
+            style={{
+              position: 'absolute',
+              left: 0,
+              top: 0,
+              bottom: 0,
+              width: '50%',
+              backgroundColor: solid(c, c.rain).fill,
+            }}
+          />
+        )}
+        <Icon
+          name={r === 'both' ? 'peeAndPoop' : act === 'potty' ? 'potty' : 'diaper'}
+          role="solo"
+          text="subheadline"
+          color={ink}
+          second={ink}
+        />
         <Text variant="subheadline" weight={600} color={ink} numberOfLines={1}>
           {resultTitle(act, r)}
         </Text>
@@ -587,11 +773,16 @@ function Face({
   );
 }
 
-const resultTitle = (act: ToiletAct | null, r: DiaperKind) => (r === 'pee' ? 'Pee' : r === 'poop' ? 'Poop' : r === 'both' ? 'Both' : act === 'potty' ? 'Nothing' : 'Dry');
+const resultTitle = (act: ToiletAct | null, r: DiaperKind) =>
+  r === 'pee' ? 'Pee' : r === 'poop' ? 'Poop' : r === 'both' ? 'Both' : act === 'potty' ? 'Nothing' : 'Dry';
 
 /** The last diaper change, or the last sit on the potty (an accident isn't one), for the big tile's line. */
 function lastOf(log: Entry[], act: ToiletAct) {
-  return log.find((e) => (act === 'diaper' ? e.kind === 'diaper' : e.kind === 'potty' && (e as EventEntry).outcome === (act === 'accident' ? 'accident' : 'potty')));
+  return log.find((e) =>
+    act === 'diaper'
+      ? e.kind === 'diaper'
+      : e.kind === 'potty' && e.outcome === (act === 'accident' ? 'accident' : 'potty'),
+  );
 }
 
 /** The heading's line: the last thing logged here, in words. */
@@ -605,8 +796,14 @@ function lastLine(e: DiaperEntry | EventEntry | undefined) {
 
 function a11y(t: Tile, act: ToiletAct | null, row: Row, log: Entry[], entry?: DiaperEntry) {
   if (t.field && t.value !== undefined) {
-    const what = t.field === 'poopColor' ? `${capitalize(t.value as PoopColor)} poop` : `${DIAPER_AMOUNTS[t.value as DiaperAmount]} ${t.field === 'peeAmount' ? 'pee' : 'poop'}`;
-    return { accessibilityLabel: what, accessibilityState: { selected: entry?.[t.field] === t.value } };
+    const what =
+      t.field === 'poopColor'
+        ? `${capitalize(t.value as PoopColor)} poop`
+        : `${DIAPER_AMOUNTS[t.value as DiaperAmount]} ${t.field === 'peeAmount' ? 'pee' : 'poop'}`;
+    return {
+      accessibilityLabel: what,
+      accessibilityState: { selected: entry?.[t.field] === t.value },
+    };
   }
   if (t.act) {
     const last = lastOf(log, t.act);
@@ -627,9 +824,26 @@ function a11y(t: Tile, act: ToiletAct | null, row: Row, log: Entry[], entry?: Di
  * color is a quiet wash tile with a dot of that color (the swatches are the same as the editor's); picked, it turns
  * solid ink, as a picked chip does.
  */
-function DetailFace({ field, value, on, height }: { field: Field; value: DiaperAmount | PoopColor; on: boolean; height: number }) {
+function DetailFace({
+  field,
+  value,
+  on,
+  height,
+}: {
+  field: Field;
+  value: DiaperAmount | PoopColor;
+  on: boolean;
+  height: number;
+}) {
   const c = usePalette();
-  const box = { flex: 1, height, borderRadius: TILE, alignItems: 'center' as const, justifyContent: 'center' as const, gap: 5 };
+  const box = {
+    flex: 1,
+    height,
+    borderRadius: TILE,
+    alignItems: 'center' as const,
+    justifyContent: 'center' as const,
+    gap: 5,
+  };
   if (field === 'poopColor') {
     const color = value as PoopColor;
     const ink = solid(c, c.ink);
@@ -637,7 +851,16 @@ function DetailFace({ field, value, on, height }: { field: Field; value: DiaperA
     const faint = c === light ? color === 'white' : color === 'black';
     return (
       <Box style={[box, { backgroundColor: on ? ink.fill : c.wash }]}>
-        <View style={{ width: 20, height: 20, borderRadius: 10, backgroundColor: POOP_SWATCH[color], borderWidth: 1.5, borderColor: on ? ink.ink : faint ? c.secondary : c.hairline }} />
+        <View
+          style={{
+            width: 20,
+            height: 20,
+            borderRadius: 10,
+            backgroundColor: POOP_SWATCH[color],
+            borderWidth: 1.5,
+            borderColor: on ? ink.ink : faint ? c.secondary : c.hairline,
+          }}
+        />
         <Text variant="footnote" weight={on ? 600 : 500} color={on ? ink.ink : c.ink} numberOfLines={1}>
           {capitalize(color)}
         </Text>
@@ -654,7 +877,12 @@ function DetailFace({ field, value, on, height }: { field: Field; value: DiaperA
       <View style={{ height: sizes[2], justifyContent: 'flex-end', alignItems: 'center' }}>
         <Icon name={field === 'peeAmount' ? 'pee' : 'poop'} size={sizes[amount]} color={ink} />
       </View>
-      <Text variant={height >= ROW_H ? 'subheadline' : 'footnote'} weight={on ? 600 : 500} color={ink} numberOfLines={1}>
+      <Text
+        variant={height >= ROW_H ? 'subheadline' : 'footnote'}
+        weight={on ? 600 : 500}
+        color={ink}
+        numberOfLines={1}
+      >
         {DIAPER_AMOUNTS[amount]}
       </Text>
     </Box>

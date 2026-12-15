@@ -78,7 +78,8 @@ function Row({ d }: { d: FirstDay }) {
     `Day ${d.dayOfLife}, ${d.today ? 'today so far' : date}`,
     `${d.feeds ?? 'no'} ${d.feeds === 1 ? 'feed' : 'feeds'}${d.feeds === null ? ' logged' : ''}`,
     d.wet === null ? 'no diapers logged' : `${d.wet} wet`,
-    w && `weight ${weight(w.kg)}${w.change !== null && d.dayOfLife > 1 ? `, ${percentChange(w.change)} from birth weight` : ''}`,
+    w &&
+      `weight ${weight(w.kg)}${w.change !== null && d.dayOfLife > 1 ? `, ${percentChange(w.change)} from birth weight` : ''}`,
   ];
   return (
     <View

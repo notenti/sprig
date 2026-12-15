@@ -10,7 +10,18 @@ import { findMedicine, medicines, scheduleOf, timeOfDay } from '../data/medicine
 import { addDays, startOfDay } from '../data/queries';
 import * as Tracker from '../data/tracker';
 import { MedicineReminderSwitch, useMedicineReminder } from '../reminders/MedicineReminderSwitch';
-import { DateTimeField, DeleteButton, MissingEntry, NumberInput, numberText, parseNumber, Row, Section, Sheet, TextField } from '../features/editor/Form';
+import {
+  DateTimeField,
+  DeleteButton,
+  MissingEntry,
+  NumberInput,
+  numberText,
+  parseNumber,
+  Row,
+  Section,
+  Sheet,
+  TextField,
+} from '../features/editor/Form';
 import { ButtonLabel, LineButton, Segmented, useNow } from '../ui/components';
 import { haptic } from '../ui/haptics';
 import { Icon, Text, usePalette } from '../ui/theme';
@@ -43,13 +54,15 @@ export default function MedicineSheet() {
   const clash = findMedicine(name);
   const taken = !!clash && clash.id !== existing?.id;
   const dayCount = parseNumber(days);
-  const scheduleOk = when === 'asNeeded' || (times.length > 0 && (length === 'ongoing' || (dayCount !== null && dayCount >= 1)));
+  const scheduleOk =
+    when === 'asNeeded' || (times.length > 0 && (length === 'ongoing' || (dayCount !== null && dayCount >= 1)));
   const canSave = name.trim().length > 0 && !taken && scheduleOk;
 
   const today = startOfDay(now);
   // A course keeps the day it started; one set up now starts today.
   const startDay = schedule?.startDay ?? today;
-  const course = when === 'scheduled' && length === 'days' && dayCount !== null && dayCount >= 1 ? Math.round(dayCount) : null;
+  const course =
+    when === 'scheduled' && length === 'days' && dayCount !== null && dayCount >= 1 ? Math.round(dayCount) : null;
 
   function save() {
     const f = {
@@ -72,7 +85,10 @@ export default function MedicineSheet() {
   // "Day 3 of 10, until Dec 10" for a course under way; when a new one ends otherwise.
   const courseNote = (() => {
     if (course === null) return 'Every day until you finish it.';
-    const last = new Date(addDays(startDay, course) - 1).toLocaleDateString([], { month: 'short', day: 'numeric' });
+    const last = new Date(addDays(startDay, course) - 1).toLocaleDateString([], {
+      month: 'short',
+      day: 'numeric',
+    });
     const on = courseDay({ times, startDay, days: course }, now);
     if (startDay < today && on) return `Day ${on.day} of ${on.of}, until ${last}.`;
     return startDay < today ? `It ended ${last}.` : `From today until ${last}.`;
@@ -89,7 +105,14 @@ export default function MedicineSheet() {
               : undefined
         }
       >
-        <TextField value={name} onChangeText={setName} placeholder="Name" autoCapitalize="words" autoFocus={!existing} accessibilityLabel="Name" />
+        <TextField
+          value={name}
+          onChangeText={setName}
+          placeholder="Name"
+          autoCapitalize="words"
+          autoFocus={!existing}
+          accessibilityLabel="Name"
+        />
         <TextField value={dose} onChangeText={setDose} placeholder="Dose (e.g. 2.5 mL)" accessibilityLabel="Dose" />
       </Section>
 
@@ -116,7 +139,13 @@ export default function MedicineSheet() {
           <Section footer="The times it's due each day, as the label or your pediatrician says. Sprig shows when a dose is due or late, and can remind you.">
             {times.map((m, i) => (
               <Row key={i} label={times.length > 1 ? `Dose ${i + 1}` : 'Time'}>
-                <DateTimeField value={today + m * 60_000} onChange={(t) => setTime(i, t)} min={today} max={addDays(today, 1) - 1} timeOnly />
+                <DateTimeField
+                  value={today + m * 60_000}
+                  onChange={(t) => setTime(i, t)}
+                  min={today}
+                  max={addDays(today, 1) - 1}
+                  timeOnly
+                />
                 {times.length > 1 && (
                   <Press
                     give="fade"
@@ -137,7 +166,10 @@ export default function MedicineSheet() {
             </LineButton>
           </Section>
 
-          <Section header="For how long" footer={length === 'days' && course === null ? 'How many days the course lasts.' : courseNote}>
+          <Section
+            header="For how long"
+            footer={length === 'days' && course === null ? 'How many days the course lasts.' : courseNote}
+          >
             <Segmented
               label="For how long"
               value={length}
@@ -149,7 +181,14 @@ export default function MedicineSheet() {
             />
             {length === 'days' && (
               <Row label="Days" last>
-                <NumberInput value={days} onChangeText={setDays} unit="days" width={110} keyboardType="number-pad" accessibilityLabel="How many days" />
+                <NumberInput
+                  value={days}
+                  onChangeText={setDays}
+                  unit="days"
+                  width={110}
+                  keyboardType="number-pad"
+                  accessibilityLabel="How many days"
+                />
               </Row>
             )}
           </Section>
@@ -174,9 +213,17 @@ export default function MedicineSheet() {
               haptic.logged();
               router.back();
             }}
-            accessibilityHint={existing.finished ? 'Puts it back on the list to give' : 'Takes it off the list to give. Its doses stay in History'}
+            accessibilityHint={
+              existing.finished
+                ? 'Puts it back on the list to give'
+                : 'Takes it off the list to give. Its doses stay in History'
+            }
           >
-            <ButtonLabel title={existing.finished ? 'Give it again' : 'Finished with it'} glyph={existing.finished ? 'plus' : 'check'} center />
+            <ButtonLabel
+              title={existing.finished ? 'Give it again' : 'Finished with it'}
+              glyph={existing.finished ? 'plus' : 'check'}
+              center
+            />
           </LineButton>
           {!existing.finished && (
             <Text variant="footnote" tone="secondary" style={{ textAlign: 'center' }}>

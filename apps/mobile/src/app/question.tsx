@@ -38,7 +38,11 @@ function Questions() {
 
   return (
     <Sheet title="Ask the doctor" onSave={save} canSave={text.trim().length > 0} saveTitle="Add">
-      <Section footer={open.length ? undefined : 'Note it now and it’s listed here, and on the doctor report, for the next visit.'}>
+      <Section
+        footer={
+          open.length ? undefined : 'Note it now and it’s listed here, and on the doctor report, for the next visit.'
+        }
+      >
         <TextField
           value={text}
           onChangeText={setText}
@@ -83,7 +87,14 @@ function EditQuestion({ q }: { q: EventEntry }) {
   return (
     <Sheet title="Ask the doctor" onSave={save} canSave={text.trim().length > 0}>
       <Section>
-        <TextField value={text} onChangeText={setText} placeholder="Something to ask" multiline accessibilityLabel="Question" style={{ minHeight: 48 }} />
+        <TextField
+          value={text}
+          onChangeText={setText}
+          placeholder="Something to ask"
+          multiline
+          accessibilityLabel="Question"
+          style={{ minHeight: 48 }}
+        />
       </Section>
       <Section footer={`Noted ${askedOn(q.at)}.`}>
         <Row label="Asked" sub={isAsked && q.askedAt !== null ? askedOn(q.askedAt) : undefined} last>

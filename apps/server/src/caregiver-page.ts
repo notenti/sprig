@@ -6,33 +6,48 @@
 
 /** Glyph paths from apps/mobile/src/ui/glyphs.ts; `second` parts take the second color (both: pee then poop). */
 const GLYPHS: Record<string, { d: string; second?: true }[]> = {
-	nursing: [
-		{ d: "M7.4 2.5C7.55 5.4 9.25 7.3 11.95 8.9C14.55 10.4 17.35 11.9 18 14.4C17.6 17.6 15.05 19.1 12.05 19.1C10.25 19.1 8.35 18.8 6.75 17.7" },
-		{ d: "M11.05 19.1C10.2 19.85 9.85 20.75 9.85 21.85" },
-	],
-	bottle: [
-		{ d: "M10 6.12V5a2 2 0 0 1 4 0v1.12" },
-		{ d: "M6.5 7.12a1 1 0 0 1 1-1h9a1 1 0 0 1 1 1v1.36a1 1 0 0 1-1 1h-9a1 1 0 0 1-1-1Z" },
-		{ d: "M7.75 9.48h8.5V18.5a2.5 2.5 0 0 1-2.5 2.5h-3.5a2.5 2.5 0 0 1-2.5-2.5Z" },
-		{ d: "M7.75 12.84H10.75M7.75 16.2H10.75" },
-	],
-	diaper: [{ d: "M5 5.75h14a2 2 0 0 1 2 2v1.5a9 9 0 0 1-18 0V7.75a2 2 0 0 1 2-2Z" }, { d: "M3 10.25h3.5M21 10.25h-3.5" }],
-	pee: [{ d: "M12 3c-.85 1.04-6.63 7.01-6.63 11.37a6.63 6.63 0 0 0 13.26 0c0-4.36-5.78-10.33-6.63-11.37Z" }],
-	poop: [
-		{
-			d: "M6.35 19.53h11.29a2.35 2.35 0 0 0 0-4.71h-1.41a2.12 2.12 0 0 0 0-4.24h-1.88C14.35 7.29 12.94 5.41 11.06 4.47c.56 1.69-1.41 3.39-1.41 6.12h-1.88a2.12 2.12 0 0 0 0 4.24H6.35a2.35 2.35 0 0 0 0 4.71Z",
-		},
-	],
-	both: [
-		{ d: "M10.11 5.73C9.18 4.52 8.3 3.53 8 3C7.29 4.28 3.25 8.1 3.25 11.5A4.75 4.75 0 0 0 5.52 15.55" },
-		{
-			d: "M11.63 21H18.38a2.63 2.63 0 0 0 0-5.25H17.38a2.38 2.38 0 0 0 0-4.75H16.95C16.95 8.03 16 6.35 14.35 5.5c.5 1.52-1.1 3.05-1.1 5.5H12.88a2.38 2.38 0 0 0 0 4.75H11.63a2.63 2.63 0 0 0 0 5.25Z",
-			second: true,
-		},
-	],
-	medicine: [{ d: "M4.25 13.75 13.75 4.25a4.24 4.24 0 0 1 6 6L10.25 19.75a4.24 4.24 0 0 1-6-6Z" }, { d: "M9 9l6 6" }],
-	bell: [{ d: "M6 16v-5a6 6 0 0 1 12 0v5l1.5 1.5h-15Z" }, { d: "M10.25 19.75a1.75 1.75 0 0 0 3.5 0" }, { d: "M12 2.75V5" }],
-	check: [{ d: "M3.5 12.5l6 6L20.5 5.5" }],
+  nursing: [
+    {
+      d: 'M7.4 2.5C7.55 5.4 9.25 7.3 11.95 8.9C14.55 10.4 17.35 11.9 18 14.4C17.6 17.6 15.05 19.1 12.05 19.1C10.25 19.1 8.35 18.8 6.75 17.7',
+    },
+    { d: 'M11.05 19.1C10.2 19.85 9.85 20.75 9.85 21.85' },
+  ],
+  bottle: [
+    { d: 'M10 6.12V5a2 2 0 0 1 4 0v1.12' },
+    { d: 'M6.5 7.12a1 1 0 0 1 1-1h9a1 1 0 0 1 1 1v1.36a1 1 0 0 1-1 1h-9a1 1 0 0 1-1-1Z' },
+    { d: 'M7.75 9.48h8.5V18.5a2.5 2.5 0 0 1-2.5 2.5h-3.5a2.5 2.5 0 0 1-2.5-2.5Z' },
+    { d: 'M7.75 12.84H10.75M7.75 16.2H10.75' },
+  ],
+  diaper: [
+    { d: 'M5 5.75h14a2 2 0 0 1 2 2v1.5a9 9 0 0 1-18 0V7.75a2 2 0 0 1 2-2Z' },
+    { d: 'M3 10.25h3.5M21 10.25h-3.5' },
+  ],
+  pee: [
+    {
+      d: 'M12 3c-.85 1.04-6.63 7.01-6.63 11.37a6.63 6.63 0 0 0 13.26 0c0-4.36-5.78-10.33-6.63-11.37Z',
+    },
+  ],
+  poop: [
+    {
+      d: 'M6.35 19.53h11.29a2.35 2.35 0 0 0 0-4.71h-1.41a2.12 2.12 0 0 0 0-4.24h-1.88C14.35 7.29 12.94 5.41 11.06 4.47c.56 1.69-1.41 3.39-1.41 6.12h-1.88a2.12 2.12 0 0 0 0 4.24H6.35a2.35 2.35 0 0 0 0 4.71Z',
+    },
+  ],
+  both: [
+    {
+      d: 'M10.11 5.73C9.18 4.52 8.3 3.53 8 3C7.29 4.28 3.25 8.1 3.25 11.5A4.75 4.75 0 0 0 5.52 15.55',
+    },
+    {
+      d: 'M11.63 21H18.38a2.63 2.63 0 0 0 0-5.25H17.38a2.38 2.38 0 0 0 0-4.75H16.95C16.95 8.03 16 6.35 14.35 5.5c.5 1.52-1.1 3.05-1.1 5.5H12.88a2.38 2.38 0 0 0 0 4.75H11.63a2.63 2.63 0 0 0 0 5.25Z',
+      second: true,
+    },
+  ],
+  medicine: [{ d: 'M4.25 13.75 13.75 4.25a4.24 4.24 0 0 1 6 6L10.25 19.75a4.24 4.24 0 0 1-6-6Z' }, { d: 'M9 9l6 6' }],
+  bell: [
+    { d: 'M6 16v-5a6 6 0 0 1 12 0v5l1.5 1.5h-15Z' },
+    { d: 'M10.25 19.75a1.75 1.75 0 0 0 3.5 0' },
+    { d: 'M12 2.75V5' },
+  ],
+  check: [{ d: 'M3.5 12.5l6 6L20.5 5.5' }],
 };
 
 const CSS = `
@@ -419,22 +434,22 @@ const HTML = `<!doctype html>
 	</div>
 </main>
 <div class="toast" id="toast" role="status" aria-live="polite"><span id="toast-text"></span><button id="undo">Undo</button></div>
-<script>${SCRIPT.replace("__GLYPHS__", JSON.stringify(GLYPHS))}</script>
+<script>${SCRIPT.replace('__GLYPHS__', JSON.stringify(GLYPHS))}</script>
 </body>
 </html>
 `;
 
 /** The caregiver page's response. The token is in the address, so the page never sends a Referer and isn't indexed. */
 export function caregiverPage(): Response {
-	return new Response(HTML, {
-		headers: {
-			"Content-Type": "text/html; charset=utf-8",
-			"Cache-Control": "no-store",
-			"Referrer-Policy": "no-referrer",
-			"X-Robots-Tag": "noindex",
-			"X-Content-Type-Options": "nosniff",
-			"Content-Security-Policy":
-				"default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; font-src 'self'; connect-src 'self'; img-src 'self' data:; base-uri 'none'; form-action 'none'; frame-ancestors 'none'",
-		},
-	});
+  return new Response(HTML, {
+    headers: {
+      'Content-Type': 'text/html; charset=utf-8',
+      'Cache-Control': 'no-store',
+      'Referrer-Policy': 'no-referrer',
+      'X-Robots-Tag': 'noindex',
+      'X-Content-Type-Options': 'nosniff',
+      'Content-Security-Policy':
+        "default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; font-src 'self'; connect-src 'self'; img-src 'self' data:; base-uri 'none'; form-action 'none'; frame-ancestors 'none'",
+    },
+  });
 }

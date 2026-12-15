@@ -5,7 +5,16 @@
 import { router } from 'expo-router';
 import { useEffect, useState, type ComponentProps } from 'react';
 import { Alert, Pressable, View } from 'react-native';
-import Reanimated, { cancelAnimation, Easing, useAnimatedStyle, useSharedValue, withRepeat, withSequence, withTiming, type SharedValue } from 'react-native-reanimated';
+import Reanimated, {
+  cancelAnimation,
+  Easing,
+  useAnimatedStyle,
+  useSharedValue,
+  withRepeat,
+  withSequence,
+  withTiming,
+  type SharedValue,
+} from 'react-native-reanimated';
 import { contentsTitle } from '../../data/describe';
 import { clock, duration, time } from '../../data/format';
 import { bottleUseBy } from '../../data/milk';
@@ -38,7 +47,11 @@ export function FeedSection(p: Props) {
     const bottle = p.runningBottle;
     const discardBottle = () =>
       Alert.alert('Discard this bottle?', undefined, [
-        { text: 'Discard bottle', style: 'destructive', onPress: () => Tracker.discardBottle() },
+        {
+          text: 'Discard bottle',
+          style: 'destructive',
+          onPress: () => Tracker.discardBottle(),
+        },
         { text: 'Cancel', style: 'cancel' },
       ]);
     return (
@@ -57,14 +70,14 @@ export function FeedSection(p: Props) {
   }
   const latest = Math.max(p.lastFeed?.at ?? 0, p.lastBottle?.at ?? 0);
   // While a feed runs, the since strip above names it ("Feeding · Left"): the heading says when it began.
-  const sub = p.feed
-    ? `Started ${time(p.feed.at)}`
-    : latest
-      ? `Last fed at ${time(latest)}`
-      : 'No feeds yet';
+  const sub = p.feed ? `Started ${time(p.feed.at)}` : latest ? `Last fed at ${time(latest)}` : 'No feeds yet';
   const discard = () =>
     Alert.alert('Discard this feed?', undefined, [
-      { text: 'Discard feed', style: 'destructive', onPress: () => Tracker.discardActiveFeed() },
+      {
+        text: 'Discard feed',
+        style: 'destructive',
+        onPress: () => Tracker.discardActiveFeed(),
+      },
       { text: 'Cancel', style: 'cancel' },
     ]);
   return (
@@ -93,10 +106,19 @@ function RunningActions(p: { onDone: () => void; doneHint: string; onDiscard: ()
   const c = usePalette();
   return (
     <View style={{ flexDirection: 'row', gap: 8 }}>
-      <LineButton look={{ kind: 'solid', color: c.ink }} style={{ minHeight: 44, paddingHorizontal: 16, borderRadius: 10 }} onPress={p.onDone} accessibilityHint={p.doneHint}>
+      <LineButton
+        look={{ kind: 'solid', color: c.ink }}
+        style={{ minHeight: 44, paddingHorizontal: 16, borderRadius: 10 }}
+        onPress={p.onDone}
+        accessibilityHint={p.doneHint}
+      >
         <ButtonLabel title="Done" glyph="check" color={solid(c, c.ink).ink} />
       </LineButton>
-      <LineButton style={{ minHeight: 44, width: 44, borderRadius: 10, alignItems: 'center' }} onPress={p.onDiscard} accessibilityLabel={p.discardLabel}>
+      <LineButton
+        style={{ minHeight: 44, width: 44, borderRadius: 10, alignItems: 'center' }}
+        onPress={p.onDiscard}
+        accessibilityLabel={p.discardLabel}
+      >
         <Icon name="trash" role="solo" color={c.ink} />
       </LineButton>
     </View>
@@ -131,18 +153,34 @@ const heightOf = (_m: Mode) => TILE_H;
 
 /** The idle row: each side keeps its place, Left's tile left of Right's, so Start Right sits right of the small Left. */
 function idleTiles(next: Side, line: string): FeedTile[] {
-  const sides: FeedTile[] = SIDES.map((s) => (s === next ? { key: `start-${s}`, kind: 'start', side: s, line } : { key: `other-${s}`, kind: 'other', side: s }));
+  const sides: FeedTile[] = SIDES.map((s) =>
+    s === next ? { key: `start-${s}`, kind: 'start', side: s, line } : { key: `other-${s}`, kind: 'other', side: s },
+  );
   return [...sides, { key: 'bottle', kind: 'bottle' }];
 }
 const activeTiles = (feed: FeedEntry, now: number): FeedTile[] => {
   const running = runningSide(feed);
-  return SIDES.map((s) => ({ key: `side-${s}`, kind: 'side', side: s, running: running === s, seconds: sideSeconds(feed, s, now) }));
+  return SIDES.map((s) => ({
+    key: `side-${s}`,
+    kind: 'side',
+    side: s,
+    running: running === s,
+    seconds: sideSeconds(feed, s, now),
+  }));
 };
 const weightOf = (t: FeedTile) => (t.kind === 'start' ? 2.2 : 1);
 
 type Move = { spec: BeltSpec; tiles: FeedTile[]; to: Mode };
 
-function FeedBlock({ feed, lastFeed, onHeld }: { feed: FeedEntry | undefined; lastFeed: FeedEntry | undefined; onHeld: () => void }) {
+function FeedBlock({
+  feed,
+  lastFeed,
+  onHeld,
+}: {
+  feed: FeedEntry | undefined;
+  lastFeed: FeedEntry | undefined;
+  onHeld: () => void;
+}) {
   const c = usePalette();
   const reduce = useReduceMotion();
   const now = useNow(1000);
@@ -152,12 +190,21 @@ function FeedBlock({ feed, lastFeed, onHeld }: { feed: FeedEntry | undefined; la
   const [next, setNext] = useState(suggested);
   if (!feed && next !== suggested) setNext(suggested);
   const leftOff = !!lastFeed && lastSide(lastFeed) === next;
-  const line = !lastFeed ? 'First feed' : leftOff ? 'Where you left off' : `Only ${sideName(other(next)).toLowerCase()} last time`;
+  const line = !lastFeed
+    ? 'First feed'
+    : leftOff
+      ? 'Where you left off'
+      : `Only ${sideName(other(next)).toLowerCase()} last time`;
 
   const [width, setWidth] = useState(0);
   // The tile that's been held open, with its half unfolded under the row. Starting or finishing a feed folds it.
   // The half held open, and when it opened (an earlier half's ruler counts back from then).
-  const [opened, setOpened] = useState<{ key: string; side: Side; mode: Mode; end: number } | null>(null);
+  const [opened, setOpened] = useState<{
+    key: string;
+    side: Side;
+    mode: Mode;
+    end: number;
+  } | null>(null);
   const [back, setBack] = useState(5);
   if (opened && opened.mode !== mode) setOpened(null);
   // A touch that may become a hold: which tile, and how far it has grown its half under the finger.
@@ -179,39 +226,64 @@ function FeedBlock({ feed, lastFeed, onHeld }: { feed: FeedEntry | undefined; la
     const into = mode === 'idle' ? idleTiles(next, line) : activeTiles(held.feed, held.now);
     const wFrom = beltWidths(from.map(weightOf), width);
     const wTo = beltWidths(into.map(weightOf), width);
-    const leaving = from.map((t, i) => ({ t: { ...t, key: `out-${t.key}` }, w: wFrom[i], h: heightOf(shown), arriving: -1 }));
-    const arriving = into.map((t, i) => ({ t: { ...t, key: `in-${t.key}` }, w: wTo[i], h: heightOf(mode), arriving: i }));
+    const leaving = from.map((t, i) => ({
+      t: { ...t, key: `out-${t.key}` },
+      w: wFrom[i],
+      h: heightOf(shown),
+      arriving: -1,
+    }));
+    const arriving = into.map((t, i) => ({
+      t: { ...t, key: `in-${t.key}` },
+      w: wTo[i],
+      h: heightOf(mode),
+      arriving: i,
+    }));
     // Starting runs the belt right (the sides come in from the left); finishing runs it left.
     const forward = mode === 'idle';
     const order = forward ? [...leaving, ...arriving] : [...arriving, ...leaving];
-    const spec: BeltSpec = { width, forward, slots: order.map((o) => ({ w: o.w, h: o.h, arriving: o.arriving })), hFrom: heightOf(shown), hTo: heightOf(mode) };
+    const spec: BeltSpec = {
+      width,
+      forward,
+      slots: order.map((o) => ({ w: o.w, h: o.h, arriving: o.arriving })),
+      hFrom: heightOf(shown),
+      hTo: heightOf(mode),
+    };
     const to = mode;
-    // eslint-disable-next-line react-hooks/set-state-in-effect -- the move starts when the feed starts or stops, wherever that came from
+    // oxlint-disable-next-line react/set-state-in-effect -- the move starts when the feed starts or stops, wherever that came from
     setMove({ spec, tiles: order.map((o) => o.t), to });
     run(spec, () => {
       setShown(to);
       setMove(null);
     });
     // The belt's functions keep their identity across renders, and the tiles are read as they are when it starts.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
+    // oxlint-disable-next-line react/exhaustive-deps
   }, [mode, shown, move, reduce, width]);
 
   const startOther = () => {
     if (!lastFeed) return start(other(next));
     // Starting off the suggested side is allowed, but asked about, since the sides take turns leading.
-    Alert.alert(`Start on ${sideName(other(next))}?`, `The last feed finished on ${sideName(next)}, so ${sideName(next)} is up next.`, [
-      {
-        text: `Start ${sideName(other(next))}`,
-        onPress: () => start(other(next)),
-      },
-      { text: `Start ${sideName(next)}`, onPress: () => start(next) },
-      { text: 'Cancel', style: 'cancel' },
-    ]);
+    Alert.alert(
+      `Start on ${sideName(other(next))}?`,
+      `The last feed finished on ${sideName(next)}, so ${sideName(next)} is up next.`,
+      [
+        {
+          text: `Start ${sideName(other(next))}`,
+          onPress: () => start(other(next)),
+        },
+        { text: `Start ${sideName(next)}`, onPress: () => start(next) },
+        { text: 'Cancel', style: 'cancel' },
+      ],
+    );
   };
 
   // At rest, the row the block is showing; until the belt picks up a change, that's still the row before it.
   const shownFeed = feed ? { feed, now } : held;
-  const tiles = !move && width ? (shown === 'active' && shownFeed ? activeTiles(shownFeed.feed, shownFeed.now) : idleTiles(next, line)) : [];
+  const tiles =
+    !move && width
+      ? shown === 'active' && shownFeed
+        ? activeTiles(shownFeed.feed, shownFeed.now)
+        : idleTiles(next, line)
+      : [];
   const ws = beltWidths(tiles.map(weightOf), width);
   const h = heightOf(shown);
 
@@ -227,7 +299,11 @@ function FeedBlock({ feed, lastFeed, onHeld }: { feed: FeedEntry | undefined; la
     if (t.kind === 'start')
       return {
         accessibilityLabel: `Start ${sideName(t.side).toLowerCase()} side`,
-        accessibilityHint: !lastFeed ? 'First feed' : leftOff ? 'Suggested: the last feed finished on this side' : 'Suggested: the last feed used only the other side',
+        accessibilityHint: !lastFeed
+          ? 'First feed'
+          : leftOff
+            ? 'Suggested: the last feed finished on this side'
+            : 'Suggested: the last feed used only the other side',
       };
     if (t.kind === 'other')
       return {
@@ -237,10 +313,15 @@ function FeedBlock({ feed, lastFeed, onHeld }: { feed: FeedEntry | undefined; la
     if (t.kind === 'side')
       return {
         accessibilityLabel: `${sideName(t.side)} side`,
-        accessibilityValue: { text: t.running ? `Running, ${duration(t.seconds)}` : duration(t.seconds) },
+        accessibilityValue: {
+          text: t.running ? `Running, ${duration(t.seconds)}` : duration(t.seconds),
+        },
         accessibilityHint: t.running ? 'Pauses the timer' : 'Switches to this side',
       };
-    return { accessibilityLabel: 'Log a bottle', accessibilityHint: 'Opens a sheet to pick the contents and amount' };
+    return {
+      accessibilityLabel: 'Log a bottle',
+      accessibilityHint: 'Opens a sheet to pick the contents and amount',
+    };
   };
 
   // What's joined to its half, kept while the half folds away.
@@ -279,18 +360,28 @@ function FeedBlock({ feed, lastFeed, onHeld }: { feed: FeedEntry | undefined; la
           </Moving>
         ))}
       </Reanimated.View>
-      <UnderPanel open={!!opened && !move} pressed={!!pressing && !opened} growth={growth} fill={look.fill} left={heldIndex < 0 ? 0 : leftOf(heldIndex)} width={heldIndex < 0 ? 0 : ws[heldIndex]} row={width}>
-        {heldTile && joined?.mode === mode && (feed ? (
-          <SideHalf feed={feed} side={joined.side} surface={look} pick={{ end: joined.end, back, setBack }} />
-        ) : (
-          <EarlierPanel
-            surface={look}
-            label="Started earlier"
-            button={(at) => `Start ${sideName(joined.side).toLowerCase()} at ${at}`}
-            run={(at) => Tracker.start(joined.side, at)}
-            pick={{ end: joined.end, back, setBack }}
-          />
-        ))}
+      <UnderPanel
+        open={!!opened && !move}
+        pressed={!!pressing && !opened}
+        growth={growth}
+        fill={look.fill}
+        left={heldIndex < 0 ? 0 : leftOf(heldIndex)}
+        width={heldIndex < 0 ? 0 : ws[heldIndex]}
+        row={width}
+      >
+        {heldTile &&
+          joined?.mode === mode &&
+          (feed ? (
+            <SideHalf feed={feed} side={joined.side} surface={look} pick={{ end: joined.end, back, setBack }} />
+          ) : (
+            <EarlierPanel
+              surface={look}
+              label="Started earlier"
+              button={(at) => `Start ${sideName(joined.side).toLowerCase()} at ${at}`}
+              run={(at) => Tracker.start(joined.side, at)}
+              pick={{ end: joined.end, back, setBack }}
+            />
+          ))}
       </UnderPanel>
     </View>
   );
@@ -371,7 +462,11 @@ function HeldTile(p: {
         accessibilityRole="button"
         {...p.a11y}
         {...(holdable ? hold : {})}
-        {...(p.open ? { accessibilityHint: 'Done: does what the button below says, or folds it away once saved' } : {})}
+        {...(p.open
+          ? {
+              accessibilityHint: 'Done: does what the button below says, or folds it away once saved',
+            }
+          : {})}
         accessibilityState={holdable ? { expanded: p.open } : undefined}
         accessibilityActions={holdable ? [{ name: 'longpress', label: p.open ? 'Fold it away' : label }] : undefined}
         onAccessibilityAction={holdable ? p.onHold : undefined}
@@ -387,9 +482,26 @@ function HeldTile(p: {
 }
 
 /** A tile's face, the same at rest and on the belt. */
-function FeedFace({ tile: t, height, night, open = false }: { tile: FeedTile; height: number; night: boolean; open?: boolean }) {
+function FeedFace({
+  tile: t,
+  height,
+  night,
+  open = false,
+}: {
+  tile: FeedTile;
+  height: number;
+  night: boolean;
+  open?: boolean;
+}) {
   const c = usePalette();
-  const box = { flex: 1, height, borderRadius: TILE, alignItems: 'center' as const, justifyContent: 'center' as const, gap: 4 };
+  const box = {
+    flex: 1,
+    height,
+    borderRadius: TILE,
+    alignItems: 'center' as const,
+    justifyContent: 'center' as const,
+    gap: 4,
+  };
   if (t.kind === 'bottle')
     return (
       <Box style={[box, { backgroundColor: tint(c.heather) }]}>
@@ -410,13 +522,29 @@ function FeedFace({ tile: t, height, night, open = false }: { tile: FeedTile; he
     );
   if (t.kind === 'start')
     return (
-      <Box style={[box, solidBox, { flexDirection: 'row', justifyContent: 'flex-start', gap: 10, paddingHorizontal: 16 }]}>
+      <Box
+        style={[
+          box,
+          solidBox,
+          {
+            flexDirection: 'row',
+            justifyContent: 'flex-start',
+            gap: 10,
+            paddingHorizontal: 16,
+          },
+        ]}
+      >
         <Glyphs names={['play', 'fold']} index={open ? 1 : 0} role="lead" color={ink} />
         <View style={{ flexShrink: 1 }}>
           <Text size={19} weight={600} color={ink} numberOfLines={1}>
             Start {sideName(t.side)}
           </Text>
-          <Text variant="footnote" color={night ? c.ink : c.paper} style={{ opacity: night ? 1 : 0.8 }} numberOfLines={1}>
+          <Text
+            variant="footnote"
+            color={night ? c.ink : c.paper}
+            style={{ opacity: night ? 1 : 0.8 }}
+            numberOfLines={1}
+          >
             {t.line}
           </Text>
         </View>
@@ -424,12 +552,30 @@ function FeedFace({ tile: t, height, night, open = false }: { tile: FeedTile; he
     );
   return (
     <Box style={[box, t.running ? solidBox : { backgroundColor: tint(color) }, { alignItems: 'stretch' }]}>
-      <TileFace side={t.side} seconds={t.seconds} ink={t.running ? ink : color} glyph={t.running ? 'pause' : 'play'} open={open} />
+      <TileFace
+        side={t.side}
+        seconds={t.seconds}
+        ink={t.running ? ink : color}
+        glyph={t.running ? 'pause' : 'play'}
+        open={open}
+      />
     </Box>
   );
 }
 
-function TileFace({ side, seconds, ink, glyph, open }: { side: Side; seconds: number; ink: string; glyph: 'play' | 'pause'; open: boolean }) {
+function TileFace({
+  side,
+  seconds,
+  ink,
+  glyph,
+  open,
+}: {
+  side: Side;
+  seconds: number;
+  ink: string;
+  glyph: 'play' | 'pause';
+  open: boolean;
+}) {
   return (
     <View
       style={{
@@ -449,8 +595,17 @@ function TileFace({ side, seconds, ink, glyph, open }: { side: Side; seconds: nu
 }
 
 /** A tile's glyph that rolls to another (its play or pause to the fold chevron while its half is open). */
-function Glyphs({ names, index, ...icon }: { names: (Glyph | 'fold')[]; index: number } & Omit<ComponentProps<typeof Icon>, 'name'>) {
-  return <Roll index={index} items={names.map((n) => (n === 'fold' ? <FoldGlyph key={n} {...icon} /> : <Icon key={n} name={n} {...icon} />))} />;
+function Glyphs({
+  names,
+  index,
+  ...icon
+}: { names: (Glyph | 'fold')[]; index: number } & Omit<ComponentProps<typeof Icon>, 'name'>) {
+  return (
+    <Roll
+      index={index}
+      items={names.map((n) => (n === 'fold' ? <FoldGlyph key={n} {...icon} /> : <Icon key={n} name={n} {...icon} />))}
+    />
+  );
 }
 
 // MARK: Bottle being timed
@@ -465,7 +620,11 @@ function BottleTile({ bottle }: { bottle: EventEntry }) {
   const [width, setWidth] = useState(0);
   const growth = useSharedValue(0);
   const [pressed, setPressed] = useState(false);
-  const hold = useHold(() => setOpen((o) => !o), { charging: !open, onPressIn: () => setPressed(true), onPressOut: () => setPressed(false) });
+  const hold = useHold(() => setOpen((o) => !o), {
+    charging: !open,
+    onPressIn: () => setPressed(true),
+    onPressOut: () => setPressed(false),
+  });
   const look = solid(c, c.heather);
   const { fill, ink } = look;
   const title = `Bottle${bottle.contents ? ` of ${contentsTitle(bottle.contents).toLowerCase()}` : ''}`;
@@ -476,41 +635,67 @@ function BottleTile({ bottle }: { bottle: EventEntry }) {
     <View onLayout={(e) => setWidth(e.nativeEvent.layout.width)}>
       <JoinedTo growth={growth}>
         <Box style={{ borderRadius: TILE, backgroundColor: fill }}>
-        <Pressable
-          onPress={() => {
-            if (!open) return router.push({ pathname: '/event', params: { id: bottle.id } });
-            // Open, a tap only folds it: the start saved as it was changed.
-            setOpen(false);
-          }}
-          {...hold}
-          accessibilityRole="button"
-          accessibilityLabel={`${title}, ${clockText}${useBy ? `. ${useBy}` : ''}`}
-          accessibilityHint={open ? 'Done. Changes are already saved' : 'Opens the bottle. Touch and hold if it started earlier'}
-          accessibilityState={{ expanded: open }}
-          accessibilityActions={[{ name: 'longpress', label: open ? 'Fold it away' : 'Change when it started' }]}
-          onAccessibilityAction={() => setOpen((o) => !o)}
-          style={{
-            minHeight: TILE_H,
-            flexDirection: 'row',
-            alignItems: 'center',
-            paddingHorizontal: 14,
-            paddingVertical: 12,
-          }}
-        >
-          <View style={{ flex: 1 }}>
-            <TimerFace glyph="bottle" title={title} seconds={seconds} ink={ink} />
-            {useBy && (
-              <Text variant="footnote" weight={600} figures color={ink} numberOfLines={1} style={{ opacity: c.night ? 1 : 0.85 }}>
-                {useBy}
-              </Text>
-            )}
-          </View>
-          <Roll index={open ? 1 : 0} items={[<TippingBottle key="bottle" color={ink} />, <FoldGlyph key="fold" size={30} color={ink} />]} />
-        </Pressable>
+          <Pressable
+            onPress={() => {
+              if (!open)
+                return router.push({
+                  pathname: '/event',
+                  params: { id: bottle.id },
+                });
+              // Open, a tap only folds it: the start saved as it was changed.
+              setOpen(false);
+            }}
+            {...hold}
+            accessibilityRole="button"
+            accessibilityLabel={`${title}, ${clockText}${useBy ? `. ${useBy}` : ''}`}
+            accessibilityHint={
+              open ? 'Done. Changes are already saved' : 'Opens the bottle. Touch and hold if it started earlier'
+            }
+            accessibilityState={{ expanded: open }}
+            accessibilityActions={[
+              {
+                name: 'longpress',
+                label: open ? 'Fold it away' : 'Change when it started',
+              },
+            ]}
+            onAccessibilityAction={() => setOpen((o) => !o)}
+            style={{
+              minHeight: TILE_H,
+              flexDirection: 'row',
+              alignItems: 'center',
+              paddingHorizontal: 14,
+              paddingVertical: 12,
+            }}
+          >
+            <View style={{ flex: 1 }}>
+              <TimerFace glyph="bottle" title={title} seconds={seconds} ink={ink} />
+              {useBy && (
+                <Text
+                  variant="footnote"
+                  weight={600}
+                  figures
+                  color={ink}
+                  numberOfLines={1}
+                  style={{ opacity: c.night ? 1 : 0.85 }}
+                >
+                  {useBy}
+                </Text>
+              )}
+            </View>
+            <Roll
+              index={open ? 1 : 0}
+              items={[<TippingBottle key="bottle" color={ink} />, <FoldGlyph key="fold" size={30} color={ink} />]}
+            />
+          </Pressable>
         </Box>
       </JoinedTo>
       <UnderPanel open={open} pressed={pressed} growth={growth} fill={fill} left={0} width={width} row={width}>
-        <StartedRuler at={bottle.at} earlier="Started earlier" onMove={(at) => Tracker.moveStart(bottle.id, at)} surface={look} />
+        <StartedRuler
+          at={bottle.at}
+          earlier="Started earlier"
+          onMove={(at) => Tracker.moveStart(bottle.id, at)}
+          surface={look}
+        />
       </UnderPanel>
     </View>
   );
@@ -520,7 +705,9 @@ function BottleTile({ bottle }: { bottle: EventEntry }) {
 function useByLine(bottle: EventEntry, now: number): string | null {
   const at = bottleUseBy(bottle);
   if (at === null) return null;
-  return at > now ? `Use by ${time(at)} · ${duration(Math.ceil((at - now) / 60_000) * 60)} left` : `Past use by ${time(at)}`;
+  return at > now
+    ? `Use by ${time(at)} · ${duration(Math.ceil((at - now) / 60_000) * 60)} left`
+    : `Past use by ${time(at)}`;
 }
 
 /** The bottle tips back and forth while it's being fed. Still with Reduce Motion, and at Midnight. */
@@ -538,7 +725,9 @@ function TippingBottle({ color }: { color: string }) {
     angle.value = withRepeat(withSequence(withTiming(1, swing), withTiming(0, swing)), -1);
     return () => cancelAnimation(angle);
   }, [reduce, angle]);
-  const tilt = useAnimatedStyle(() => ({ transform: [{ rotate: reduce ? '0deg' : `${-24 + 16 * angle.value}deg` }] }));
+  const tilt = useAnimatedStyle(() => ({
+    transform: [{ rotate: reduce ? '0deg' : `${-24 + 16 * angle.value}deg` }],
+  }));
   return (
     <Reanimated.View
       style={[{ transformOrigin: 'bottom' }, tilt]}

@@ -7,7 +7,17 @@ import { type Glyph } from '../../ui/glyphs';
 import { Icon, Text } from '../../ui/theme';
 import { Rolling } from '../../ui/rolling';
 
-export function TimerFace({ glyph, title, seconds, ink }: { glyph: Glyph; title: string; seconds: number; ink: string }) {
+export function TimerFace({
+  glyph,
+  title,
+  seconds,
+  ink,
+}: {
+  glyph: Glyph;
+  title: string;
+  seconds: number;
+  ink: string;
+}) {
   return (
     <View style={{ flex: 1, gap: 2 }}>
       <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>

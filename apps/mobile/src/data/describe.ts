@@ -46,10 +46,25 @@ export const KIND_TITLES: Record<EventKind, string> = {
 };
 
 export const placeTitle = (p: SleepPlace) => capitalize(p);
-export const QUALITY_TITLES: Record<SleepQuality, string> = { settled: 'Settled', fussy: 'Fussy', wokeOften: 'Woke a lot' };
-export const SOLIDS_AMOUNT_TITLES: Record<SolidsAmount, string> = { taste: 'A taste', some: 'Some', lots: 'Lots' };
-export const REACTION_TITLES: Record<SolidsReaction, string> = { liked: 'Liked it', okay: 'Okay', disliked: 'Didn’t like it' };
-export const OUTCOME_TITLES: Record<PottyOutcome, string> = { potty: 'In the potty', accident: 'Accident' };
+export const QUALITY_TITLES: Record<SleepQuality, string> = {
+  settled: 'Settled',
+  fussy: 'Fussy',
+  wokeOften: 'Woke a lot',
+};
+export const SOLIDS_AMOUNT_TITLES: Record<SolidsAmount, string> = {
+  taste: 'A taste',
+  some: 'Some',
+  lots: 'Lots',
+};
+export const REACTION_TITLES: Record<SolidsReaction, string> = {
+  liked: 'Liked it',
+  okay: 'Okay',
+  disliked: 'Didn’t like it',
+};
+export const OUTCOME_TITLES: Record<PottyOutcome, string> = {
+  potty: 'In the potty',
+  accident: 'Accident',
+};
 
 /** "Nap" by day, "Night sleep" from 7 pm to 6 am. */
 export const sleepName = (e: EventEntry) => (isNight(e.at) ? 'Night sleep' : 'Nap');
@@ -83,7 +98,9 @@ export function eventTitle(e: EventEntry, now = Date.now()) {
     case 'solids':
       return e.foods || 'Solids';
     case 'potty':
-      return e.outcome === 'accident' ? `Accident, ${pottyWhat(e).toLowerCase()}` : `Potty, ${pottyWhat(e).toLowerCase()}`;
+      return e.outcome === 'accident'
+        ? `Accident, ${pottyWhat(e).toLowerCase()}`
+        : `Potty, ${pottyWhat(e).toLowerCase()}`;
     case 'question':
       return e.text || 'Ask the doctor';
     case 'vaccine':
@@ -165,7 +182,9 @@ export function eventSummary(e: EventEntry, now = Date.now()) {
     case 'bath':
       return capitalize(when);
     case 'sleep':
-      return eventIsRunning(e) ? `Asleep · ${duration(elapsed(e, now))}` : `${sleepName(e)} ${duration(elapsed(e, now))} · ${when}`;
+      return eventIsRunning(e)
+        ? `Asleep · ${duration(elapsed(e, now))}`
+        : `${sleepName(e)} ${duration(elapsed(e, now))} · ${when}`;
     case 'solids':
       return `${e.foods || 'Solids'} · ${when}`;
     case 'potty':

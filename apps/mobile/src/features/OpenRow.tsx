@@ -5,7 +5,7 @@
 import { useCallback, useState, type ReactNode } from 'react';
 import { View, type ViewStyle } from 'react-native';
 import { eventIsRunning } from '../data/model';
-import { isEventKind, type Entry, type EventEntry } from '../data/schema';
+import { isEventKind, type Entry } from '../data/schema';
 import { haptic } from '../ui/haptics';
 import { Press } from '../ui/press';
 import { Text } from '../ui/theme';
@@ -20,7 +20,8 @@ import { showEntry } from './EntryRow';
 import { Line } from './today/Unfolds';
 
 /** A timer still running is changed on Today, and a question in its own list: their rows open the sheet. */
-const inPlace = (e: Entry) => (e.kind === 'feed' ? e.endAt !== null : e.kind === 'diaper' || (e.kind !== 'question' && !eventIsRunning(e)));
+const inPlace = (e: Entry) =>
+  e.kind === 'feed' ? e.endAt !== null : e.kind === 'diaper' || (e.kind !== 'question' && !eventIsRunning(e));
 
 /** One list's open row: one at a time, and tapping it again folds it. */
 export function useOpenRows() {
@@ -55,7 +56,14 @@ export function OpenRow({
 }) {
   if (!inPlace(e)) {
     return (
-      <Press give="fade" onPress={() => showEntry(e)} accessibilityRole="button" accessibilityLabel={label} accessibilityHint={e.kind === 'feed' ? 'Goes to its timer on Today' : 'Opens it in full'} style={style}>
+      <Press
+        give="fade"
+        onPress={() => showEntry(e)}
+        accessibilityRole="button"
+        accessibilityLabel={label}
+        accessibilityHint={e.kind === 'feed' ? 'Goes to its timer on Today' : 'Opens it in full'}
+        style={style}
+      >
         {face}
       </Press>
     );
@@ -114,6 +122,6 @@ function Editor({ e }: { e: Entry }) {
   const [opened] = useState(e);
   if (opened.kind === 'feed') return <FeedForm existing={opened} />;
   if (opened.kind === 'diaper') return <DiaperForm params={{}} existing={opened} />;
-  if (isEventKind(opened.kind)) return <EventForm params={{}} existing={opened as EventEntry} kind={opened.kind} />;
+  if (isEventKind(opened.kind)) return <EventForm params={{}} existing={opened} kind={opened.kind} />;
   return null;
 }

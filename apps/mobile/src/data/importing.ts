@@ -46,7 +46,10 @@ export function previewHuckleberry(text: string): ImportPreview | null {
       continue;
     }
     // Who logged it in Huckleberry, as a name: entryToRow leaves who logged an entry out.
-    const row = { ...Shared.entryToRow(entry), ...(entry.loggedByName ? { loggedByName: entry.loggedByName } : {}) } as Row;
+    const row = {
+      ...Shared.entryToRow(entry),
+      ...(entry.loggedByName ? { loggedByName: entry.loggedByName } : {}),
+    } as Row;
     const shown = parseEntry(entry.id, row);
     if (shown) add.push({ entry: shown, row });
   }
@@ -65,11 +68,17 @@ export function previewHuckleberry(text: string): ImportPreview | null {
 
 /** Writes a preview's entries to the baby it was made for. Returns how many were added. */
 export function runImport(preview: ImportPreview): number {
-  return importEntries(preview.table, preview.add.map((a) => ({ id: a.entry.id, row: a.row })));
+  return importEntries(
+    preview.table,
+    preview.add.map((a) => ({ id: a.entry.id, row: a.row })),
+  );
 }
 
 /** Counts of what would be added, by kind, in History's order. */
-export function countsByKind(add: ImportPreview['add'], order: readonly EntryKind[]): { kind: EntryKind; count: number; sample: Entry }[] {
+export function countsByKind(
+  add: ImportPreview['add'],
+  order: readonly EntryKind[],
+): { kind: EntryKind; count: number; sample: Entry }[] {
   const by = new Map<EntryKind, { count: number; sample: Entry }>();
   for (const { entry } of add) {
     const seen = by.get(entry.kind);

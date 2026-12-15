@@ -13,6 +13,9 @@ import { createMergeableStore, type MergeableChanges, type MergeableContent, typ
 import { createCustomPersister, type Persister, type Persists } from 'tinybase/persisters';
 import { createExpoSqlitePersister } from 'tinybase/persisters/persister-expo-sqlite';
 
+// TinyBase's Persists and Status are const enums, which Babel can't import: their values are written out here.
+/* oxlint-disable typescript/no-unsafe-enum-assignment, typescript/no-unsafe-enum-comparison */
+
 /** Persists.MergeableStoreOnly. The enum is `const`, which Babel can't inline across packages. */
 const MERGEABLE_STORE_ONLY = 2 as Persists.MergeableStoreOnly;
 
@@ -22,10 +25,13 @@ const COMPACT_AFTER = 500;
 const UNDEFINED = { '\u0000undefined': 1 };
 // A removed cell or value is `undefined` in TinyBase's changes; plain JSON would turn it into null.
 const toJSON = (x: unknown) => JSON.stringify(x, (_k, v) => (v === undefined ? UNDEFINED : v));
-const fromJSON = <T,>(s: string): T =>
+const fromJSON = <T>(s: string): T =>
   JSON.parse(s, (_k, v) => (v && typeof v === 'object' && v['\u0000undefined'] === 1 ? undefined : v)) as T;
 
-export function createSprigPersister(store: MergeableStore, db: SQLiteDatabase): Persister<Persists.MergeableStoreOnly> {
+export function createSprigPersister(
+  store: MergeableStore,
+  db: SQLiteDatabase,
+): Persister<Persists.MergeableStoreOnly> {
   let ready = false;
   let pending = 0;
 
@@ -67,6 +73,7 @@ export function createSprigPersister(store: MergeableStore, db: SQLiteDatabase):
   }
 
   // Nothing else writes this database: the app and the Android widget task share one runtime.
+  // oxlint-disable-next-line typescript/no-unnecessary-type-assertion -- the type argument can't name the const enum either.
   return createCustomPersister(
     store,
     getPersisted,

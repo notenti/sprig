@@ -23,7 +23,14 @@ export default function DetailsSettings() {
         {ROWS.map((r, i) => (
           <View key={r.key}>
             {i > 0 && <Hairline />}
-            <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12, paddingVertical: 12 }}>
+            <View
+              style={{
+                flexDirection: 'row',
+                alignItems: 'center',
+                gap: 12,
+                paddingVertical: 12,
+              }}
+            >
               <View style={{ flex: 1 }}>
                 <Text variant="body" weight={500}>
                   {r.title}

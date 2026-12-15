@@ -40,7 +40,17 @@ export const WOKE_UNDO_MS = 5000;
  * Touch and hold it to change it as it happens: the card unfolds in place (when it started, and how the sleep is going
  * and where), and Woke up rolls to Done, which folds it back. A sleep ended by a feed or a diaper (Tracker.wake) stays
  * ended for a few seconds with Undo (`onUndo`), which sets it running again. */
-export function RunningTimer({ running, ended = false, onEnd, onUndo }: { running: EventEntry; ended?: boolean; onEnd?: () => void; onUndo?: () => void }) {
+export function RunningTimer({
+  running,
+  ended = false,
+  onEnd,
+  onUndo,
+}: {
+  running: EventEntry;
+  ended?: boolean;
+  onEnd?: () => void;
+  onUndo?: () => void;
+}) {
   const c = usePalette();
   const now = useNow(1000);
   const [open, setOpen] = useState(false);
@@ -54,13 +64,25 @@ export function RunningTimer({ running, ended = false, onEnd, onUndo }: { runnin
   // At Midnight `solid` is a strong tint, so the card doesn't light the room.
   const card = solid(c, c.ink);
   const [pressed, setPressed] = useState(false);
-  const hold = useHold(() => !ended && setOpen((o) => !o), { charging: !open && !ended, onPressIn: () => setPressed(true), onPressOut: () => setPressed(false) });
+  const hold = useHold(() => !ended && setOpen((o) => !o), {
+    charging: !open && !ended,
+    onPressIn: () => setPressed(true),
+    onPressOut: () => setPressed(false),
+  });
   const stop = kind === 'sleep' ? 'Woke up' : 'Stop';
   const reduce = useReduceMotion();
   const undoLeft = useCountdown(WOKE_UNDO_MS, ended && !!onUndo);
   return (
     <View style={{ borderRadius: TILE, backgroundColor: card.fill, overflow: 'hidden' }}>
-      <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12, paddingVertical: 12, paddingHorizontal: 14 }}>
+      <View
+        style={{
+          flexDirection: 'row',
+          alignItems: 'center',
+          gap: 12,
+          paddingVertical: 12,
+          paddingHorizontal: 14,
+        }}
+      >
         <Pressable
           {...hold}
           accessible
@@ -95,9 +117,23 @@ export function RunningTimer({ running, ended = false, onEnd, onUndo }: { runnin
           {...hold}
           accessibilityRole="button"
           accessibilityLabel={
-            ended && onUndo ? `${title}, ${duration(seconds)}. Undo` : ended ? `${title}, ${duration(seconds)}` : open ? 'Done' : kind === 'sleep' ? 'Baby woke up' : 'Stop tummy time'
+            ended && onUndo
+              ? `${title}, ${duration(seconds)}. Undo`
+              : ended
+                ? `${title}, ${duration(seconds)}`
+                : open
+                  ? 'Done'
+                  : kind === 'sleep'
+                    ? 'Baby woke up'
+                    : 'Stop tummy time'
           }
-          accessibilityHint={ended && onUndo ? 'Baby is still asleep: the sleep keeps going' : open ? 'Folds it away. Changes are already saved' : 'Touch and hold to change it'}
+          accessibilityHint={
+            ended && onUndo
+              ? 'Baby is still asleep: the sleep keeps going'
+              : open
+                ? 'Folds it away. Changes are already saved'
+                : 'Touch and hold to change it'
+          }
           style={{
             minHeight: 48,
             paddingHorizontal: 18,
@@ -150,7 +186,14 @@ export function RunningTimer({ running, ended = false, onEnd, onUndo }: { runnin
 
 export function Label({ title, note }: { title: string; note?: string }) {
   return (
-    <View style={{ flexDirection: 'row', alignItems: 'baseline', justifyContent: 'space-between', marginBottom: 4 }}>
+    <View
+      style={{
+        flexDirection: 'row',
+        alignItems: 'baseline',
+        justifyContent: 'space-between',
+        marginBottom: 4,
+      }}
+    >
       <Text size={15} weight={600} tone="secondary" accessibilityRole="header">
         {title}
       </Text>
@@ -187,11 +230,23 @@ const UNDO_MS = 8000;
 function Badge({ glyph, done }: { glyph: Glyph; done?: boolean }) {
   const c = usePalette();
   return (
-    <View style={{ width: 44, height: 44, borderRadius: 22, alignItems: 'center', justifyContent: 'center', backgroundColor: c.wash }}>
+    <View
+      style={{
+        width: 44,
+        height: 44,
+        borderRadius: 22,
+        alignItems: 'center',
+        justifyContent: 'center',
+        backgroundColor: c.wash,
+      }}
+    >
       {/* Given: the glyph rolls up and out, and the check rolls up in its place. */}
       <Roll
         index={done ? 1 : 0}
-        items={[<Icon key="glyph" name={glyph} role="lead" text="body" color={c.ink} />, <Icon key="check" name="check" role="lead" text="body" color={c.tertiary} />]}
+        items={[
+          <Icon key="glyph" name={glyph} role="lead" text="body" color={c.ink} />,
+          <Icon key="check" name="check" role="lead" text="body" color={c.tertiary} />,
+        ]}
       />
     </View>
   );
@@ -212,7 +267,22 @@ function Struck({ done, children }: { done: boolean; children: ReactNode }) {
   return (
     <View style={{ alignSelf: 'flex-start', maxWidth: '100%' }}>
       {children}
-      <Reanimated.View pointerEvents="none" style={[{ position: 'absolute', left: 0, right: 0, top: '52%', height: 1.5, borderRadius: 1, backgroundColor: c.tertiary, transformOrigin: 'left center' }, line]} />
+      <Reanimated.View
+        pointerEvents="none"
+        style={[
+          {
+            position: 'absolute',
+            left: 0,
+            right: 0,
+            top: '52%',
+            height: 1.5,
+            borderRadius: 1,
+            backgroundColor: c.tertiary,
+            transformOrigin: 'left center',
+          },
+          line,
+        ]}
+      />
     </View>
   );
 }
@@ -257,7 +327,10 @@ export function ToDo({ log, now }: { log: Entry[]; now: number }) {
         hint: 'Logs a dose now. Touch and hold for another time or dose',
         onPress: () => {
           const m = findMedicine(d.name);
-          const id = Tracker.giveDose({ name: m?.name ?? d.name, dose: m?.dose ?? d.last.dose });
+          const id = Tracker.giveDose({
+            name: m?.name ?? d.name,
+            dose: m?.dose ?? d.last.dose,
+          });
           haptic.logged();
           setGiven({ key: base.key, id });
         },
@@ -284,7 +357,8 @@ export function ToDo({ log, now }: { log: Entry[]; now: number }) {
     if (gap >= DAILY_GAP) {
       // By the day: checked off from the dose until midnight, then "Not yet today" until the day after; then it drops off.
       if (last >= today) markGiven(`Given at ${time(last)} · again tomorrow`);
-      else if (last >= addDays(today, -1)) give(allowed ? `Not yet today · last ${time(last)}` : `Not yet today · okay after ${time(d.at)}`);
+      else if (last >= addDays(today, -1))
+        give(allowed ? `Not yet today · last ${time(last)}` : `Not yet today · okay after ${time(d.at)}`);
     } else if (!allowed) {
       // By the clock: checked off until the next dose is allowed, then it can be given until 6 hours past that.
       markGiven(`Given at ${time(last)} · again after ${time(d.at)}`);
@@ -348,7 +422,10 @@ export function ToDo({ log, now }: { log: Entry[]; now: number }) {
       caption: r.at > now ? `At ${timeOnDay(r.at, now)}` : `Went off ${ago(r.at, now)}`,
       button: 'Done',
       label: `${title} done`,
-      hint: r.at > now ? "Removes the reminder from every phone, so it won't go off" : 'Removes the reminder from every phone',
+      hint:
+        r.at > now
+          ? "Removes the reminder from every phone, so it won't go off"
+          : 'Removes the reminder from every phone',
       onPress: () => {
         Tracker.removeReminder(r.id);
         haptic.act();
@@ -406,10 +483,21 @@ export function ToDo({ log, now }: { log: Entry[]; now: number }) {
           <Reanimated.View key={it.key} layout={reduce ? undefined : ROW_LAYOUT}>
             {i > 0 && <Hairline />}
             {it.button ? (
-              <View style={{ flexDirection: 'row', alignItems: 'center', gap: 14, paddingVertical: 11 }}>
+              <View
+                style={{
+                  flexDirection: 'row',
+                  alignItems: 'center',
+                  gap: 14,
+                  paddingVertical: 11,
+                }}
+              >
                 {body}
                 <LineButton
-                  style={{ minHeight: 44, paddingHorizontal: 16, borderRadius: 22 }}
+                  style={{
+                    minHeight: 44,
+                    paddingHorizontal: 16,
+                    borderRadius: 22,
+                  }}
                   onPress={it.onPress}
                   onLongPress={it.onLongPress}
                   accessibilityLabel={it.label}
@@ -428,7 +516,12 @@ export function ToDo({ log, now }: { log: Entry[]; now: number }) {
                 accessibilityRole="button"
                 accessibilityLabel={it.label}
                 accessibilityHint={it.hint}
-                style={{ flexDirection: 'row', alignItems: 'center', gap: 14, paddingVertical: 11 }}
+                style={{
+                  flexDirection: 'row',
+                  alignItems: 'center',
+                  gap: 14,
+                  paddingVertical: 11,
+                }}
               >
                 {body}
               </Press>
@@ -445,7 +538,19 @@ export function ToDo({ log, now }: { log: Entry[]; now: number }) {
 const openCounted = (what: CountedView) => router.push({ pathname: '/counted', params: { what } });
 
 /** Today so far: the day's counts since midnight and its latest few entries, then the whole day in the Log. */
-export function SoFar({ log, today, counts, now, potty }: { log: Entry[]; today: Entry[]; counts: DayCounts; now: number; potty: boolean }) {
+export function SoFar({
+  log,
+  today,
+  counts,
+  now,
+  potty,
+}: {
+  log: Entry[];
+  today: Entry[];
+  counts: DayCounts;
+  now: number;
+  potty: boolean;
+}) {
   const c = usePalette();
   const day = startOfDay(now);
   const slept = sleepTotals(log, day, addDays(day, 1), now).totalSec;
@@ -462,16 +567,56 @@ export function SoFar({ log, today, counts, now, potty }: { log: Entry[]; today:
       <View style={{ height: 12 }} />
       <SectionHead title="Today so far" sub="Since midnight" />
       <View style={{ flexDirection: 'row', gap: 8, paddingBottom: 6 }}>
-        <Stat value={String(counts.feeds)} n={counts.feeds} label={counts.feeds === 1 ? 'Feed' : 'Feeds'} onPress={() => openCounted('feeds')} hint="Shows today's feeds" />
-        <Stat value={String(counts.pee)} n={counts.pee} label="Pee" color={c.rain} onPress={() => openCounted('pee')} hint="Shows today's pee" />
-        <Stat value={String(counts.poop)} n={counts.poop} label="Poop" color={c.bark} onPress={() => openCounted('poop')} hint="Shows today's poop" />
-        <Stat value={slept > 0 ? duration(slept) : '–'} n={slept} label="Sleep" wide onPress={() => openCounted('sleep')} hint="Shows today's sleep" />
+        <Stat
+          value={String(counts.feeds)}
+          n={counts.feeds}
+          label={counts.feeds === 1 ? 'Feed' : 'Feeds'}
+          onPress={() => openCounted('feeds')}
+          hint="Shows today's feeds"
+        />
+        <Stat
+          value={String(counts.pee)}
+          n={counts.pee}
+          label="Pee"
+          color={c.rain}
+          onPress={() => openCounted('pee')}
+          hint="Shows today's pee"
+        />
+        <Stat
+          value={String(counts.poop)}
+          n={counts.poop}
+          label="Poop"
+          color={c.bark}
+          onPress={() => openCounted('poop')}
+          hint="Shows today's poop"
+        />
+        <Stat
+          value={slept > 0 ? duration(slept) : '–'}
+          n={slept}
+          label="Sleep"
+          wide
+          onPress={() => openCounted('sleep')}
+          hint="Shows today's sleep"
+        />
       </View>
       {/* While potty training (or on a day with a potty entry): how the trips went. Pee and Poop above count them too. */}
       {potty && (
         <View style={{ flexDirection: 'row', gap: 8, paddingBottom: 6 }}>
-          <Stat value={String(counts.inPotty)} n={counts.inPotty} label="In the potty" color={c.iris} onPress={() => openCounted('inPotty')} hint="Shows today's trips that came to something in the potty" />
-          <Stat value={String(counts.accidents)} n={counts.accidents} label={counts.accidents === 1 ? 'Accident' : 'Accidents'} onPress={() => openCounted('accidents')} hint="Shows today's accidents" />
+          <Stat
+            value={String(counts.inPotty)}
+            n={counts.inPotty}
+            label="In the potty"
+            color={c.iris}
+            onPress={() => openCounted('inPotty')}
+            hint="Shows today's trips that came to something in the potty"
+          />
+          <Stat
+            value={String(counts.accidents)}
+            n={counts.accidents}
+            label={counts.accidents === 1 ? 'Accident' : 'Accidents'}
+            onPress={() => openCounted('accidents')}
+            hint="Shows today's accidents"
+          />
         </View>
       )}
       {latest.length === 0 ? (
@@ -503,7 +648,23 @@ export function SoFar({ log, today, counts, now, potty }: { log: Entry[]; today:
 }
 
 /** A day's count as a tile, like the feed block's: tinted in its color (pee, poop), else a quiet wash. */
-export function Stat({ value, n, label, color, wide, onPress, hint }: { value: string; n?: number; label: string; color?: string; wide?: boolean; onPress?: () => void; hint?: string }) {
+export function Stat({
+  value,
+  n,
+  label,
+  color,
+  wide,
+  onPress,
+  hint,
+}: {
+  value: string;
+  n?: number;
+  label: string;
+  color?: string;
+  wide?: boolean;
+  onPress?: () => void;
+  hint?: string;
+}) {
   const c = usePalette();
   const fill = color ? tint(color) : c.wash;
   const inner = (
@@ -519,10 +680,20 @@ export function Stat({ value, n, label, color, wide, onPress, hint }: { value: s
       <Rolling value={value} n={n} size={28} weight={600} color={color ?? c.ink} figures fit />
     </>
   );
-  const style = { flex: wide ? 1.5 : 1, minHeight: 76, borderRadius: TILE, padding: 12, justifyContent: 'space-between' as const };
+  const style = {
+    flex: wide ? 1.5 : 1,
+    minHeight: 76,
+    borderRadius: TILE,
+    padding: 12,
+    justifyContent: 'space-between' as const,
+  };
   if (!onPress)
     return (
-      <View style={[style, { backgroundColor: fill }]} accessible accessibilityLabel={`${value} ${label.toLowerCase()}`}>
+      <View
+        style={[style, { backgroundColor: fill }]}
+        accessible
+        accessibilityLabel={`${value} ${label.toLowerCase()}`}
+      >
         {inner}
       </View>
     );

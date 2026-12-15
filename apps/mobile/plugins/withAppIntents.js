@@ -13,7 +13,11 @@ module.exports = function withAppIntents(config) {
       fs.copyFileSync(path.join(source, file), path.join(c.modRequest.platformProjectRoot, name, file));
       const filepath = `${name}/${file}`;
       if (!project.hasFile(filepath)) {
-        IOSConfig.XcodeUtils.addBuildSourceFileToGroup({ filepath, groupName: name, project });
+        IOSConfig.XcodeUtils.addBuildSourceFileToGroup({
+          filepath,
+          groupName: name,
+          project,
+        });
       }
     }
     return c;

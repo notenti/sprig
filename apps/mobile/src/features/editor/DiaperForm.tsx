@@ -18,11 +18,29 @@ import {
 } from '../../data/schema';
 import * as Tips from '../../data/tips';
 import * as Tracker from '../../data/tracker';
-import { DateTimeField, DeleteButton, MissingEntry, NoteField, Row, Section, Sheet, useAutosave, useInline } from './Form';
+import {
+  DateTimeField,
+  DeleteButton,
+  MissingEntry,
+  NoteField,
+  Row,
+  Section,
+  Sheet,
+  useAutosave,
+  useInline,
+} from './Form';
 import { Choices, DiaperGlyph, Segmented } from '../../ui/components';
 import { haptic } from '../../ui/haptics';
 import { tint } from '../../ui/palette';
-import { Icon, POOP_SWATCH as SWATCH, POOP_SWATCH_INK as SWATCH_INK, solid, Text, TILE, usePalette } from '../../ui/theme';
+import {
+  Icon,
+  POOP_SWATCH as SWATCH,
+  POOP_SWATCH_INK as SWATCH_INK,
+  solid,
+  Text,
+  TILE,
+  usePalette,
+} from '../../ui/theme';
 
 /** Worth a call to the pediatrician (black is normal only in the first few days). */
 const isWarning = (color: PoopColor | null) => color === 'red' || color === 'white' || color === 'black';
@@ -35,7 +53,7 @@ export function DiaperEditor() {
   const [opened] = useState(() => {
     if (!params.id) return { existing: null };
     const e = entry(params.id);
-    return e?.kind === 'diaper' ? { existing: e as DiaperEntry } : null;
+    return e?.kind === 'diaper' ? { existing: e } : null;
   });
   if (!opened) return <MissingEntry />;
   return <DiaperForm params={params} existing={opened.existing} />;
@@ -77,7 +95,15 @@ export function DiaperForm({ params, existing }: { params: Params; existing: Dia
   return (
     <Sheet title={existing ? 'Edit diaper' : 'Add diaper'} onSave={save}>
       <Section>
-        <View style={{ flexDirection: 'row', gap: inline ? 6 : 8, paddingVertical: inline ? 4 : 10 }} accessibilityRole="radiogroup" accessibilityLabel="Type">
+        <View
+          style={{
+            flexDirection: 'row',
+            gap: inline ? 6 : 8,
+            paddingVertical: inline ? 4 : 10,
+          }}
+          accessibilityRole="radiogroup"
+          accessibilityLabel="Type"
+        >
           {DIAPER_KINDS.map((k) => (
             <TypeTile key={k} kind={k} selected={type === k} onPress={() => setType(k)} />
           ))}
@@ -101,14 +127,22 @@ export function DiaperForm({ params, existing }: { params: Params; existing: Dia
               <View style={{ flexDirection: 'row', gap: 6 }}>
                 <Icon name="warning" text="footnote" color={c.ink} />
                 <Text variant="footnote" color={c.ink} style={{ flex: 1 }}>
-                  Red, white or pale poop is worth a call to your pediatrician. So is black poop after the first few days.
+                  Red, white or pale poop is worth a call to your pediatrician. So is black poop after the first few
+                  days.
                 </Text>
               </View>
             ) : undefined
           }
         >
           <Segmented label="Poop amount" value={poopAmount} onChange={setPoopAmount} options={amounts} />
-          <View style={{ flexDirection: 'row', justifyContent: 'space-between', paddingTop: 16, paddingBottom: 4 }}>
+          <View
+            style={{
+              flexDirection: 'row',
+              justifyContent: 'space-between',
+              paddingTop: 16,
+              paddingBottom: 4,
+            }}
+          >
             <Text variant="footnote" weight={600} tone="secondary">
               Color
             </Text>
@@ -125,7 +159,12 @@ export function DiaperForm({ params, existing }: { params: Params; existing: Dia
                 accessibilityState={{ selected: color === p }}
                 // Tapping the chosen one again clears it.
                 onPress={() => setColor(color === p ? null : p)}
-                style={{ flex: 1, minHeight: 48, alignItems: 'center', justifyContent: 'center' }}
+                style={{
+                  flex: 1,
+                  minHeight: 48,
+                  alignItems: 'center',
+                  justifyContent: 'center',
+                }}
               >
                 <View
                   style={{
@@ -152,7 +191,10 @@ export function DiaperForm({ params, existing }: { params: Params; existing: Dia
             optional
             value={consistency}
             onChange={setConsistency}
-            options={POOP_CONSISTENCIES.map((k) => ({ value: k, title: capitalize(k) }))}
+            options={POOP_CONSISTENCIES.map((k) => ({
+              value: k,
+              title: capitalize(k),
+            }))}
           />
         </Section>
       )}
@@ -178,9 +220,27 @@ function TypeTile({ kind, selected, onPress }: { kind: DiaperKind; selected: boo
       accessibilityState={{ selected }}
       accessibilityLabel={diaperShortTitle(kind)}
       onPress={onPress}
-      style={{ flex: 1, minHeight: inline ? 44 : 64, borderRadius: inline ? 12 : TILE, backgroundColor: fill, alignItems: 'center', justifyContent: 'center', gap: 4, flexDirection: inline ? 'row' : 'column' }}
+      style={{
+        flex: 1,
+        minHeight: inline ? 44 : 64,
+        borderRadius: inline ? 12 : TILE,
+        backgroundColor: fill,
+        alignItems: 'center',
+        justifyContent: 'center',
+        gap: 4,
+        flexDirection: inline ? 'row' : 'column',
+      }}
     >
-      {kind === 'both' && !selected ? <DiaperGlyph kind="both" role="lead" text={inline ? 'footnote' : 'body'} /> : <Icon name={kind === 'both' ? 'peeAndPoop' : kind === 'dry' ? 'diaper' : kind} role="lead" text={inline ? 'footnote' : 'body'} color={ink} />}
+      {kind === 'both' && !selected ? (
+        <DiaperGlyph kind="both" role="lead" text={inline ? 'footnote' : 'body'} />
+      ) : (
+        <Icon
+          name={kind === 'both' ? 'peeAndPoop' : kind === 'dry' ? 'diaper' : kind}
+          role="lead"
+          text={inline ? 'footnote' : 'body'}
+          color={ink}
+        />
+      )}
       <Text variant={inline ? 'footnote' : 'subheadline'} weight={600} color={ink}>
         {diaperShortTitle(kind)}
       </Text>

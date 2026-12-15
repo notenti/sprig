@@ -10,7 +10,7 @@ name: Android app to Play internal testing
 # release rights).
 on:
   push:
-    tags: ["mobile-v*"]
+    tags: ['mobile-v*']
   workflow_dispatch:
 
 permissions:

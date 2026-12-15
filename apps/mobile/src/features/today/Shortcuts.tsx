@@ -4,7 +4,14 @@
 import { haptic } from '../../ui/haptics';
 import { useEffect, useLayoutEffect, useRef, useState, type ComponentRef, type RefObject } from 'react';
 import { PanResponder, type PanResponderInstance, Pressable, View } from 'react-native';
-import Reanimated, { FadeOut, type SharedValue, useAnimatedStyle, useSharedValue, withSpring, withTiming } from 'react-native-reanimated';
+import Reanimated, {
+  FadeOut,
+  type SharedValue,
+  useAnimatedStyle,
+  useSharedValue,
+  withSpring,
+  withTiming,
+} from 'react-native-reanimated';
 import { MS, SPRINGS } from '../../ui/physics';
 import { KIND_TITLES } from '../../data/describe';
 import { clock } from '../../data/format';
@@ -22,7 +29,10 @@ export const GAP = 8;
 /** How long a hold takes, here and in the + sheet. */
 export const HOLD_MS = MS.hold;
 
-const slotOf = (i: number, tileW: number) => ({ x: (i % 2) * (tileW + GAP), y: Math.floor(i / 2) * (TILE_HEIGHT + GAP) });
+const slotOf = (i: number, tileW: number) => ({
+  x: (i % 2) * (tileW + GAP),
+  y: Math.floor(i / 2) * (TILE_HEIGHT + GAP),
+});
 const gridHeight = (slots: number) => {
   const rows = Math.max(1, Math.ceil(slots / 2));
   return rows * TILE_HEIGHT + (rows - 1) * GAP;
@@ -34,15 +44,34 @@ export function TileFace({ kind, log, editing }: { kind: ShortcutKind; log: Entr
   const running = isTimerKind(kind) ? runningEvent(log, kind) : undefined;
   // A running clock ticks by the second; otherwise "12m ago" only needs the minute.
   const now = useNow(running ? 1000 : 60_000);
-  const detail = editing ? 'Drag to move' : running ? `Running ${clock(elapsed(running, now))}` : kindCaption(log, kind, now);
+  const detail = editing
+    ? 'Drag to move'
+    : running
+      ? `Running ${clock(elapsed(running, now))}`
+      : kindCaption(log, kind, now);
   return (
-    <View style={{ flex: 1, flexDirection: 'row', alignItems: 'center', gap: 10, paddingLeft: 12, paddingRight: editing ? 28 : 12 }}>
+    <View
+      style={{
+        flex: 1,
+        flexDirection: 'row',
+        alignItems: 'center',
+        gap: 10,
+        paddingLeft: 12,
+        paddingRight: editing ? 28 : 12,
+      }}
+    >
       <Icon name={kind} role="lead" text="subheadline" color={kindColor(c, kind)} />
       <View style={{ flex: 1, gap: 1 }}>
         <Text variant="subheadline" weight={600} numberOfLines={1}>
           {KIND_TITLES[kind]}
         </Text>
-        <Text variant="footnote" tone={running && !editing ? 'ink' : 'secondary'} weight={running && !editing ? 600 : 400} figures numberOfLines={1}>
+        <Text
+          variant="footnote"
+          tone={running && !editing ? 'ink' : 'secondary'}
+          weight={running && !editing ? 600 : 400}
+          figures
+          numberOfLines={1}
+        >
           {detail}
         </Text>
       </View>
@@ -134,7 +163,11 @@ export function Shortcuts(p: {
           />
         )}
       </SectionHead>
-      <Reanimated.View ref={gridRef} style={gridStyle} onLayout={(e) => setTileW((e.nativeEvent.layout.width - GAP) / 2)}>
+      <Reanimated.View
+        ref={gridRef}
+        style={gridStyle}
+        onLayout={(e) => setTileW((e.nativeEvent.layout.width - GAP) / 2)}
+      >
         {tileW > 0 && (
           <>
             {socket && (
@@ -156,7 +189,15 @@ export function Shortcuts(p: {
             )}
             {editing && order.length === 0 && (
               <View
-                style={{ height: TILE_HEIGHT, borderRadius: TILE, borderWidth: 2, borderStyle: 'dashed', borderColor: c.hairline, alignItems: 'center', justifyContent: 'center' }}
+                style={{
+                  height: TILE_HEIGHT,
+                  borderRadius: TILE,
+                  borderWidth: 2,
+                  borderStyle: 'dashed',
+                  borderColor: c.hairline,
+                  alignItems: 'center',
+                  justifyContent: 'center',
+                }}
               >
                 <Text variant="subheadline" tone="secondary">
                   Hold anything in + to add it here
@@ -231,14 +272,13 @@ function Tile(p: {
     y.set(withSpring(slot.y, SPRINGS.row));
   }, [slot.x, slot.y, p.dragging, x, y]);
 
-
   // The touch handlers are made once and read the tile's latest props.
   const live = useRef(p);
   useLayoutEffect(() => {
     live.current = p;
   });
   // tilePan reads `live` only in touch handlers, never while rendering.
-  // eslint-disable-next-line react-hooks/refs
+  // oxlint-disable-next-line react/refs
   const [pan] = useState(() => tilePan(live, { x, y, lift }));
 
   const style = useAnimatedStyle(() => ({
@@ -273,7 +313,11 @@ function Tile(p: {
         {...pan.panHandlers}
         accessible
         accessibilityRole="button"
-        accessibilityLabel={running ? `Stop ${title.toLowerCase()}, running ${clock(elapsed(running, p.now))}` : `${isTimerKind(kind) ? 'Start' : 'Log'} ${title.toLowerCase()}`}
+        accessibilityLabel={
+          running
+            ? `Stop ${title.toLowerCase()}, running ${clock(elapsed(running, p.now))}`
+            : `${isTimerKind(kind) ? 'Start' : 'Log'} ${title.toLowerCase()}`
+        }
         accessibilityHint={p.editing ? undefined : 'Touch and hold to move or remove shortcuts'}
         accessibilityActions={[
           { name: 'activate' },
@@ -304,10 +348,27 @@ function Tile(p: {
           onPress={p.onRemove}
           accessibilityRole="button"
           accessibilityLabel={`Remove ${title} from shortcuts`}
-          style={{ position: 'absolute', right: -12, top: -12, width: 44, height: 44, alignItems: 'center', justifyContent: 'center' }}
+          style={{
+            position: 'absolute',
+            right: -12,
+            top: -12,
+            width: 44,
+            height: 44,
+            alignItems: 'center',
+            justifyContent: 'center',
+          }}
         >
           <View
-            style={{ width: 26, height: 26, borderRadius: 13, backgroundColor: remove.fill, borderWidth: 3, borderColor: c.paper, alignItems: 'center', justifyContent: 'center' }}
+            style={{
+              width: 26,
+              height: 26,
+              borderRadius: 13,
+              backgroundColor: remove.fill,
+              borderWidth: 3,
+              borderColor: c.paper,
+              alignItems: 'center',
+              justifyContent: 'center',
+            }}
           >
             <Icon name="close" text={11} color={remove.ink} />
           </View>
@@ -325,7 +386,14 @@ type TileMotion = { x: SharedValue<number>; y: SharedValue<number>; lift: Shared
  * drag moves it, and the others make room.
  */
 function tilePan(live: { current: TileProps }, m: TileMotion): PanResponderInstance {
-  const t = { at: 0, moved: false, held: false, dragging: false, from: 0, timer: undefined as ReturnType<typeof setTimeout> | undefined };
+  const t = {
+    at: 0,
+    moved: false,
+    held: false,
+    dragging: false,
+    from: 0,
+    timer: undefined as ReturnType<typeof setTimeout> | undefined,
+  };
   const finish = (released: boolean) => {
     clearTimeout(t.timer);
     m.lift.set(withSpring(0, SPRINGS.release));
@@ -342,7 +410,13 @@ function tilePan(live: { current: TileProps }, m: TileMotion): PanResponderInsta
     // Outside edit mode a scroll can take the touch over; in edit mode the tile keeps it.
     onPanResponderTerminationRequest: () => !live.current.editing && !t.held,
     onPanResponderGrant: () => {
-      Object.assign(t, { at: Date.now(), moved: false, held: false, dragging: false, from: live.current.index });
+      Object.assign(t, {
+        at: Date.now(),
+        moved: false,
+        held: false,
+        dragging: false,
+        from: live.current.index,
+      });
       if (live.current.editing) {
         live.current.setScrollEnabled(false);
         m.lift.set(withTiming(1, { duration: 140 }));

@@ -4,8 +4,22 @@ import { Switch, View } from 'react-native';
 import Reanimated, { FadeIn, FadeOut } from 'react-native-reanimated';
 import { ROW_LAYOUT } from '../../ui/arrive';
 import { MS } from '../../ui/physics';
-import { updateSettings, useSettings, type Appearance, type TemperatureUnit, type TimeFormat, type UnitSystem } from '../../data/settings';
-import { APPEARANCE_GLYPHS, APPEARANCE_NOTES, APPEARANCE_TITLES, TEMPERATURE_TITLES, TIME_TITLES, UNIT_TITLES } from '../../features/settings/display';
+import {
+  updateSettings,
+  useSettings,
+  type Appearance,
+  type TemperatureUnit,
+  type TimeFormat,
+  type UnitSystem,
+} from '../../data/settings';
+import {
+  APPEARANCE_GLYPHS,
+  APPEARANCE_NOTES,
+  APPEARANCE_TITLES,
+  TEMPERATURE_TITLES,
+  TIME_TITLES,
+  UNIT_TITLES,
+} from '../../features/settings/display';
 import { DateTimeField } from '../../features/editor/Form';
 import { SettingsPage } from '../../features/settings/Page';
 import { startOfDay } from '../../data/queries';
@@ -66,14 +80,20 @@ export default function DisplaySettings() {
         )}
       </Section>
       <Reanimated.View layout={move}>
-        <Section title="Units" footer="Auto follows the phone: its region for measurements, its 24-hour switch for time. Auto temperature goes with measurements. Entries are always stored in metric.">
+        <Section
+          title="Units"
+          footer="Auto follows the phone: its region for measurements, its 24-hour switch for time. Auto temperature goes with measurements. Entries are always stored in metric."
+        >
           <UnitRow label="Measurements">
             <Segmented<UnitSystem>
               compact
               label="Measurements"
               value={settings.unitSystem}
               onChange={(unitSystem) => updateSettings({ unitSystem })}
-              options={(['automatic', 'metric', 'us'] as const).map((value) => ({ value, title: UNIT_TITLES[value] }))}
+              options={(['automatic', 'metric', 'us'] as const).map((value) => ({
+                value,
+                title: UNIT_TITLES[value],
+              }))}
             />
           </UnitRow>
           <UnitRow label="Temperature">
@@ -82,7 +102,10 @@ export default function DisplaySettings() {
               label="Temperature"
               value={settings.temperatureUnit}
               onChange={(temperatureUnit) => updateSettings({ temperatureUnit })}
-              options={(['automatic', 'c', 'f'] as const).map((value) => ({ value, title: TEMPERATURE_TITLES[value] }))}
+              options={(['automatic', 'c', 'f'] as const).map((value) => ({
+                value,
+                title: TEMPERATURE_TITLES[value],
+              }))}
             />
           </UnitRow>
           <UnitRow label="Time" last>
@@ -91,7 +114,10 @@ export default function DisplaySettings() {
               label="Time"
               value={settings.timeFormat}
               onChange={(timeFormat) => updateSettings({ timeFormat })}
-              options={(['automatic', '12h', '24h'] as const).map((value) => ({ value, title: TIME_TITLES[value] }))}
+              options={(['automatic', '12h', '24h'] as const).map((value) => ({
+                value,
+                title: TIME_TITLES[value],
+              }))}
             />
           </UnitRow>
         </Section>
@@ -121,7 +147,12 @@ const MIN = 60_000;
 function MidnightHours({ from, to }: { from: number; to: number }) {
   const day = startOfDay(useNow(60_000));
   const field = (minutes: number, onChange: (m: number) => void) => (
-    <DateTimeField timeOnly value={day + minutes * MIN} max={day + 24 * 60 * MIN - 1} onChange={(t) => onChange(Math.round((t - day) / MIN))} />
+    <DateTimeField
+      timeOnly
+      value={day + minutes * MIN}
+      max={day + 24 * 60 * MIN - 1}
+      onChange={(t) => onChange(Math.round((t - day) / MIN))}
+    />
   );
   return (
     <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8, minHeight: 52 }}>

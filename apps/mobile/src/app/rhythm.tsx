@@ -26,7 +26,12 @@ export default function Rhythm() {
       <ScrollView
         ref={scroll}
         style={{ marginTop: 12 }}
-        contentContainerStyle={{ paddingHorizontal: 20, paddingTop: 16, paddingBottom: 32, gap: 20 }}
+        contentContainerStyle={{
+          paddingHorizontal: 20,
+          paddingTop: 16,
+          paddingBottom: 32,
+          gap: 20,
+        }}
         onContentSizeChange={() => {
           if (scrolled.current) return;
           scrolled.current = true;
@@ -73,12 +78,34 @@ function RhythmCanvas({ now, blocks }: { now: number; blocks: RhythmBlock[] }) {
   return (
     <View style={{ height }} onLayout={(e) => setWidth(e.nativeEvent.layout.width)}>
       {width > 0 && (
-        <Svg width={width} height={height} style={{ position: 'absolute' }} accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
-          <ClockBackdrop width={width} y={(h) => y(h * 60)} gutter={sizes.gutter} solidTo={y(24 * 60)} dayEnd={y(24 * 60)} />
+        <Svg
+          width={width}
+          height={height}
+          style={{ position: 'absolute' }}
+          accessibilityElementsHidden
+          importantForAccessibility="no-hide-descendants"
+        >
+          <ClockBackdrop
+            width={width}
+            y={(h) => y(h * 60)}
+            gutter={sizes.gutter}
+            solidTo={y(24 * 60)}
+            dayEnd={y(24 * 60)}
+          />
           {rows.map(({ block, anchor, top }) => {
             const rowY = top + sizes.shortRow / 2;
             const d = `M${x + 4} ${anchor}${rowY - anchor > 1 ? ` L${x + 10} ${rowY}` : ''} L${x + 14} ${rowY}`;
-            return <Path key={`t${block.start}`} d={d} stroke={c.ink} strokeOpacity={0.35} strokeWidth={1.5} strokeLinecap="round" fill="none" />;
+            return (
+              <Path
+                key={`t${block.start}`}
+                d={d}
+                stroke={c.ink}
+                strokeOpacity={0.35}
+                strokeWidth={1.5}
+                strokeLinecap="round"
+                fill="none"
+              />
+            );
           })}
           {blocks.map((b) => {
             const top = y(b.start);
@@ -118,9 +145,27 @@ function RhythmCanvas({ now, blocks }: { now: number; blocks: RhythmBlock[] }) {
             const h = e.nativeEvent.layout.height;
             if (Math.abs((heights[block.start] ?? 0) - h) > 0.5) setHeights((old) => ({ ...old, [block.start]: h }));
           }}
-          style={{ position: 'absolute', top, left: textX(sizes.gutter) - 4, right: 0, minHeight: sizes.tallRow, flexDirection: 'row', alignItems: 'flex-start', gap: 8, paddingHorizontal: 4, paddingVertical: 5 }}
+          style={{
+            position: 'absolute',
+            top,
+            left: textX(sizes.gutter) - 4,
+            right: 0,
+            minHeight: sizes.tallRow,
+            flexDirection: 'row',
+            alignItems: 'flex-start',
+            gap: 8,
+            paddingHorizontal: 4,
+            paddingVertical: 5,
+          }}
         >
-          <View style={{ width: sizes.iconSlot, height: 22, alignItems: 'center', justifyContent: 'center' }}>
+          <View
+            style={{
+              width: sizes.iconSlot,
+              height: 22,
+              alignItems: 'center',
+              justifyContent: 'center',
+            }}
+          >
             <BlockIcon kind={block.kind} />
           </View>
           <View style={{ flex: 1, gap: 1 }}>
@@ -141,7 +186,12 @@ function RhythmCanvas({ now, blocks }: { now: number; blocks: RhythmBlock[] }) {
 }
 
 /** Each block's row, level with its start unless the row above is in the way. */
-function stackRows(blocks: RhythmBlock[], y: (minutes: number) => number, shortRow: number, rowHeight: (b: RhythmBlock) => number) {
+function stackRows(
+  blocks: RhythmBlock[],
+  y: (minutes: number) => number,
+  shortRow: number,
+  rowHeight: (b: RhythmBlock) => number,
+) {
   const rows: { block: RhythmBlock; anchor: number; top: number }[] = [];
   let floor = -Infinity;
   for (const block of blocks) {

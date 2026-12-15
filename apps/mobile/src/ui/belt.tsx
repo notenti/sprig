@@ -4,7 +4,14 @@
 // their room from the end the belt runs toward, shrinking evenly so each keeps its shape. Feed and Diaper both ride
 // it. Each row keeps its own sides: the tiles a tap brings come in from the left, the resting row from the right.
 import { type ReactNode, useEffect } from 'react';
-import Reanimated, { type SharedValue, useAnimatedStyle, useDerivedValue, useSharedValue, withDelay, withSpring } from 'react-native-reanimated';
+import Reanimated, {
+  type SharedValue,
+  useAnimatedStyle,
+  useDerivedValue,
+  useSharedValue,
+  withDelay,
+  withSpring,
+} from 'react-native-reanimated';
 import { SPRINGS } from './physics';
 import { scheduleOnRN } from 'react-native-worklets';
 
@@ -28,7 +35,13 @@ export type BeltSlot = { w: number; h: number; arriving: number };
  * One move, with every tile in the order it stands on the belt. Forward runs the belt left: the leaving tiles are
  * first and go out at the left, the arriving ones come in at the right. Backward is the mirror.
  */
-export type BeltSpec = { width: number; forward: boolean; slots: BeltSlot[]; hFrom: number; hTo: number };
+export type BeltSpec = {
+  width: number;
+  forward: boolean;
+  slots: BeltSlot[];
+  hFrom: number;
+  hTo: number;
+};
 type Layout = { tiles: { x: number; y: number; s: number }[]; h: number };
 
 /** Each tile's width in a row `width` wide: its weight's share, after the gaps. */
@@ -76,7 +89,12 @@ export function useBelt(moving: boolean, gapAbove = false) {
     // A lane with only leaving tiles: one spring takes them all out together, with no overshoot to bring them back.
     if (!arriving.length) {
       s0.set(0);
-      s0.set(withDelay(delay, withSpring(1, LEAVING, () => scheduleOnRN(onDone))));
+      s0.set(
+        withDelay(
+          delay,
+          withSpring(1, LEAVING, () => scheduleOnRN(onDone)),
+        ),
+      );
       return;
     }
     // The tile at the front of the belt (the first to arrive, in the direction it runs) starts at once; each one
@@ -113,7 +131,17 @@ export function useBelt(moving: boolean, gapAbove = false) {
  * mounts in the same commit that starts the move, often before the UI thread has the belt's first layout, so it
  * starts where the belt starts (every arriving tile at nothing) rather than at the row's left edge for a frame.
  */
-export function Moving({ index, layout, spec, children }: { index: number; layout: SharedValue<Layout | null>; spec: BeltSpec; children: ReactNode }) {
+export function Moving({
+  index,
+  layout,
+  spec,
+  children,
+}: {
+  index: number;
+  layout: SharedValue<Layout | null>;
+  spec: BeltSpec;
+  children: ReactNode;
+}) {
   const start = belt(spec, AT_REST)?.tiles[index] ?? { x: 0, y: 0, s: 0 };
   const { w, h } = spec.slots[index];
   const style = useAnimatedStyle(() => {
@@ -125,7 +153,17 @@ export function Moving({ index, layout, spec, children }: { index: number; layou
       accessibilityElementsHidden
       importantForAccessibility="no-hide-descendants"
       pointerEvents="none"
-      style={[{ position: 'absolute', left: 0, top: 0, width: w, height: h, transformOrigin: 'top left' }, style]}
+      style={[
+        {
+          position: 'absolute',
+          left: 0,
+          top: 0,
+          width: w,
+          height: h,
+          transformOrigin: 'top left',
+        },
+        style,
+      ]}
     >
       {children}
     </Reanimated.View>
@@ -246,4 +284,3 @@ function belt(sp: BeltSpec | null, springs: number[]): Layout | null {
   }
   return { tiles, h };
 }
-

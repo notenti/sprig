@@ -127,6 +127,7 @@ The full tour of what Sprig does, screen by screen. The [README](../README.md) h
   All of it saves as it's changed. The bottle being timed: when it started. At rest: start that side a little
   earlier, with a button that says the time ("Start right at 1:46 PM"), without the off-turn question. A
   Diaper result (Pee, Poop, Both, Dry or Nothing) logs it a little earlier: "Log pee at 1:20 PM".
+
 - **Taught once.** After a diaper's time is moved back in its editor (or a recent feed's start), the section's
   status line says once, the next time Today shows, "Next time, hold Pee or Poop to log it earlier" (or "hold
   a side to start it earlier"). It never shows again on that phone.

@@ -20,7 +20,7 @@ const RELEASE_CONFIG = `
 module.exports = function withReleaseSigning(config) {
   return withAppBuildGradle(config, (c) => {
     let gradle = c.modResults.contents;
-    if (!gradle.includes("SPRIG_UPLOAD_KEYSTORE")) {
+    if (!gradle.includes('SPRIG_UPLOAD_KEYSTORE')) {
       gradle = gradle.replace(/signingConfigs \{/, (m) => m + RELEASE_CONFIG);
       // The release build type's line, the second `signingConfig signingConfigs.debug`.
       const releaseType = gradle.indexOf('release {', gradle.indexOf('buildTypes {'));

@@ -56,7 +56,13 @@ const HOLD_EASE = Easing.bezier(0.3, 0, 0.5, 1);
 const SINK = 16;
 
 /** The item being held (`kind`), how far into the hold (`p`, 0 to 1), whether it can be added (`ok`), and the clear after it. */
-type Hold = { kind: SharedValue<string>; p: SharedValue<number>; ok: SharedValue<number>; clear: SharedValue<number>; gone: SharedValue<number> };
+type Hold = {
+  kind: SharedValue<string>;
+  p: SharedValue<number>;
+  ok: SharedValue<number>;
+  clear: SharedValue<number>;
+  gone: SharedValue<number>;
+};
 
 export function LogNowSheet(props: {
   open: boolean;
@@ -89,17 +95,35 @@ export function LogNowSheet(props: {
   const open = useSharedValue(0);
   const drag = useSharedValue(0);
   const fold = useSharedValue(0); // 0 docked, 1 folding
-  const frame = { x: useSharedValue(0), y: useSharedValue(0), w: useSharedValue(0), h: useSharedValue(0), r: useSharedValue(26) };
+  const frame = {
+    x: useSharedValue(0),
+    y: useSharedValue(0),
+    w: useSharedValue(0),
+    h: useSharedValue(0),
+    r: useSharedValue(26),
+  };
   const contentOp = useSharedValue(1);
   // The sheet itself, which fades as it collapses: only the item is seen to travel, never a blank panel.
   const sheetOp = useSharedValue(1);
   const faceOp = useSharedValue(0);
   const itemOp = useSharedValue(1);
   const wash = useSharedValue(0);
-  const hold: Hold = { kind: useSharedValue(''), p: useSharedValue(0), ok: useSharedValue(1), clear: useSharedValue(0), gone: useSharedValue(0) };
+  const hold: Hold = {
+    kind: useSharedValue(''),
+    p: useSharedValue(0),
+    ok: useSharedValue(1),
+    clear: useSharedValue(0),
+    gone: useSharedValue(0),
+  };
   // The held item on its way to Today: a copy of it, from where it sat in the sheet to its slot.
   const [flight, setFlight] = useState<{ kind: ShortcutKind; from: Rect } | null>(null);
-  const fly = { x: useSharedValue(0), y: useSharedValue(0), w: useSharedValue(0), h: useSharedValue(0), lift: useSharedValue(1) };
+  const fly = {
+    x: useSharedValue(0),
+    y: useSharedValue(0),
+    w: useSharedValue(0),
+    h: useSharedValue(0),
+    lift: useSharedValue(1),
+  };
   // Carried: the finger is still down after the hold, and the copy follows it (`touch`, in window points), held at the
   // point it was grabbed (`grab`, a fraction of its size). `at` is this sheet's place in the window.
   const [down, setDown] = useState(false);
@@ -122,7 +146,7 @@ export function LogNowSheet(props: {
   };
   useEffect(() => {
     if (ready && !fold.get()) dock();
-    // eslint-disable-next-line react-hooks/exhaustive-deps
+    // oxlint-disable-next-line react/exhaustive-deps
   }, [ready, root.width, root.height, contentH]);
   // Each time it opens: as it was, then up from the bottom.
   useEffect(() => {
@@ -143,7 +167,7 @@ export function LogNowSheet(props: {
     follow.set(0);
     open.set(0);
     open.set(withSpring(1, SLIDE_IN));
-    // eslint-disable-next-line react-hooks/exhaustive-deps
+    // oxlint-disable-next-line react/exhaustive-deps
   }, [shown]);
 
   const close = () => {
@@ -222,7 +246,12 @@ export function LogNowSheet(props: {
     if (!target || !pinning || cleared !== pinning) return;
     if (!fold.get()) {
       fold.set(1);
-      frame.y.set(frame.y.get() + interpolate(open.get(), [0, 1], [contentH + 40, 0]) + drag.get() + SINK * hold.p.get() * hold.ok.get());
+      frame.y.set(
+        frame.y.get() +
+          interpolate(open.get(), [0, 1], [contentH + 40, 0]) +
+          drag.get() +
+          SINK * hold.p.get() * hold.ok.get(),
+      );
       drag.set(0);
       contentOp.set(withTiming(0, { duration: 90 }));
       // One after the other, so the two never show at once: what it was in the sheet, then the tile it becomes.
@@ -252,7 +281,7 @@ export function LogNowSheet(props: {
       }),
     );
     fly.lift.set(withTiming(0, FOLD));
-    // eslint-disable-next-line react-hooks/exhaustive-deps
+    // oxlint-disable-next-line react/exhaustive-deps
   }, [target, pinning, cleared, down]);
 
   // The finger, while it carries the item.
@@ -283,11 +312,13 @@ export function LogNowSheet(props: {
           drag.set(withSpring(0, SLIDE_IN));
         },
       }),
-    // eslint-disable-next-line react-hooks/exhaustive-deps
+    // oxlint-disable-next-line react/exhaustive-deps
     [contentH, pinning],
   );
 
-  const scrim = useAnimatedStyle(() => ({ opacity: open.value * (1 - wash.value) * (1 - hold.clear.value * 0.4) }));
+  const scrim = useAnimatedStyle(() => ({
+    opacity: open.value * (1 - wash.value) * (1 - hold.clear.value * 0.4),
+  }));
   const sheet = useAnimatedStyle(() => ({
     left: frame.x.value,
     top: frame.y.value,
@@ -299,7 +330,13 @@ export function LogNowSheet(props: {
     borderBottomRightRadius: fold.value ? frame.r.value : 0,
     backgroundColor: interpolateColor(wash.value, [0, 1], [c.paper, c.wash]),
     opacity: (ready ? 1 : 0) * sheetOp.value,
-    transform: [{ translateY: fold.value ? 0 : interpolate(open.value, [0, 1], [contentH + 40, 0]) + drag.value + SINK * hold.p.value * hold.ok.value }],
+    transform: [
+      {
+        translateY: fold.value
+          ? 0
+          : interpolate(open.value, [0, 1], [contentH + 40, 0]) + drag.value + SINK * hold.p.value * hold.ok.value,
+      },
+    ],
   }));
   const content = useAnimatedStyle(() => ({ opacity: contentOp.value }));
   const flying = useAnimatedStyle(() => ({
@@ -340,9 +377,25 @@ export function LogNowSheet(props: {
         >
           <View {...pan.panHandlers}>
             <View style={{ alignItems: 'center', paddingTop: 8 }}>
-              <View style={{ width: 36, height: 5, borderRadius: 3, backgroundColor: c.hairline }} />
+              <View
+                style={{
+                  width: 36,
+                  height: 5,
+                  borderRadius: 3,
+                  backgroundColor: c.hairline,
+                }}
+              />
             </View>
-            <Rest hold={hold} style={{ flexDirection: 'row', alignItems: 'center', paddingHorizontal: 20, paddingTop: 10, paddingBottom: 4 }}>
+            <Rest
+              hold={hold}
+              style={{
+                flexDirection: 'row',
+                alignItems: 'center',
+                paddingHorizontal: 20,
+                paddingTop: 10,
+                paddingBottom: 4,
+              }}
+            >
               <Text variant="title2" weight={700} accessibilityRole="header" style={{ flex: 1 }}>
                 Log now
               </Text>
@@ -350,7 +403,14 @@ export function LogNowSheet(props: {
                 onPress={close}
                 accessibilityRole="button"
                 accessibilityLabel="Close"
-                style={{ width: 44, height: 44, borderRadius: 22, backgroundColor: c.wash, alignItems: 'center', justifyContent: 'center' }}
+                style={{
+                  width: 44,
+                  height: 44,
+                  borderRadius: 22,
+                  backgroundColor: c.wash,
+                  alignItems: 'center',
+                  justifyContent: 'center',
+                }}
               >
                 <Icon name="close" role="solo" color={c.ink} />
               </Pressable>
@@ -358,7 +418,11 @@ export function LogNowSheet(props: {
           </View>
           <ScrollView
             style={{ maxHeight: maxScroll }}
-            contentContainerStyle={{ paddingHorizontal: 20, paddingTop: 12, paddingBottom: insets.bottom + 20 }}
+            contentContainerStyle={{
+              paddingHorizontal: 20,
+              paddingTop: 12,
+              paddingBottom: insets.bottom + 20,
+            }}
             scrollEnabled={!pinning}
           >
             <View style={{ flexDirection: 'row', gap: 8 }}>
@@ -411,10 +475,30 @@ export function LogNowSheet(props: {
       {flight && flight.kind === pinning && (
         <Reanimated.View
           pointerEvents="none"
-          style={[{ position: 'absolute', borderRadius: TILE, backgroundColor: c.wash, overflow: 'hidden' }, shadow, flying]}
+          style={[
+            {
+              position: 'absolute',
+              borderRadius: TILE,
+              backgroundColor: c.wash,
+              overflow: 'hidden',
+            },
+            shadow,
+            flying,
+          ]}
         >
           {/* What it looked like in the sheet, at its own size, giving way to the tile it becomes. */}
-          <Reanimated.View style={[{ position: 'absolute', left: 0, top: 0, width: flight.from.width, height: flight.from.height }, itemFace]}>
+          <Reanimated.View
+            style={[
+              {
+                position: 'absolute',
+                left: 0,
+                top: 0,
+                width: flight.from.width,
+                height: flight.from.height,
+              },
+              itemFace,
+            ]}
+          >
             {isTimerKind(flight.kind) ? (
               <View style={[timerTileStyle, { flex: 1 }]}>
                 <TimerFace kind={flight.kind} detail={<Saying />} />
@@ -456,19 +540,33 @@ function useHoldStyle(kind: ShortcutKind, hold: Hold, lifts = true) {
       return {
         opacity: 1 - hold.gone.value,
         zIndex: 2,
-        transform: [{ scale: interpolate(p, [0, 0.12, 1], [1, 0.97, hold.ok.value ? 1.045 : 1.015]) }],
+        transform: [
+          {
+            scale: interpolate(p, [0, 0.12, 1], [1, 0.97, hold.ok.value ? 1.045 : 1.015]),
+          },
+        ],
         shadowOpacity: lifts ? 0.16 * p : 0,
         elevation: lifts ? 10 * p : 0,
       };
     }
-    return { opacity: (1 - 0.6 * p) * (1 - hold.clear.value), zIndex: 1, transform: [{ scale: 1 - 0.02 * p }], shadowOpacity: 0, elevation: 0 };
+    return {
+      opacity: (1 - 0.6 * p) * (1 - hold.clear.value),
+      zIndex: 1,
+      transform: [{ scale: 1 - 0.02 * p }],
+      shadowOpacity: 0,
+      elevation: 0,
+    };
   });
 }
 
 /** The touch handlers every item shares: a tap logs, a hold adds it to Shortcuts. */
 type Pin = (k: ShortcutKind, finger?: { x: number; y: number }) => void;
 
-function useHoldHandlers(kind: ShortcutKind, hold: Hold, p: { pinned: boolean; busy: boolean; onPin: Pin; onTap: () => void }) {
+function useHoldHandlers(
+  kind: ShortcutKind,
+  hold: Hold,
+  p: { pinned: boolean; busy: boolean; onPin: Pin; onTap: () => void },
+) {
   const committed = useRef(false);
   const ticks = useRef<ReturnType<typeof setTimeout>[]>([]);
   const stopTicks = () => {
@@ -516,16 +614,33 @@ function useHoldHandlers(kind: ShortcutKind, hold: Hold, p: { pinned: boolean; b
  * An item's detail line, which says what a hold will do once the hold is clearly not a tap: "Adding to Shortcuts",
  * or "Already on Today".
  */
-function HoldDetail({ kind, hold, pinned, children }: { kind: ShortcutKind; hold: Hold; pinned: boolean; children: React.ReactNode }) {
+function HoldDetail({
+  kind,
+  hold,
+  pinned,
+  children,
+}: {
+  kind: ShortcutKind;
+  hold: Hold;
+  pinned: boolean;
+  children: React.ReactNode;
+}) {
   const said = useAnimatedStyle(() => {
     const q = hold.kind.value === kind ? interpolate(hold.p.value, [0.3, 0.6], [0, 1], Extrapolation.CLAMP) : 0;
     return { opacity: q, transform: [{ translateY: 4 * (1 - q) }] };
   });
-  const usual = useAnimatedStyle(() => ({ opacity: hold.kind.value === kind ? interpolate(hold.p.value, [0.25, 0.5], [1, 0], Extrapolation.CLAMP) : 1 }));
+  const usual = useAnimatedStyle(() => ({
+    opacity: hold.kind.value === kind ? interpolate(hold.p.value, [0.25, 0.5], [1, 0], Extrapolation.CLAMP) : 1,
+  }));
   return (
     <View>
       <Reanimated.View style={usual}>{children}</Reanimated.View>
-      <Reanimated.View style={[StyleSheet.absoluteFill, said]} pointerEvents="none" importantForAccessibility="no-hide-descendants" accessibilityElementsHidden>
+      <Reanimated.View
+        style={[StyleSheet.absoluteFill, said]}
+        pointerEvents="none"
+        importantForAccessibility="no-hide-descendants"
+        accessibilityElementsHidden
+      >
         {pinned ? <Saying text="Already on Today" /> : <Saying />}
       </Reanimated.View>
     </View>
@@ -563,14 +678,25 @@ function TimerTile({
   const running = runningEvent(log, kind);
   const title = KIND_TITLES[kind];
   const style = useHoldStyle(kind, hold);
-  const handlers = useHoldHandlers(kind, hold, { pinned, busy, onPin, onTap: () => (running ? onOpen(running.id) : onStart()) });
+  const handlers = useHoldHandlers(kind, hold, {
+    pinned,
+    busy,
+    onPin,
+    onTap: () => (running ? onOpen(running.id) : onStart()),
+  });
   return (
     <Reanimated.View ref={register} style={[{ flex: 1, borderRadius: TILE, backgroundColor: c.wash }, shadow, style]}>
       <Pressable
         {...handlers}
         accessibilityRole="button"
-        accessibilityLabel={running ? `${title}, running ${clock(elapsed(running, now))}` : `Start ${title.toLowerCase()}`}
-        accessibilityHint={pinned ? `Opens the timer. In ${SHORTCUTS_TITLE} on Today.` : `Touch and hold to add it to ${SHORTCUTS_TITLE} on Today`}
+        accessibilityLabel={
+          running ? `${title}, running ${clock(elapsed(running, now))}` : `Start ${title.toLowerCase()}`
+        }
+        accessibilityHint={
+          pinned
+            ? `Opens the timer. In ${SHORTCUTS_TITLE} on Today.`
+            : `Touch and hold to add it to ${SHORTCUTS_TITLE} on Today`
+        }
         accessibilityActions={pinned ? [] : [{ name: 'longpress', label: `Add to ${SHORTCUTS_TITLE}` }]}
         onAccessibilityAction={(e) => e.nativeEvent.actionName === 'longpress' && !busy && onPin(kind)}
         style={[timerTileStyle, { borderWidth: running ? 2 : 0, borderColor: c.ink }]}
@@ -580,7 +706,13 @@ function TimerTile({
           badge={pinned && <OnToday />}
           detail={
             <HoldDetail kind={kind} hold={hold} pinned={pinned}>
-              <Text variant="footnote" weight={running ? 600 : 400} tone={running ? 'ink' : 'secondary'} figures numberOfLines={1}>
+              <Text
+                variant="footnote"
+                weight={running ? 600 : 400}
+                tone={running ? 'ink' : 'secondary'}
+                figures
+                numberOfLines={1}
+              >
                 {running ? `Running ${clock(elapsed(running, now))}` : 'Starts now'}
               </Text>
             </HoldDetail>
@@ -632,7 +764,9 @@ function KindRow({
         {...handlers}
         accessibilityRole="button"
         accessibilityLabel={`Log ${title.toLowerCase()}`}
-        accessibilityHint={pinned ? `In ${SHORTCUTS_TITLE} on Today` : `Touch and hold to add it to ${SHORTCUTS_TITLE} on Today`}
+        accessibilityHint={
+          pinned ? `In ${SHORTCUTS_TITLE} on Today` : `Touch and hold to add it to ${SHORTCUTS_TITLE} on Today`
+        }
         accessibilityActions={pinned ? [] : [{ name: 'longpress', label: `Add to ${SHORTCUTS_TITLE}` }]}
         onAccessibilityAction={(e) => e.nativeEvent.actionName === 'longpress' && !busy && onPin(kind)}
       >
@@ -654,15 +788,34 @@ function KindRow({
   );
 }
 
-const timerTileStyle = { minHeight: 96, padding: 14, borderRadius: TILE, justifyContent: 'space-between', gap: 8 } as const;
-const rowStyle = { flexDirection: 'row', alignItems: 'center', gap: 14, minHeight: 56, paddingVertical: 6, borderRadius: CORNER + 4 } as const;
+const timerTileStyle = {
+  minHeight: 96,
+  padding: 14,
+  borderRadius: TILE,
+  justifyContent: 'space-between',
+  gap: 8,
+} as const;
+const rowStyle = {
+  flexDirection: 'row',
+  alignItems: 'center',
+  gap: 14,
+  minHeight: 56,
+  paddingVertical: 6,
+  borderRadius: CORNER + 4,
+} as const;
 
 /** A timer tile's glyph, name and detail line (the tile in the sheet, and its copy in flight). */
 function TimerFace({ kind, badge, detail }: { kind: TimerKind; badge?: React.ReactNode; detail: React.ReactNode }) {
   const c = usePalette();
   return (
     <>
-      <View style={{ flexDirection: 'row', alignItems: 'flex-start', justifyContent: 'space-between' }}>
+      <View
+        style={{
+          flexDirection: 'row',
+          alignItems: 'flex-start',
+          justifyContent: 'space-between',
+        }}
+      >
         <Icon name={kind} role="solo" text="title3" color={c.ink} />
         {badge}
       </View>
@@ -681,7 +834,16 @@ function RowFace({ kind, detail, right }: { kind: ShortcutKind; detail: React.Re
   const c = usePalette();
   return (
     <>
-      <View style={{ width: 40, height: 40, borderRadius: 20, backgroundColor: c.wash, alignItems: 'center', justifyContent: 'center' }}>
+      <View
+        style={{
+          width: 40,
+          height: 40,
+          borderRadius: 20,
+          backgroundColor: c.wash,
+          alignItems: 'center',
+          justifyContent: 'center',
+        }}
+      >
         <Icon name={kind} role="lead" text="subheadline" color={kindColor(c, kind)} />
       </View>
       <View style={{ flex: 1, gap: 1 }}>
@@ -700,7 +862,9 @@ function FreezerRow({ onOpen }: { onOpen: () => void }) {
   const c = usePalette();
   const stash = inFreezer(useMilkBags());
   const total = stash.reduce((n, b) => n + b.amountML, 0);
-  const detail = stash.length ? `${stash.length} ${stash.length === 1 ? 'bag' : 'bags'} · ${Units.volume(total)}` : 'Bags of pumped milk';
+  const detail = stash.length
+    ? `${stash.length} ${stash.length === 1 ? 'bag' : 'bags'} · ${Units.volume(total)}`
+    : 'Bags of pumped milk';
   return (
     <Press
       give="fade"
@@ -711,7 +875,16 @@ function FreezerRow({ onOpen }: { onOpen: () => void }) {
       accessibilityHint="Opens the bags in the freezer"
       style={rowStyle}
     >
-      <View style={{ width: 40, height: 40, borderRadius: 20, backgroundColor: c.wash, alignItems: 'center', justifyContent: 'center' }}>
+      <View
+        style={{
+          width: 40,
+          height: 40,
+          borderRadius: 20,
+          backgroundColor: c.wash,
+          alignItems: 'center',
+          justifyContent: 'center',
+        }}
+      >
         <Icon name="freezer" role="lead" text="subheadline" color={c.ink} />
       </View>
       <View style={{ flex: 1, gap: 1 }}>
@@ -740,7 +913,16 @@ function Saying({ text = `Adding to ${SHORTCUTS_TITLE}` }: { text?: string }) {
 function OnToday() {
   const c = usePalette();
   return (
-    <View style={{ paddingHorizontal: 8, paddingVertical: 3, borderRadius: 999, backgroundColor: c.paper, borderWidth: 1, borderColor: c.hairline }}>
+    <View
+      style={{
+        paddingHorizontal: 8,
+        paddingVertical: 3,
+        borderRadius: 999,
+        backgroundColor: c.paper,
+        borderWidth: 1,
+        borderColor: c.hairline,
+      }}
+    >
       <Text variant="caption" weight={600} tone="secondary">
         On Today
       </Text>
@@ -771,7 +953,11 @@ const MENU_SYMBOLS = {
 /** Anything from earlier: a past feed, a diaper, or any other kind, in group order. A question for the doctor has no "earlier". */
 function FromEarlier({ width, onPick }: { width: number; onPick: (go: () => void) => void }) {
   const c = usePalette();
-  const actions = KIND_ORDER.filter((k) => k !== 'question').map((k) => ({ id: k, title: k === 'feed' ? 'Past feed' : k === 'diaper' ? 'Diaper' : KIND_TITLES[k], image: MENU_SYMBOLS[k] }));
+  const actions = KIND_ORDER.filter((k) => k !== 'question').map((k) => ({
+    id: k,
+    title: k === 'feed' ? 'Past feed' : k === 'diaper' ? 'Diaper' : KIND_TITLES[k],
+    image: MENU_SYMBOLS[k],
+  }));
   return (
     <MenuView
       title="Add from earlier"
@@ -791,7 +977,14 @@ function FromEarlier({ width, onPick }: { width: number; onPick: (go: () => void
         accessibilityRole="button"
         accessibilityLabel="Add something from earlier"
         accessibilityHint="Pick a kind, then its time"
-        style={{ width, minHeight: 52, borderRadius: CORNER, backgroundColor: c.wash, paddingHorizontal: 14, justifyContent: 'center' }}
+        style={{
+          width,
+          minHeight: 52,
+          borderRadius: CORNER,
+          backgroundColor: c.wash,
+          paddingHorizontal: 14,
+          justifyContent: 'center',
+        }}
       >
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
           <Icon name="history" text="body" color={c.ink} />

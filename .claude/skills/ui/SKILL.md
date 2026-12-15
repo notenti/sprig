@@ -14,14 +14,14 @@ font family or an `rgba()` in a screen. Glyphs: follow the `icons` skill.
 
 ## 1. Color says what a thing is, and only six things have one
 
-| Color | Means | Palette key |
-| --- | --- | --- |
-| Green | the left side | `pine` |
-| Orange | the right side | `amber` |
-| Blue | pee | `rain` |
-| Brown | poop | `bark` |
-| Pink | bottle | `heather` |
-| Violet | a diaper or the potty (the act) | `iris` |
+| Color  | Means                           | Palette key |
+| ------ | ------------------------------- | ----------- |
+| Green  | the left side                   | `pine`      |
+| Orange | the right side                  | `amber`     |
+| Blue   | pee                             | `rain`      |
+| Brown  | poop                            | `bark`      |
+| Pink   | bottle                          | `heather`   |
+| Violet | a diaper or the potty (the act) | `iris`      |
 
 Everything else is ink: actions, pumping, a running timer, care and health (tummy time, bath,
 medicine, temperature, growth, sleep), navigation, settings. The keys `moss`, `berry` and `clay`
@@ -37,12 +37,12 @@ isn't one of the six, make it bigger or heavier, or make it solid ink.
 
 ## 2. Four strengths of fill, from loudest to quietest
 
-| Strength | How | Use it for |
-| --- | --- | --- |
-| **Solid** | `look={{ kind: 'solid', color }}`, label and glyph in `solid(c, color).ink` | The one tap that matters most for that thing: Start (the side up next), Pee, Poop, Done, a sheet's Save. At most one solid per thing on screen. |
-| **Tinted** | `tint(color)` background (`look={{ kind: 'tinted', colors: [color] }}`), label in the color | The other choices of a colored thing (the other side, Bottle), a colored count tile, an entry badge. Only for the six colors: an ink tint is too close to wash to read. |
-| **Wash** | `c.wash` background (`LineButton` default), ink label | A neutral action or container: Both, an ink count tile (Feeds, Sleep), a badge for an ink kind, Segmented and Choices tracks, the header's round buttons. |
-| **Outline** | a 1.5–2 pt border in the color on a tint | Live state only: the side that's running. |
+| Strength    | How                                                                                         | Use it for                                                                                                                                                              |
+| ----------- | ------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **Solid**   | `look={{ kind: 'solid', color }}`, label and glyph in `solid(c, color).ink`                 | The one tap that matters most for that thing: Start (the side up next), Pee, Poop, Done, a sheet's Save. At most one solid per thing on screen.                         |
+| **Tinted**  | `tint(color)` background (`look={{ kind: 'tinted', colors: [color] }}`), label in the color | The other choices of a colored thing (the other side, Bottle), a colored count tile, an entry badge. Only for the six colors: an ink tint is too close to wash to read. |
+| **Wash**    | `c.wash` background (`LineButton` default), ink label                                       | A neutral action or container: Both, an ink count tile (Feeds, Sleep), a badge for an ink kind, Segmented and Choices tracks, the header's round buttons.               |
+| **Outline** | a 1.5–2 pt border in the color on a tint                                                    | Live state only: the side that's running.                                                                                                                               |
 
 Solid ink (`solid(c, c.ink)`) is the action color when the action isn't one of the six things:
 Done, Save, a page's one main button (Share PDF, Start sharing, Add), a switch that's on (track
@@ -185,9 +185,9 @@ should feel like the card had that half inside it all along.
 - **Reduce Motion** keeps all of it but drops the travel: the height snaps open and the words swap
   without rolling.
 - **What stays a sheet.** A sheet is still right for a whole form: adding an entry from the
-  + sheet, or editing a saved one in full by holding its row. Nothing on Today raises a sheet
-  when it's held. The reveal is for the few things you
-  change while something is happening, on the thing that's happening.
+  - sheet, or editing a saved one in full by holding its row. Nothing on Today raises a sheet
+    when it's held. The reveal is for the few things you
+    change while something is happening, on the thing that's happening.
 - **In code**, with Reanimated on the UI thread:
   - measure the half with `onLayout` and spring its container's height with `withSpring(h, SPRING)`
     (`src/ui/unfold.tsx`), with `overflow: 'hidden'`;

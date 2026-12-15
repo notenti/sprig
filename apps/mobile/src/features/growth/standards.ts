@@ -21,18 +21,28 @@ export function lms(metric: GrowthMetric, sex: BabySex, m: number): LMS | null {
   const i = Math.min(Math.floor(m), rows.length - 2);
   const t = m - i;
   const [a, b] = [rows[i], rows[i + 1]];
-  return { l: a[0] + (b[0] - a[0]) * t, m: a[1] + (b[1] - a[1]) * t, s: a[2] + (b[2] - a[2]) * t };
+  return {
+    l: a[0] + (b[0] - a[0]) * t,
+    m: a[1] + (b[1] - a[1]) * t,
+    s: a[2] + (b[2] - a[2]) * t,
+  };
 }
 
-export const zScore = (p: LMS, x: number) => (Math.abs(p.l) < 1e-9 ? Math.log(x / p.m) / p.s : ((x / p.m) ** p.l - 1) / (p.l * p.s));
-export const valueAt = (p: LMS, z: number) => (Math.abs(p.l) < 1e-9 ? p.m * Math.exp(p.s * z) : p.m * (1 + p.l * p.s * z) ** (1 / p.l));
+export const zScore = (p: LMS, x: number) =>
+  Math.abs(p.l) < 1e-9 ? Math.log(x / p.m) / p.s : ((x / p.m) ** p.l - 1) / (p.l * p.s);
+export const valueAt = (p: LMS, z: number) =>
+  Math.abs(p.l) < 1e-9 ? p.m * Math.exp(p.s * z) : p.m * (1 + p.l * p.s * z) ** (1 / p.l);
 
 /** Abramowitz and Stegun 7.1.26, good to 1.5e-7: plenty for a whole percentile. */
 function erf(x: number) {
   const sign = x < 0 ? -1 : 1;
   const ax = Math.abs(x);
   const t = 1 / (1 + 0.3275911 * ax);
-  const y = 1 - ((((1.061405429 * t - 1.453152027) * t + 1.421413741) * t - 0.284496736) * t + 0.254829592) * t * Math.exp(-ax * ax);
+  const y =
+    1 -
+    ((((1.061405429 * t - 1.453152027) * t + 1.421413741) * t - 0.284496736) * t + 0.254829592) *
+      t *
+      Math.exp(-ax * ax);
   return sign * y;
 }
 
@@ -47,6 +57,7 @@ export function describePercentile(p: number) {
   if (p < 1) return 'Below the 1st percentile';
   if (p > 99) return 'Above the 99th percentile';
   const n = Math.round(p);
-  const suffix = n % 100 >= 11 && n % 100 <= 13 ? 'th' : ({ 1: 'st', 2: 'nd', 3: 'rd' } as Record<number, string>)[n % 10] ?? 'th';
+  const suffix =
+    n % 100 >= 11 && n % 100 <= 13 ? 'th' : (({ 1: 'st', 2: 'nd', 3: 'rd' } as Record<number, string>)[n % 10] ?? 'th');
   return `${n}${suffix} percentile`;
 }

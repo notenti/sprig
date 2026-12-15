@@ -7,7 +7,6 @@ import { ScrollView, View } from 'react-native';
 import { duration } from '../data/format';
 import { useEntries } from '../data/log';
 import { addDays, countsAs, onDay, startOfDay, type CountedView } from '../data/queries';
-import type { Entry } from '../data/schema';
 import { sleepsOn, sleepTotals } from '../data/sleep';
 import { EntryRow, showEntry } from '../features/EntryRow';
 import { ScreenHeader, useHeaderDivider } from '../features/timeline/Clock';
@@ -37,10 +36,18 @@ export default function CountedScreen() {
     if (what === 'sleep') {
       const sleeps = sleepsOn(log, day, addDays(day, 1), now);
       const total = sleepTotals(log, day, addDays(day, 1), now).totalSec;
-      return { entries: sleeps as Entry[], figure: total > 0 ? duration(total) : null, overnight: sleeps.some((e) => e.at < day) };
+      return {
+        entries: sleeps,
+        figure: total > 0 ? duration(total) : null,
+        overnight: sleeps.some((e) => e.at < day),
+      };
     }
     const list = onDay(log, day).filter((e) => countsAs(e, what));
-    return { entries: list, figure: list.length ? String(list.length) : null, overnight: false };
+    return {
+      entries: list,
+      figure: list.length ? String(list.length) : null,
+      overnight: false,
+    };
   }, [log, day, now, what]);
 
   const { title, none } = TITLES[what];
@@ -75,7 +82,13 @@ export default function CountedScreen() {
             onPress={() => router.push('/log')}
             accessibilityRole="button"
             accessibilityHint="Opens History at today"
-            style={{ flexDirection: 'row', alignItems: 'center', gap: 4, minHeight: 44, marginTop: 8 }}
+            style={{
+              flexDirection: 'row',
+              alignItems: 'center',
+              gap: 4,
+              minHeight: 44,
+              marginTop: 8,
+            }}
           >
             <Text variant="subheadline" weight={600} color={c.ink}>
               Whole day in History

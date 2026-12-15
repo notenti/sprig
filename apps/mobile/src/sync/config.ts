@@ -2,7 +2,10 @@
 // builds can type another server in Settings › Sharing, such as a local Worker.
 import Constants from 'expo-constants';
 
-const extra = (Constants.expoConfig?.extra ?? {}) as { serverUrl?: string; googleServerClientId?: string };
+const extra = (Constants.expoConfig?.extra ?? {}) as {
+  serverUrl?: string;
+  googleServerClientId?: string;
+};
 
 export const SERVER_URL: string = extra.serverUrl ?? 'https://sprig-sync.otenti-nate.workers.dev';
 

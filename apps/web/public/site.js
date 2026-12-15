@@ -5,8 +5,10 @@
 const GLYPHS = {
   pee: 'M12 3c-.85 1.04-6.63 7.01-6.63 11.37a6.63 6.63 0 0 0 13.26 0c0-4.36-5.78-10.33-6.63-11.37Z',
   poop: 'M6.35 19.53h11.29a2.35 2.35 0 0 0 0-4.71h-1.41a2.12 2.12 0 0 0 0-4.24h-1.88C14.35 7.29 12.94 5.41 11.06 4.47c.56 1.69-1.41 3.39-1.41 6.12h-1.88a2.12 2.12 0 0 0 0 4.24H6.35a2.35 2.35 0 0 0 0 4.71Z',
-  bottle: 'M10 6.12V5a2 2 0 0 1 4 0v1.12M6.5 7.12a1 1 0 0 1 1-1h9a1 1 0 0 1 1 1v1.36a1 1 0 0 1-1 1h-9a1 1 0 0 1-1-1ZM7.75 9.48h8.5V18.5a2.5 2.5 0 0 1-2.5 2.5h-3.5a2.5 2.5 0 0 1-2.5-2.5Z',
-  nursing: 'M7.4 2.5C7.55 5.4 9.25 7.3 11.95 8.9C14.55 10.4 17.35 11.9 18 14.4C17.6 17.6 15.05 19.1 12.05 19.1C10.25 19.1 8.35 18.8 6.75 17.7M11.05 19.1C10.2 19.85 9.85 20.75 9.85 21.85',
+  bottle:
+    'M10 6.12V5a2 2 0 0 1 4 0v1.12M6.5 7.12a1 1 0 0 1 1-1h9a1 1 0 0 1 1 1v1.36a1 1 0 0 1-1 1h-9a1 1 0 0 1-1-1ZM7.75 9.48h8.5V18.5a2.5 2.5 0 0 1-2.5 2.5h-3.5a2.5 2.5 0 0 1-2.5-2.5Z',
+  nursing:
+    'M7.4 2.5C7.55 5.4 9.25 7.3 11.95 8.9C14.55 10.4 17.35 11.9 18 14.4C17.6 17.6 15.05 19.1 12.05 19.1C10.25 19.1 8.35 18.8 6.75 17.7M11.05 19.1C10.2 19.85 9.85 20.75 9.85 21.85',
   sleep: 'M21 14.14A8.79 8.79 0 0 1 9.86 3a9.15 9.15 0 1 0 11.14 11.14Z',
   play: 'M5.71 4v16l12.57-8Z',
 };
@@ -40,7 +42,11 @@ function random(seed) {
 }
 
 // Where the words and the phone are, in % of the hero: tiles stay out of these.
-const CLEAR_WIDE = [[0, 0, 22, 14], [0, 20, 48, 88], [57, 4, 82, 100]];
+const CLEAR_WIDE = [
+  [0, 0, 22, 14],
+  [0, 20, 48, 88],
+  [57, 4, 82, 100],
+];
 const CLEAR_NARROW = [[0, 10, 100, 62]];
 
 const still = matchMedia('(prefers-reduced-motion: reduce)');
@@ -74,7 +80,13 @@ function scatter(field) {
     // Skip a spot that would sit on a tile already placed (with room for both to wander).
     const box = [(x / 100) * W, (y / 100) * H, w, base];
     const gap = 16;
-    if (placed.some(([px, py, pw, ph]) => box[0] < px + pw + gap && px < box[0] + w + gap && box[1] < py + ph + gap && py < box[1] + base + gap)) continue;
+    if (
+      placed.some(
+        ([px, py, pw, ph]) =>
+          box[0] < px + pw + gap && px < box[0] + w + gap && box[1] < py + ph + gap && py < box[1] + base + gap,
+      )
+    )
+      continue;
     placed.push(box);
     const el = document.createElement('div');
     el.className = 'tile';
@@ -87,9 +99,18 @@ function scatter(field) {
     // Each tile wanders on its own slow loop (two sine waves a side), sways a little, and sits at a
     // depth that sets how far it follows the pointer and the page's scroll.
     tiles.push({
-      el, face, glyph: face.firstElementChild,
-      ax: 18 + rnd() * 26, ay: 14 + rnd() * 24, fx: 0.05 + rnd() * 0.07, fy: 0.04 + rnd() * 0.07,
-      px: rnd() * 6.28, py: rnd() * 6.28, rot: rnd() * 14 - 7, sway: 3 + rnd() * 5, fr: 0.03 + rnd() * 0.05,
+      el,
+      face,
+      glyph: face.firstElementChild,
+      ax: 18 + rnd() * 26,
+      ay: 14 + rnd() * 24,
+      fx: 0.05 + rnd() * 0.07,
+      fy: 0.04 + rnd() * 0.07,
+      px: rnd() * 6.28,
+      py: rnd() * 6.28,
+      rot: rnd() * 14 - 7,
+      sway: 3 + rnd() * 5,
+      fr: 0.03 + rnd() * 0.05,
       depth: 0.35 + rnd() * 0.65,
     });
   }
@@ -99,10 +120,14 @@ function scatter(field) {
 
 // The pointer, eased, as -1…1 across the window.
 const pointer = { x: 0, y: 0, tx: 0, ty: 0 };
-addEventListener('pointermove', (e) => {
-  pointer.tx = (e.clientX / innerWidth) * 2 - 1;
-  pointer.ty = (e.clientY / innerHeight) * 2 - 1;
-}, { passive: true });
+addEventListener(
+  'pointermove',
+  (e) => {
+    pointer.tx = (e.clientX / innerWidth) * 2 - 1;
+    pointer.ty = (e.clientY / innerHeight) * 2 - 1;
+  },
+  { passive: true },
+);
 
 function frame(tiles, now) {
   const t = now / 1000;
@@ -110,7 +135,10 @@ function frame(tiles, now) {
   pointer.y += (pointer.ty - pointer.y) * 0.06;
   const scroll = scrollY;
   for (const k of tiles) {
-    const x = Math.sin(t * k.fx * 6.28 + k.px) * k.ax + Math.sin(t * k.fx * 2.7 + k.py) * k.ax * 0.35 - pointer.x * 40 * k.depth;
+    const x =
+      Math.sin(t * k.fx * 6.28 + k.px) * k.ax +
+      Math.sin(t * k.fx * 2.7 + k.py) * k.ax * 0.35 -
+      pointer.x * 40 * k.depth;
     const y = Math.cos(t * k.fy * 6.28 + k.py) * k.ay - pointer.y * 30 * k.depth - scroll * 0.25 * k.depth;
     const r = k.rot + Math.sin(t * k.fr * 6.28 + k.px) * k.sway;
     k.el.style.transform = `translate3d(${x.toFixed(1)}px, ${y.toFixed(1)}px, 0) rotate(${r.toFixed(2)}deg)`;
@@ -122,11 +150,21 @@ function tap(tiles) {
   const k = tiles[Math.floor(Math.random() * tiles.length)];
   if (!k) return;
   k.face.animate(
-    [{ transform: 'scale(1)' }, { transform: 'scale(.88)', offset: 0.25 }, { transform: 'scale(1.06)', offset: 0.6 }, { transform: 'scale(1)' }],
+    [
+      { transform: 'scale(1)' },
+      { transform: 'scale(.88)', offset: 0.25 },
+      { transform: 'scale(1.06)', offset: 0.6 },
+      { transform: 'scale(1)' },
+    ],
     { duration: 650, easing: 'cubic-bezier(.3,.7,.4,1)' },
   );
   k.glyph?.animate(
-    [{ transform: 'translateY(0)' }, { transform: 'translateY(0)', offset: 0.25 }, { transform: 'translateY(-14%) scale(1.12)', offset: 0.55 }, { transform: 'translateY(0)' }],
+    [
+      { transform: 'translateY(0)' },
+      { transform: 'translateY(0)', offset: 0.25 },
+      { transform: 'translateY(-14%) scale(1.12)', offset: 0.55 },
+      { transform: 'translateY(0)' },
+    ],
     { duration: 650, easing: 'ease-out' },
   );
 }
@@ -137,7 +175,10 @@ if (field) {
   let wasWide = field.clientWidth > 860;
   addEventListener('resize', () => {
     const wide = field.clientWidth > 860;
-    if (wide !== wasWide) { wasWide = wide; tiles = scatter(field); }
+    if (wide !== wasWide) {
+      wasWide = wide;
+      tiles = scatter(field);
+    }
   });
   const loop = (now) => {
     if (!still.matches) frame(tiles, now);

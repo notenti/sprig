@@ -17,7 +17,10 @@ const FONT = join(FONTS, 'AlloVariable.ttf');
 // sharp lays text out with Pango, which finds fonts through fontconfig; give it a config that
 // knows the app's font folder (macOS has none of its own), before sharp loads.
 const conf = join(mkdtempSync(join(tmpdir(), 'sprig-fonts-')), 'fonts.conf');
-writeFileSync(conf, `<?xml version="1.0"?><fontconfig><dir>${FONTS}</dir><cachedir>${dirname(conf)}</cachedir></fontconfig>`);
+writeFileSync(
+  conf,
+  `<?xml version="1.0"?><fontconfig><dir>${FONTS}</dir><cachedir>${dirname(conf)}</cachedir></fontconfig>`,
+);
 process.env.FONTCONFIG_FILE = conf;
 const { default: sharp } = await import('sharp');
 const OUT = join(ROOT, 'docs/img/store/feature-graphic.png');

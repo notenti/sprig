@@ -51,7 +51,14 @@ const WORKER = `http://localhost:${WORKER_PORT}`;
 mkdirSync(join(DIR, 'logs'), { recursive: true });
 mkdirSync(join(DIR, 'shots'), { recursive: true });
 
-type State = { metroPid?: number; workerPid?: number; udid?: string; secret?: string; appUser?: string; recording?: { pid: number; name: string } };
+type State = {
+  metroPid?: number;
+  workerPid?: number;
+  udid?: string;
+  secret?: string;
+  appUser?: string;
+  recording?: { pid: number; name: string };
+};
 const load = (): State => (existsSync(STATE_FILE) ? JSON.parse(readFileSync(STATE_FILE, 'utf8')) : {});
 const save = (s: State) => writeFileSync(STATE_FILE, JSON.stringify(s, null, 2));
 
@@ -62,7 +69,11 @@ const die = (m: string): never => {
   process.exit(1);
 };
 const sh = (cmd: string, args: string[], opts: { cwd?: string } = {}) =>
-  execFileSync(cmd, args, { encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'], ...opts }).trim();
+  execFileSync(cmd, args, {
+    encoding: 'utf8',
+    stdio: ['ignore', 'pipe', 'pipe'],
+    ...opts,
+  }).trim();
 const alive = (pid?: number) => {
   if (!pid) return false;
   try {
@@ -74,12 +85,21 @@ const alive = (pid?: number) => {
 };
 async function waitFor(what: string, check: () => Promise<boolean> | boolean, seconds = 120) {
   for (let i = 0; i < seconds * 2; i++) {
-    if (await Promise.resolve().then(check).catch(() => false)) return;
+    if (
+      await Promise.resolve()
+        .then(check)
+        .catch(() => false)
+    )
+      return;
     await sleep(500);
   }
   die(`${what} did not come up in ${seconds}s (npm run verify -- logs)`);
 }
-const answers = (url: string) => fetch(url).then((r) => r.status > 0, () => false);
+const answers = (url: string) =>
+  fetch(url).then(
+    (r) => r.status > 0,
+    () => false,
+  );
 
 // ---- The simulator ----
 
@@ -89,13 +109,24 @@ function simctl(...args: string[]) {
 
 /** This checkout's simulator: made on first use from the newest iOS and an iPhone 17 (or the newest iPhone). */
 function simulator(): string {
-  const { devices } = JSON.parse(simctl('list', 'devices', '-j')) as { devices: Record<string, { name: string; udid: string; isAvailable: boolean }[]> };
-  const found = Object.values(devices).flat().find((d) => d.name === SIM_NAME && d.isAvailable);
+  const { devices } = JSON.parse(simctl('list', 'devices', '-j')) as {
+    devices: Record<string, { name: string; udid: string; isAvailable: boolean }[]>;
+  };
+  const found = Object.values(devices)
+    .flat()
+    .find((d) => d.name === SIM_NAME && d.isAvailable);
   if (found) return found.udid;
-  const { runtimes } = JSON.parse(simctl('list', 'runtimes', '-j')) as { runtimes: { identifier: string; platform: string; isAvailable: boolean }[] };
-  const runtime = runtimes.filter((r) => r.platform === 'iOS' && r.isAvailable).at(-1) ?? die('No iOS simulator runtime installed (Xcode › Settings › Components)');
-  const { devicetypes } = JSON.parse(simctl('list', 'devicetypes', '-j')) as { devicetypes: { identifier: string; name: string }[] };
-  const type = devicetypes.find((t) => t.name === 'iPhone 17') ?? devicetypes.filter((t) => t.name.startsWith('iPhone')).at(-1)!;
+  const { runtimes } = JSON.parse(simctl('list', 'runtimes', '-j')) as {
+    runtimes: { identifier: string; platform: string; isAvailable: boolean }[];
+  };
+  const runtime =
+    runtimes.filter((r) => r.platform === 'iOS' && r.isAvailable).at(-1) ??
+    die('No iOS simulator runtime installed (Xcode › Settings › Components)');
+  const { devicetypes } = JSON.parse(simctl('list', 'devicetypes', '-j')) as {
+    devicetypes: { identifier: string; name: string }[];
+  };
+  const type =
+    devicetypes.find((t) => t.name === 'iPhone 17') ?? devicetypes.filter((t) => t.name.startsWith('iPhone')).at(-1)!;
   say(`Creating simulator "${SIM_NAME}" (${type.name}, ${runtime.identifier.split('.').at(-1)})`);
   return simctl('create', SIM_NAME, type.identifier, runtime.identifier);
 }
@@ -156,14 +187,29 @@ function build() {
   const result = spawnSync(
     'xcodebuild',
     [
-      '-workspace', join(ios, workspace), '-scheme', scheme, '-configuration', 'Debug',
-      '-destination', `id=${id}`, '-derivedDataPath', join(DIR, 'build'),
-      'CODE_SIGN_IDENTITY=-', 'CODE_SIGN_STYLE=Manual', `RCT_METRO_PORT=${METRO_PORT}`, 'build',
+      '-workspace',
+      join(ios, workspace),
+      '-scheme',
+      scheme,
+      '-configuration',
+      'Debug',
+      '-destination',
+      `id=${id}`,
+      '-derivedDataPath',
+      join(DIR, 'build'),
+      'CODE_SIGN_IDENTITY=-',
+      'CODE_SIGN_STYLE=Manual',
+      `RCT_METRO_PORT=${METRO_PORT}`,
+      'build',
     ],
     { cwd: ios, env: utf8, stdio: ['ignore', openSync(log, 'w'), openSync(log, 'a')] },
   );
   if (result.status !== 0) {
-    const tail = readFileSync(log, 'utf8').split('\n').filter((l) => /error:|BUILD FAILED/.test(l)).slice(-15).join('\n');
+    const tail = readFileSync(log, 'utf8')
+      .split('\n')
+      .filter((l) => /error:|BUILD FAILED/.test(l))
+      .slice(-15)
+      .join('\n');
     die(`Build failed:\n${tail}`);
   }
   const app = join(DIR, 'build', 'Build', 'Products', 'Debug-iphonesimulator', `${scheme}.app`);
@@ -182,7 +228,13 @@ function run(cmd: string, args: string[], cwd: string, env = process.env) {
 
 // ---- Services ----
 
-function startDetached(cmd: string, args: string[], cwd: string, logName: string, env: NodeJS.ProcessEnv = process.env) {
+function startDetached(
+  cmd: string,
+  args: string[],
+  cwd: string,
+  logName: string,
+  env: NodeJS.ProcessEnv = process.env,
+) {
   const out = openSync(join(DIR, 'logs', `${logName}.log`), 'w');
   const p = spawn(cmd, args, { cwd, env, detached: true, stdio: ['ignore', out, out] });
   p.unref();
@@ -191,8 +243,23 @@ function startDetached(cmd: string, args: string[], cwd: string, logName: string
 
 /** The Worker's secrets for local runs: a session secret made once for this checkout; every provider and push off. */
 function workerEnv(secret: string): NodeJS.ProcessEnv {
-  const off = ['APPLE_CLIENT_IDS', 'APNS_KEY', 'APNS_KEY_ID', 'APNS_TEAM_ID', 'APNS_TOPIC', 'FCM_SERVICE_ACCOUNT', 'APPLE_SIGNIN_KEY', 'APPLE_SIGNIN_KEY_ID', 'APPLE_TEAM_ID'];
-  return { ...process.env, SESSION_SECRET: secret, GOOGLE_CLIENT_IDS: 'local.invalid', ...Object.fromEntries(off.map((k) => [k, ''])) };
+  const off = [
+    'APPLE_CLIENT_IDS',
+    'APNS_KEY',
+    'APNS_KEY_ID',
+    'APNS_TEAM_ID',
+    'APNS_TOPIC',
+    'FCM_SERVICE_ACCOUNT',
+    'APPLE_SIGNIN_KEY',
+    'APPLE_SIGNIN_KEY_ID',
+    'APPLE_TEAM_ID',
+  ];
+  return {
+    ...process.env,
+    SESSION_SECRET: secret,
+    GOOGLE_CLIENT_IDS: 'local.invalid',
+    ...Object.fromEntries(off.map((k) => [k, ''])),
+  };
 }
 
 async function up() {
@@ -202,7 +269,13 @@ async function up() {
 
   if (!(await answers(WORKER + '/me'))) {
     say(`Starting the Worker on :${WORKER_PORT}`);
-    const pid = startDetached('npx', ['cf', 'dev', '--port', String(WORKER_PORT)], SERVER_DIR, 'worker', workerEnv(state.secret));
+    const pid = startDetached(
+      'npx',
+      ['cf', 'dev', '--port', String(WORKER_PORT)],
+      SERVER_DIR,
+      'worker',
+      workerEnv(state.secret),
+    );
     save((state = { ...load(), workerPid: pid }));
   }
   if (!(await answers(`http://localhost:${METRO_PORT}/status`))) {
@@ -213,7 +286,11 @@ async function up() {
   const id = bootSimulator();
   if (!installed(id)) build();
   await waitFor('The Worker', () => answers(WORKER + '/me'));
-  await waitFor('Metro', () => fetch(`http://localhost:${METRO_PORT}/status`).then((r) => r.text()).then((t) => t.includes('running')));
+  await waitFor('Metro', () =>
+    fetch(`http://localhost:${METRO_PORT}/status`)
+      .then((r) => r.text())
+      .then((t) => t.includes('running')),
+  );
   say('Opening the app (the first bundle takes a while)');
   try {
     simctl('terminate', id, BUNDLE_ID);
@@ -240,7 +317,10 @@ async function waitForApp(seconds = 180) {
 
 function down() {
   const state = load();
-  for (const [name, pid] of [['Metro', state.metroPid], ['Worker', state.workerPid]] as const) {
+  for (const [name, pid] of [
+    ['Metro', state.metroPid],
+    ['Worker', state.workerPid],
+  ] as const) {
     if (alive(pid)) {
       say(`Stopping ${name}`);
       try {
@@ -263,7 +343,9 @@ function down() {
 async function status() {
   const s = load();
   const report = {
-    simulator: s.udid ? `${SIM_NAME} (${s.udid})${s.udid && simctl('list', 'devices', s.udid).includes('(Booted)') ? ', booted' : ', off'}` : 'none yet',
+    simulator: s.udid
+      ? `${SIM_NAME} (${s.udid})${s.udid && simctl('list', 'devices', s.udid).includes('(Booted)') ? ', booted' : ', off'}`
+      : 'none yet',
     appInstalled: s.udid ? installed(s.udid) : false,
     metro: (await answers(`http://localhost:${METRO_PORT}/status`)) ? `http://localhost:${METRO_PORT}` : 'off',
     worker: (await answers(WORKER + '/me')) ? WORKER : 'off',
@@ -301,7 +383,10 @@ async function dev(action: string, params: Record<string, string> = {}) {
 
 function pick(value: any, path?: string) {
   if (!path) return value;
-  return path.split('.').filter(Boolean).reduce((v, k) => v?.[k], value);
+  return path
+    .split('.')
+    .filter(Boolean)
+    .reduce((v, k) => v?.[k], value);
 }
 
 async function shot(name = new Date().toISOString().replace(/[:.]/g, '-')) {
@@ -316,7 +401,10 @@ async function record(what: string, args: string[]) {
   if (what === 'start') {
     const name = args[0] ?? new Date().toISOString().replace(/[:.]/g, '-');
     const video = join(DIR, 'motion', `${name}.mp4`);
-    const child = spawn('xcrun', ['simctl', 'io', udid(), 'recordVideo', '--codec=h264', '--force', video], { detached: true, stdio: 'ignore' });
+    const child = spawn('xcrun', ['simctl', 'io', udid(), 'recordVideo', '--codec=h264', '--force', video], {
+      detached: true,
+      stdio: 'ignore',
+    });
     child.unref();
     save({ ...load(), recording: { pid: child.pid!, name } });
     // recordVideo needs a moment before its first frame.
@@ -330,7 +418,11 @@ async function record(what: string, args: string[]) {
   const video = join(DIR, 'motion', `${rec.name}.mp4`);
   await waitFor('the video to be written', () => spawnSync('lsof', [video]).status !== 0 && existsSync(video), 20);
   const sheet = join(DIR, 'motion', `${rec.name}.png`);
-  run('swift', [join(ROOT, 'apps/mobile/scripts/frames.swift'), video, sheet, args[0] ?? '33', args[1] ?? '0', args[2] ?? '9999'], ROOT);
+  run(
+    'swift',
+    [join(ROOT, 'apps/mobile/scripts/frames.swift'), video, sheet, args[0] ?? '33', args[1] ?? '0', args[2] ?? '9999'],
+    ROOT,
+  );
   console.log(sheet);
   console.log(video);
 }
@@ -366,7 +458,9 @@ async function partner(user: string, change?: (store: ReturnType<typeof createMe
   const me = await api<MeResponse>(user, 'GET', '/me');
   if (!me.household) die(`${user} isn't in a household: npm run verify -- partner ${user} join`);
   const store = createMergeableStore();
-  const ws = new WebSocket(`${WORKER.replace(/^http/, 'ws')}/household/sync?household=${me.household}`, { headers: { Authorization: `Bearer ${session(user)}` } });
+  const ws = new WebSocket(`${WORKER.replace(/^http/, 'ws')}/household/sync?household=${me.household}`, {
+    headers: { Authorization: `Bearer ${session(user)}` },
+  });
   await new Promise((resolve, reject) => {
     ws.once('open', resolve);
     ws.once('error', reject);
@@ -402,8 +496,16 @@ async function partnerCommand(user: string, what: string, arg?: string) {
       const table = store.getTableIds().find((t) => t.startsWith(ENTRIES)) ?? ENTRIES;
       const pee = type !== 'poop';
       const poop = type !== 'pee';
-      const entry = { id, kind: 'diaper', at: Date.now(), deleted: false, note: '', pee, poop } as Entry;
-      store.setRow(table, id, { ...entryToRow(entry), loggedBy: `google:${user}` } as never);
+      const entry = {
+        id,
+        kind: 'diaper',
+        at: Date.now(),
+        deleted: false,
+        note: '',
+        pee,
+        poop,
+      } as Entry;
+      store.setRow(table, id, { ...entryToRow(entry), loggedBy: `google:${user}` });
     });
     console.log(id);
     return;
@@ -415,7 +517,10 @@ async function partnerCommand(user: string, what: string, arg?: string) {
 async function wipeHousehold() {
   const user = load().appUser;
   if (!user || !(await answers(WORKER + '/me'))) return;
-  await fetch(WORKER + '/household', { method: 'DELETE', headers: { Authorization: `Bearer ${session(user)}` } }).catch(() => undefined);
+  await fetch(WORKER + '/household', {
+    method: 'DELETE',
+    headers: { Authorization: `Bearer ${session(user)}` },
+  }).catch(() => undefined);
 }
 
 // ---- Main ----

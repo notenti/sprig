@@ -17,7 +17,11 @@ export function BabySwitcher() {
   return (
     <MenuView
       actions={[
-        ...babies.map((b, i) => ({ id: b.id ?? 'first', title: babyTitle(b, i), state: b.id === current.id ? ('on' as const) : ('off' as const) })),
+        ...babies.map((b, i) => ({
+          id: b.id ?? 'first',
+          title: babyTitle(b, i),
+          state: b.id === current.id ? ('on' as const) : ('off' as const),
+        })),
         { id: 'manage', title: 'Babies…', image: 'person.2' },
       ]}
       onPressAction={({ nativeEvent }) => {
@@ -34,7 +38,17 @@ export function BabySwitcher() {
         accessibilityHint="Choose which baby to show and log for"
         style={{ minHeight: 44, justifyContent: 'center', alignSelf: 'flex-start' }}
       >
-        <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6, height: 32, paddingHorizontal: 12, borderRadius: 16, backgroundColor: c.wash }}>
+        <View
+          style={{
+            flexDirection: 'row',
+            alignItems: 'center',
+            gap: 6,
+            height: 32,
+            paddingHorizontal: 12,
+            borderRadius: 16,
+            backgroundColor: c.wash,
+          }}
+        >
           <Text variant="subheadline" weight={600} numberOfLines={1}>
             {babyTitle(current, index)}
           </Text>

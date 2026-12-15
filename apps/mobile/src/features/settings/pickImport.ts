@@ -12,7 +12,10 @@ export async function importHuckleberry() {
     if (picked.canceled) return;
     const text = await picked.result.text();
     if (!previewHuckleberry(text)) {
-      return Alert.alert('That isn’t a Huckleberry export', 'In Huckleberry, export your data as a CSV file, then pick that file here.');
+      return Alert.alert(
+        'That isn’t a Huckleberry export',
+        'In Huckleberry, export your data as a CSV file, then pick that file here.',
+      );
     }
     holdImport(text);
     router.push('/settings/import');

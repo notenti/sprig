@@ -22,9 +22,14 @@ export default function Freezer() {
   const now = useNow(60_000);
   const bags = useMilkBags();
   const stash = inFreezer(bags);
-  const out = bags.filter((b) => b.out).sort((a, b) => (b.outAt ?? 0) - (a.outAt ?? 0)).slice(0, RECENT_OUT);
+  const out = bags
+    .filter((b) => b.out)
+    .sort((a, b) => (b.outAt ?? 0) - (a.outAt ?? 0))
+    .slice(0, RECENT_OUT);
   const total = stash.reduce((n, b) => n + b.amountML, 0);
-  const sub = stash.length ? `${stash.length} ${stash.length === 1 ? 'bag' : 'bags'} · ${Units.volume(total)}` : 'Empty';
+  const sub = stash.length
+    ? `${stash.length} ${stash.length === 1 ? 'bag' : 'bags'} · ${Units.volume(total)}`
+    : 'Empty';
 
   return (
     <SettingsPage title="Freezer stash" intro="Bags of pumped milk, oldest first. On both phones when you share.">
@@ -37,8 +42,8 @@ export default function Freezer() {
           <ButtonLabel title="Add a bag" glyph="plus" center />
         </LineButton>
         <Text variant="footnote" tone="secondary" style={{ marginTop: 10 }}>
-          The CDC says frozen breast milk is best within about {FREEZER_BEST_MONTHS} months, and fine up to {FREEZER_LIMIT_MONTHS}. Use the oldest first. Or
-          turn on Into the freezer when you log pumping.
+          The CDC says frozen breast milk is best within about {FREEZER_BEST_MONTHS} months, and fine up to{' '}
+          {FREEZER_LIMIT_MONTHS}. Use the oldest first. Or turn on Into the freezer when you log pumping.
         </Text>
       </View>
 
@@ -61,7 +66,11 @@ function bagDetail(b: MilkBag, now: number): string {
     return `${b.out === 'used' ? 'Used' : 'Thrown out'} ${startOfDay(at) === startOfDay(now) ? `at ${time(at)}` : timeOnDay(at, now)}`;
   }
   const days = daysOld(b.pumpedAt, now);
-  const pumped = new Date(b.pumpedAt).toLocaleDateString([], { month: 'short', day: 'numeric', year: days > 300 ? 'numeric' : undefined });
+  const pumped = new Date(b.pumpedAt).toLocaleDateString([], {
+    month: 'short',
+    day: 'numeric',
+    year: days > 300 ? 'numeric' : undefined,
+  });
   const months = Math.floor(days / 30.44);
   const age = days === 0 ? 'today' : days === 1 ? '1 day' : days < 60 ? `${days} days` : `${months} months`;
   return `Pumped ${pumped} · ${age}`;
@@ -100,7 +109,10 @@ function BagRow({ bag: b, first, next, now }: { bag: MilkBag; first: boolean; ne
           },
         },
         { text: 'Threw it out', onPress: () => Tracker.takeOutBag(b.id, 'thrownOut') },
-        { text: 'Edit', onPress: () => router.push({ pathname: '/bag', params: { id: b.id } }) },
+        {
+          text: 'Edit',
+          onPress: () => router.push({ pathname: '/bag', params: { id: b.id } }),
+        },
         { text: 'Cancel', style: 'cancel' },
       ],
       // Android shows three buttons at most and drops Cancel: tapping outside or Back closes it.
@@ -117,10 +129,25 @@ function BagRow({ bag: b, first, next, now }: { bag: MilkBag; first: boolean; ne
         accessibilityRole="button"
         accessibilityLabel={label}
         accessibilityHint={b.out ? 'Puts it back in the freezer' : 'Mark it used or thrown out, or edit it'}
-        style={{ flexDirection: 'row', alignItems: 'center', gap: 14, minHeight: 56, paddingVertical: 11 }}
+        style={{
+          flexDirection: 'row',
+          alignItems: 'center',
+          gap: 14,
+          minHeight: 56,
+          paddingVertical: 11,
+        }}
       >
         {/* Ink, like pumping: a bag of milk isn't a bottle until it's fed. */}
-        <View style={{ width: 44, height: 44, borderRadius: 22, backgroundColor: c.wash, alignItems: 'center', justifyContent: 'center' }}>
+        <View
+          style={{
+            width: 44,
+            height: 44,
+            borderRadius: 22,
+            backgroundColor: c.wash,
+            alignItems: 'center',
+            justifyContent: 'center',
+          }}
+        >
           <Icon name="freezer" role="lead" text="subheadline" color={b.out ? c.secondary : c.ink} />
         </View>
         <View style={{ flex: 1, gap: 2 }}>
@@ -140,7 +167,15 @@ function BagRow({ bag: b, first, next, now }: { bag: MilkBag; first: boolean; ne
           )}
         </View>
         {next && (
-          <View style={{ paddingHorizontal: 10, paddingVertical: 4, borderRadius: 999, borderWidth: 1.5, borderColor: c.ink }}>
+          <View
+            style={{
+              paddingHorizontal: 10,
+              paddingVertical: 4,
+              borderRadius: 999,
+              borderWidth: 1.5,
+              borderColor: c.ink,
+            }}
+          >
             <Text variant="caption" weight={600}>
               Use next
             </Text>

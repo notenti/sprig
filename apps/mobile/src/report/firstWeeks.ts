@@ -14,7 +14,12 @@ export function firstWeeksSection(log: readonly Entry[], birth: number | null, n
   const rows = weeks.days
     .map((d) => {
       const w = d.weight;
-      const change = !w || w.change === null ? dash : d.dayOfLife === 1 && w.kg === weeks.birthWeightKG ? 'birth weight' : percentChange(w.change);
+      const change =
+        !w || w.change === null
+          ? dash
+          : d.dayOfLife === 1 && w.kg === weeks.birthWeightKG
+            ? 'birth weight'
+            : percentChange(w.change);
       return `<tr><td>Day ${d.dayOfLife}</td><td>${day(d.day)}${d.today ? ' <span class="muted">(so far)</span>' : ''}</td><td>${d.feeds ?? dash}</td><td>${d.wet ?? dash}</td><td>${w ? weight(w.kg) : dash}</td><td>${change}</td></tr>`;
     })
     .join('');

@@ -9,7 +9,17 @@ import { firstSide as feedFirstSide, other, sideName, sideSeconds } from '../../
 import type { FeedEntry, Side } from '../../data/schema';
 import * as Tracker from '../../data/tracker';
 import * as Tips from '../../data/tips';
-import { DeleteButton, DateTimeField, MissingEntry, NoteField, Row, Section, Sheet, useAutosave, useInline } from './Form';
+import {
+  DeleteButton,
+  DateTimeField,
+  MissingEntry,
+  NoteField,
+  Row,
+  Section,
+  Sheet,
+  useAutosave,
+  useInline,
+} from './Form';
 import { ButtonLabel, LineButton, Segmented, useNow } from '../../ui/components';
 import { haptic } from '../../ui/haptics';
 import { sideColor, usePalette } from '../../ui/theme';
@@ -23,7 +33,7 @@ export function FeedEditor() {
   const [opened] = useState(() => {
     if (!id) return { existing: null };
     const e = entry(id);
-    return e?.kind === 'feed' ? { existing: e as FeedEntry } : null;
+    return e?.kind === 'feed' ? { existing: e } : null;
   });
   if (!opened) return <MissingEntry />;
   return <FeedForm existing={opened.existing} />;
@@ -51,7 +61,11 @@ export function FeedForm({ existing }: { existing: FeedEntry | null }) {
   function snapped() {
     const s = wholeMinute(start);
     const keepSwitch = wholeMinute(switched);
-    return { s, first: Math.max(0, (keepSwitch - s) / 1000), second: Math.round(secondSeconds / 60) * 60 };
+    return {
+      s,
+      first: Math.max(0, (keepSwitch - s) / 1000),
+      second: Math.round(secondSeconds / 60) * 60,
+    };
   }
 
   /** Moving the start keeps the later times where they were, unless that would leave the first
@@ -127,7 +141,11 @@ export function FeedForm({ existing }: { existing: FeedEntry | null }) {
               setFirst(s);
               setTimesEdited(true);
             }}
-            options={(['left', 'right'] as Side[]).map((s) => ({ value: s, title: `${sideName(s)} first`, color: sideColor(c, s) }))}
+            options={(['left', 'right'] as Side[]).map((s) => ({
+              value: s,
+              title: `${sideName(s)} first`,
+              color: sideColor(c, s),
+            }))}
           />
         </View>
       </Section>
@@ -135,10 +153,19 @@ export function FeedForm({ existing }: { existing: FeedEntry | null }) {
       <Section footer={`${duration(total)} in all`}>
         {bothSides ? (
           <>
-            <Row label={`Switched to ${sideName(other(first))}`} sub={`${sideName(first)} ${duration(firstSeconds)}`} subColor={sideColor(c, first)}>
+            <Row
+              label={`Switched to ${sideName(other(first))}`}
+              sub={`${sideName(first)} ${duration(firstSeconds)}`}
+              subColor={sideColor(c, first)}
+            >
               <DateTimeField timeOnly value={switched} min={start} max={Math.max(start, now)} onChange={setSwitched} />
             </Row>
-            <Row label="Ended" sub={`${sideName(other(first))} ${duration(secondSeconds)}`} subColor={sideColor(c, other(first))} last>
+            <Row
+              label="Ended"
+              sub={`${sideName(other(first))} ${duration(secondSeconds)}`}
+              subColor={sideColor(c, other(first))}
+              last
+            >
               <DateTimeField timeOnly value={ended} min={switched} max={Math.max(switched, now)} onChange={setEnded} />
             </Row>
             <LineButton
@@ -183,4 +210,3 @@ export function FeedForm({ existing }: { existing: FeedEntry | null }) {
     </Sheet>
   );
 }
-

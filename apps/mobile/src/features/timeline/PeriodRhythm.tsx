@@ -30,17 +30,34 @@ const SCALE_W = 56;
 const AnimatedPath = Reanimated.createAnimatedComponent(Path);
 const AnimatedCircle = Reanimated.createAnimatedComponent(Circle);
 
-export function PeriodRhythm({ log, interval, now, openDay }: { log: readonly Entry[]; interval: Interval; now: number; openDay: (day: number) => void }) {
+export function PeriodRhythm({
+  log,
+  interval,
+  now,
+  openDay,
+}: {
+  log: readonly Entry[];
+  interval: Interval;
+  now: number;
+  openDay: (day: number) => void;
+}) {
   const c = usePalette();
   const [width, setWidth] = useState(0);
-  const r = useMemo(() => remember(log, 'rhythm', interval, now, () => rhythm(log, interval, now)), [log, interval, now]);
+  const r = useMemo(
+    () => remember(log, 'rhythm', interval, now, () => rhythm(log, interval, now)),
+    [log, interval, now],
+  );
   const span = S.rangeDays(interval);
   const x = (hours: number) => (hours / 24) * width;
   const hasBottles = r.feeds.some((f) => f.bottle > 0);
   // Everything drawn eases from the last range's shape to this one's, on the UI thread.
-  const sub = (r.days === span ? `All ${r.days} days laid over one` : `The ${r.days} days with anything logged, laid over one`);
+  const sub =
+    r.days === span ? `All ${r.days} days laid over one` : `The ${r.days} days with anything logged, laid over one`;
   const asleep = useSharedTween(r.asleep.map((v) => v ?? NaN));
-  const feeds = useSharedTween([...r.feeds.flatMap((f) => [f.left, f.right, f.bottle]), Math.max(0.0001, ...r.feeds.map((f) => f.left + f.right + f.bottle))]);
+  const feeds = useSharedTween([
+    ...r.feeds.flatMap((f) => [f.left, f.right, f.bottle]),
+    Math.max(0.0001, ...r.feeds.map((f) => f.left + f.right + f.bottle)),
+  ]);
 
   if (r.days < 2) {
     return (
@@ -90,7 +107,13 @@ export function PeriodRhythm({ log, interval, now, openDay }: { log: readonly En
                 key={h}
                 variant="caption"
                 tone="secondary"
-                style={{ position: 'absolute', top: 2, width: 32, left: Math.min(Math.max(x(h) - 16, 0), width - 32), textAlign: h === 0 ? 'left' : h === 24 ? 'right' : 'center' }}
+                style={{
+                  position: 'absolute',
+                  top: 2,
+                  width: 32,
+                  left: Math.min(Math.max(x(h) - 16, 0), width - 32),
+                  textAlign: h === 0 ? 'left' : h === 24 ? 'right' : 'center',
+                }}
               >
                 {shortHour(h)}
               </Text>
@@ -160,17 +183,38 @@ function FeedLayer({ tw, width, j, color }: { tw: SharedTween; width: number; j:
 /** The usual wake-up and bedtime. */
 function Marks({ wake, bed, width }: { wake: number | null; bed: number | null; width: number }) {
   const c = usePalette();
-  const wakeAt = wake ?? 0, bedAt = bed ?? 0;
-  const marks = [wake !== null && { key: 'up', at: wakeAt, label: `Up ${clockTime(wakeAt)}` }, bed !== null && { key: 'bed', at: bedAt, label: `Bed ${clockTime(bedAt)}` }].filter(
-    (m): m is { key: string; at: number; label: string } => !!m,
-  );
+  const wakeAt = wake ?? 0,
+    bedAt = bed ?? 0;
+  const marks = [
+    wake !== null && { key: 'up', at: wakeAt, label: `Up ${clockTime(wakeAt)}` },
+    bed !== null && { key: 'bed', at: bedAt, label: `Bed ${clockTime(bedAt)}` },
+  ].filter((m): m is { key: string; at: number; label: string } => !!m);
   return marks.map((m) => {
     const at = (((m.at / 60) % 24) / 24) * width;
     const right = at > width * 0.6;
     return (
       <View key={m.key} pointerEvents="none" style={{ position: 'absolute', top: 0, left: 0, right: 0, bottom: 0 }}>
-        <View style={{ position: 'absolute', left: at - 0.75, top: 12, bottom: 0, width: 1.5, backgroundColor: c.ink }} />
-        <Text variant="caption" weight={600} figures numberOfLines={1} style={{ position: 'absolute', top: -2, ...(right ? { right: width - at + 4 } : { left: at + 4 }) }}>
+        <View
+          style={{
+            position: 'absolute',
+            left: at - 0.75,
+            top: 12,
+            bottom: 0,
+            width: 1.5,
+            backgroundColor: c.ink,
+          }}
+        />
+        <Text
+          variant="caption"
+          weight={600}
+          figures
+          numberOfLines={1}
+          style={{
+            position: 'absolute',
+            top: -2,
+            ...(right ? { right: width - at + 4 } : { left: at + 4 }),
+          }}
+        >
           {m.label}
         </Text>
       </View>
@@ -184,13 +228,25 @@ function Dot({ line, scale, i, cx }: { line: SharedTween; scale: SharedTween; i:
   const props = useAnimatedProps(() => {
     const v = mixed(line)[i];
     const [l, h] = mixed(scale);
-    return { cy: Number.isNaN(v) || v === undefined ? -10 : 6 + (1 - (v - l) / (h - l)) * (NIGHT_H - 12) };
+    return {
+      cy: Number.isNaN(v) || v === undefined ? -10 : 6 + (1 - (v - l) / (h - l)) * (NIGHT_H - 12),
+    };
   });
   return <AnimatedCircle animatedProps={props} cx={cx} r={3} fill={c.ink} stroke={c.paper} strokeWidth={1.5} />;
 }
 
 /** The nights one by one: three small line charts sharing one row of days, each night a button opening its day. */
-function Nights({ nights, bed, now, openDay }: { nights: Night[]; bed: number | null; now: number; openDay: (day: number) => void }) {
+function Nights({
+  nights,
+  bed,
+  now,
+  openDay,
+}: {
+  nights: Night[];
+  bed: number | null;
+  now: number;
+  openDay: (day: number) => void;
+}) {
   const week = nights.length <= 7;
   // About five labels along the bottom past a week, every `every` nights.
   const every = Math.max(1, Math.ceil(nights.length / 5));
@@ -210,9 +266,29 @@ function Nights({ nights, bed, now, openDay }: { nights: Night[]; bed: number | 
     <>
       <SectionHead title="The nights" sub="Each evening, 7 pm to 6 am" />
       <View onLayout={(e) => setWidth(e.nativeEvent.layout.width)}>
-        <Line title="Bedtime" value={bed === null ? null : `Around ${clockTime(bed)}`} values={nights.map((n) => n.bedtime)} width={plotW} fmt={shortClock} later />
-        <Line title="Longest sleep" value={longest === null ? null : `${duration(longest)} on average`} values={nights.map((n) => n.longestSec)} width={plotW} fmt={duration} />
-        <Line title="Night feeds" value={feeds === null ? null : `${Math.round(feeds * 10) / 10} a night on average`} values={nights.map((n) => n.feeds)} width={plotW} fmt={(n) => String(Math.round(n))} zero />
+        <Line
+          title="Bedtime"
+          value={bed === null ? null : `Around ${clockTime(bed)}`}
+          values={nights.map((n) => n.bedtime)}
+          width={plotW}
+          fmt={shortClock}
+          later
+        />
+        <Line
+          title="Longest sleep"
+          value={longest === null ? null : `${duration(longest)} on average`}
+          values={nights.map((n) => n.longestSec)}
+          width={plotW}
+          fmt={duration}
+        />
+        <Line
+          title="Night feeds"
+          value={feeds === null ? null : `${Math.round(feeds * 10) / 10} a night on average`}
+          values={nights.map((n) => n.feeds)}
+          width={plotW}
+          fmt={(n) => String(Math.round(n))}
+          zero
+        />
 
         <View style={{ height: 20 }} importantForAccessibility="no-hide-descendants" accessibilityElementsHidden>
           {width > 0 &&
@@ -227,9 +303,20 @@ function Nights({ nights, bed, now, openDay }: { nights: Night[]; bed: number | 
                   weight={n.day === today ? 700 : 500}
                   figures
                   color={n.day === today ? c.ink : c.secondary}
-                  style={{ position: 'absolute', top: 2, left: Math.min(Math.max(i * colW + colW / 2 - w / 2, 0), plotW - w), width: w, textAlign: 'center' }}
+                  style={{
+                    position: 'absolute',
+                    top: 2,
+                    left: Math.min(Math.max(i * colW + colW / 2 - w / 2, 0), plotW - w),
+                    width: w,
+                    textAlign: 'center',
+                  }}
                 >
-                  {week ? date.toLocaleDateString([], { weekday: 'narrow' }) : date.toLocaleDateString([], { month: 'short', day: 'numeric' })}
+                  {week
+                    ? date.toLocaleDateString([], { weekday: 'narrow' })
+                    : date.toLocaleDateString([], {
+                        month: 'short',
+                        day: 'numeric',
+                      })}
                 </Text>
               );
             })}
@@ -244,7 +331,11 @@ function Nights({ nights, bed, now, openDay }: { nights: Night[]; bed: number | 
           hint="Swipe up or down to choose a night, double tap to open its day"
           label={(i) => {
             const n = nights[i];
-            const title = new Date(n.day).toLocaleDateString([], { weekday: 'long', month: 'long', day: 'numeric' });
+            const title = new Date(n.day).toLocaleDateString([], {
+              weekday: 'long',
+              month: 'long',
+              day: 'numeric',
+            });
             const parts = [
               n.bedtime !== null && `bedtime ${clockTime(n.bedtime)}`,
               n.longestSec !== null && `longest sleep ${duration(n.longestSec)}`,
@@ -259,7 +350,23 @@ function Nights({ nights, bed, now, openDay }: { nights: Night[]; bed: number | 
 }
 
 /** One measure across the nights: a line through the nights that have it, broken where a night has none. */
-function Line({ title, value, values, width, fmt, later, zero }: { title: string; value: string | null; values: (number | null)[]; width: number; fmt: (v: number) => string; later?: boolean; zero?: boolean }) {
+function Line({
+  title,
+  value,
+  values,
+  width,
+  fmt,
+  later,
+  zero,
+}: {
+  title: string;
+  value: string | null;
+  values: (number | null)[];
+  width: number;
+  fmt: (v: number) => string;
+  later?: boolean;
+  zero?: boolean;
+}) {
   const c = usePalette();
   const known = values.filter((v): v is number => v !== null);
   const colW = width / Math.max(1, values.length);
@@ -294,7 +401,14 @@ function Line({ title, value, values, width, fmt, later, zero }: { title: string
   const dots = values.length <= 10;
   return (
     <View style={{ paddingBottom: 12 }} importantForAccessibility="no-hide-descendants" accessibilityElementsHidden>
-      <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'baseline', paddingBottom: 4 }}>
+      <View
+        style={{
+          flexDirection: 'row',
+          justifyContent: 'space-between',
+          alignItems: 'baseline',
+          paddingBottom: 4,
+        }}
+      >
         <Text variant="subheadline" weight={600}>
           {title}
         </Text>
@@ -306,10 +420,32 @@ function Line({ title, value, values, width, fmt, later, zero }: { title: string
         {width > 0 && known.length > 0 && (
           <>
             {/* The chart's top and bottom, on the right: a line needs its scale to mean anything. */}
-            <Text variant="caption" tone="secondary" figures numberOfLines={1} style={{ position: 'absolute', left: width + 6, right: 0, top: y(hi) - 8 }}>
+            <Text
+              variant="caption"
+              tone="secondary"
+              figures
+              numberOfLines={1}
+              style={{
+                position: 'absolute',
+                left: width + 6,
+                right: 0,
+                top: y(hi) - 8,
+              }}
+            >
               {top}
             </Text>
-            <Text variant="caption" tone="secondary" figures numberOfLines={1} style={{ position: 'absolute', left: width + 6, right: 0, top: y(lo) - 8 }}>
+            <Text
+              variant="caption"
+              tone="secondary"
+              figures
+              numberOfLines={1}
+              style={{
+                position: 'absolute',
+                left: width + 6,
+                right: 0,
+                top: y(lo) - 8,
+              }}
+            >
               {bottom}
             </Text>
           </>
@@ -318,7 +454,14 @@ function Line({ title, value, values, width, fmt, later, zero }: { title: string
           <Svg width={width} height={NIGHT_H} style={{ position: 'absolute' }}>
             <Rect x={0} y={y(hi) - 0.5} width={width} height={1} fill={c.hairline} fillOpacity={0.6} />
             <Rect x={0} y={y(lo) - 0.5} width={width} height={1} fill={c.hairline} />
-            <AnimatedPath animatedProps={path} stroke={c.ink} strokeWidth={2} fill="none" strokeLinejoin="round" strokeLinecap="round" />
+            <AnimatedPath
+              animatedProps={path}
+              stroke={c.ink}
+              strokeWidth={2}
+              fill="none"
+              strokeLinejoin="round"
+              strokeLinecap="round"
+            />
             {values.map((v, i) =>
               v === null || (!dots && !(values[i - 1] == null && values[i + 1] == null)) ? null : (
                 <Dot key={i} line={line} scale={scale} i={i} cx={i * colW + colW / 2} />
@@ -347,7 +490,15 @@ function Label({ title, note }: { title: string; note: string }) {
 function Key({ color, title, faded }: { color: string; title: string; faded?: boolean }) {
   return (
     <View style={{ flexDirection: 'row', alignItems: 'center', gap: 5 }}>
-      <View style={{ width: 10, height: 10, borderRadius: 3, backgroundColor: color, opacity: faded ? SLEEP_OPACITY : 1 }} />
+      <View
+        style={{
+          width: 10,
+          height: 10,
+          borderRadius: 3,
+          backgroundColor: color,
+          opacity: faded ? SLEEP_OPACITY : 1,
+        }}
+      />
       <Text variant="caption" tone="secondary">
         {title}
       </Text>
@@ -364,13 +515,19 @@ function shortClock(m: number) {
 }
 
 function asleepSummary(bed: number | null, wake: number | null) {
-  const parts = [bed !== null && `usually to bed around ${clockTime(bed)}`, wake !== null && `up around ${clockTime(wake)}`].filter(Boolean);
+  const parts = [
+    bed !== null && `usually to bed around ${clockTime(bed)}`,
+    wake !== null && `up around ${clockTime(wake)}`,
+  ].filter(Boolean);
   return parts.length ? `How often asleep through the day: ${parts.join(', ')}` : 'How often asleep through the day';
 }
 
 function feedSummary(feeds: { left: number; right: number; bottle: number }[]) {
   const totals = feeds.map((f, h) => ({ h, n: f.left + f.right + f.bottle }));
-  const top = [...totals].sort((a, b) => b.n - a.n).slice(0, 3).filter((t) => t.n > 0).map((t) => shortHour(t.h));
+  const top = [...totals]
+    .sort((a, b) => b.n - a.n)
+    .slice(0, 3)
+    .filter((t) => t.n > 0)
+    .map((t) => shortHour(t.h));
   return top.length ? `Feeds by the hour they start; busiest at ${top.join(', ')}` : 'Feeds by the hour they start';
 }
-

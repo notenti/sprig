@@ -7,7 +7,22 @@ import type { Palette } from '../../ui/palette';
 import { widgetPalettes } from './palettes';
 import { FINISH, LOG_POOP, LOG_PEE, PAUSE, POTTY_PEE, POTTY_POOP, startAction } from '../actions';
 import { lastDiaper, lastFedAt, peeNote, type WidgetState } from '../snapshot';
-import { FONT, Frame, PAD, G, hex, Label, Row, sideColor, sideLook, solidLook, Space, Tile, tintedLook, type Size } from './parts';
+import {
+  FONT,
+  Frame,
+  PAD,
+  G,
+  hex,
+  Label,
+  Row,
+  sideColor,
+  sideLook,
+  solidLook,
+  Space,
+  Tile,
+  tintedLook,
+  type Size,
+} from './parts';
 
 export const WIDGET_NAME = 'SinceLastFeed';
 
@@ -28,16 +43,62 @@ function SinceLastFeed({ s, now, c, size }: { s: WidgetState; now: number; c: Pa
   const diaper = lastDiaper(s);
   const running = n?.runningSide ?? null;
   const side = n ? (n.runningSide ?? n.lastSide ?? s.nextSide) : s.nextSide;
-  const pee = <Tile key="pee" action={s.potty ? POTTY_PEE : LOG_PEE} a11y={s.potty ? 'Log pee in the potty' : 'Log pee'} look={solidLook(c, c.rain)} glyph="pee" label="Pee" c={c} />;
-  const poop = <Tile key="poop" action={s.potty ? POTTY_POOP : LOG_POOP} a11y={s.potty ? 'Log poop in the potty' : 'Log poop'} look={solidLook(c, c.bark)} glyph="poop" label="Poop" c={c} />;
+  const pee = (
+    <Tile
+      key="pee"
+      action={s.potty ? POTTY_PEE : LOG_PEE}
+      a11y={s.potty ? 'Log pee in the potty' : 'Log pee'}
+      look={solidLook(c, c.rain)}
+      glyph="pee"
+      label="Pee"
+      c={c}
+    />
+  );
+  const poop = (
+    <Tile
+      key="poop"
+      action={s.potty ? POTTY_POOP : LOG_POOP}
+      a11y={s.potty ? 'Log poop in the potty' : 'Log poop'}
+      look={solidLook(c, c.bark)}
+      glyph="poop"
+      label="Poop"
+      c={c}
+    />
+  );
   const tiles = n
     ? [
         running ? (
-          <Tile key="side" action={PAUSE} a11y={`Pause ${sideName(side).toLowerCase()} side`} look={sideLook(c, sideColor(c, side))} glyph="pause" label="Pause" sub={sideName(side)} c={c} />
+          <Tile
+            key="side"
+            action={PAUSE}
+            a11y={`Pause ${sideName(side).toLowerCase()} side`}
+            look={sideLook(c, sideColor(c, side))}
+            glyph="pause"
+            label="Pause"
+            sub={sideName(side)}
+            c={c}
+          />
         ) : (
-          <Tile key="side" action={startAction(side)} a11y={`Resume ${sideName(side).toLowerCase()} side`} look={tintedLook(sideColor(c, side))} glyph="play" label="Resume" sub={sideName(side)} c={c} />
+          <Tile
+            key="side"
+            action={startAction(side)}
+            a11y={`Resume ${sideName(side).toLowerCase()} side`}
+            look={tintedLook(sideColor(c, side))}
+            glyph="play"
+            label="Resume"
+            sub={sideName(side)}
+            c={c}
+          />
         ),
-        <Tile key="done" action={FINISH} a11y="Finish the feed" look={solidLook(c, c.ink)} glyph="check" label="Done" c={c} />,
+        <Tile
+          key="done"
+          action={FINISH}
+          a11y="Finish the feed"
+          look={solidLook(c, c.ink)}
+          glyph="check"
+          label="Done"
+          c={c}
+        />,
         ...(wide ? [pee, poop] : []),
       ]
     : [
@@ -79,7 +140,14 @@ function SinceLastFeed({ s, now, c, size }: { s: WidgetState; now: number; c: Pa
         )}
         <Rule c={c} />
         {s.potty ? (
-          <Column value={s.lastPee === null ? '—' : sinceFigure(s.lastPee, now)} glyph="pee" glyphColor={c.rain} line="since pee" note={tall ? peeNote(s, time) : null} c={c} />
+          <Column
+            value={s.lastPee === null ? '—' : sinceFigure(s.lastPee, now)}
+            glyph="pee"
+            glyphColor={c.rain}
+            line="since pee"
+            note={tall ? peeNote(s, time) : null}
+            c={c}
+          />
         ) : (
           <Column
             value={diaper ? sinceFigure(diaper.at, now) : '—'}
@@ -128,7 +196,11 @@ function Column({
 }) {
   return (
     <FlexWidget style={{ flex: 1, width: 0, flexDirection: 'column' }}>
-      <TextWidget text={value} maxLines={1} style={{ fontSize: 26, fontFamily: FONT, fontWeight: '600', color: hex(c.ink) }} />
+      <TextWidget
+        text={value}
+        maxLines={1}
+        style={{ fontSize: 26, fontFamily: FONT, fontWeight: '600', color: hex(c.ink) }}
+      />
       <FlexWidget style={{ flexDirection: 'row', alignItems: 'center' }}>
         <G name={glyph} color={glyphColor} second={second} size={14} c={c} />
         <Space w={5} />

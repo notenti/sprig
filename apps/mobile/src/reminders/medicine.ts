@@ -3,7 +3,16 @@
 // set on the household's medicine, so both phones agree. Times, not advice: what the label or pediatrician says.
 import { courseDay, dueTimes, slotsAround } from '@sprig/shared';
 import { ago, time, timeOnDay } from '../data/format';
-import { dosesOf, findMedicine, isInUse, lastDoseOf, medicineKey, medicines, scheduleOf, type Medicine } from '../data/medicines';
+import {
+  dosesOf,
+  findMedicine,
+  isInUse,
+  lastDoseOf,
+  medicineKey,
+  medicines,
+  scheduleOf,
+  type Medicine,
+} from '../data/medicines';
 import { isEvent } from '../data/model';
 import type { Entry, EventEntry } from '../data/schema';
 
@@ -62,22 +71,19 @@ export function dueState(log: readonly Entry[], m: Medicine, now: number): DueSt
   // A time that came before the medicine was set up was never asked for: it starts with the next one.
   if (current.due < m.createdAt) return next ? { kind: 'starts', due: next.due, day } : null;
   // Not long before its time, or with the last one missed, it's the one to give; until then the last one stays checked off.
-  if (now >= current.due - DUE_SOON || previous?.given == null) return { kind: 'due', due: current.due, late: now > current.due + LATE_AFTER, day };
+  if (now >= current.due - DUE_SOON || previous?.given == null)
+    return { kind: 'due', due: current.due, late: now > current.due + LATE_AFTER, day };
   return { kind: 'given', at: previous.given, next: current.due, day };
 }
 
 /** "Due at 8:00 PM · day 3 of 10", "Due now", "Due 20m ago", "Given at 8:05 AM · next 8:00 PM". Short enough to sit
  * beside a button: a given dose's next time is less than a day off, so it goes without its day. */
 export function dueCaption(d: DueState, now: number) {
-  if (d.kind === 'given') return `Given at ${time(d.at)} · ${d.next === null ? 'the last dose' : `next ${time(d.next)}`}`;
+  if (d.kind === 'given')
+    return `Given at ${time(d.at)} · ${d.next === null ? 'the last dose' : `next ${time(d.next)}`}`;
   // Its first dose may be tomorrow, which today's day of the course would misname.
   if (d.kind === 'starts') return `First dose ${timeOnDay(d.due, now)}`;
-  const what =
-    d.late
-          ? `Due ${ago(d.due, now)}`
-          : d.due <= now
-            ? 'Due now'
-            : `Due at ${timeOnDay(d.due, now)}`;
+  const what = d.late ? `Due ${ago(d.due, now)}` : d.due <= now ? 'Due now' : `Due at ${timeOnDay(d.due, now)}`;
   return d.day ? `${what} · ${d.day}` : what;
 }
 

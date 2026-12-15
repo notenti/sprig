@@ -88,18 +88,24 @@ export function DrawerProvider({ children }: { children: ReactNode }) {
         onMoveShouldSetPanResponder: (_, g) => g.dx < -8 && Math.abs(g.dx) > Math.abs(g.dy),
         onPanResponderMove: (_, g) => progress.set(Math.min(1, Math.max(0, 1 + g.dx / width))),
         // vx is points per millisecond; the spring wants progress per second.
-        onPanResponderRelease: (_, g) => (g.dx < -width / 3 || g.vx < -0.5 ? close((g.vx * 1000) / width) : animate(1, undefined, (g.vx * 1000) / width)),
+        onPanResponderRelease: (_, g) =>
+          g.dx < -width / 3 || g.vx < -0.5
+            ? close((g.vx * 1000) / width)
+            : animate(1, undefined, (g.vx * 1000) / width),
         onPanResponderTerminate: () => animate(1),
       }),
     [progress, width, close, animate],
   );
   const shade = useAnimatedStyle(() => ({ opacity: Math.min(1, Math.max(0, progress.value)) }));
-  const sheet = useAnimatedStyle(() => ({ transform: [{ translateX: -width * (1 - Math.min(1, progress.value)) }] }));
+  const sheet = useAnimatedStyle(() => ({
+    transform: [{ translateX: -width * (1 - Math.min(1, progress.value)) }],
+  }));
 
   const { name } = useBabies().current;
   // Freezer is a place only for a household that freezes milk: it shows once there's a bag, used or not.
   const care = useMilkBags().length > 0 ? [...CARE, FREEZER] : CARE;
-  const places = (list: Dest[]) => list.map((p) => <Place key={p.title} title={p.title} glyph={p.glyph} onPress={() => go(p.href)} />);
+  const places = (list: Dest[]) =>
+    list.map((p) => <Place key={p.title} title={p.title} glyph={p.glyph} onPress={() => go(p.href)} />);
 
   return (
     <DrawerContext.Provider value={{ open }}>
@@ -108,7 +114,12 @@ export function DrawerProvider({ children }: { children: ReactNode }) {
         {shown && (
           <View style={StyleSheet.absoluteFill} {...pan.panHandlers}>
             <Reanimated.View style={[StyleSheet.absoluteFill, { backgroundColor: c.scrim }, shade]}>
-              <Pressable style={{ flex: 1 }} onPress={() => close()} accessibilityRole="button" accessibilityLabel="Close menu" />
+              <Pressable
+                style={{ flex: 1 }}
+                onPress={() => close()}
+                accessibilityRole="button"
+                accessibilityLabel="Close menu"
+              />
             </Reanimated.View>
             <Reanimated.View
               accessibilityViewIsModal
@@ -126,7 +137,13 @@ export function DrawerProvider({ children }: { children: ReactNode }) {
                 sheet,
               ]}
             >
-              <Text variant="title2" weight={700} accessibilityRole="header" numberOfLines={1} style={{ paddingHorizontal: 24, marginBottom: 16 }}>
+              <Text
+                variant="title2"
+                weight={700}
+                accessibilityRole="header"
+                numberOfLines={1}
+                style={{ paddingHorizontal: 24, marginBottom: 16 }}
+              >
                 {name || 'Sprig'}
               </Text>
               <Place title="Today" glyph="today" selected onPress={() => close()} />
@@ -152,7 +169,17 @@ export function DrawerProvider({ children }: { children: ReactNode }) {
   );
 }
 
-function Place({ title, glyph, selected, onPress }: { title: string; glyph: Glyph; selected?: boolean; onPress: () => void }) {
+function Place({
+  title,
+  glyph,
+  selected,
+  onPress,
+}: {
+  title: string;
+  glyph: Glyph;
+  selected?: boolean;
+  onPress: () => void;
+}) {
   const c = usePalette();
   return (
     <Press

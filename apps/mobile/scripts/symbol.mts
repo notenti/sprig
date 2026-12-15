@@ -32,10 +32,14 @@ export function flatten(d: string): { points: Pt[]; closed: boolean }[] {
     points = [];
   };
   const cubic = (p0: Pt, p1: Pt, p2: Pt, p3: Pt) => {
-    const len = Math.hypot(p1[0] - p0[0], p1[1] - p0[1]) + Math.hypot(p2[0] - p1[0], p2[1] - p1[1]) + Math.hypot(p3[0] - p2[0], p3[1] - p2[1]);
+    const len =
+      Math.hypot(p1[0] - p0[0], p1[1] - p0[1]) +
+      Math.hypot(p2[0] - p1[0], p2[1] - p1[1]) +
+      Math.hypot(p3[0] - p2[0], p3[1] - p2[1]);
     const n = Math.max(2, Math.ceil(len / STEP));
     for (let k = 1; k <= n; k++) {
-      const t = k / n, u = 1 - t;
+      const t = k / n,
+        u = 1 - t;
       push([
         u * u * u * p0[0] + 3 * u * u * t * p1[0] + 3 * u * t * t * p2[0] + t * t * t * p3[0],
         u * u * u * p0[1] + 3 * u * u * t * p1[1] + 3 * u * t * t * p2[1] + t * t * t * p3[1],
@@ -49,16 +53,26 @@ export function flatten(d: string): { points: Pt[]; closed: boolean }[] {
   // SVG arc, endpoint form to center form (SVG 1.1 implementation notes, F.6.5), then sampled.
   const arc = (rx: number, ry: number, phiDeg: number, large: boolean, sweep: boolean, p: Pt) => {
     if (rx === 0 || ry === 0) return line(p);
-    const phi = (phiDeg * Math.PI) / 180, cos = Math.cos(phi), sin = Math.sin(phi);
-    const dx = (cur[0] - p[0]) / 2, dy = (cur[1] - p[1]) / 2;
-    const x1 = cos * dx + sin * dy, y1 = -sin * dx + cos * dy;
-    rx = Math.abs(rx); ry = Math.abs(ry);
+    const phi = (phiDeg * Math.PI) / 180,
+      cos = Math.cos(phi),
+      sin = Math.sin(phi);
+    const dx = (cur[0] - p[0]) / 2,
+      dy = (cur[1] - p[1]) / 2;
+    const x1 = cos * dx + sin * dy,
+      y1 = -sin * dx + cos * dy;
+    rx = Math.abs(rx);
+    ry = Math.abs(ry);
     const lambda = (x1 * x1) / (rx * rx) + (y1 * y1) / (ry * ry);
-    if (lambda > 1) { rx *= Math.sqrt(lambda); ry *= Math.sqrt(lambda); }
+    if (lambda > 1) {
+      rx *= Math.sqrt(lambda);
+      ry *= Math.sqrt(lambda);
+    }
     const num2 = rx * rx * ry * ry - rx * rx * y1 * y1 - ry * ry * x1 * x1;
     const co = (large === sweep ? -1 : 1) * Math.sqrt(Math.max(0, num2 / (rx * rx * y1 * y1 + ry * ry * x1 * x1)));
-    const cx1 = (co * rx * y1) / ry, cy1 = (-co * ry * x1) / rx;
-    const cx = cos * cx1 - sin * cy1 + (cur[0] + p[0]) / 2, cy = sin * cx1 + cos * cy1 + (cur[1] + p[1]) / 2;
+    const cx1 = (co * rx * y1) / ry,
+      cy1 = (-co * ry * x1) / rx;
+    const cx = cos * cx1 - sin * cy1 + (cur[0] + p[0]) / 2,
+      cy = sin * cx1 + cos * cy1 + (cur[1] + p[1]) / 2;
     const ang = (ux: number, uy: number, vx: number, vy: number) => Math.atan2(ux * vy - uy * vx, ux * vx + uy * vy);
     const t1 = ang(1, 0, (x1 - cx1) / rx, (y1 - cy1) / ry);
     let dt = ang((x1 - cx1) / rx, (y1 - cy1) / ry, (-x1 - cx1) / rx, (-y1 - cy1) / ry);
@@ -67,7 +81,8 @@ export function flatten(d: string): { points: Pt[]; closed: boolean }[] {
     const n = Math.max(2, Math.ceil((Math.abs(dt) * Math.max(rx, ry)) / STEP));
     for (let k = 1; k <= n; k++) {
       const t = t1 + (dt * k) / n;
-      const ex = rx * Math.cos(t), ey = ry * Math.sin(t);
+      const ex = rx * Math.cos(t),
+        ey = ry * Math.sin(t);
       push(k === n ? p : [cos * ex - sin * ey + cx, sin * ex + cos * ey + cy]);
     }
   };
@@ -85,26 +100,71 @@ export function flatten(d: string): { points: Pt[]; closed: boolean }[] {
         lastCtrl = null;
         break;
       }
-      case 'L': { const p = at(num(), num()); line(p); cur = p; lastCtrl = null; break; }
-      case 'H': { const x = num(); const p: Pt = [rel ? cur[0] + x : x, cur[1]]; line(p); cur = p; lastCtrl = null; break; }
-      case 'V': { const y = num(); const p: Pt = [cur[0], rel ? cur[1] + y : y]; line(p); cur = p; lastCtrl = null; break; }
+      case 'L': {
+        const p = at(num(), num());
+        line(p);
+        cur = p;
+        lastCtrl = null;
+        break;
+      }
+      case 'H': {
+        const x = num();
+        const p: Pt = [rel ? cur[0] + x : x, cur[1]];
+        line(p);
+        cur = p;
+        lastCtrl = null;
+        break;
+      }
+      case 'V': {
+        const y = num();
+        const p: Pt = [cur[0], rel ? cur[1] + y : y];
+        line(p);
+        cur = p;
+        lastCtrl = null;
+        break;
+      }
       case 'C': {
-        const c1 = at(num(), num()), c2 = at(num(), num()), p = at(num(), num());
-        cubic(cur, c1, c2, p); lastCtrl = c2; cur = p; break;
+        const c1 = at(num(), num()),
+          c2 = at(num(), num()),
+          p = at(num(), num());
+        cubic(cur, c1, c2, p);
+        lastCtrl = c2;
+        cur = p;
+        break;
       }
       case 'S': {
         const c1: Pt = lastCtrl ? [2 * cur[0] - lastCtrl[0], 2 * cur[1] - lastCtrl[1]] : cur;
-        const c2 = at(num(), num()), p = at(num(), num());
-        cubic(cur, c1, c2, p); lastCtrl = c2; cur = p; break;
+        const c2 = at(num(), num()),
+          p = at(num(), num());
+        cubic(cur, c1, c2, p);
+        lastCtrl = c2;
+        cur = p;
+        break;
       }
       case 'Q': {
-        const q = at(num(), num()), p = at(num(), num());
-        cubic(cur, [cur[0] + (2 / 3) * (q[0] - cur[0]), cur[1] + (2 / 3) * (q[1] - cur[1])], [p[0] + (2 / 3) * (q[0] - p[0]), p[1] + (2 / 3) * (q[1] - p[1])], p);
-        lastCtrl = null; cur = p; break;
+        const q = at(num(), num()),
+          p = at(num(), num());
+        cubic(
+          cur,
+          [cur[0] + (2 / 3) * (q[0] - cur[0]), cur[1] + (2 / 3) * (q[1] - cur[1])],
+          [p[0] + (2 / 3) * (q[0] - p[0]), p[1] + (2 / 3) * (q[1] - p[1])],
+          p,
+        );
+        lastCtrl = null;
+        cur = p;
+        break;
       }
       case 'A': {
-        const rx = num(), ry = num(), phi = num(), large = flag(), sweep = flag(), p = at(num(), num());
-        arc(rx, ry, phi, large, sweep, p); cur = p; lastCtrl = null; break;
+        const rx = num(),
+          ry = num(),
+          phi = num(),
+          large = flag(),
+          sweep = flag(),
+          p = at(num(), num());
+        arc(rx, ry, phi, large, sweep, p);
+        cur = p;
+        lastCtrl = null;
+        break;
       }
       case 'Z': {
         if (Math.hypot(cur[0] - start[0], cur[1] - start[1]) > 1e-6) line(start);
@@ -122,12 +182,20 @@ export function flatten(d: string): { points: Pt[]; closed: boolean }[] {
   return out;
 }
 
-const area = (poly: Pt[]) => poly.reduce((a, p, k) => { const q = poly[(k + 1) % poly.length]; return a + p[0] * q[1] - q[0] * p[1]; }, 0) / 2;
+const area = (poly: Pt[]) =>
+  poly.reduce((a, p, k) => {
+    const q = poly[(k + 1) % poly.length];
+    return a + p[0] * q[1] - q[0] * p[1];
+  }, 0) / 2;
 /** One winding for every piece, so overlaps add up under nonzero instead of cancelling. */
 const wound = (poly: Pt[]) => (area(poly) < 0 ? [...poly].reverse() : poly);
 
 /** A circle as a 24-gon: within a hundredth of its radius of round. */
-const circle = ([x, y]: Pt, r: number): Pt[] => Array.from({ length: 24 }, (_, k) => [x + r * Math.cos((k * Math.PI) / 12), y + r * Math.sin((k * Math.PI) / 12)] as Pt);
+const circle = ([x, y]: Pt, r: number): Pt[] =>
+  Array.from(
+    { length: 24 },
+    (_, k) => [x + r * Math.cos((k * Math.PI) / 12), y + r * Math.sin((k * Math.PI) / 12)] as Pt,
+  );
 
 /** A polyline outlined at width `w`, round caps and joins, as filled pieces. */
 function outline(points: Pt[], closed: boolean, w: number): Pt[][] {
@@ -137,17 +205,32 @@ function outline(points: Pt[], closed: boolean, w: number): Pt[][] {
   const n = pts.length;
   const segs = closed ? n : n - 1;
   const pieces: Pt[][] = [];
-  const normal = (a: Pt, b: Pt): Pt => { const l = Math.hypot(b[0] - a[0], b[1] - a[1]); return [((a[1] - b[1]) / l) * r, ((b[0] - a[0]) / l) * r]; };
+  const normal = (a: Pt, b: Pt): Pt => {
+    const l = Math.hypot(b[0] - a[0], b[1] - a[1]);
+    return [((a[1] - b[1]) / l) * r, ((b[0] - a[0]) / l) * r];
+  };
   for (let k = 0; k < segs; k++) {
-    const a = pts[k], b = pts[(k + 1) % n], m = normal(a, b);
-    pieces.push([[a[0] + m[0], a[1] + m[1]], [b[0] + m[0], b[1] + m[1]], [b[0] - m[0], b[1] - m[1]], [a[0] - m[0], a[1] - m[1]]]);
+    const a = pts[k],
+      b = pts[(k + 1) % n],
+      m = normal(a, b);
+    pieces.push([
+      [a[0] + m[0], a[1] + m[1]],
+      [b[0] + m[0], b[1] + m[1]],
+      [b[0] - m[0], b[1] - m[1]],
+      [a[0] - m[0], a[1] - m[1]],
+    ]);
   }
   for (let k = 0; k < n; k++) {
     const p = pts[k];
     const isEnd = !closed && (k === 0 || k === n - 1);
-    if (isEnd) { pieces.push(circle(p, r)); continue; }
-    const prev = pts[(k - 1 + n) % n], next = pts[(k + 1) % n];
-    const m1 = normal(prev, p), m2 = normal(p, next);
+    if (isEnd) {
+      pieces.push(circle(p, r));
+      continue;
+    }
+    const prev = pts[(k - 1 + n) % n],
+      next = pts[(k + 1) % n];
+    const m1 = normal(prev, p),
+      m2 = normal(p, next);
     const turn = Math.abs(Math.atan2(m1[0] * m2[1] - m1[1] * m2[0], m1[0] * m2[0] + m1[1] * m2[1]));
     if (turn > Math.PI / 9) pieces.push(circle(p, r));
     else if (turn > 1e-6) {
@@ -163,7 +246,10 @@ function outline(points: Pt[], closed: boolean, w: number): Pt[][] {
 export function glyphPieces(name: Glyph): Pt[][] {
   const w = strokeFor(24);
   return glyphParts(name, 24).flatMap((part) =>
-    flatten(part.d).flatMap(({ points, closed }) => [...outline(points, closed, w), ...(part.fill === 'always' && closed ? [points] : [])]),
+    flatten(part.d).flatMap(({ points, closed }) => [
+      ...outline(points, closed, w),
+      ...(part.fill === 'always' && closed ? [points] : []),
+    ]),
   );
 }
 
@@ -190,13 +276,17 @@ export function symbolSvg(name: Glyph): string {
   const guide = (id: string, y: number) =>
     `  <line id="${id}" style="fill:none;stroke:#27AAE1;opacity:1;stroke-width:0.5;" x1="263" x2="3036" y1="${fmt(y)}" y2="${fmt(y)}"/>\n`;
   const margins = Object.entries(COLUMNS)
-    .map(([weight, x]) =>
-      `  <line id="left-margin-${weight}-S" style="fill:none;stroke:#00AEEF;stroke-width:0.5;opacity:1.0;" x1="${x}" x2="${x}" y1="600.785" y2="720.121"/>\n` +
-      `  <line id="right-margin-${weight}-S" style="fill:none;stroke:#00AEEF;stroke-width:0.5;opacity:1.0;" x1="${fmt(x + width)}" x2="${fmt(x + width)}" y1="600.785" y2="720.121"/>\n`,
+    .map(
+      ([weight, x]) =>
+        `  <line id="left-margin-${weight}-S" style="fill:none;stroke:#00AEEF;stroke-width:0.5;opacity:1.0;" x1="${x}" x2="${x}" y1="600.785" y2="720.121"/>\n` +
+        `  <line id="right-margin-${weight}-S" style="fill:none;stroke:#00AEEF;stroke-width:0.5;opacity:1.0;" x1="${fmt(x + width)}" x2="${fmt(x + width)}" y1="600.785" y2="720.121"/>\n`,
     )
     .join('');
   const symbols = Object.entries(COLUMNS)
-    .map(([weight, x]) => `  <g id="${weight}-S" transform="matrix(1 0 0 1 ${x} ${fmt(mid)})">\n   <path d="${d}"/>\n  </g>\n`)
+    .map(
+      ([weight, x]) =>
+        `  <g id="${weight}-S" transform="matrix(1 0 0 1 ${x} ${fmt(mid)})">\n   <path d="${d}"/>\n  </g>\n`,
+    )
     .join('');
   return (
     '<?xml version="1.0" encoding="UTF-8"?>\n' +
@@ -208,7 +298,9 @@ export function symbolSvg(name: Glyph): string {
     '  <text id="template-version" style="stroke:none;fill:black;font-family:sans-serif;font-size:13;" transform="matrix(1 0 0 1 3036 1933)">Template v.3.0</text>\n' +
     ' </g>\n' +
     ' <g id="Guides">\n' +
-    (['S', 'M', 'L'] as const).map((s) => guide(`Baseline-${s}`, BASELINE[s]) + guide(`Capline-${s}`, BASELINE[s] - CAP)).join('') +
+    (['S', 'M', 'L'] as const)
+      .map((s) => guide(`Baseline-${s}`, BASELINE[s]) + guide(`Capline-${s}`, BASELINE[s] - CAP))
+      .join('') +
     margins +
     ' </g>\n' +
     ' <g id="Symbols">\n' +

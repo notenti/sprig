@@ -70,7 +70,8 @@ npm workspaces:
   `CODE_SIGN_IDENTITY=- CODE_SIGN_STYLE=Manual`, not `CODE_SIGNING_ALLOWED=NO`.
 - An iOS form sheet with a scroll view must hold exactly the header (`collapsable={false}`) and
   the scroll view: no wrapper around them (`src/features/editor/Form.tsx`).
-- Check `npm run typecheck`, `npm test` and `npx expo lint` (in `apps/mobile`), as
+- Check `npm run typecheck`, `npm test` and `npm run check` (formatting and lint, `npm run fix` fixes
+  what it can; all three at the repo root), as
   `.github/workflows/checks.yml` does on every pull request; then the change on the Android
   emulator and the iOS Simulator, light and dark. Delete test entries you add. The family's real
   log is on their phones and in the household on the deployed Worker: never touch it.
@@ -137,4 +138,3 @@ npm workspaces:
   ("Log pee", "nothing logged yet"); the screen of past entries is **History**; what two parents share is
   the baby ("Share with a partner", "Stop sharing"), not "the log". In code and internal docs, the log is
   still the name of the store (`src/data/log.ts`), and the `/log` route stays (widgets link to it).
-

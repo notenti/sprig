@@ -8,7 +8,7 @@ name: iPhone app to TestFlight
 # file's contents).
 on:
   push:
-    tags: ["mobile-v*"]
+    tags: ['mobile-v*']
   workflow_dispatch:
 
 permissions:

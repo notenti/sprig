@@ -83,8 +83,11 @@ export function timesText(times: readonly number[]) {
 /** "2.5 mL · every 4 h", "5 mL · 8:00 AM and 8:00 PM · 10 days", "Course ended Dec 12": what a medicine is set to. */
 export function medicineSummary(m: Medicine, now = Date.now()) {
   const s = scheduleOf(m);
-  if (s && !m.finished && Shared.courseIsOver(s, now)) return `Course ended ${new Date(Shared.courseEnd(s)! - 1).toLocaleDateString([], { month: 'short', day: 'numeric' })}`;
-  const when = s ? [timesText(s.times), s.days ? `${s.days} ${s.days === 1 ? 'day' : 'days'}` : ''] : [m.gapHours ? `every ${m.gapHours} h` : ''];
+  if (s && !m.finished && Shared.courseIsOver(s, now))
+    return `Course ended ${new Date(Shared.courseEnd(s)! - 1).toLocaleDateString([], { month: 'short', day: 'numeric' })}`;
+  const when = s
+    ? [timesText(s.times), s.days ? `${s.days} ${s.days === 1 ? 'day' : 'days'}` : '']
+    : [m.gapHours ? `every ${m.gapHours} h` : ''];
   return [m.dose, ...when].filter(Boolean).join(' · ');
 }
 

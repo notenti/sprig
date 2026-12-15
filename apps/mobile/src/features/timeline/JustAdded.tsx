@@ -4,7 +4,13 @@
 // gets. Rows already there when the day was drawn are just there.
 import { useEffect, useState, type ReactNode } from 'react';
 import { View } from 'react-native';
-import Reanimated, { useAnimatedStyle, useSharedValue, withDelay, withSpring, withTiming } from 'react-native-reanimated';
+import Reanimated, {
+  useAnimatedStyle,
+  useSharedValue,
+  withDelay,
+  withSpring,
+  withTiming,
+} from 'react-native-reanimated';
 import { MS, SPRINGS } from '../../ui/physics';
 import { CORNER, Icon, solid, usePalette, useReduceMotion } from '../../ui/theme';
 import { Roll } from '../../ui/unfold';
@@ -35,10 +41,30 @@ export function Flash() {
   const reduce = useReduceMotion();
   const o = useSharedValue(1);
   useEffect(() => {
-    o.set(reduce ? withDelay(MS.added, withTiming(0, { duration: 0 })) : withDelay(MS.added - MS.unmark, withTiming(0, { duration: MS.unmark })));
+    o.set(
+      reduce
+        ? withDelay(MS.added, withTiming(0, { duration: 0 }))
+        : withDelay(MS.added - MS.unmark, withTiming(0, { duration: MS.unmark })),
+    );
   }, [o, reduce]);
   const style = useAnimatedStyle(() => ({ opacity: o.value }));
-  return <Reanimated.View pointerEvents="none" style={[{ position: 'absolute', top: 2, bottom: 2, left: -10, right: -10, borderRadius: CORNER, backgroundColor: c.wash }, style]} />;
+  return (
+    <Reanimated.View
+      pointerEvents="none"
+      style={[
+        {
+          position: 'absolute',
+          top: 2,
+          bottom: 2,
+          left: -10,
+          right: -10,
+          borderRadius: CORNER,
+          backgroundColor: c.wash,
+        },
+        style,
+      ]}
+    />
+  );
 }
 
 /** A new row's badge: it lands as a solid check, a hair past its size and back, then rolls to the entry's own badge. */
@@ -58,7 +84,17 @@ export function AddedBadge({ fresh, size, children }: { fresh: boolean; size: nu
         index={fresh ? 1 : 0}
         items={[
           <View key="badge">{children}</View>,
-          <View key="added" style={{ width: size, height: size, borderRadius: size / 2, backgroundColor: on.fill, alignItems: 'center', justifyContent: 'center' }}>
+          <View
+            key="added"
+            style={{
+              width: size,
+              height: size,
+              borderRadius: size / 2,
+              backgroundColor: on.fill,
+              alignItems: 'center',
+              justifyContent: 'center',
+            }}
+          >
             <Icon name="check" role="solo" text="subheadline" color={on.ink} />
           </View>,
         ]}

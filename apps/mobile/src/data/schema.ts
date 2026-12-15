@@ -60,7 +60,13 @@ export type Segment = { side: Side; start: number; end: number | null };
 
 /** `loggedBy`: the household member who logged it (a user id); `loggedByName`: a caregiver's (or an imported) name.
  * Set once when it's made, never by an edit; absent or null on entries from before, or from a phone not signed in. */
-type Base = { id: string; at: number; note: string; loggedBy?: string | null; loggedByName?: string | null };
+type Base = {
+  id: string;
+  at: number;
+  note: string;
+  loggedBy?: string | null;
+  loggedByName?: string | null;
+};
 
 export type FeedEntry = Base & { kind: 'feed'; endAt: number | null; segments: Segment[] };
 
@@ -136,14 +142,22 @@ export function parseEntry(id: string, row: Row): Entry | null {
   }
   const e = parsed.entry;
   if (e.deleted) return null;
-  const base = { id: e.id as string, at: e.at, note: e.note, loggedBy: orNull(e.loggedBy), loggedByName: orNull(e.loggedByName) };
+  const base = {
+    id: e.id as string,
+    at: e.at,
+    note: e.note,
+    loggedBy: orNull(e.loggedBy),
+    loggedByName: orNull(e.loggedByName),
+  };
   switch (e.kind) {
     case 'feed':
       return {
         ...base,
         kind: 'feed',
         endAt: orNull(e.endAt),
-        segments: e.segments.map((s) => ({ side: s.side, start: s.start, end: orNull(s.end) })).sort((x, y) => x.start - y.start),
+        segments: e.segments
+          .map((s) => ({ side: s.side, start: s.start, end: orNull(s.end) }))
+          .sort((x, y) => x.start - y.start),
       };
     case 'diaper':
       return {
@@ -158,7 +172,7 @@ export function parseEntry(id: string, row: Row): Entry | null {
       };
     default: {
       const f: Partial<Record<string, unknown>> = e;
-      const n = (k: string) => (typeof f[k] === 'number' ? (f[k] as number) : null);
+      const n = (k: string) => (typeof f[k] === 'number' ? f[k] : null);
       return {
         ...base,
         kind: e.kind,
@@ -197,7 +211,12 @@ const orUndefined = <T>(v: T | null): T | undefined => (v === null ? undefined :
 
 /** An entry as the cells to store: shared's entryToRow, every cell of its kind, null when not set. */
 export function entryToRow(entry: Entry): Row {
-  const common = { id: entry.id as Shared.EntryId, at: entry.at, note: entry.note, deleted: false };
+  const common = {
+    id: entry.id as Shared.EntryId,
+    at: entry.at,
+    note: entry.note,
+    deleted: false,
+  };
   let shared: Shared.Entry;
   switch (entry.kind) {
     case 'feed':
@@ -231,7 +250,11 @@ export function entryToRow(entry: Entry): Row {
 }
 
 /** Values: the baby, shared by the household. */
-export const VALUES = { babyName: 'babyName', babyBirthDate: 'babyBirthDate', babySex: 'babySex' } as const;
+export const VALUES = {
+  babyName: 'babyName',
+  babyBirthDate: 'babyBirthDate',
+  babySex: 'babySex',
+} as const;
 /** Swift's BabySex raw values. */
 export type BabySex = 'girl' | 'boy';
 

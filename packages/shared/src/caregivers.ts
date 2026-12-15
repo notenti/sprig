@@ -14,7 +14,7 @@
 //   GET    /c/<token>/data       -> CaregiverView
 //   POST   /c/<token>/log        CaregiverLog -> 201 CaregiverLogged (200 when the same id was logged before)
 //   POST   /c/<token>/undo       CaregiverRef -> 204 (only an entry this link logged, in the last 48 hours)
-import { isEntryId, MAX_TEXT, type Entry, type EntryId, type Medicine, type Reminder } from "./entries.ts";
+import { isEntryId, MAX_TEXT, type Entry, type EntryId, type Medicine, type Reminder } from './entries.ts';
 
 export const CAREGIVER_DAYS = 30;
 export const CAREGIVER_LINK_MS = CAREGIVER_DAYS * 24 * 3600_000;
@@ -24,18 +24,25 @@ export const CAREGIVER_WINDOW_MS = 48 * 3600_000;
 export const MAX_CAREGIVER_LINKS = 20;
 export const MAX_CAREGIVER_NAME = 40;
 /** What a caregiver may log. A caregiver's feed is a bottle. */
-export const CAREGIVER_KINDS = ["bottle", "diaper"] as const;
+export const CAREGIVER_KINDS = ['bottle', 'diaper'] as const;
 export type CaregiverKind = (typeof CAREGIVER_KINDS)[number];
 
 /** 32 random bytes, base64url: 43 characters. */
 const TOKEN = /^[A-Za-z0-9_-]{43}$/;
-export const isCaregiverToken = (value: unknown): value is string => typeof value === "string" && TOKEN.test(value);
+export const isCaregiverToken = (value: unknown): value is string => typeof value === 'string' && TOKEN.test(value);
 
 /** `baby`: the baby's id, null for the household's first baby. */
 export type CaregiverRequest = { name: string; baby: string | null };
 export type CaregiverRef = { id: string };
 /** `createdBy` is the member who made it. Times in ms. */
-export type CaregiverLink = { id: string; name: string; baby: string | null; createdBy: string; createdAt: number; expiresAt: number };
+export type CaregiverLink = {
+  id: string;
+  name: string;
+  baby: string | null;
+  createdBy: string;
+  createdAt: number;
+  expiresAt: number;
+};
 /** The token is given once, here: the server keeps only its hash. */
 export type CaregiverCreated = CaregiverLink & { token: string };
 export type CaregiversResponse = { links: CaregiverLink[] };
@@ -48,13 +55,13 @@ export const caregiverPath = (token: string) => `/c/${token}`;
  * still to come in that span, and the baby's medicines in use, for Coming up. `now` is the server's clock.
  */
 export type CaregiverView = {
-	caregiver: string;
-	baby: { name: string | null };
-	now: number;
-	expiresAt: number;
-	entries: Entry[];
-	reminders: Reminder[];
-	medicines: Medicine[];
+  caregiver: string;
+  baby: { name: string | null };
+  now: number;
+  expiresAt: number;
+  entries: Entry[];
+  reminders: Reminder[];
+  medicines: Medicine[];
 };
 
 /**
@@ -63,54 +70,67 @@ export type CaregiverView = {
  * poop or both (both false: a dry diaper).
  */
 export type CaregiverLog =
-	| { kind: "bottle"; id: EntryId; at?: number; amountML?: number; contents?: "breastMilk" | "formula" }
-	| { kind: "diaper"; id: EntryId; at?: number; pee: boolean; poop: boolean };
+  | {
+      kind: 'bottle';
+      id: EntryId;
+      at?: number;
+      amountML?: number;
+      contents?: 'breastMilk' | 'formula';
+    }
+  | { kind: 'diaper'; id: EntryId; at?: number; pee: boolean; poop: boolean };
 export type CaregiverLogged = { id: EntryId };
 
 const fieldsOf = (body: unknown): Record<string, unknown> | undefined =>
-	typeof body === "object" && body !== null && !Array.isArray(body) ? (body as Record<string, unknown>) : undefined;
+  typeof body === 'object' && body !== null && !Array.isArray(body) ? (body as Record<string, unknown>) : undefined;
 
 /** The name trimmed, 1 to 40 characters with no line breaks. */
 export function parseCaregiverName(name: unknown): string | undefined {
-	if (typeof name !== "string") return undefined;
-	const trimmed = name.replace(/\s+/g, " ").trim();
-	return trimmed.length > 0 && trimmed.length <= MAX_CAREGIVER_NAME && trimmed.length <= MAX_TEXT ? trimmed : undefined;
+  if (typeof name !== 'string') return undefined;
+  const trimmed = name.replace(/\s+/g, ' ').trim();
+  return trimmed.length > 0 && trimmed.length <= MAX_CAREGIVER_NAME && trimmed.length <= MAX_TEXT ? trimmed : undefined;
 }
 
 export function parseCaregiverRequest(body: unknown): CaregiverRequest | undefined {
-	const fields = fieldsOf(body);
-	const name = parseCaregiverName(fields?.name);
-	const baby = fields?.baby ?? null;
-	if (!name || (baby !== null && !(typeof baby === "string" && isEntryId(baby)))) return undefined;
-	return { name, baby };
+  const fields = fieldsOf(body);
+  const name = parseCaregiverName(fields?.name);
+  const baby = fields?.baby ?? null;
+  if (!name || (baby !== null && !(typeof baby === 'string' && isEntryId(baby)))) return undefined;
+  return { name, baby };
 }
 
 export function parseCaregiverRef(body: unknown): CaregiverRef | undefined {
-	const id = fieldsOf(body)?.id;
-	return typeof id === "string" && isEntryId(id) ? { id } : undefined;
+  const id = fieldsOf(body)?.id;
+  return typeof id === 'string' && isEntryId(id) ? { id } : undefined;
 }
 
-const isAmount = (value: unknown): value is number => typeof value === "number" && Number.isFinite(value) && value > 0 && value <= 1000;
+const isAmount = (value: unknown): value is number =>
+  typeof value === 'number' && Number.isFinite(value) && value > 0 && value <= 1000;
 
 /** A caregiver's log, or undefined for anything else (another kind, an unknown field, a bad value). */
 export function parseCaregiverLog(body: unknown): CaregiverLog | undefined {
-	const fields = fieldsOf(body);
-	if (!fields) return undefined;
-	const { kind, id, at, ...rest } = fields;
-	if (typeof id !== "string" || !isEntryId(id)) return undefined;
-	if (at !== undefined && !(typeof at === "number" && Number.isFinite(at) && at >= 0)) return undefined;
-	const when = at === undefined ? {} : { at };
-	if (kind === "bottle") {
-		const { amountML, contents, ...extra } = rest;
-		if (Object.keys(extra).length > 0) return undefined;
-		if (amountML !== undefined && !isAmount(amountML)) return undefined;
-		if (contents !== undefined && contents !== "breastMilk" && contents !== "formula") return undefined;
-		return { kind, id, ...when, ...(amountML === undefined ? {} : { amountML }), ...(contents === undefined ? {} : { contents }) };
-	}
-	if (kind === "diaper") {
-		const { pee, poop, ...extra } = rest;
-		if (Object.keys(extra).length > 0 || typeof pee !== "boolean" || typeof poop !== "boolean") return undefined;
-		return { kind, id, ...when, pee, poop };
-	}
-	return undefined;
+  const fields = fieldsOf(body);
+  if (!fields) return undefined;
+  const { kind, id, at, ...rest } = fields;
+  if (typeof id !== 'string' || !isEntryId(id)) return undefined;
+  if (at !== undefined && !(typeof at === 'number' && Number.isFinite(at) && at >= 0)) return undefined;
+  const when = at === undefined ? {} : { at };
+  if (kind === 'bottle') {
+    const { amountML, contents, ...extra } = rest;
+    if (Object.keys(extra).length > 0) return undefined;
+    if (amountML !== undefined && !isAmount(amountML)) return undefined;
+    if (contents !== undefined && contents !== 'breastMilk' && contents !== 'formula') return undefined;
+    return {
+      kind,
+      id,
+      ...when,
+      ...(amountML === undefined ? {} : { amountML }),
+      ...(contents === undefined ? {} : { contents }),
+    };
+  }
+  if (kind === 'diaper') {
+    const { pee, poop, ...extra } = rest;
+    if (Object.keys(extra).length > 0 || typeof pee !== 'boolean' || typeof poop !== 'boolean') return undefined;
+    return { kind, id, ...when, pee, poop };
+  }
+  return undefined;
 }

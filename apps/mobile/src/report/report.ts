@@ -18,13 +18,20 @@ import { firstWeeksSection } from './firstWeeks';
 /** A milestone ticked off: the CDC's words, the checklist age it's from ("6 months"), and when it was seen. */
 export type ReportMilestone = { text: string; age: string; at: number };
 /** `milestones`: every one ticked so far, in the checklist's order. */
-export type ReportBaby = { name: string; birth: number | null; sex: BabySex | null; milestones?: readonly ReportMilestone[] };
+export type ReportBaby = {
+  name: string;
+  birth: number | null;
+  sex: BabySex | null;
+  milestones?: readonly ReportMilestone[];
+};
 
-const esc = (s: string) => s.replace(/[&<>"]/g, (ch) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[ch]!);
+const esc = (s: string) =>
+  s.replace(/[&<>"]/g, (ch) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[ch]!);
 const day = (t: number) => new Date(t).toLocaleDateString([], { weekday: 'short', month: 'short', day: 'numeric' });
 const date = (t: number) => new Date(t).toLocaleDateString([], { month: 'short', day: 'numeric', year: 'numeric' });
 const when = (t: number) => `${day(t)}, ${time(t)}`;
-const avg = (n: number, days: number) => (days > 0 ? (n / days).toLocaleString(undefined, { maximumFractionDigits: 1 }) : '—');
+const avg = (n: number, days: number) =>
+  days > 0 ? (n / days).toLocaleString(undefined, { maximumFractionDigits: 1 }) : '—';
 
 type Day = {
   day: number;
@@ -48,7 +55,23 @@ export function reportHTML(log: readonly Entry[], baby: ReportBaby, days: number
   const keys: number[] = [];
   for (let d = start; d < end; d = addDays(d, 1)) keys.push(d);
   const byDay = new Map<number, Day>(
-    keys.map((d) => [d, { day: d, nursing: 0, nursingSec: 0, bottles: 0, bottleML: 0, formulaML: 0, solids: 0, diapers: 0, pee: 0, poop: 0, sleepSec: 0, naps: 0 }]),
+    keys.map((d) => [
+      d,
+      {
+        day: d,
+        nursing: 0,
+        nursingSec: 0,
+        bottles: 0,
+        bottleML: 0,
+        formulaML: 0,
+        solids: 0,
+        diapers: 0,
+        pee: 0,
+        poop: 0,
+        sleepSec: 0,
+        naps: 0,
+      },
+    ]),
   );
   const sleeps = sleepDays(log, start, end, now);
   for (const s of sleeps) {
@@ -109,7 +132,14 @@ export function reportHTML(log: readonly Entry[], baby: ReportBaby, days: number
   // Feeds
   if (fedDays > 0) {
     const lines = [
-      fact('Feeds a day', avg(sum((r) => r.nursing + r.bottles), fedDays), `nursing and bottles, over ${plural(fedDays, 'day')} with feeds logged`),
+      fact(
+        'Feeds a day',
+        avg(
+          sum((r) => r.nursing + r.bottles),
+          fedDays,
+        ),
+        `nursing and bottles, over ${plural(fedDays, 'day')} with feeds logged`,
+      ),
     ];
     // Nursing and bottles each averaged over the days that had them, so a mostly-bottle week doesn't shrink nursing.
     const nursedDays = rows.filter((r) => r.nursing > 0).length;
@@ -125,7 +155,14 @@ export function reportHTML(log: readonly Entry[], baby: ReportBaby, days: number
       );
       const left = feeds.reduce((t, f) => t + sideSeconds(f, 'left', now), 0);
       const right = feeds.reduce((t, f) => t + sideSeconds(f, 'right', now), 0);
-      if (left + right > 0) lines.push(fact('Left and right', `${Math.round((left / (left + right)) * 100)}% left`, `${duration(left)} left, ${duration(right)} right in all`));
+      if (left + right > 0)
+        lines.push(
+          fact(
+            'Left and right',
+            `${Math.round((left / (left + right)) * 100)}% left`,
+            `${duration(left)} left, ${duration(right)} right in all`,
+          ),
+        );
     }
     const bottles = sum((r) => r.bottles);
     if (bottles > 0 && bottleDays > 0) {
@@ -154,7 +191,8 @@ export function reportHTML(log: readonly Entry[], baby: ReportBaby, days: number
     const reactions = solids.filter((e) => e.possibleAllergy);
     const lines = [fact('Solids', plural(solids.length, 'meal'), `over ${plural(days, 'day')}`)];
     if (tried.length) lines.push(fact('First tried', tried.map((f) => `${esc(f.food)} (${date(f.first)})`).join(', ')));
-    for (const e of reactions) lines.push(fact('Possible reaction', `${esc(e.foods)}, ${when(e.at)}`, e.note ? esc(e.note) : undefined, true));
+    for (const e of reactions)
+      lines.push(fact('Possible reaction', `${esc(e.foods)}, ${when(e.at)}`, e.note ? esc(e.note) : undefined, true));
     const disliked = solids.filter((e) => e.reaction === 'disliked').map((e) => esc(e.foods));
     if (disliked.length) lines.push(fact(REACTION_TITLES.disliked, disliked.join(', ')));
     sections.push(section('Solid food', lines.join('')));
@@ -163,17 +201,43 @@ export function reportHTML(log: readonly Entry[], baby: ReportBaby, days: number
   // Diapers
   if (changedDays > 0) {
     const lines = [
-      fact('Diapers a day', avg(sum((r) => r.diapers), changedDays), `over ${plural(changedDays, 'day')} with diapers logged`),
-      fact('Wet a day', avg(sum((r) => r.pee), changedDays)),
-      fact('Dirty a day', avg(sum((r) => r.poop), changedDays)),
+      fact(
+        'Diapers a day',
+        avg(
+          sum((r) => r.diapers),
+          changedDays,
+        ),
+        `over ${plural(changedDays, 'day')} with diapers logged`,
+      ),
+      fact(
+        'Wet a day',
+        avg(
+          sum((r) => r.pee),
+          changedDays,
+        ),
+      ),
+      fact(
+        'Dirty a day',
+        avg(
+          sum((r) => r.poop),
+          changedDays,
+        ),
+      ),
     ];
     const warn = diapers.filter((d) => d.poopColor === 'red' || d.poopColor === 'white' || d.poopColor === 'black');
-    for (const d of warn) lines.push(fact(`${capitalize(d.poopColor!)} poop`, when(d.at), d.note ? esc(d.note) : undefined, true));
+    for (const d of warn)
+      lines.push(fact(`${capitalize(d.poopColor!)} poop`, when(d.at), d.note ? esc(d.note) : undefined, true));
     const consistent = diapers.filter((d) => d.poop && d.poopConsistency);
     if (consistent.length) {
       const counts = new Map<string, number>();
       for (const d of consistent) counts.set(d.poopConsistency!, (counts.get(d.poopConsistency!) ?? 0) + 1);
-      lines.push(fact('Poop consistency', [...counts].map(([k, n]) => `${k} ${n}`).join(', '), `of ${plural(consistent.length, 'poop')} with it noted`));
+      lines.push(
+        fact(
+          'Poop consistency',
+          [...counts].map(([k, n]) => `${k} ${n}`).join(', '),
+          `of ${plural(consistent.length, 'poop')} with it noted`,
+        ),
+      );
     }
     sections.push(section('Diapers', lines.join('')));
   }
@@ -184,7 +248,16 @@ export function reportHTML(log: readonly Entry[], baby: ReportBaby, days: number
     // In the potty only when something came of the sit; a sit with nothing is counted on its own.
     const inPotty = potty.filter((e) => e.outcome !== 'accident' && (e.pee || e.poop)).length;
     const nothing = potty.length - accidents - inPotty;
-    sections.push(section('Potty', fact('Tries', String(potty.length), `${inPotty} in the potty, ${nothing} with nothing, ${plural(accidents, 'accident')}`)));
+    sections.push(
+      section(
+        'Potty',
+        fact(
+          'Tries',
+          String(potty.length),
+          `${inPotty} in the potty, ${nothing} with nothing, ${plural(accidents, 'accident')}`,
+        ),
+      ),
+    );
   }
 
   // Sleep
@@ -194,9 +267,23 @@ export function reportHTML(log: readonly Entry[], baby: ReportBaby, days: number
       section(
         'Sleep',
         [
-          fact('Sleep a day', duration(sum((r) => r.sleepSec) / sleptDays), `over ${plural(sleptDays, 'day')} with sleep logged`),
-          fact('Night sleep a day', duration(sleeps.reduce((t, s) => t + s.nightSec, 0) / sleptDays), 'from 7 pm to 6 am'),
-          fact('Naps a day', avg(sum((r) => r.naps), sleptDays)),
+          fact(
+            'Sleep a day',
+            duration(sum((r) => r.sleepSec) / sleptDays),
+            `over ${plural(sleptDays, 'day')} with sleep logged`,
+          ),
+          fact(
+            'Night sleep a day',
+            duration(sleeps.reduce((t, s) => t + s.nightSec, 0) / sleptDays),
+            'from 7 pm to 6 am',
+          ),
+          fact(
+            'Naps a day',
+            avg(
+              sum((r) => r.naps),
+              sleptDays,
+            ),
+          ),
           fact('Longest sleep', duration(longest)),
         ].join(''),
       ),
@@ -221,11 +308,18 @@ export function reportHTML(log: readonly Entry[], baby: ReportBaby, days: number
           g.headCM !== null && `Head ${length(g.headCM)}${pct('head', g.at, g.headCM)}`,
         ].filter(Boolean);
         // A well visit can be logged with nothing measured; it still says so.
-        return fact(date(g.at), parts.join('<br>') || 'Well visit', g.wellVisit && parts.length ? 'well visit' : undefined);
+        return fact(
+          date(g.at),
+          parts.join('<br>') || 'Well visit',
+          g.wellVisit && parts.length ? 'well visit' : undefined,
+        );
       })
       .join('');
     const note = growth.length ? '' : '<p class="muted">None in this period; the latest measurement.</p>';
-    const who = baby.birth !== null && baby.sex ? '<p class="muted">Percentiles: WHO Child Growth Standards, by age since birth.</p>' : '';
+    const who =
+      baby.birth !== null && baby.sex
+        ? '<p class="muted">Percentiles: WHO Child Growth Standards, by age since birth.</p>'
+        : '';
     sections.push(section('Growth', body + note + who));
   }
 
@@ -235,7 +329,11 @@ export function reportHTML(log: readonly Entry[], baby: ReportBaby, days: number
     sections.push(
       section(
         'Next checkup',
-        fact(date(nextVisit.at), esc(nextVisit.name), nextVisit.at < startOfDay(now) ? 'by age, not logged yet' : 'by age') + '<p class="muted">From the birth date, at the AAP’s well-child visit ages.</p>',
+        fact(
+          date(nextVisit.at),
+          esc(nextVisit.name),
+          nextVisit.at < startOfDay(now) ? 'by age, not logged yet' : 'by age',
+        ) + '<p class="muted">From the birth date, at the AAP’s well-child visit ages.</p>',
       ),
     );
 
@@ -249,13 +347,26 @@ export function reportHTML(log: readonly Entry[], baby: ReportBaby, days: number
       section(
         'Temperature',
         temps
-          .map((t) => fact(when(t.at), `${t.temperatureC !== null ? temperature(t.temperatureC) : '—'}${t.method ? `, ${methodTitle(t.method).toLowerCase()}` : ''}`, isFever(t) ? `Fever (${temperature(38)} or higher)` : undefined, isFever(t)))
+          .map((t) =>
+            fact(
+              when(t.at),
+              `${t.temperatureC !== null ? temperature(t.temperatureC) : '—'}${t.method ? `, ${methodTitle(t.method).toLowerCase()}` : ''}`,
+              isFever(t) ? `Fever (${temperature(38)} or higher)` : undefined,
+              isFever(t),
+            ),
+          )
           .join(''),
       ),
     );
 
   const meds = of('medicine').sort((a, b) => a.at - b.at);
-  if (meds.length) sections.push(section('Medicine', meds.map((m) => fact(when(m.at), esc([m.name, m.dose].filter(Boolean).join(', ') || 'Medicine'))).join('')));
+  if (meds.length)
+    sections.push(
+      section(
+        'Medicine',
+        meds.map((m) => fact(when(m.at), esc([m.name, m.dose].filter(Boolean).join(', ') || 'Medicine'))).join(''),
+      ),
+    );
 
   // Milestones: every one ticked so far, not only this period, since the checklist is a record of firsts.
   if (baby.milestones?.length)
@@ -273,8 +384,15 @@ export function reportHTML(log: readonly Entry[], baby: ReportBaby, days: number
     sections.push(
       section(
         'Vaccines',
-        vaccines.map((v) => fact(date(v.at), esc(v.name || 'Vaccine'), esc([v.lot ? `Lot ${v.lot}` : '', v.note].filter(Boolean).join(' · ')) || undefined)).join('') +
-          '<p class="muted">As recorded in Sprig. All so far, not only this period.</p>',
+        vaccines
+          .map((v) =>
+            fact(
+              date(v.at),
+              esc(v.name || 'Vaccine'),
+              esc([v.lot ? `Lot ${v.lot}` : '', v.note].filter(Boolean).join(' · ')) || undefined,
+            ),
+          )
+          .join('') + '<p class="muted">As recorded in Sprig. All so far, not only this period.</p>',
       ),
     );
 
@@ -337,7 +455,6 @@ const section = (title: string, body: string) => `<h2>${title}</h2>${body}`;
 function kindName(e: Entry) {
   if (e.kind === 'feed') return 'Nursing';
   if (e.kind === 'diaper') return 'Diaper';
-  if (e.kind === 'sleep') return sleepName(e as EventEntry);
+  if (e.kind === 'sleep') return sleepName(e);
   return KIND_TITLES[e.kind];
 }
-

@@ -9,7 +9,12 @@ export type Spring = { stiffness: number; damping: number; mass: number; energyT
 /** What a spring should feel like: overshoot as a share of the travel, and the time to rest within half a point in 100. */
 export type Intent = { overshoot: number; settleMs: number; why: string };
 
-const spring = (stiffness: number, damping: number, mass = 1): Spring => ({ stiffness, damping, mass, energyThreshold: 2e-6 });
+const spring = (stiffness: number, damping: number, mass = 1): Spring => ({
+  stiffness,
+  damping,
+  mass,
+  energyThreshold: 2e-6,
+});
 
 /**
  * The springs. Each comes with its intent: `scripts/motion.mts --check` fails if the physics drifts more than a
@@ -43,7 +48,11 @@ export const SPRINGS = {
 export type SpringName = keyof typeof SPRINGS;
 
 export const INTENT: Record<SpringName, Intent> = {
-  tile: { overshoot: 0.055, settleMs: 240, why: 'The belt and unfolds: the user chose about 6 % over and back, so it feels alive.' },
+  tile: {
+    overshoot: 0.055,
+    settleMs: 240,
+    why: 'The belt and unfolds: the user chose about 6 % over and back, so it feels alive.',
+  },
   fold: { overshoot: 0, settleMs: 270, why: 'Going away never comes back.' },
   press: { overshoot: 0, settleMs: 140, why: 'A press lands in the first frames and holds still.' },
   release: { overshoot: 0.069, settleMs: 250, why: 'Coming back up has a little life in it.' },
@@ -92,7 +101,11 @@ export function measure(s: Spring, { within = 0.005, velocity = 0 } = {}) {
     peak = Math.max(peak, x);
     if (Math.abs(x - 1) > within) settled = i;
   }
-  return { overshoot: Math.max(0, peak - 1), settleMs: settled, ratio: s.damping / (2 * Math.sqrt(s.stiffness * s.mass)) };
+  return {
+    overshoot: Math.max(0, peak - 1),
+    settleMs: settled,
+    ratio: s.damping / (2 * Math.sqrt(s.stiffness * s.mass)),
+  };
 }
 
 /** The curve of a spring from 0 to 1 over `ms`, one value per `step` ms (the motion lab draws it). */

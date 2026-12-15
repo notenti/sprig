@@ -9,7 +9,16 @@ import { duration, time } from '../data/format';
 import { useEntries } from '../data/log';
 import { startOfDay } from '../data/queries';
 import { setSleepTargets, sleepTargetsOf, useSettings } from '../data/settings';
-import { clockTime, LOOK_BACK_DAYS, nextNap, sleepPlan, typicalDay, wakeWindows, type ClockTime, type SleepTargets } from '../data/sleep';
+import {
+  clockTime,
+  LOOK_BACK_DAYS,
+  nextNap,
+  sleepPlan,
+  typicalDay,
+  wakeWindows,
+  type ClockTime,
+  type SleepTargets,
+} from '../data/sleep';
 import { DateTimeField, Row } from '../features/editor/Form';
 import { LinkRow } from '../features/insights/charts';
 import { ScreenHeader, useHeaderDivider } from '../features/timeline/Clock';
@@ -31,7 +40,12 @@ export default function SleepPlanScreen() {
 
   const { typical, plan, nap, windows } = useMemo(() => {
     const typical = typicalDay(log, now);
-    return { typical, plan: sleepPlan(targets, typical), nap: nextNap(log, now), windows: wakeWindows(log, now).length };
+    return {
+      typical,
+      plan: sleepPlan(targets, typical),
+      nap: nextNap(log, now),
+      windows: wakeWindows(log, now).length,
+    };
   }, [log, now, targets]);
 
   const set = (change: Partial<SleepTargets>) => setSleepTargets(change);
@@ -41,20 +55,36 @@ export default function SleepPlanScreen() {
       <ScreenHeader divider={divider} title="Sleep plan" />
       <ScrollView {...scrollProps} contentContainerStyle={{ paddingHorizontal: 20, paddingBottom: 40 }}>
         <Text variant="subheadline" tone="secondary" style={{ paddingTop: 4 }}>
-          Your targets, with anything you leave open filled in from {who}’s own sleep over the last {LOOK_BACK_DAYS} days. A plan to adjust,
-          not a rule: check sleep questions with your pediatrician.
+          Your targets, with anything you leave open filled in from {who}’s own sleep over the last {LOOK_BACK_DAYS}{' '}
+          days. A plan to adjust, not a rule: check sleep questions with your pediatrician.
         </Text>
 
         <Section title="Targets" />
-        <TimeTarget label="Wake-up" value={targets.wakeUp} typical={typical.wakeUp} fallback={7 * 60} onChange={(wakeUp) => set({ wakeUp })} />
-        <TimeTarget label="Bedtime" value={targets.bedtime} typical={typical.bedtime} fallback={19 * 60 + 30} onChange={(bedtime) => set({ bedtime })} />
+        <TimeTarget
+          label="Wake-up"
+          value={targets.wakeUp}
+          typical={typical.wakeUp}
+          fallback={7 * 60}
+          onChange={(wakeUp) => set({ wakeUp })}
+        />
+        <TimeTarget
+          label="Bedtime"
+          value={targets.bedtime}
+          typical={typical.bedtime}
+          fallback={19 * 60 + 30}
+          onChange={(bedtime) => set({ bedtime })}
+        />
         <View style={{ paddingVertical: 12, gap: 8 }}>
           <View style={{ flexDirection: 'row', alignItems: 'baseline' }}>
             <Text variant="body" style={{ flex: 1 }}>
               Naps a day
             </Text>
             <Text variant="footnote" tone="secondary">
-              {targets.naps === null ? (typical.naps !== null ? `From the baby’s sleep: ${typical.naps}` : 'Not enough logged yet') : 'Your target'}
+              {targets.naps === null
+                ? typical.naps !== null
+                  ? `From the baby’s sleep: ${typical.naps}`
+                  : 'Not enough logged yet'
+                : 'Your target'}
             </Text>
           </View>
           <Choices<number>
@@ -77,9 +107,23 @@ export default function SleepPlanScreen() {
                 {i > 0 && <Hairline inset={30} />}
                 <PlanRow
                   glyph={b.kind === 'wake' ? 'today' : b.kind === 'nap' ? 'nap' : 'sleep'}
-                  title={b.kind === 'wake' ? (i === 0 ? 'Wake-up, then awake' : 'Awake') : b.kind === 'nap' ? `Nap ${plan.blocks.slice(0, i).filter((x) => x.kind === 'nap').length + 1}` : 'Bedtime'}
+                  title={
+                    b.kind === 'wake'
+                      ? i === 0
+                        ? 'Wake-up, then awake'
+                        : 'Awake'
+                      : b.kind === 'nap'
+                        ? `Nap ${plan.blocks.slice(0, i).filter((x) => x.kind === 'nap').length + 1}`
+                        : 'Bedtime'
+                  }
                   detail={b.kind === 'bed' ? undefined : duration((b.end - b.start) * 60)}
-                  at={b.kind === 'wake' ? clockTime(b.start) : b.kind === 'bed' ? clockTime(b.start) : `${clockTime(b.start)}–${clockTime(b.end)}`}
+                  at={
+                    b.kind === 'wake'
+                      ? clockTime(b.start)
+                      : b.kind === 'bed'
+                        ? clockTime(b.start)
+                        : `${clockTime(b.start)}–${clockTime(b.end)}`
+                  }
                   muted={b.kind === 'wake'}
                 />
               </View>
@@ -87,8 +131,12 @@ export default function SleepPlanScreen() {
             <Text variant="footnote" tone="secondary" style={{ paddingTop: 12 }}>
               {[
                 `Wake windows of ${duration(plan.windowMin * 60)}, even through the day.`,
-                plan.from.napMin === 'baby' ? `Naps of ${duration(plan.napMin * 60)}, ${who}’s usual.` : 'Naps of an hour until a few are logged.',
-                plan.from.wakeUp === 'baby' || plan.from.bedtime === 'baby' || plan.from.naps === 'baby' ? 'Open targets follow the baby’s own sleep.' : '',
+                plan.from.napMin === 'baby'
+                  ? `Naps of ${duration(plan.napMin * 60)}, ${who}’s usual.`
+                  : 'Naps of an hour until a few are logged.',
+                plan.from.wakeUp === 'baby' || plan.from.bedtime === 'baby' || plan.from.naps === 'baby'
+                  ? 'Open targets follow the baby’s own sleep.'
+                  : '',
               ]
                 .filter(Boolean)
                 .join(' ')}
@@ -105,7 +153,8 @@ export default function SleepPlanScreen() {
           <Text variant="body">
             Next nap around {time(nap.from)}–{time(nap.to)}.{' '}
             <Text variant="body" tone="secondary">
-              {who} has usually been awake {duration(nap.shortMin * 60)}–{duration(nap.longMin * 60)} before a nap, from {nap.windows} wake windows.
+              {who} has usually been awake {duration(nap.shortMin * 60)}–{duration(nap.longMin * 60)} before a nap, from{' '}
+              {nap.windows} wake windows.
             </Text>
           </Text>
         ) : (
@@ -118,7 +167,11 @@ export default function SleepPlanScreen() {
 
         <Section title="Reminders" />
         <LinkRow
-          title={reminders.windDown.on ? `Wind-down reminder on, ${reminders.windDown.minutes} min before` : 'Wind-down reminder'}
+          title={
+            reminders.windDown.on
+              ? `Wind-down reminder on, ${reminders.windDown.minutes} min before`
+              : 'Wind-down reminder'
+          }
           subtitle="Before the next nap and before bedtime, on this phone"
           onPress={() => router.push('/reminders')}
         />
@@ -126,7 +179,6 @@ export default function SleepPlanScreen() {
     </View>
   );
 }
-
 
 /** A time target: the parent's time, or the log's with a button to set one. */
 function TimeTarget({
@@ -143,7 +195,12 @@ function TimeTarget({
   onChange: (m: ClockTime | null) => void;
 }) {
   const day = startOfDay(useNow(60_000));
-  const sub = value === null ? (typical !== null ? `From the baby’s sleep: ${clockTime(typical)}` : 'Not enough logged yet') : 'Your target';
+  const sub =
+    value === null
+      ? typical !== null
+        ? `From the baby’s sleep: ${clockTime(typical)}`
+        : 'Not enough logged yet'
+      : 'Your target';
   let control: ReactNode;
   if (value === null)
     control = (
@@ -154,8 +211,17 @@ function TimeTarget({
   else
     control = (
       <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
-        <DateTimeField timeOnly value={day + value * MIN} max={day + 24 * 60 * MIN - 1} onChange={(t) => onChange(Math.round((t - day) / MIN))} />
-        <LineButton compact onPress={() => onChange(null)} accessibilityLabel={`Clear the ${label.toLowerCase()} target`}>
+        <DateTimeField
+          timeOnly
+          value={day + value * MIN}
+          max={day + 24 * 60 * MIN - 1}
+          onChange={(t) => onChange(Math.round((t - day) / MIN))}
+        />
+        <LineButton
+          compact
+          onPress={() => onChange(null)}
+          accessibilityLabel={`Clear the ${label.toLowerCase()} target`}
+        >
           <ButtonLabel title="Clear" />
         </LineButton>
       </View>
@@ -167,7 +233,19 @@ function TimeTarget({
   );
 }
 
-function PlanRow({ glyph, title, detail, at, muted }: { glyph: 'today' | 'nap' | 'sleep'; title: string; detail?: string; at: string; muted?: boolean }) {
+function PlanRow({
+  glyph,
+  title,
+  detail,
+  at,
+  muted,
+}: {
+  glyph: 'today' | 'nap' | 'sleep';
+  title: string;
+  detail?: string;
+  at: string;
+  muted?: boolean;
+}) {
   const c = usePalette();
   return (
     <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12, paddingVertical: 11 }} accessible>

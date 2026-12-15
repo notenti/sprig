@@ -58,7 +58,11 @@ function Health({ log, trends, day, now }: { log: readonly Entry[]; trends: Tren
       <View style={{ paddingTop: 16 }}>
         <Hairline />
         <View style={{ paddingTop: 16 }}>
-          <LinkRow title="Growth charts" subtitle="Weight, length and head against the WHO curves" onPress={() => router.push('/baby')} />
+          <LinkRow
+            title="Growth charts"
+            subtitle="Weight, length and head against the WHO curves"
+            onPress={() => router.push('/baby')}
+          />
         </View>
       </View>
     </View>

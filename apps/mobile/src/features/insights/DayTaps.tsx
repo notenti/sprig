@@ -29,7 +29,8 @@ export function DayTaps({
   const [width, setWidth] = useState(0);
   const [pressed, setPressed] = useState<number | null>(null);
   const [focus, setFocus] = useState(() => lastOpen(count, can));
-  const at = (x: number) => (width > 0 && count > 0 ? Math.max(0, Math.min(count - 1, Math.floor((x / (width + gap)) * count))) : null);
+  const at = (x: number) =>
+    width > 0 && count > 0 ? Math.max(0, Math.min(count - 1, Math.floor((x / (width + gap)) * count))) : null;
   const col = (width + gap) / Math.max(count, 1);
   const f = Math.min(focus, count - 1);
   return (
@@ -55,7 +56,21 @@ export function DayTaps({
         else if (can(f)) onOpen(f);
       }}
     >
-      {pressed !== null && <View pointerEvents="none" style={{ position: 'absolute', top: 0, bottom: 0, left: pressed * col, width: col - gap, borderRadius: 6, backgroundColor: c.hairline, opacity: 0.5 }} />}
+      {pressed !== null && (
+        <View
+          pointerEvents="none"
+          style={{
+            position: 'absolute',
+            top: 0,
+            bottom: 0,
+            left: pressed * col,
+            width: col - gap,
+            borderRadius: 6,
+            backgroundColor: c.hairline,
+            opacity: 0.5,
+          }}
+        />
+      )}
     </Pressable>
   );
 }

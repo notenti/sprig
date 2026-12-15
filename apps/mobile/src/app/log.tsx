@@ -57,10 +57,14 @@ export default function Log() {
 
   // The first feed, diaper or sleep: a birth weight logged on the day isn't the start of the log.
   const first = useMemo(() => {
-    for (let k = log.length - 1; k >= 0; k--) if (log[k].kind === 'feed' || log[k].kind === 'diaper' || log[k].kind === 'sleep') return log[k].at;
+    for (let k = log.length - 1; k >= 0; k--)
+      if (log[k].kind === 'feed' || log[k].kind === 'diaper' || log[k].kind === 'sleep') return log[k].at;
     return null;
   }, [log]);
-  const latest = useMemo(() => S.rangeOf(logRange, now, baby?.birth ?? null, first), [logRange, now, baby?.birth, first]);
+  const latest = useMemo(
+    () => S.rangeOf(logRange, now, baby?.birth ?? null, first),
+    [logRange, now, baby?.birth, first],
+  );
   const range = useMemo(() => (back === 0 ? latest : S.shiftRange(latest, -back)), [latest, back]);
   const day = useMemo(() => S.dayInterval(dayStart), [dayStart]);
   const interval = mode === 'day' ? day : range;
@@ -110,7 +114,11 @@ export default function Log() {
     setMode('range');
   }, []);
   const openTopic = useCallback(
-    (group: Group) => router.push({ pathname: '/trends', params: { group, start: String(shownRange.start), end: String(shownRange.end) } }),
+    (group: Group) =>
+      router.push({
+        pathname: '/trends',
+        params: { group, start: String(shownRange.start), end: String(shownRange.end) },
+      }),
     [shownRange],
   );
 
@@ -119,7 +127,10 @@ export default function Log() {
   // The + in a day's corner: carry what was missed onto it (`AddTray.tsx`).
   const add = useAdding(shownDay, now);
   const { setBox, setScroll } = add;
-  const dayPage = useMemo(() => <DayList log={log} day={shownDay} now={now} adding={add.adding} />, [log, shownDay, now, add.adding]);
+  const dayPage = useMemo(
+    () => <DayList log={log} day={shownDay} now={now} adding={add.adding} />,
+    [log, shownDay, now, add.adding],
+  );
   const rangePage = useMemo(
     () =>
       rangeBuilt && (
@@ -136,7 +147,15 @@ export default function Log() {
 
   const days = S.rangeDays(range);
   const title =
-    mode === 'day' ? S.logDayTitle(day) : back === 0 && 'last' in logRange ? `Last ${logRange.last} days` : since ? (baby?.birth && startOfDay(baby.birth) === range.start ? 'Since birth' : `Since ${new Date(range.start).toLocaleDateString([], { month: 'short', day: 'numeric' })}`) : S.rangeTitle(range, now);
+    mode === 'day'
+      ? S.logDayTitle(day)
+      : back === 0 && 'last' in logRange
+        ? `Last ${logRange.last} days`
+        : since
+          ? baby?.birth && startOfDay(baby.birth) === range.start
+            ? 'Since birth'
+            : `Since ${new Date(range.start).toLocaleDateString([], { month: 'short', day: 'numeric' })}`
+          : S.rangeTitle(range, now);
   const unit = mode === 'day' ? 'day' : `${days} days`;
 
   return (
@@ -148,7 +167,9 @@ export default function Log() {
         title={title}
         beside={
           // Since birth has nothing to step to; the space keeps the row as tall as the arrows, so nothing below moves.
-          since && mode === 'range' ? <View style={{ height: 44 }} /> : (
+          since && mode === 'range' ? (
+            <View style={{ height: 44 }} />
+          ) : (
             <>
               <HeaderIcon glyph="previous" label={`Previous ${unit}`} onPress={() => step(-1)} />
               <HeaderIcon glyph="chevron" label={`Next ${unit}`} onPress={() => step(1)} disabled={isCurrent} />
@@ -168,7 +189,12 @@ export default function Log() {
         <Segmented label="Show" options={S.MODES} value={mode} onChange={setMode} />
       </View>
       <View style={{ flex: 1 }}>
-        <Reanimated.View style={[StyleSheet.absoluteFill, dayStyle]} pointerEvents={mode === 'day' ? 'auto' : 'none'} accessibilityElementsHidden={mode !== 'day'} importantForAccessibility={mode === 'day' ? 'auto' : 'no-hide-descendants'}>
+        <Reanimated.View
+          style={[StyleSheet.absoluteFill, dayStyle]}
+          pointerEvents={mode === 'day' ? 'auto' : 'none'}
+          accessibilityElementsHidden={mode !== 'day'}
+          importantForAccessibility={mode === 'day' ? 'auto' : 'no-hide-descendants'}
+        >
           {/* A day stepped to comes in from the side it's on: earlier from the left. */}
           <View ref={setBox} collapsable={false} style={{ flex: 1 }}>
             <Turn at={shownDay} style={{ flex: 1 }}>
@@ -192,7 +218,12 @@ export default function Log() {
             <Ghost s={add} day={shownDay} />
           </View>
         </Reanimated.View>
-        <Reanimated.View style={[StyleSheet.absoluteFill, rangeStyle]} pointerEvents={mode === 'range' ? 'auto' : 'none'} accessibilityElementsHidden={mode !== 'range'} importantForAccessibility={mode === 'range' ? 'auto' : 'no-hide-descendants'}>
+        <Reanimated.View
+          style={[StyleSheet.absoluteFill, rangeStyle]}
+          pointerEvents={mode === 'range' ? 'auto' : 'none'}
+          accessibilityElementsHidden={mode !== 'range'}
+          importantForAccessibility={mode === 'range' ? 'auto' : 'no-hide-descendants'}
+        >
           <RangeChips
             choice={logRange}
             birth={baby?.birth != null}
@@ -200,8 +231,14 @@ export default function Log() {
               haptic.select();
               choose(ch);
             }}
-            onPick={() => router.push({ pathname: '/pick-dates', params: { start: String(range.start), end: String(range.end) } })}
-            dates={title === S.rangeTitle(range, now) ? `${days} days` : `${S.rangeTitle(range, now)} · ${days} ${days === 1 ? 'day' : 'days'}`}
+            onPick={() =>
+              router.push({ pathname: '/pick-dates', params: { start: String(range.start), end: String(range.end) } })
+            }
+            dates={
+              title === S.rangeTitle(range, now)
+                ? `${days} days`
+                : `${S.rangeTitle(range, now)} · ${days} ${days === 1 ? 'day' : 'days'}`
+            }
           />
           <ScrollView contentContainerStyle={{ paddingHorizontal: 20, paddingBottom: 32 }}>{rangePage}</ScrollView>
         </Reanimated.View>
@@ -214,18 +251,47 @@ export default function Log() {
  * The range presets, one row of short chips (the chosen one solid ink), and a calendar button pinned at
  * the end that opens the Pick dates sheet: it never scrolls away, and goes solid when picked dates are shown.
  */
-function RangeChips({ choice, birth, dates, onChoose, onPick }: { choice: S.RangeChoice; birth: boolean; dates: string; onChoose: (c: S.RangeChoice) => void; onPick: () => void }) {
+function RangeChips({
+  choice,
+  birth,
+  dates,
+  onChoose,
+  onPick,
+}: {
+  choice: S.RangeChoice;
+  birth: boolean;
+  dates: string;
+  onChoose: (c: S.RangeChoice) => void;
+  onPick: () => void;
+}) {
   const c = usePalette();
   const chips: { title: string; label: string; selected: boolean; onPress: () => void }[] = [
-    ...S.LAST_DAYS.map((n) => ({ title: `${n}d`, label: `Last ${n} days`, selected: 'last' in choice && choice.last === n, onPress: () => onChoose({ last: n }) })),
-    { title: birth ? 'Since birth' : 'Everything', label: birth ? 'Since birth' : 'Everything', selected: 'since' in choice, onPress: () => onChoose({ since: 'birth' }) },
+    ...S.LAST_DAYS.map((n) => ({
+      title: `${n}d`,
+      label: `Last ${n} days`,
+      selected: 'last' in choice && choice.last === n,
+      onPress: () => onChoose({ last: n }),
+    })),
+    {
+      title: birth ? 'Since birth' : 'Everything',
+      label: birth ? 'Since birth' : 'Everything',
+      selected: 'since' in choice,
+      onPress: () => onChoose({ since: 'birth' }),
+    },
   ];
   const picked = 'start' in choice;
   const on = solid(c, c.ink);
   return (
     <View style={{ paddingBottom: 8 }}>
       <View style={{ flexDirection: 'row', alignItems: 'center', paddingRight: 20 }}>
-        <ScrollView horizontal showsHorizontalScrollIndicator={false} style={{ flex: 1 }} contentContainerStyle={{ paddingLeft: 20, paddingRight: 8, gap: 8, paddingVertical: 8 }} accessibilityRole="radiogroup" accessibilityLabel="Range">
+        <ScrollView
+          horizontal
+          showsHorizontalScrollIndicator={false}
+          style={{ flex: 1 }}
+          contentContainerStyle={{ paddingLeft: 20, paddingRight: 8, gap: 8, paddingVertical: 8 }}
+          accessibilityRole="radiogroup"
+          accessibilityLabel="Range"
+        >
           {chips.map((ch) => (
             <Chip key={ch.title} {...ch} />
           ))}
@@ -258,7 +324,17 @@ function RangeChips({ choice, birth, dates, onChoose, onPick }: { choice: S.Rang
   );
 }
 
-function Chip({ title, label, selected, onPress }: { title: string; label: string; selected: boolean; onPress: () => void }) {
+function Chip({
+  title,
+  label,
+  selected,
+  onPress,
+}: {
+  title: string;
+  label: string;
+  selected: boolean;
+  onPress: () => void;
+}) {
   const c = usePalette();
   const on = solid(c, c.ink);
   return (

@@ -4,7 +4,14 @@ import { isEvent } from './model';
 import { splitFoods } from './queries';
 import type { Entry } from './schema';
 
-export type FoodTry = { food: string; first: number; times: number; liked: number; disliked: number; possibleAllergy: boolean };
+export type FoodTry = {
+  food: string;
+  first: number;
+  times: number;
+  liked: number;
+  disliked: number;
+  possibleAllergy: boolean;
+};
 
 /** Every food, the newest first tried first. A food's name is as it was first typed. */
 export function foodsTried(log: readonly Entry[]): FoodTry[] {
@@ -15,7 +22,14 @@ export function foodsTried(log: readonly Entry[]): FoodTry[] {
     if (!isEvent(e) || e.kind !== 'solids') continue;
     for (const food of splitFoods(e.foods)) {
       const key = food.toLowerCase();
-      const t = map.get(key) ?? { food, first: e.at, times: 0, liked: 0, disliked: 0, possibleAllergy: false };
+      const t = map.get(key) ?? {
+        food,
+        first: e.at,
+        times: 0,
+        liked: 0,
+        disliked: 0,
+        possibleAllergy: false,
+      };
       t.times++;
       if (e.reaction === 'liked') t.liked++;
       if (e.reaction === 'disliked') t.disliked++;
@@ -34,7 +48,10 @@ export const ALLERGENS: { name: string; words: string[] }[] = [
   { name: 'Milk', words: ['milk', 'yogurt', 'yoghurt', 'cheese', 'dairy', 'kefir'] },
   { name: 'Egg', words: ['egg'] },
   { name: 'Peanut', words: ['peanut'] },
-  { name: 'Tree nuts', words: ['almond', 'cashew', 'walnut', 'pecan', 'hazelnut', 'pistachio', 'macadamia', 'tree nut'] },
+  {
+    name: 'Tree nuts',
+    words: ['almond', 'cashew', 'walnut', 'pecan', 'hazelnut', 'pistachio', 'macadamia', 'tree nut'],
+  },
   { name: 'Wheat', words: ['wheat', 'bread', 'pasta', 'toast', 'cracker'] },
   { name: 'Soy', words: ['soy', 'tofu', 'edamame'] },
   { name: 'Fish', words: ['fish', 'salmon', 'cod', 'tuna', 'trout', 'sardine'] },

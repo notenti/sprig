@@ -93,7 +93,18 @@ export type AwaySummary = {
 
 /** What was logged with a time in the window, or null if no feed, diaper or sleep was. The log is newest first. */
 export function awaySummary(log: readonly Entry[], w: AwayWindow): AwaySummary | null {
-  const s: AwaySummary = { feeds: 0, lastFeed: null, diapers: 0, potty: 0, pee: 0, poop: 0, sleeps: 0, sleptSec: 0, asleepSince: null, wokeAt: null };
+  const s: AwaySummary = {
+    feeds: 0,
+    lastFeed: null,
+    diapers: 0,
+    potty: 0,
+    pee: 0,
+    poop: 0,
+    sleeps: 0,
+    sleptSec: 0,
+    asleepSince: null,
+    wokeAt: null,
+  };
   for (const e of log) {
     if (e.at >= w.to) continue;
     if (e.at < w.from) break;
