@@ -106,7 +106,10 @@ struct NursingSideButton: View {
         Button(intent: NursingTapIntent(side: side)) {
             SideTile(side: side, symbol: symbol, filled: running) {
                 // A live timer takes all the width it can, so pin it to stay beside its heart.
-                SideTimerText(side: side, state: state).frame(width: 40, alignment: .leading)
+                SideTimerText(side: side, state: state, detail: .minutes)
+                    .lineLimit(1)
+                    .minimumScaleFactor(0.7)
+                    .frame(width: 48, alignment: .leading)
             }
         }
         .buttonStyle(.plain)
@@ -197,12 +200,14 @@ struct StatusWidgetView: View {
             SideTimerText(side: side, state: n)
                 .font(Theme.figure(28))
                 .foregroundStyle(Theme.ink)
+                .lineLimit(1)
+                .minimumScaleFactor(0.5)
             HStack(spacing: 4) {
                 Text(side.other.name)
-                SideTimerText(side: side.other, state: n)
+                SideTimerText(side: side.other, state: n, detail: .minutes)
                 Text("· total")
                 // A live timer text takes all the width it's offered, so it goes last.
-                TotalTimerText(state: n)
+                TotalTimerText(state: n, detail: .minutes)
             }
             .font(.allo(.caption))
             .foregroundStyle(.secondary)
@@ -345,6 +350,7 @@ struct SinceSentence<Value: View, Line: View>: View {
                 .font(Theme.figure(24))
                 .foregroundStyle(Theme.ink)
                 .lineLimit(1)
+                .minimumScaleFactor(0.6)
                 .frame(height: 29, alignment: .leading)
             line
                 .font(.allo(.caption, .semibold))
@@ -544,7 +550,7 @@ struct QuickLogSmallView: View {
                     Spacer(minLength: 0)
                     Glyph(n.isPaused ? "play" : "pause", size: Theme.tileGlyph)
                 }
-                SideTimerText(side: side, state: n)
+                SideTimerText(side: side, state: n, detail: .minutes)
                     .font(Theme.figure(28))
                     .lineLimit(1)
                     .minimumScaleFactor(0.6)

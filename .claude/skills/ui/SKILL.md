@@ -211,7 +211,9 @@ words and Midnight:
 - A running feed is named one way everywhere: "Feeding · Left", or "Feeding · paused"
   (`feedingTitle` / `feedingLabel` in `src/data/model.ts`, `feedingLabel` in Swift).
 - Android widgets are pictures and can't tick, so a feed shows when it started; iPhone widgets
-  and the Live Activity show a live timer.
+  and the Live Activity show a live timer. Outside the app that time always says its units ("4 min, 41 sec", or
+  "4 min" where there's no room), never a bare 4:41, which beside the phone's clock reads as a time of day. Today
+  keeps the stopwatch, since its tile says what the number is.
 - Android widgets are drawn with the pieces in `src/widgets/android/parts.tsx`; iPhone's in
   `targets/widget/`.
 
