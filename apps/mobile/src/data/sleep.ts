@@ -81,6 +81,21 @@ export function sleepDays(log: readonly Entry[], start: number, end: number, now
   return days;
 }
 
+/** The sleeps that touched [start, end), newest first: those `sleepDays` counts time from, including one that began
+ * the night before (only its part after `start` is counted). */
+export function sleepsOn(log: readonly Entry[], start: number, end: number, now = Date.now()): EventEntry[] {
+  const out: EventEntry[] = [];
+  for (const e of log) {
+    if (!isSleep(e)) continue;
+    if (e.at + elapsed(e, now) * 1000 <= start) {
+      if (e.at < start - DAY) break;
+      continue;
+    }
+    if (e.at < end) out.push(e);
+  }
+  return out;
+}
+
 export type SleepTotals = { totalSec: number; napSec: number; nightSec: number; naps: number; sleeps: number; longestSec: number };
 
 export function sleepTotals(log: readonly Entry[], start: number, end: number, now = Date.now()): SleepTotals {

@@ -75,6 +75,7 @@ export default function RootLayout() {
         <Stack.Screen name="welcome" options={{ gestureEnabled: false, animation: 'fade' }} />
         <Stack.Screen name="log" />
         <Stack.Screen name="trends" />
+        <Stack.Screen name="counted" />
         <Stack.Screen name="pick-dates" options={sheet} />
         <Stack.Screen name="baby" />
         <Stack.Screen name="babies" />
