@@ -6,6 +6,8 @@ import { Platform } from 'react-native';
 type Native = {
   sync(stateJSON: string | null, startedAt: number | null): Promise<void>;
   addListener(event: 'onPending', listener: () => void): EventSubscription;
+  /** Missing from builds before it was added: their intents don't wait for it. */
+  written?(ids: string[]): void;
 };
 
 const native = Platform.OS === 'ios' ? requireOptionalNativeModule<Native>('SprigLiveActivity') : null;
@@ -17,4 +19,9 @@ export function syncLiveActivity(state: string | null, startedAt: number | null)
 
 export function onLiveActivityTap(listener: () => void) {
   return native?.addListener('onPending', listener);
+}
+
+/** The queued taps `ids` are in the log, saved and drawn: the intents waiting on them can return. */
+export function liveActivityTapsWritten(ids: string[]) {
+  if (ids.length) native?.written?.(ids);
 }

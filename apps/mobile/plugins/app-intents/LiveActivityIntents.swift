@@ -54,7 +54,7 @@ struct LogDiaperIntent: AppIntent {
     init() {}
     init(kind: DiaperKind) { self.kind = kind }
     func perform() async throws -> some IntentResult & ProvidesDialog {
-        LiveActivities.logDiaper(kind.rawValue)
+        await LiveActivities.logDiaper(kind.rawValue)
         return .result(dialog: "Logged \(kind.spoken).")
     }
 }
@@ -63,7 +63,7 @@ struct FellAsleepIntent: AppIntent {
     static let title: LocalizedStringResource = "Baby Fell Asleep"
     static let description = IntentDescription("Starts the sleep timer now.")
     func perform() async throws -> some IntentResult & ProvidesDialog {
-        LiveActivities.sleep(true)
+        await LiveActivities.sleep(true)
         return .result(dialog: "Sleep started.")
     }
 }
@@ -72,7 +72,7 @@ struct WokeUpIntent: AppIntent {
     static let title: LocalizedStringResource = "Baby Woke Up"
     static let description = IntentDescription("Stops the sleep timer and saves the sleep.")
     func perform() async throws -> some IntentResult & ProvidesDialog {
-        LiveActivities.sleep(false)
+        await LiveActivities.sleep(false)
         return .result(dialog: "Sleep saved.")
     }
 }
