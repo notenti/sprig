@@ -1,8 +1,8 @@
 // Adding to a past day from History: where a carried chip would land among the rows, and the night's sleep a
 // parent forgot to log. Pure data, no views.
-import { endOf } from '../../data/model';
+import { endOf, type DiaperKind } from '../../data/model';
 import { addDays } from '../../data/queries';
-import type { Entry } from '../../data/schema';
+import type { BottleContents, Entry, Side } from '../../data/schema';
 
 const MIN = 60_000;
 const HOUR = 60 * MIN;
@@ -10,6 +10,28 @@ const HOUR = 60 * MIN;
 const STEP = 5 * MIN;
 /** The shortest sleep there is: a cat nap is still a sleep. */
 export const SHORTEST_SLEEP = 5 * MIN;
+
+/**
+ * Something being added to a past day, before it's saved: a card in the list at its start, unfolded to what it needs.
+ * A sleep has both ends; a feed which side came first and each side's minutes; a bottle what was in it and how much;
+ * a diaper what was in it.
+ */
+export type Draft =
+  | { kind: 'sleep'; start: number; end: number }
+  | { kind: 'feed'; start: number; first: Side; left: number; right: number }
+  | { kind: 'bottle'; start: number; ml: number; contents: BottleContents }
+  | { kind: 'diaper'; start: number; type: DiaperKind };
+export type AddKind = Draft['kind'];
+
+/** How long a draft lasts from its start: a sleep to its end, a feed its sides one after the other, else a moment. */
+export const draftLength = (d: Draft) => (d.kind === 'sleep' ? d.end - d.start : d.kind === 'feed' ? (d.left + d.right) * MIN : 0);
+
+/** A draft moved whole to start at `at`, ending by `now`. */
+export function startAt(d: Draft, at: number, now: number): Draft {
+  const len = draftLength(d);
+  const start = Math.min(at, now - len);
+  return d.kind === 'sleep' ? { ...d, start, end: start + len } : { ...d, start };
+}
 
 const snap = (t: number) => Math.round(t / STEP) * STEP;
 

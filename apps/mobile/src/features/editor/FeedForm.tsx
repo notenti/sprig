@@ -18,8 +18,7 @@ const MIN = 60_000;
 const wholeMinute = (t: number) => Math.floor(t / MIN) * MIN;
 
 export function FeedEditor() {
-  // `at` (ms) starts a new feed at that time: one carried onto History's day.
-  const { id, at } = useLocalSearchParams<{ id?: string; at?: string }>();
+  const { id } = useLocalSearchParams<{ id?: string }>();
   // Which feed this sheet edits is settled when it opens, so a change elsewhere can't turn it into a new one.
   const [opened] = useState(() => {
     if (!id) return { existing: null };
@@ -27,15 +26,15 @@ export function FeedEditor() {
     return e?.kind === 'feed' ? { existing: e as FeedEntry } : null;
   });
   if (!opened) return <MissingEntry />;
-  return <FeedForm existing={opened.existing} at={Number(at) > 0 ? Number(at) : undefined} />;
+  return <FeedForm existing={opened.existing} />;
 }
 
-export function FeedForm({ existing, at }: { existing: FeedEntry | null; at?: number }) {
+export function FeedForm({ existing }: { existing: FeedEntry | null }) {
   const c = usePalette();
   const inline = useInline();
 
   const [first, setFirst] = useState<Side>(() => (existing && feedFirstSide(existing)) || Tracker.suggested());
-  const [start, setStart] = useState(() => existing?.at ?? (at !== undefined ? wholeMinute(at) : wholeMinute(Date.now()) - 24 * MIN));
+  const [start, setStart] = useState(() => existing?.at ?? wholeMinute(Date.now()) - 24 * MIN);
   const [firstSeconds, setFirstSeconds] = useState(() => (existing ? sideSeconds(existing, first) : 12 * 60));
   const [secondSeconds, setSecondSeconds] = useState(() => (existing ? sideSeconds(existing, other(first)) : 12 * 60));
   const [bothSides, setBothSides] = useState(() => (existing ? sideSeconds(existing, other(first)) > 0 : true));

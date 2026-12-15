@@ -1,15 +1,15 @@
 // Adding what was missed to a day in History. A + in the corner unfolds into Sleep, Feed, Bottle and Diaper: carry
 // one onto the list and the rows part where it would land, with the time it would get there. Let go and it glides
-// into the gap. A feed, bottle or diaper opens its sheet at that time; a sleep stays in the list as a card, not yet
-// saved, unfolded to both its ends (`SleepDraft.tsx`). A tap on a chip opens its sheet instead, which is also the
-// way in without dragging.
-import { router } from 'expo-router';
+// into the gap, and stays in the list as a card, not yet saved, unfolded to what it needs (`DraftCard.tsx`). A tap on
+// a chip puts its card in at now (noon on a past day), which is also the way in without dragging.
 import { useEffect, useMemo, useRef, useState, type ComponentRef } from 'react';
 import { ScrollView, View, type LayoutRectangle } from 'react-native';
 import Reanimated, { useAnimatedStyle, useSharedValue, withSpring } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { time } from '../../data/format';
+import { entries } from '../../data/log';
 import { addDays } from '../../data/queries';
+import * as Units from '../../data/units';
 import * as Tracker from '../../data/tracker';
 import type { Glyph } from '../../ui/glyphs';
 import { haptic } from '../../ui/haptics';
@@ -18,7 +18,7 @@ import { SPRINGS } from '../../ui/physics';
 import { Press } from '../../ui/press';
 import { Icon, solid, Text, TILE, usePalette, useReduceMotion } from '../../ui/theme';
 import { Roll, Unfold } from '../../ui/unfold';
-import { place, SHORTEST_SLEEP, type Spot } from './adding';
+import { place, SHORTEST_SLEEP, startAt, type AddKind, type Draft, type Spot } from './adding';
 
 const MIN = 60_000;
 const HOUR = 60 * MIN;
@@ -34,7 +34,7 @@ const GLIDE_MS = 200;
 /** Where the carried chip floats, from the finger: up and to the left, so the finger doesn't cover it. */
 const LIFT = { x: 56, y: 64 };
 
-export type AddKind = 'sleep' | 'feed' | 'bottle' | 'diaper';
+export type { AddKind, Draft };
 const KINDS: { kind: AddKind; title: string; glyph: Glyph }[] = [
   { kind: 'sleep', title: 'Sleep', glyph: 'sleep' },
   { kind: 'feed', title: 'Feed', glyph: 'nursing' },
@@ -44,7 +44,44 @@ const KINDS: { kind: AddKind; title: string; glyph: Glyph }[] = [
 export const kindTitle = (k: AddKind) => KINDS.find((x) => x.kind === k)!.title;
 
 type Carry = { kind: AddKind };
-export type Draft = { start: number; end: number };
+/** A dropped feed's first length: 12 minutes a side, as the feed sheet starts. */
+const FIRST_SIDE = 12;
+/** How long before now a dropped one must start, so all of it fits before now. */
+const KEEP: Record<AddKind, number> = { sleep: SHORTEST_SLEEP, feed: 2 * FIRST_SIDE * MIN, bottle: 0, diaper: 0 };
+
+/** What's put in at `at` before anything is set: a sleep an hour long, a feed 12 minutes a side starting on the side
+ *  due next, a bottle like the last one, a pee. */
+function newDraft(kind: AddKind, when: number, now: number): Draft {
+  // On the minute, like every time the card sets.
+  const at = Math.floor(Math.min(when, now) / MIN) * MIN;
+  switch (kind) {
+    case 'sleep':
+      return { kind, start: at, end: Math.max(at + SHORTEST_SLEEP, Math.min(now, at + FIRST_SLEEP)) };
+    case 'feed':
+      return startAt({ kind, start: at, first: Tracker.suggested(), left: FIRST_SIDE, right: FIRST_SIDE }, at, now);
+    case 'bottle': {
+      const last = entries().find((e) => e.kind === 'bottle');
+      const ml = last?.kind === 'bottle' && last.amountML ? last.amountML : Units.usesMetric() ? 60 : Units.ml(2);
+      return { kind, start: at, ml, contents: (last?.kind === 'bottle' && last.contents) || 'breastMilk' };
+    }
+    case 'diaper':
+      return { kind, start: at, type: 'pee' };
+  }
+}
+
+/** Saves what the card was set to, as the sheets would. */
+function saveDraft(d: Draft) {
+  switch (d.kind) {
+    case 'sleep':
+      return Tracker.logPastSleep(d.start, d.end);
+    case 'feed':
+      return Tracker.saveFeed(null, d.start, d.first, d.left * 60, d.right * 60, '');
+    case 'bottle':
+      return Tracker.saveEvent({ ...Tracker.blankEvent('bottle', d.start), amountML: d.ml, contents: d.contents });
+    case 'diaper':
+      return Tracker.saveDiaper(null, { type: d.type, at: d.start, note: '', peeAmount: null, poopAmount: null, poopColor: null, poopConsistency: null });
+  }
+}
 
 /** One line of the day's list, in the order drawn: an entry's row, or one of the lines this adds. */
 export type LineSpot = { key: string; at: number; row: boolean };
@@ -54,14 +91,14 @@ export type Lines = {
   carry: { slot: number; kind: AddKind; at: number } | null;
 };
 
-/** What the list needs from this: the lines to draw, a ref for each line, and the sleep being set. */
+/** What the list needs from this: the lines to draw, a ref for each line, and what's being added. */
 export type Adding = {
   lines: Lines;
   draft: Draft | null;
   setDraft: (d: Draft) => void;
   save: () => void;
   discard: () => void;
-  /** Something in the list is held (the sleep's ruler): the list holds still. */
+  /** Something in the list is held (a card's ruler): the list holds still. */
   hold: (held: boolean) => void;
   setOrder: (order: LineSpot[]) => void;
   refFor: (key: string) => (v: Box | null) => void;
@@ -137,7 +174,7 @@ function carrier(sets: Sets) {
     }
     const y = finger.y - viewport.top + scrollY;
     const hi = Math.min(n, addDays(d, 1));
-    const keep = c.kind === 'sleep' ? SHORTEST_SLEEP : 0;
+    const keep = KEEP[c.kind];
     const { slot, at } = place(spots, y, {
       was: was?.slot,
       gap: GAP,
@@ -239,13 +276,24 @@ function carrier(sets: Sets) {
     }
     end();
     sets.open(false);
-    if (c.kind === 'sleep') {
-      haptic.act();
-      sets.draft({
-        start: h.at,
-        end: Math.max(h.at + SHORTEST_SLEEP, Math.min(n, h.at + FIRST_SLEEP)),
-      });
-    } else open(c.kind, h.at);
+    haptic.act();
+    sets.draft(newDraft(c.kind, h.at, n));
+    reveal();
+  }
+
+  /** After a card moves to its new place (or first appears), the list follows it if it's out of sight. */
+  function reveal() {
+    setTimeout(async () => {
+      const v = views.get('draft');
+      if (!v || !scroll) return;
+      const [r, sv] = await Promise.all([measure(v), measure(scroll)]);
+      const by = r.y + r.height > sv.y + sv.height ? Math.min(r.y + r.height - (sv.y + sv.height) + 12, r.y - sv.y - 8) : r.y < sv.y ? r.y - sv.y - 8 : 0;
+      if (by)
+        scroll.scrollTo({
+          y: Math.max(0, scrollY + by),
+          animated: !live.reduce,
+        });
+    }, 320);
   }
 
   return {
@@ -266,24 +314,11 @@ function carrier(sets: Sets) {
     save: () => {
       const d = live.draft;
       if (!d) return;
-      Tracker.logPastSleep(d.start, d.end);
+      saveDraft(d);
       haptic.logged();
       sets.draft(null);
     },
-    /** After the sleep's card moves to its new place, the list follows it if it went out of sight. */
-    reveal: () => {
-      setTimeout(async () => {
-        const v = views.get('sleep');
-        if (!v || !scroll) return;
-        const [r, sv] = await Promise.all([measure(v), measure(scroll)]);
-        const by = r.y + r.height > sv.y + sv.height ? Math.min(r.y + r.height - (sv.y + sv.height) + 12, r.y - sv.y - 8) : r.y < sv.y ? r.y - sv.y - 8 : 0;
-        if (by)
-          scroll.scrollTo({
-            y: Math.max(0, scrollY + by),
-            animated: !live.reduce,
-          });
-      }, 320);
-    },
+    reveal,
     setScroll: (v: ComponentRef<typeof ScrollView> | null) => {
       scroll = v;
     },
@@ -390,31 +425,19 @@ export function useAdding(day: number, now: number) {
 
 export type AddingState = ReturnType<typeof useAdding>;
 
-/** A carried feed, bottle or diaper (or a tapped chip) opens its sheet, at its time. */
-function open(kind: AddKind, at: number) {
-  const params = { at: String(at) };
-  if (kind === 'feed') router.push({ pathname: '/feed', params });
-  else if (kind === 'diaper')
-    router.push({
-      pathname: '/diaper',
-      params: { ...params, type: 'pee' },
-    });
-  else router.push({ pathname: '/event', params: { ...params, kind } });
-}
-
 /** How far up the list's last rows need to clear the corner's +. */
 export const CORNER_CLEARANCE = 88;
 
 /**
  * The + in the day's corner. Tapped, it unfolds upward into the four chips, and rolls to a close mark. While a sleep
- * is being set (its card has Save and Discard) it steps away.
+ * is being added (its card has Save and Discard) it steps away.
  */
 export function AddCorner({ s, day, now }: { s: AddingState; day: number; now: number }) {
   const c = usePalette();
   const insets = useSafeAreaInsets();
   const on = solid(c, c.ink);
   if (s.draft) return null;
-  // A chip tapped opens its sheet: at noon on a past day, or now on today.
+  // A chip tapped puts its card in: at noon on a past day, or now on today.
   const tapAt = now < addDays(day, 1) ? now : day + 12 * HOUR;
   const toggle = () => {
     haptic.select();
@@ -458,7 +481,7 @@ export function AddCorner({ s, day, now }: { s: AddingState; day: number; now: n
               Drag onto the day, or tap
             </Text>
             {KINDS.map((k) => (
-              <Chip key={k.kind} {...k} s={s} onTap={() => open(k.kind, tapAt)} />
+              <Chip key={k.kind} {...k} s={s} onTap={() => s.adding.begin(newDraft(k.kind, tapAt, now))} />
             ))}
           </View>
         </Unfold>
@@ -502,7 +525,7 @@ function chipColor(c: ReturnType<typeof usePalette>, kind: AddKind) {
   return { fill: c.wash, ink: c.ink };
 }
 
-/** A chip: a tap opens its sheet; carried more than a few points, it comes off and follows the finger. */
+/** A chip: a tap puts its card in; carried more than a few points, it comes off and follows the finger. */
 function Chip({ kind, title, glyph, s, onTap }: { kind: AddKind; title: string; glyph: Glyph; s: AddingState; onTap: () => void }) {
   const c = usePalette();
   const col = chipColor(c, kind);
@@ -522,7 +545,7 @@ function Chip({ kind, title, glyph, s, onTap }: { kind: AddKind; title: string; 
       accessible
       accessibilityRole="button"
       accessibilityLabel={`Add ${title.toLowerCase()}`}
-      accessibilityHint="Drag onto the day to put it at a time, or tap to open it"
+      accessibilityHint="Drag onto the day to put it at a time, or tap to add it"
       onAccessibilityTap={onTap}
       onStartShouldSetResponder={() => true}
       onResponderTerminationRequest={() => !t.current.carrying}

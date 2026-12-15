@@ -27,8 +27,7 @@ import { Icon, POOP_SWATCH as SWATCH, POOP_SWATCH_INK as SWATCH_INK, solid, Text
 /** Worth a call to the pediatrician (black is normal only in the first few days). */
 const isWarning = (color: PoopColor | null) => color === 'red' || color === 'white' || color === 'black';
 
-// `at` (ms) starts a new diaper at that time: one carried onto History's day.
-type Params = { id?: string; type?: DiaperKind; at?: string };
+type Params = { id?: string; type?: DiaperKind };
 
 export function DiaperEditor() {
   const params = useLocalSearchParams<Params>();
@@ -47,7 +46,7 @@ export function DiaperForm({ params, existing }: { params: Params; existing: Dia
   const inline = useInline();
 
   const [type, setType] = useState<DiaperKind>(existing ? diaperKind(existing) : (params.type ?? 'pee'));
-  const [at, setAt] = useState(() => existing?.at ?? (Number(params.at) > 0 ? Number(params.at) : Date.now()));
+  const [at, setAt] = useState(() => existing?.at ?? Date.now());
   const [note, setNote] = useState(existing?.note ?? '');
   const [peeAmount, setPeeAmount] = useState<DiaperAmount>(existing?.peeAmount ?? 1);
   const [poopAmount, setPoopAmount] = useState<DiaperAmount>(existing?.poopAmount ?? 1);

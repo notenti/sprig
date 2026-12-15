@@ -2,7 +2,7 @@
 // its time, its badge, what it was and, where it helps, when a sleep ended or how long after the last feed it came. Not to
 // scale and with nothing to measure against: what was logged, in order, readable at a glance. Tap a row to open it in place.
 // With `adding` (the + in the corner, `AddTray.tsx`), the rows part where a carried chip would land, and a sleep being
-// added sits at its start as a card unfolded to both its ends (`SleepDraft.tsx`). When last night has no sleep and
+// added sits at its start as a card unfolded to what it needs (`DraftCard.tsx`). When last night has no sleep and
 // the baby has a usual night, a card at the top offers it.
 import { memo, useEffect, useMemo } from 'react';
 import { View } from 'react-native';
@@ -14,7 +14,7 @@ import { Press } from '../../ui/press';
 import { nightMissed, usualNight } from './adding';
 import { kindTitle, type Adding, type AddKind } from './AddTray';
 import { AddedBadge, Flash, useFresh } from './JustAdded';
-import { SleepDraftCard } from './SleepDraft';
+import { DraftCard } from './DraftCard';
 import { entryDetail, entryTitle } from '../../data/describe';
 import { duration, time } from '../../data/format';
 import { endOf, isFeed } from '../../data/model';
@@ -43,7 +43,7 @@ const isFeeding = (e: Entry) => isFeed(e) || e.kind === 'bottle';
 type Line =
   | { type: 'row'; key: string; item: Item; part: number }
   | { type: 'carry'; key: 'carry'; at: number; kind: AddKind; part: number }
-  | { type: 'sleep'; key: 'sleep'; at: number; part: number };
+  | { type: 'draft'; key: 'draft'; at: number; part: number };
 
 export function DayList({ log, day, now, adding }: { log: readonly Entry[]; day: number; now: number; adding?: Adding }) {
   // A row opens in place (`OpenRow`); a new day (this list is drawn afresh) starts with them all folded.
@@ -89,8 +89,8 @@ export function DayList({ log, day, now, adding }: { log: readonly Entry[]; day:
     const before = (t: number) => model.items.filter((i) => i.start < t).length;
     if (adding?.draft) {
       extra.push({
-        type: 'sleep',
-        key: 'sleep',
+        type: 'draft',
+        key: 'draft',
         at: adding.draft.start,
         part: 0,
       });
@@ -141,7 +141,7 @@ export function DayList({ log, day, now, adding }: { log: readonly Entry[]; day:
   if (lines.length === 0) {
     return (
       <View>
-        {missed && adding && <NightCard night={missed} onAdd={() => adding.begin(missed)} />}
+        {missed && adding && <NightCard night={missed} onAdd={() => adding.begin({ kind: 'sleep', ...missed })} />}
         <Text variant="subheadline" tone="secondary" style={{ paddingVertical: 16 }}>
           {model.isToday ? 'Nothing logged yet today.' : 'Nothing logged this day.'}
         </Text>
@@ -172,7 +172,7 @@ export function DayList({ log, day, now, adding }: { log: readonly Entry[]; day:
           {counts.join(' · ')}
         </Text>
       )}
-      {missed && adding && <NightCard night={missed} onAdd={() => adding.begin(missed)} />}
+      {missed && adding && <NightCard night={missed} onAdd={() => adding.begin({ kind: 'sleep', ...missed })} />}
       {flat.map((f) =>
         f.head !== undefined ? (
           <Reanimated.View key={f.key} layout={ROW_LAYOUT}>
@@ -203,8 +203,16 @@ export function DayList({ log, day, now, adding }: { log: readonly Entry[]; day:
                 />
               ) : f.line?.type === 'carry' ? (
                 <CarrySlot kind={f.line.kind} at={f.line.at} day={day} />
-              ) : f.line?.type === 'sleep' && adding?.draft ? (
-                <SleepDraftCard draft={adding.draft} day={day} now={now} onChange={adding.setDraft} onSave={adding.save} onDiscard={adding.discard} onHold={adding.hold} />
+              ) : f.line?.type === 'draft' && adding?.draft ? (
+                <DraftCard
+                  draft={adding.draft}
+                  day={day}
+                  now={now}
+                  onChange={adding.setDraft}
+                  onSave={adding.save}
+                  onDiscard={adding.discard}
+                  onHold={adding.hold}
+                />
               ) : null}
             </View>
           </Reanimated.View>
