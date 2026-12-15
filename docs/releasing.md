@@ -6,13 +6,13 @@ How the app (`apps/mobile/`) gets to phones, and where each part of the set-up s
 
 As of 2026-12-13.
 
-|                                 | State                                                                                                   |
-| ------------------------------- | ------------------------------------------------------------------------------------------------------- |
-| iPhone → TestFlight             | **Working.** CI uploads on `mobile-v*` tags to the OT testing group. The family iPhone runs it.         |
-| Android → Play internal testing | **Working.** CI uploads on `mobile-v*` tags. The Pixel still runs a sideloaded build (Android, step 4). |
-| The sync Worker                 | **Deployed** from main. The Sign in with Apple key is still empty (`apps/server/README.md`, step 9).    |
-| Partner pushes                  | **Keys set** on the Worker (APNs and FCM); not yet checked on two phones.                               |
-| The website                     | **Live** at https://sprigbaby.app (`apps/web`).                                                         |
+|                                 | State                                                                                                                                                                                                                        |
+| ------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| iPhone → TestFlight             | **Working.** CI uploads on `mobile-v*` tags to the OT testing group. The family iPhone runs it.                                                                                                                              |
+| Android → Play internal testing | **Working.** CI uploads on `mobile-v*` tags. The Pixel still runs a sideloaded build (Android, step 4).                                                                                                                      |
+| The sync Worker                 | **Deployed** from main. The Sign in with Apple key is still empty (`apps/server/README.md`, step 9).                                                                                                                         |
+| Partner pushes                  | **Keys set** on the Worker (APNs and FCM). FCM is the Firebase project on `sprig-517314` (added 2026-12-15, Blaze plan, no Analytics); its key is `~/.config/sprig/fcm-service-account.json`. Not yet checked on two phones. |
+| The website                     | **Live** at https://sprigbaby.app (`apps/web`).                                                                                                                                                                              |
 
 ## Shipping a build
 
@@ -112,6 +112,14 @@ Set up once (done 2026-12-11, apart from step 4):
    ```bash
    gh secret set PLAY_SERVICE_ACCOUNT < path/to/service-account.json
    ```
+
+   ```bash
+   gh secret set GOOGLE_SERVICES_JSON < ~/.config/sprig/google-services.json
+   ```
+
+   The last is Firebase's `google-services.json` (Firebase console › Project settings › the Android app
+   `com.notenti.sprig`), which gives the app its FCM token for partner pushes. Keep a copy in
+   `~/.config/sprig/` for builds on this Mac: `release-android.sh` refuses to build without it.
 
    To replace the key, make a new one on the service account's Keys page, set the secret again,
    delete the downloaded file, and delete the old key.
