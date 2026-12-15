@@ -38,14 +38,28 @@ const INSTALL_KEY = 'sprig.install';
 /** When this phone last had a live connection to the household (ms), so Today can say how stale it is. */
 const SYNCED_AT_KEY = 'sprig.syncedAt';
 
+/**
+ * iPhone: readable from the phone's first unlock after it starts, not only while it's unlocked, so a silent push can
+ * sync a locked phone (src/sync/wake.ts). Android ignores it.
+ */
+const KEYCHAIN: SecureStore.SecureStoreOptions = { keychainAccessible: SecureStore.AFTER_FIRST_UNLOCK };
+const keep = (key: string, value: string) => SecureStore.setItemAsync(key, value, KEYCHAIN);
+
 let install: Promise<string> | undefined;
 function installId(): Promise<string> {
-  install ??= SecureStore.getItemAsync(INSTALL_KEY).then(async (id) => {
-    if (id) return id;
-    const fresh = randomUUID().toLowerCase();
-    await SecureStore.setItemAsync(INSTALL_KEY, fresh);
-    return fresh;
-  });
+  install ??= SecureStore.getItemAsync(INSTALL_KEY).then(
+    async (id) => {
+      if (id) return id;
+      const fresh = randomUUID().toLowerCase();
+      await keep(INSTALL_KEY, fresh);
+      return fresh;
+    },
+    (error: unknown) => {
+      // The keychain is locked: ask again next time.
+      install = undefined;
+      throw error;
+    },
+  );
   return install;
 }
 
@@ -144,7 +158,7 @@ export const request = <T>(path: string, init: RequestInit = {}) => call<T>(path
 export const currentServer = () => account?.server ?? null;
 
 async function save() {
-  if (account) await SecureStore.setItemAsync(KEY, JSON.stringify({ ...account, household } satisfies Saved));
+  if (account) await keep(KEY, JSON.stringify({ ...account, household } satisfies Saved));
   else await SecureStore.deleteItemAsync(KEY);
 }
 
@@ -164,7 +178,7 @@ async function follow(next: string | null) {
   if (next) {
     if (synced && synced !== next) await resetLog();
     synced = next;
-    await SecureStore.setItemAsync(SYNCED_KEY, next);
+    await keep(SYNCED_KEY, next);
     run(next);
   }
   emit();
@@ -172,7 +186,7 @@ async function follow(next: string | null) {
 
 function markSynced() {
   syncedAt = Date.now();
-  SecureStore.setItemAsync(SYNCED_AT_KEY, String(syncedAt)).catch(() => undefined);
+  keep(SYNCED_AT_KEY, String(syncedAt)).catch(() => undefined);
 }
 
 let lastCheck = 0;
@@ -219,26 +233,57 @@ export function startSharing(): Promise<void> {
   return starting;
 }
 
+let listening = false;
+/** False until the saved session has been read: a locked iPhone's keychain can refuse it. */
+let loaded = false;
+
 async function start() {
-  AppState.addEventListener('change', (s) => {
-    if (s === 'active') void checkMe();
-  });
-  onPushToken((token) => registerDevice(token));
+  if (!listening) {
+    listening = true;
+    AppState.addEventListener('change', (s) => {
+      if (s !== 'active') return;
+      // Started by a silent push while the keychain was locked: read the session now.
+      if (!loaded) void startSharing();
+      else void checkMe();
+    });
+    onPushToken((token) => registerDevice(token));
+  }
+  let raw: string | null;
+  let at: string | null;
   try {
     installed = await installId();
     synced = await SecureStore.getItemAsync(SYNCED_KEY);
-    const at = Number(await SecureStore.getItemAsync(SYNCED_AT_KEY));
-    syncedAt = Number.isFinite(at) && at > 0 ? at : null;
-    const raw = await SecureStore.getItemAsync(KEY);
-    const saved = raw ? (JSON.parse(raw) as Partial<Saved>) : null;
-    if (saved?.server && saved.token && saved.user) {
+    at = await SecureStore.getItemAsync(SYNCED_AT_KEY);
+    raw = await SecureStore.getItemAsync(KEY);
+  } catch {
+    // The keychain is locked (a silent push started the app before the phone's first unlock, or one saved by an
+    // older build while it's locked). Nothing is dropped: the next start, on coming to the front or the next push,
+    // tries again. Until then sharing waits and the log works on its own.
+    starting = undefined;
+    return;
+  }
+  loaded = true;
+  // Saved by an older build, readable only while unlocked: save once more, readable after first unlock. Awaited, so a
+  // newer save below can't be overwritten by these.
+  const saved: [string, string | null][] = [
+    [INSTALL_KEY, installed],
+    [SYNCED_KEY, synced],
+    [SYNCED_AT_KEY, at],
+    [KEY, raw],
+  ];
+  for (const [key, value] of saved) if (value) await keep(key, value).catch(() => undefined);
+  const ms = Number(at);
+  syncedAt = Number.isFinite(ms) && ms > 0 ? ms : null;
+  try {
+    const session = raw ? (JSON.parse(raw) as Partial<Saved>) : null;
+    if (session?.server && session.token && session.user) {
       account = {
-        server: saved.server,
-        token: saved.token,
-        user: saved.user,
-        label: saved.label ?? saved.user,
+        server: session.server,
+        token: session.token,
+        user: session.user,
+        label: session.label ?? session.user,
       };
-      household = saved.household ?? null;
+      household = session.household ?? null;
       if (household) run(household);
     } else if (raw) {
       // A session from before sign-in (no user) can't be checked: drop it.
