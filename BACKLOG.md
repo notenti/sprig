@@ -23,6 +23,12 @@ The plan, with each step's detail and what's done: [docs/public-release.md](docs
 
 - [ ] Sleep targets shared by the household (they're per phone now)
 
+## Android
+
+- [ ] Midnight on Android's date and time pickers and alerts (e.g. "Discard this feed?"): they follow light and dark but
+      are the stock cool grey with a white selector, not Midnight's warm ink. Needs a config plugin with Midnight's
+      colours, or our own picker.
+
 ## Later
 
 - [ ] Sick-day view: wet diapers in 24 hours, a temperature curve, medicine doses in 24 hours against a limit the parent sets

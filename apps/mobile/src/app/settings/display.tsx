@@ -24,7 +24,7 @@ import { DateTimeField } from '../../features/editor/Form';
 import { SettingsPage } from '../../features/settings/Page';
 import { startOfDay } from '../../data/queries';
 import { Hairline, Segmented, useNow, Section } from '../../ui/components';
-import { solid, Text, usePalette, useReduceMotion } from '../../ui/theme';
+import { switchColors, Text, usePalette, useReduceMotion } from '../../ui/theme';
 
 export default function DisplaySettings() {
   const settings = useSettings();
@@ -66,8 +66,7 @@ export default function DisplaySettings() {
                 accessibilityLabel="Midnight at night"
                 value={settings.midnightAtNight}
                 onValueChange={(midnightAtNight) => updateSettings({ midnightAtNight })}
-                trackColor={{ true: solid(c, c.ink).fill, false: c.hairline }}
-                thumbColor={settings.midnightAtNight ? solid(c, c.ink).ink : c.stone}
+                {...switchColors(c, settings.midnightAtNight)}
               />
             </UnitRow>
             {settings.midnightAtNight && (

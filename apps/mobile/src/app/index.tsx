@@ -1,4 +1,4 @@
-import { type ComponentRef, type ReactNode, useEffect, useMemo, useRef, useState } from 'react';
+import { type ComponentRef, type ReactNode, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Platform, useWindowDimensions, View } from 'react-native';
 import Reanimated, {
   type EntryAnimationsValues,
@@ -42,6 +42,7 @@ import { TodayHeader } from '../features/today/TodayHeader';
 import { WelcomeNote } from '../features/today/WelcomeNote';
 import { feedDue } from '../reminders/schedule';
 import { Hairline, useNow } from '../ui/components';
+import { useKeyboardRoom } from '../ui/keyboard';
 import { haptic } from '../ui/haptics';
 import { usePalette, useReduceMotion } from '../ui/theme';
 import { ENDED_MS, FOLD_AWAY_MS, FoldAway } from '../ui/unfold';
@@ -108,6 +109,10 @@ export default function Today() {
   const onScroll = useAnimatedScrollHandler((e) => {
     y.value = e.contentOffset.y;
   });
+  const keyboard = useKeyboardRoom(
+    useCallback(() => scroll.current, [scroll]),
+    useCallback(() => y.value, [y]),
+  );
 
   // The + sheet, and a kind held in it on its way to Shortcuts.
   const shortcuts = useShortcuts();
@@ -194,14 +199,14 @@ export default function Today() {
         onScroll={onScroll}
         scrollEventThrottle={16}
         contentInsetAdjustmentBehavior="automatic"
-        // An entry opened in its row has a note to type: the keyboard makes room for it.
+        // An entry opened in its row has a note to type: the keyboard makes room for it (on Android, `keyboard`).
         automaticallyAdjustKeyboardInsets
         keyboardShouldPersistTaps="handled"
         style={{ flex: 1, backgroundColor: c.paper }}
         contentContainerStyle={{
           paddingTop: 4,
           paddingHorizontal: 20,
-          paddingBottom: 32 + (Platform.OS === 'android' ? insets.bottom : 0),
+          paddingBottom: 32 + (Platform.OS === 'android' ? insets.bottom : 0) + keyboard,
         }}
       >
         {timers.map((r) => {

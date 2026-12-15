@@ -3,6 +3,7 @@ import { createContext, useContext, useEffect, useState, useSyncExternalStore, t
 import {
   AccessibilityInfo,
   AppState,
+  Platform,
   Text as RNText,
   useColorScheme,
   useWindowDimensions,
@@ -14,7 +15,7 @@ import type { EventKind, PoopColor, Side } from '../data/schema';
 import { glyphParts, strokeFor, type Glyph } from './glyphs';
 import { getSettings, subscribeSettings } from '../data/settings';
 import { isMidnight, nextNightChange } from './midnight';
-import { dark, light, midnight, type Palette } from './palette';
+import { dark, light, midnight, solid as solidOf, type Palette } from './palette';
 
 // MARK: Midnight
 
@@ -77,6 +78,17 @@ export function usePalette(): Palette {
 }
 
 export { solid } from './palette';
+
+/** A switch in ink. On Android the thumb stands out past the track, so there it's the ink itself on a half-strength
+ *  track: the page-coloured thumb an iPhone uses vanished into a dark page. Midnight keeps its warm tint. */
+export function switchColors(c: Palette, on: boolean) {
+  const s = solidOf(c, c.ink);
+  const android = Platform.OS === 'android' && !c.night;
+  return {
+    trackColor: { true: android ? `${c.ink}80` : s.fill, false: c.hairline },
+    thumbColor: on ? (android ? c.ink : s.ink) : c.stone,
+  };
+}
 
 export const sideColor = (c: Palette, side: Side) => (side === 'left' ? c.pine : c.amber);
 

@@ -3,7 +3,7 @@ import { Switch, View } from 'react-native';
 import { updateSettings, useSettings, type AskDetails } from '../../data/settings';
 import { SettingsPage } from '../../features/settings/Page';
 import { Hairline, Section } from '../../ui/components';
-import { solid, Text, usePalette } from '../../ui/theme';
+import { switchColors, Text, usePalette } from '../../ui/theme';
 
 const ROWS: { key: keyof AskDetails; title: string; sub: string }[] = [
   { key: 'peeAmount', title: 'Pee amount', sub: 'Small, medium or large' },
@@ -43,8 +43,7 @@ export default function DetailsSettings() {
                 accessibilityLabel={`Ask for ${r.title.toLowerCase()}`}
                 value={askDetails[r.key]}
                 onValueChange={(on) => updateSettings({ askDetails: { ...askDetails, [r.key]: on } })}
-                trackColor={{ true: solid(c, c.ink).fill, false: c.hairline }}
-                thumbColor={askDetails[r.key] ? solid(c, c.ink).ink : c.stone}
+                {...switchColors(c, askDetails[r.key])}
               />
             </View>
           </View>

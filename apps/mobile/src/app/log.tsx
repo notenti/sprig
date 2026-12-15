@@ -6,7 +6,16 @@
 // bar or a night opens that day here; the arrows step a whole day or range at a time. Opens on today.
 import { haptic } from '../ui/haptics';
 import { router, Stack, useLocalSearchParams } from 'expo-router';
-import { startTransition, useCallback, useDeferredValue, useEffect, useMemo, useState } from 'react';
+import {
+  type ComponentRef,
+  startTransition,
+  useCallback,
+  useDeferredValue,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+} from 'react';
 import Reanimated, { useAnimatedStyle, useSharedValue, withTiming } from 'react-native-reanimated';
 import { ScrollView, StyleSheet, View } from 'react-native';
 import { MS } from '../ui/physics';
@@ -27,6 +36,7 @@ import { AddButton, AddPanel, Ghost, useAdding } from '../features/timeline/AddT
 import { DayList } from '../features/timeline/DayList';
 import { PeriodRhythm } from '../features/timeline/PeriodRhythm';
 import { Hairline, Segmented, useNow } from '../ui/components';
+import { useKeyboardRoom } from '../ui/keyboard';
 import { Icon, solid, Text, usePalette, useReduceMotion } from '../ui/theme';
 
 export default function Log() {
@@ -127,6 +137,20 @@ export default function Log() {
   // The + at the top of a day: carry what was missed onto it (`AddTray.tsx`).
   const add = useAdding(shownDay, now);
   const { setBox, setScroll } = add;
+  // Android makes room for the keyboard here; iOS does it itself (`automaticallyAdjustKeyboardInsets`).
+  const list = useRef<ComponentRef<typeof ScrollView> | null>(null);
+  const keepScroll = useCallback(
+    (v: ComponentRef<typeof ScrollView> | null) => {
+      list.current = v;
+      setScroll(v);
+    },
+    [setScroll],
+  );
+  const listY = useRef(0);
+  const keyboard = useKeyboardRoom(
+    useCallback(() => list.current, []),
+    useCallback(() => listY.current, []),
+  );
   // Range has nothing to add onto: leaving the day folds the panel away, so it isn't still open on coming back.
   const { setOpen } = add;
   useEffect(() => {
@@ -207,15 +231,18 @@ export default function Log() {
               {/* An entry opened in its row has a note to type: the keyboard makes room for it. While something is
                   carried onto the day the list holds still, and scrolls only under it at the edges. */}
               <ScrollView
-                ref={setScroll}
+                ref={keepScroll}
                 scrollEnabled={!add.still}
-                onScroll={(e) => add.onScroll(e.nativeEvent.contentOffset.y)}
+                onScroll={(e) => {
+                  listY.current = e.nativeEvent.contentOffset.y;
+                  add.onScroll(e.nativeEvent.contentOffset.y);
+                }}
                 scrollEventThrottle={16}
                 onContentSizeChange={(_w, h) => add.onContent(h)}
                 onLayout={(e) => add.onFrame(e.nativeEvent.layout.height)}
                 automaticallyAdjustKeyboardInsets
                 keyboardShouldPersistTaps="handled"
-                contentContainerStyle={{ paddingHorizontal: 20, paddingTop: 8, paddingBottom: 32 }}
+                contentContainerStyle={{ paddingHorizontal: 20, paddingTop: 8, paddingBottom: 32 + keyboard }}
               >
                 {dayPage}
               </ScrollView>

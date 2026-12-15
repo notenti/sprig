@@ -103,6 +103,15 @@ export const midnight: Palette = {
 /** A soft fill in a woodland color, for controls and selected states (Theme.tint). */
 export const tint = (hex: string, pressed = false) => hex + (pressed ? '3D' : '21');
 
+/** A color at `alpha` laid over `under`, as one opaque color: it looks the same as the see-through one, but hides
+ *  what's drawn behind it (a chart's average line behind its quieter bars). */
+export function over(hex: string, alpha: number, under: string): string {
+  const a = parseInt(hex.slice(1, 7), 16);
+  const b = parseInt(under.slice(1, 7), 16);
+  const ch = (s: number) => Math.round(((a >> s) & 255) * alpha + ((b >> s) & 255) * (1 - alpha));
+  return `#${[16, 8, 0].map((s) => ch(s).toString(16).padStart(2, '0')).join('')}`;
+}
+
 /**
  * A solid button or tile in a color: its fill, and the ink for what's on it. At Midnight a strong tint
  * with the color as ink, so no block of color lights a dark room.
