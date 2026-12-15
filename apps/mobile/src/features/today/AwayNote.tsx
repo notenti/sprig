@@ -5,7 +5,8 @@
 // AwaySummaryView is what the sheet shows.
 import { router, useFocusEffect } from 'expo-router';
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
-import { View } from 'react-native';
+import { Platform, View } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { awaySummary, useAway, type AwaySummary } from '../../data/away';
 import { dateTime, duration, time } from '../../data/format';
 import { useEntries } from '../../data/log';
@@ -52,11 +53,14 @@ export function AwaySummaryView({
   onDone: () => void;
 }) {
   const c = usePalette();
+  // iOS sizes the sheet clear of the home indicator; Android's runs under the gesture bar.
+  const insets = useSafeAreaInsets();
+  const bottom = Platform.OS === 'android' ? insets.bottom : 0;
   const since = from >= startOfDay(to) ? time(from) : dateTime(from);
   const rows = [feedRow(s), diaperRow(s), sleepRow(s)].filter((r) => r !== null);
 
   return (
-    <View style={{ paddingHorizontal: 20, paddingTop: 28, paddingBottom: 16 }}>
+    <View style={{ paddingHorizontal: 20, paddingTop: 28, paddingBottom: 16 + bottom }}>
       <Text variant="title2" weight={700} accessibilityRole="header">
         While you were away
       </Text>
