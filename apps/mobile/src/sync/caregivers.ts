@@ -13,19 +13,31 @@ export type Caregiver = CaregiverLink & { token: string | null };
 
 export async function caregivers(): Promise<Caregiver[]> {
   const { links } = await request<CaregiversResponse>('/caregivers');
-  return Promise.all(links.map(async (l) => ({ ...l, token: await SecureStore.getItemAsync(tokenKey(l.id)).catch(() => null) })));
+  return Promise.all(
+    links.map(async (l) => ({
+      ...l,
+      token: await SecureStore.getItemAsync(tokenKey(l.id)).catch(() => null),
+    })),
+  );
 }
 
 export async function addCaregiver(name: string, baby: string | null): Promise<Caregiver> {
-  const made = await request<CaregiverCreated>('/caregivers', { method: 'POST', body: JSON.stringify({ name, baby }) });
+  const made = await request<CaregiverCreated>('/caregivers', {
+    method: 'POST',
+    body: JSON.stringify({ name, baby }),
+  });
   await SecureStore.setItemAsync(tokenKey(made.id), made.token);
   return made;
 }
 
-export const renewCaregiver = (id: string) => request<CaregiverLink>('/caregivers/renew', { method: 'POST', body: JSON.stringify({ id }) });
+export const renewCaregiver = (id: string) =>
+  request<CaregiverLink>('/caregivers/renew', { method: 'POST', body: JSON.stringify({ id }) });
 
 export async function revokeCaregiver(id: string) {
-  await request<void>('/caregivers/revoke', { method: 'POST', body: JSON.stringify({ id }) }).catch((e: { code?: string }) => {
+  await request<void>('/caregivers/revoke', {
+    method: 'POST',
+    body: JSON.stringify({ id }),
+  }).catch((e: { code?: string }) => {
     // Already gone (another phone revoked it) is done.
     if (e.code !== 'link_not_found') throw e;
   });

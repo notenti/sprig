@@ -20,13 +20,37 @@ export const RULER_MINUTES = 60;
  * When something running started, on the ruler: its right end is the start as it was when it opened, so dragging back
  * to the right undoes it. `onMove` saves the new start when the marker is let go.
  */
-export function StartedRuler({ at, earlier, onMove, surface, max = RULER_MINUTES }: { at: number; earlier: string; onMove: (at: number) => void; surface?: Surface; max?: number }) {
+export function StartedRuler({
+  at,
+  earlier,
+  onMove,
+  surface,
+  max = RULER_MINUTES,
+}: {
+  at: number;
+  earlier: string;
+  onMove: (at: number) => void;
+  surface?: Surface;
+  max?: number;
+}) {
   const [origin] = useState(at);
   const [back, setBack] = useState(0);
   return (
     <View>
-      <Line left={earlier} right={back === 0 ? 'As tapped' : `${time(origin - back * MINUTE)} · ${back} min earlier`} surface={surface} />
-      <TimeRuler end={origin} back={back} max={Math.min(RULER_MINUTES, max)} onChange={setBack} onRelease={(m) => onMove(origin - m * MINUTE)} label={earlier} surface={surface} />
+      <Line
+        left={earlier}
+        right={back === 0 ? 'As tapped' : `${time(origin - back * MINUTE)} · ${back} min earlier`}
+        surface={surface}
+      />
+      <TimeRuler
+        end={origin}
+        back={back}
+        max={Math.min(RULER_MINUTES, max)}
+        onChange={setBack}
+        onRelease={(m) => onMove(origin - m * MINUTE)}
+        label={earlier}
+        surface={surface}
+      />
     </View>
   );
 }
@@ -34,8 +58,21 @@ export function StartedRuler({ at, earlier, onMove, surface, max = RULER_MINUTES
 /** A reveal's label on the left, in the surface's ink a little faint, and what it's set to on the right. */
 export function Line({ left, right, surface }: { left: string; right?: string; surface?: Surface }) {
   return (
-    <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'baseline', gap: 8 }}>
-      <Text variant="footnote" weight={600} tone="secondary" color={surface?.ink} style={{ opacity: surface ? 0.75 : 1 }}>
+    <View
+      style={{
+        flexDirection: 'row',
+        justifyContent: 'space-between',
+        alignItems: 'baseline',
+        gap: 8,
+      }}
+    >
+      <Text
+        variant="footnote"
+        weight={600}
+        tone="secondary"
+        color={surface?.ink}
+        style={{ opacity: surface ? 0.75 : 1 }}
+      >
         {left}
       </Text>
       {right && (
@@ -53,7 +90,12 @@ export function TimerUnfold({ running, surface }: { running: EventEntry; surface
   const sleep = running.kind === 'sleep';
   return (
     <View style={{ paddingHorizontal: 14, paddingTop: 4, paddingBottom: 14, gap: 12 }}>
-      <StartedRuler at={running.at} earlier={sleep ? 'Fell asleep earlier' : 'Started earlier'} onMove={(at) => Tracker.moveStart(running.id, at)} surface={surface} />
+      <StartedRuler
+        at={running.at}
+        earlier={sleep ? 'Fell asleep earlier' : 'Started earlier'}
+        onMove={(at) => Tracker.moveStart(running.id, at)}
+        surface={surface}
+      />
       {sleep && (
         <>
           <View style={{ gap: 6 }}>
@@ -67,7 +109,10 @@ export function TimerUnfold({ running, surface }: { running: EventEntry; surface
                 Tracker.setSleepDetail(running.id, { sleepQuality });
                 haptic.select();
               }}
-              options={SLEEP_QUALITIES.map((q) => ({ value: q, title: q === 'wokeOften' ? 'Waking a lot' : QUALITY_TITLES[q] }))}
+              options={SLEEP_QUALITIES.map((q) => ({
+                value: q,
+                title: q === 'wokeOften' ? 'Waking a lot' : QUALITY_TITLES[q],
+              }))}
             />
           </View>
           <View style={{ gap: 6 }}>

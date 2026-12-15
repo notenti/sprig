@@ -24,7 +24,8 @@ export type Draft =
 export type AddKind = Draft['kind'];
 
 /** How long a draft lasts from its start: a sleep to its end, a feed its sides one after the other, else a moment. */
-export const draftLength = (d: Draft) => (d.kind === 'sleep' ? d.end - d.start : d.kind === 'feed' ? (d.left + d.right) * MIN : 0);
+export const draftLength = (d: Draft) =>
+  d.kind === 'sleep' ? d.end - d.start : d.kind === 'feed' ? (d.left + d.right) * MIN : 0;
 
 /** A draft moved whole to start at `at`, ending by `now`. */
 export function startAt(d: Draft, at: number, now: number): Draft {
@@ -45,7 +46,11 @@ export type Spot = { at: number; mid: number };
  * two places. The time runs across the gap from the row above to the row below; past the first or last row it goes
  * an hour back or an hour and a half on.
  */
-export function place(spots: readonly Spot[], y: number, o: { was?: number | null; gap: number; lo: number; hi: number }) {
+export function place(
+  spots: readonly Spot[],
+  y: number,
+  o: { was?: number | null; gap: number; lo: number; hi: number },
+) {
   const n = spots.length;
   if (n === 0) return { slot: 0, at: snap((o.lo + o.hi) / 2) };
   let slot = o.was ?? spots.filter((s) => s.mid < y).length;
@@ -53,7 +58,10 @@ export function place(spots: readonly Spot[], y: number, o: { was?: number | nul
   while (slot > 0 && y < spots[slot - 1].mid) slot--;
   while (slot < n && y > spots[slot].mid + o.gap) slot++;
   const prev = slot > 0 ? spots[slot - 1] : { at: spots[0].at - HOUR, mid: spots[0].mid - 60 };
-  const next = slot < n ? { at: spots[slot].at, mid: spots[slot].mid + o.gap } : { at: spots[n - 1].at + 1.5 * HOUR, mid: spots[n - 1].mid + o.gap + 60 };
+  const next =
+    slot < n
+      ? { at: spots[slot].at, mid: spots[slot].mid + o.gap }
+      : { at: spots[n - 1].at + 1.5 * HOUR, mid: spots[n - 1].mid + o.gap + 60 };
   const span = next.mid - prev.mid;
   const f = span > 0 ? Math.min(1, Math.max(0, (y - prev.mid) / span)) : 0;
   const at = snap(prev.at + f * (next.at - prev.at));

@@ -9,7 +9,12 @@ import { renderSinceLastFeed, WIDGET_NAME } from './SinceLastFeedWidget';
 
 // A headless JS task: on add, on the 30-minute update, on resize and on taps. It may run with the
 // app closed, so it loads the store itself and writes through the Tracker like the app does.
-export async function widgetTaskHandler({ widgetInfo, widgetAction, clickAction, renderWidget }: WidgetTaskHandlerProps) {
+export async function widgetTaskHandler({
+  widgetInfo,
+  widgetAction,
+  clickAction,
+  renderWidget,
+}: WidgetTaskHandlerProps) {
   if (widgetAction === 'WIDGET_DELETED') return;
   await whenReady();
   const acted = widgetAction === 'WIDGET_CLICK' && runAction(clickAction);
@@ -24,7 +29,12 @@ export async function widgetTaskHandler({ widgetInfo, widgetAction, clickAction,
     // A feed started, paused or finished here shows in the other widget and the notification too:
     // the task may run with the app closed, when nothing else would redraw them.
     await requestWidgetUpdate(
-      quick ? { widgetName: WIDGET_NAME, renderWidget: (info) => renderSinceLastFeed(state, info) } : { widgetName: QUICK_LOG_NAME, renderWidget: () => renderQuickLog(state) },
+      quick
+        ? {
+            widgetName: WIDGET_NAME,
+            renderWidget: (info) => renderSinceLastFeed(state, info),
+          }
+        : { widgetName: QUICK_LOG_NAME, renderWidget: () => renderQuickLog(state) },
     ).catch(() => undefined);
     syncFeedNotification(state);
   }

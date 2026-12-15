@@ -25,7 +25,9 @@ export function lighter(hex: string, by: number, toward: string) {
   const t = parseInt(toward.slice(1, 7), 16);
   const ch = (x: number, s: number) => (x >> s) & 255;
   const mix = (s: number) => Math.round(ch(n, s) + (ch(t, s) - ch(n, s)) * by);
-  const r = mix(16), g = mix(8), b = mix(0);
+  const r = mix(16),
+    g = mix(8),
+    b = mix(0);
   return `#${((r << 16) | (g << 8) | b).toString(16).padStart(6, '0')}`;
 }
 
@@ -81,7 +83,13 @@ export function LinkRow({ title, subtitle, onPress }: { title: string; subtitle:
       onPress={onPress}
       accessibilityRole="button"
       accessibilityLabel={`${title}, ${subtitle}`}
-      style={{ minHeight: 56, paddingVertical: 8, flexDirection: 'row', alignItems: 'center', gap: 12 }}
+      style={{
+        minHeight: 56,
+        paddingVertical: 8,
+        flexDirection: 'row',
+        alignItems: 'center',
+        gap: 12,
+      }}
     >
       <View style={{ flex: 1, gap: 2 }}>
         <Text variant="body" weight={600}>

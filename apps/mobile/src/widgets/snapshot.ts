@@ -1,7 +1,17 @@
 // What the widgets show, computed from the log. Times are epoch ms here; ios.ts converts them
 // for Swift (targets/widget/WidgetSnapshot.swift).
 import { lastSide, nextStartSide, runningSegment, runs, type SideRun } from '../data/model';
-import { activeFeed, dayCounts, lastEvent, lastFinishedFeed, lastPee, lastPoop, onDay, startOfDay, toiletRow } from '../data/queries';
+import {
+  activeFeed,
+  dayCounts,
+  lastEvent,
+  lastFinishedFeed,
+  lastPee,
+  lastPoop,
+  onDay,
+  startOfDay,
+  toiletRow,
+} from '../data/queries';
 import type { Entry, Side } from '../data/schema';
 
 export type Nursing = {

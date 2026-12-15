@@ -27,7 +27,11 @@ const ASKED_SHOWN = 3;
 
 /** The shown baby's ticked milestones, for the report. */
 const reportMilestones = () =>
-  tickedList(tickedMilestones()).map((m) => ({ text: m.text, age: CDC_AGES.find((a) => a.months === m.months)!.title, at: m.at }));
+  tickedList(tickedMilestones()).map((m) => ({
+    text: m.text,
+    age: CDC_AGES.find((a) => a.months === m.months)!.title,
+    at: m.at,
+  }));
 
 export default function Doctor() {
   const { divider, scrollProps } = useHeaderDivider();
@@ -46,13 +50,22 @@ export default function Doctor() {
     setBusy(true);
     try {
       const baby = currentBaby();
-      const { uri } = await Print.printToFileAsync({ html: reportHTML(entries(), { ...baby, milestones: reportMilestones() }, days) });
+      const { uri } = await Print.printToFileAsync({
+        html: reportHTML(entries(), { ...baby, milestones: reportMilestones() }, days),
+      });
       // A readable name for the file the doctor's office receives: "Sprig report Wren 2026-12-10.pdf".
       const day = new Date().toLocaleDateString('en-CA');
-      const named = new File(Paths.cache, `Sprig report ${baby.name.replace(/[\\/:*?"<>|]+/g, ' ').trim() || 'baby'} ${day}.pdf`);
+      const named = new File(
+        Paths.cache,
+        `Sprig report ${baby.name.replace(/[\\/:*?"<>|]+/g, ' ').trim() || 'baby'} ${day}.pdf`,
+      );
       if (named.exists) named.delete();
-      new File(uri).move(named);
-      await Share.shareAsync(named.uri, { mimeType: 'application/pdf', dialogTitle: 'Sprig report', UTI: 'com.adobe.pdf' });
+      await new File(uri).move(named);
+      await Share.shareAsync(named.uri, {
+        mimeType: 'application/pdf',
+        dialogTitle: 'Sprig report',
+        UTI: 'com.adobe.pdf',
+      });
     } catch (error) {
       Alert.alert("Couldn't make the report", String(error));
     } finally {
@@ -66,7 +79,15 @@ export default function Doctor() {
       <ScrollView {...scrollProps} contentContainerStyle={{ paddingHorizontal: 20, paddingBottom: 40 }}>
         <Section title="Next checkup" sub={checkupLine(visit, current.birth, now)} top={4}>
           {visit && (
-            <LineButton onPress={() => router.push({ pathname: '/event', params: { kind: 'growth', visit: '1' } })} accessibilityHint="Opens growth, marked as a well visit, for what was measured">
+            <LineButton
+              onPress={() =>
+                router.push({
+                  pathname: '/event',
+                  params: { kind: 'growth', visit: '1' },
+                })
+              }
+              accessibilityHint="Opens growth, marked as a well visit, for what was measured"
+            >
               <ButtonLabel title="Log the visit" glyph="growth" center />
             </LineButton>
           )}
@@ -74,9 +95,27 @@ export default function Doctor() {
 
         <Section
           title="To ask"
-          sub={open.length === 0 ? (done.length ? 'All asked' : 'Nothing yet') : open.length === 1 ? '1 to ask' : `${open.length} to ask`}
-          action={<PillButton title="Add" onPress={() => router.push('/question')} hint="Opens Ask the doctor to note a question" />}
-          footer={open.length === 0 && done.length === 0 ? 'Note it when you think of it: it’s listed here, and on the doctor report, for the next visit.' : undefined}
+          sub={
+            open.length === 0
+              ? done.length
+                ? 'All asked'
+                : 'Nothing yet'
+              : open.length === 1
+                ? '1 to ask'
+                : `${open.length} to ask`
+          }
+          action={
+            <PillButton
+              title="Add"
+              onPress={() => router.push('/question')}
+              hint="Opens Ask the doctor to note a question"
+            />
+          }
+          footer={
+            open.length === 0 && done.length === 0
+              ? 'Note it when you think of it: it’s listed here, and on the doctor report, for the next visit.'
+              : undefined
+          }
         >
           {open.map((q, i) => (
             <QuestionRow key={q.id} q={q} first={i === 0} />
@@ -106,7 +145,12 @@ export default function Doctor() {
               options={PERIODS.map((d) => ({ value: d, title: `${d} days` }))}
             />
             <LineButton look={{ kind: 'solid', color: c.ink }} onPress={share} disabled={busy}>
-              <ButtonLabel title={busy ? 'Making the report…' : 'Share PDF'} glyph="report" color={solid(c, c.ink).ink} center />
+              <ButtonLabel
+                title={busy ? 'Making the report…' : 'Share PDF'}
+                glyph="report"
+                color={solid(c, c.ink).ink}
+                center
+              />
             </LineButton>
           </View>
         </Section>

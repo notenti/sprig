@@ -18,10 +18,10 @@ How Sprig gets from the family's phones to anyone's, for free. Written 2026-12-1
 Storage isn't the problem: a year of heavy logging is about 9,000 entries, roughly 10–20 MB per household, and
 families who never share cost nothing. A public launch needs Workers Paid ($5/month); rough scale:
 
-| Sharing households | Monthly |
-| --- | --- |
-| Up to ~1,000 | the $5 plan |
-| ~10,000 | tens of dollars |
+| Sharing households | Monthly         |
+| ------------------ | --------------- |
+| Up to ~1,000       | the $5 plan     |
+| ~10,000            | tens of dollars |
 
 The cost that grows fastest is SQLite rows read: each time a `Household` wakes, it loads its whole log
 (`apps/server/src/household.ts`), many times a day. Fix it if the bill says so.

@@ -28,7 +28,13 @@ export function QuestionRow({ q, first }: { q: EventEntry; first: boolean }) {
         >
           <Icon name={isAsked ? 'check' : 'question'} role="lead" text="body" color={isAsked ? c.tertiary : c.ink} />
           <View style={{ flex: 1, gap: 2 }}>
-            <Text variant="body" weight={500} tone={isAsked ? 'tertiary' : 'ink'} numberOfLines={3} style={isAsked && { textDecorationLine: 'line-through' }}>
+            <Text
+              variant="body"
+              weight={500}
+              tone={isAsked ? 'tertiary' : 'ink'}
+              numberOfLines={3}
+              style={isAsked && { textDecorationLine: 'line-through' }}
+            >
               {q.text}
             </Text>
             <Text variant="footnote" tone="secondary">

@@ -44,7 +44,13 @@ export function Rolling({ value, n, ticking, fit, label, style, ...text }: Rolli
   const shrink = fit && box.room > 0 && box.need > box.room ? box.room / box.need : 1;
   const row = (
     <View
-      style={{ flexDirection: 'row', alignSelf: 'flex-start', flexShrink: 0, transform: [{ scale: Math.min(1, shrink) }], transformOrigin: 'left center' }}
+      style={{
+        flexDirection: 'row',
+        alignSelf: 'flex-start',
+        flexShrink: 0,
+        transform: [{ scale: Math.min(1, shrink) }],
+        transformOrigin: 'left center',
+      }}
       onLayout={fit ? (e) => setBox((b) => ({ ...b, need: e.nativeEvent.layout.width })) : undefined}
     >
       {chars.map((ch, i) => (
@@ -58,7 +64,7 @@ export function Rolling({ value, n, ticking, fit, label, style, ...text }: Rolli
       accessible
       accessibilityRole="text"
       accessibilityLabel={label ?? value}
-      style={[{ minWidth: 0 }, fit && { alignSelf: 'stretch', flexDirection: 'row' }, style as object]}
+      style={[{ minWidth: 0 }, fit && { alignSelf: 'stretch', flexDirection: 'row' }, style]}
       onLayout={fit ? (e) => setBox((b) => ({ ...b, room: e.nativeEvent.layout.width })) : undefined}
     >
       {row}
@@ -97,12 +103,31 @@ function Char({ ch, dir, still, text }: { ch: string; dir: 1 | -1; still: boolea
   );
 }
 
-function Face({ k, pos, line, dir, text, current, children }: { k: number; pos: SharedValue<number>; line: SharedValue<number>; dir: 1 | -1; text: TextProps; current?: boolean; children: string }) {
+function Face({
+  k,
+  pos,
+  line,
+  dir,
+  text,
+  current,
+  children,
+}: {
+  k: number;
+  pos: SharedValue<number>;
+  line: SharedValue<number>;
+  dir: 1 | -1;
+  text: TextProps;
+  current?: boolean;
+  children: string;
+}) {
   const style = useAnimatedStyle(() => {
     // Until the line is measured, only the current face shows, where it rests.
     if (line.value === 0) return { opacity: current ? 1 : 0, transform: [{ translateY: 0 }] };
     const off = k - pos.value;
-    return { opacity: Math.abs(off) >= 1 && !current ? 0 : 1, transform: [{ translateY: dir * off * line.value }] };
+    return {
+      opacity: Math.abs(off) >= 1 && !current ? 0 : 1,
+      transform: [{ translateY: dir * off * line.value }],
+    };
   });
   return (
     <Reanimated.View style={[{ position: 'absolute', top: 0, left: 0, right: 0, alignItems: 'center' }, style]}>

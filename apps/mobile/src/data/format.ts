@@ -14,7 +14,9 @@ export function uses24Hour(): boolean {
 
 /** Hour and minute, in the 12- or 24-hour clock this phone shows. Every clock time goes through this. */
 export const clockOptions = (): Intl.DateTimeFormatOptions =>
-  uses24Hour() ? { hour: '2-digit', minute: '2-digit', hourCycle: 'h23' } : { hour: 'numeric', minute: '2-digit', hourCycle: 'h12' };
+  uses24Hour()
+    ? { hour: '2-digit', minute: '2-digit', hourCycle: 'h23' }
+    : { hour: 'numeric', minute: '2-digit', hourCycle: 'h12' };
 
 /** "45m", "1h 5m", "2h", "40s"; past a day "1d 6h", and from two days whole days, "3d", like `since`. */
 export function duration(seconds: number) {
@@ -111,7 +113,8 @@ export function dayTitle(day: number, now = Date.now()) {
 }
 
 /** "Mar 4, 2:15 PM" or "Mar 4, 14:15" */
-export const dateTime = (at: number) => new Date(at).toLocaleString([], { month: 'short', day: 'numeric', ...clockOptions() });
+export const dateTime = (at: number) =>
+  new Date(at).toLocaleString([], { month: 'short', day: 'numeric', ...clockOptions() });
 
 export const capitalize = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
 
@@ -120,8 +123,10 @@ export function age(birth: number, now = Date.now()) {
   const days = Math.floor((now - birth) / 86_400_000);
   if (days < 0) return null;
   if (days < 14) return days === 1 ? '1 day old' : `${days} days old`;
-  const b = new Date(birth), n = new Date(now);
-  const months = (n.getFullYear() - b.getFullYear()) * 12 + n.getMonth() - b.getMonth() - (n.getDate() < b.getDate() ? 1 : 0);
+  const b = new Date(birth),
+    n = new Date(now);
+  const months =
+    (n.getFullYear() - b.getFullYear()) * 12 + n.getMonth() - b.getMonth() - (n.getDate() < b.getDate() ? 1 : 0);
   if (months < 3) return `${Math.floor(days / 7)} weeks old`;
   if (months < 24) return `${months} months old`;
   const years = Math.floor(months / 12);

@@ -10,7 +10,13 @@
 // Reduce Motion keeps the fills and the dimming but drops the scale.
 import { type ReactNode } from 'react';
 import { Pressable, type PressableProps, type StyleProp, type ViewStyle } from 'react-native';
-import Reanimated, { interpolateColor, useAnimatedStyle, useSharedValue, withSpring, withTiming } from 'react-native-reanimated';
+import Reanimated, {
+  interpolateColor,
+  useAnimatedStyle,
+  useSharedValue,
+  withSpring,
+  withTiming,
+} from 'react-native-reanimated';
 import { MS, PRESS_SCALE, SPRINGS } from './physics';
 import { useReduceMotion } from './theme';
 
@@ -31,7 +37,18 @@ export type PressProps = Omit<PressableProps, 'style' | 'children'> & {
 };
 
 /** A Pressable that answers on the UI thread: see the top of this file. */
-export function Press({ give = 'scale', scale = PRESS_SCALE.button, fill, dim = 0.55, style, onPressIn, onPressOut, disabled, children, ...pressable }: PressProps) {
+export function Press({
+  give = 'scale',
+  scale = PRESS_SCALE.button,
+  fill,
+  dim = 0.55,
+  style,
+  onPressIn,
+  onPressOut,
+  disabled,
+  children,
+  ...pressable
+}: PressProps) {
   const reduce = useReduceMotion();
   // 0 at rest, 1 pressed: the fill, the dimming and the scale all read it.
   const p = useSharedValue(0);
@@ -41,7 +58,10 @@ export function Press({ give = 'scale', scale = PRESS_SCALE.button, fill, dim = 
   const pressed = fill?.pressed;
   const animated = useAnimatedStyle(() => {
     return {
-      ...(rest !== undefined && pressed !== undefined && { backgroundColor: interpolateColor(p.value, [0, 1], [rest, pressed]) }),
+      ...(rest !== undefined &&
+        pressed !== undefined && {
+          backgroundColor: interpolateColor(p.value, [0, 1], [rest, pressed]),
+        }),
       ...(give === 'fade' && { opacity: 1 - (1 - dim) * p.value }),
       // Always there, at 1 when it doesn't give, so a tile that switches `give` never drops its transform.
       transform: [{ scale: s.value }],

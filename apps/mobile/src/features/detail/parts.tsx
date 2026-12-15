@@ -10,14 +10,33 @@ import * as D from './context';
 export function FactGrid({ facts }: { facts: D.Fact[] }) {
   const c = usePalette();
   return (
-    <View style={{ flexDirection: 'row', flexWrap: 'wrap', columnGap: 28, rowGap: 12, paddingVertical: 16 }}>
+    <View
+      style={{
+        flexDirection: 'row',
+        flexWrap: 'wrap',
+        columnGap: 28,
+        rowGap: 12,
+        paddingVertical: 16,
+      }}
+    >
       {facts.map((f) => (
         <View key={f.label} accessible style={{ gap: 2 }}>
           <Text variant="footnote" tone="secondary">
             {f.label}
           </Text>
           <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
-            {f.swatch && <View style={{ width: 10, height: 10, borderRadius: 5, backgroundColor: POOP_SWATCH[f.swatch], borderWidth: f.swatch === 'white' ? 1 : 0, borderColor: c.hairline }} />}
+            {f.swatch && (
+              <View
+                style={{
+                  width: 10,
+                  height: 10,
+                  borderRadius: 5,
+                  backgroundColor: POOP_SWATCH[f.swatch],
+                  borderWidth: f.swatch === 'white' ? 1 : 0,
+                  borderColor: c.hairline,
+                }}
+              />
+            )}
             <Text weight={600} figures color={f.side ? sideColor(c, f.side) : c.ink}>
               {f.value}
             </Text>
@@ -50,7 +69,15 @@ const LABEL = 140;
 
 /** Seven daily bars, the entry's day in full colour and the rest quieter, that day's value above
  *  it and a dashed line at the average of the days before. */
-export function WeekBars({ chart, now, compact }: { chart: D.WeekChart; now: number; /** Under an entry's row: shorter, its title quieter. */ compact?: boolean }) {
+export function WeekBars({
+  chart,
+  now,
+  compact,
+}: {
+  chart: D.WeekChart;
+  now: number;
+  /** Under an entry's row: shorter, its title quieter. */ compact?: boolean;
+}) {
   const c = usePalette();
   const reduceMotion = useReduceMotion();
   const [width, setWidth] = useState(0);
@@ -70,7 +97,11 @@ export function WeekBars({ chart, now, compact }: { chart: D.WeekChart; now: num
         onLayout={(ev) => setWidth(ev.nativeEvent.layout.width)}
         accessible
         accessibilityLabel={chart.title}
-        accessibilityValue={{ text: chart.bars.map((b) => `${new Date(b.day).toLocaleDateString([], { weekday: 'long' })} ${chart.format(b.value)}`).join(', ') }}
+        accessibilityValue={{
+          text: chart.bars
+            .map((b) => `${new Date(b.day).toLocaleDateString([], { weekday: 'long' })} ${chart.format(b.value)}`)
+            .join(', '),
+        }}
       >
         {width > 0 && (
           <View importantForAccessibility="no-hide-descendants" accessibilityElementsHidden>
@@ -87,8 +118,25 @@ export function WeekBars({ chart, now, compact }: { chart: D.WeekChart; now: num
                   frontColor: isDay ? tint : `${tint}59`,
                   topLabelComponent: isDay
                     ? () => (
-                        <View style={{ width: LABEL, marginBottom: 4, transform: [{ translateX: shift }], alignItems: shift < 0 ? 'flex-end' : shift > 0 ? 'flex-start' : 'center' }}>
-                          <Text variant="caption" weight={600} figures numberOfLines={1} style={{ backgroundColor: c.paper, paddingHorizontal: 3, borderRadius: 3 }}>
+                        <View
+                          style={{
+                            width: LABEL,
+                            marginBottom: 4,
+                            transform: [{ translateX: shift }],
+                            alignItems: shift < 0 ? 'flex-end' : shift > 0 ? 'flex-start' : 'center',
+                          }}
+                        >
+                          <Text
+                            variant="caption"
+                            weight={600}
+                            figures
+                            numberOfLines={1}
+                            style={{
+                              backgroundColor: c.paper,
+                              paddingHorizontal: 3,
+                              borderRadius: 3,
+                            }}
+                          >
                             {chart.format(b.value) + (isToday ? ' so far' : '')}
                           </Text>
                         </View>
@@ -121,7 +169,13 @@ export function WeekBars({ chart, now, compact }: { chart: D.WeekChart; now: num
                 dashWidth: 3,
                 dashGap: 3,
                 labelText: avg !== null ? `avg ${chart.format(avg)}` : '',
-                labelTextStyle: { ...font(SIZES.caption), color: c.secondary, backgroundColor: c.paper, paddingHorizontal: 3, top: -16 },
+                labelTextStyle: {
+                  ...font(SIZES.caption),
+                  color: c.secondary,
+                  backgroundColor: c.paper,
+                  paddingHorizontal: 3,
+                  top: -16,
+                },
               }}
               isAnimated={!reduceMotion}
               animationDuration={400}
@@ -132,4 +186,3 @@ export function WeekBars({ chart, now, compact }: { chart: D.WeekChart; now: num
     </View>
   );
 }
-

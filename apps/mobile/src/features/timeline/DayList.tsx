@@ -45,7 +45,17 @@ type Line =
   | { type: 'carry'; key: 'carry'; at: number; kind: AddKind; part: number }
   | { type: 'draft'; key: 'draft'; at: number; part: number };
 
-export function DayList({ log, day, now, adding }: { log: readonly Entry[]; day: number; now: number; adding?: Adding }) {
+export function DayList({
+  log,
+  day,
+  now,
+  adding,
+}: {
+  log: readonly Entry[];
+  day: number;
+  now: number;
+  adding?: Adding;
+}) {
   // A row opens in place (`OpenRow`); a new day (this list is drawn afresh) starts with them all folded.
   const opens = useOpenRows();
   const model = useMemo(() => dayModel(log, day, now), [log, day, now]);
@@ -176,7 +186,13 @@ export function DayList({ log, day, now, adding }: { log: readonly Entry[]; day:
       {flat.map((f) =>
         f.head !== undefined ? (
           <Reanimated.View key={f.key} layout={ROW_LAYOUT}>
-            <Text variant="footnote" weight={600} tone="secondary" accessibilityRole="header" style={{ paddingTop: 18, paddingBottom: 2 }}>
+            <Text
+              variant="footnote"
+              weight={600}
+              tone="secondary"
+              accessibilityRole="header"
+              style={{ paddingTop: 18, paddingBottom: 2 }}
+            >
               {PARTS[f.head].title}
             </Text>
           </Reanimated.View>
@@ -358,7 +374,9 @@ const DayRow = memo(function DayRow({
       // Under the badge: the words' column (INSET) is too narrow for the fields.
       inset={78}
       onToggle={() => onToggle(e.id)}
-      label={[yesterday ? `${time(e.at)} yesterday` : time(e.at), title, ...notes, gap && `${gap} after the last feed`].filter(Boolean).join(', ')}
+      label={[yesterday ? `${time(e.at)} yesterday` : time(e.at), title, ...notes, gap && `${gap} after the last feed`]
+        .filter(Boolean)
+        .join(', ')}
       style={{
         flexDirection: 'row',
         alignItems: 'center',

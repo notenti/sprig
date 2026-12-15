@@ -6,7 +6,24 @@ import type { Palette } from '../../ui/palette';
 import { widgetPalettes } from './palettes';
 import { FINISH, LOG_BOTH, LOG_PEE, LOG_POOP, PAUSE, POTTY_BOTH, POTTY_PEE, POTTY_POOP, startAction } from '../actions';
 import { lastFedAt, type WidgetState } from '../snapshot';
-import { G, GAP, TILE_GLYPH, Label, Row, sideColor, sideLook, solidLook, Space, Frame, Tile, TILE_RADIUS, tintedLook, washLook, hex, type Look } from './parts';
+import {
+  G,
+  GAP,
+  TILE_GLYPH,
+  Label,
+  Row,
+  sideColor,
+  sideLook,
+  solidLook,
+  Space,
+  Frame,
+  Tile,
+  TILE_RADIUS,
+  tintedLook,
+  washLook,
+  hex,
+  type Look,
+} from './parts';
 import type { Glyph } from '../../ui/glyphs';
 
 // Today's Feed and Diaper blocks in a 2 × 2, like the iPhone's small Quick Log. Idle: start the side
@@ -45,7 +62,15 @@ function QuickLog({ s, c }: { s: WidgetState; c: Palette }) {
               label={sideName(other(side))}
               c={c}
             />,
-            <Tile key="done" action={FINISH} a11y="Finish the feed" look={solidLook(c, c.ink)} glyph="check" label="Done" c={c} />,
+            <Tile
+              key="done"
+              action={FINISH}
+              a11y="Finish the feed"
+              look={solidLook(c, c.ink)}
+              glyph="check"
+              label="Done"
+              c={c}
+            />,
           ]}
         </Row>
       </Frame>
@@ -66,8 +91,24 @@ function QuickLog({ s, c }: { s: WidgetState; c: Palette }) {
       <Space h={GAP} />
       <Row flex={4}>
         {[
-          <Tile key="pee" action={s.potty ? POTTY_PEE : LOG_PEE} a11y={s.potty ? 'Log pee in the potty' : 'Log pee'} look={solidLook(c, c.rain)} glyph="pee" label="Pee" c={c} />,
-          <Tile key="poop" action={s.potty ? POTTY_POOP : LOG_POOP} a11y={s.potty ? 'Log poop in the potty' : 'Log poop'} look={solidLook(c, c.bark)} glyph="poop" label="Poop" c={c} />,
+          <Tile
+            key="pee"
+            action={s.potty ? POTTY_PEE : LOG_PEE}
+            a11y={s.potty ? 'Log pee in the potty' : 'Log pee'}
+            look={solidLook(c, c.rain)}
+            glyph="pee"
+            label="Pee"
+            c={c}
+          />,
+          <Tile
+            key="poop"
+            action={s.potty ? POTTY_POOP : LOG_POOP}
+            a11y={s.potty ? 'Log poop in the potty' : 'Log poop'}
+            look={solidLook(c, c.bark)}
+            glyph="poop"
+            label="Poop"
+            c={c}
+          />,
           <Tile
             key="both"
             action={s.potty ? POTTY_BOTH : LOG_BOTH}
@@ -87,7 +128,25 @@ function QuickLog({ s, c }: { s: WidgetState; c: Palette }) {
 
 /** The big tile, as Today's: its glyph leading the title (play to start, nursing while feeding), the
  * action's glyph at the right while a feed runs (pause, or play to resume), and a line under it. */
-function Big({ action, a11y, look, lead, title, caption, trail, c }: { action: string; a11y: string; look: Look; lead: Glyph; title: string; caption: string; trail?: Glyph; c: Palette }) {
+function Big({
+  action,
+  a11y,
+  look,
+  lead,
+  title,
+  caption,
+  trail,
+  c,
+}: {
+  action: string;
+  a11y: string;
+  look: Look;
+  lead: Glyph;
+  title: string;
+  caption: string;
+  trail?: Glyph;
+  c: Palette;
+}) {
   return (
     <FlexWidget
       clickAction={action}

@@ -107,7 +107,8 @@ export const tint = (hex: string, pressed = false) => hex + (pressed ? '3D' : '2
  * A solid button or tile in a color: its fill, and the ink for what's on it. At Midnight a strong tint
  * with the color as ink, so no block of color lights a dark room.
  */
-export const solid = (c: Palette, color: string) => (c.night ? { fill: tint(color, true), ink: color } : { fill: color, ink: c.paper });
+export const solid = (c: Palette, color: string) =>
+  c.night ? { fill: tint(color, true), ink: color } : { fill: color, ink: c.paper };
 
 /** A solid fill under a finger: the color a little deeper (at Midnight, its tint a little stronger). */
 export function pressedSolid(c: Palette, color: string): string {

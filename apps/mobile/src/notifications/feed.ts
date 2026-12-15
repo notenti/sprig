@@ -2,7 +2,12 @@
 // buttons are decided here from the widget snapshot; modules/feed-notification draws them, counts
 // the time up on its own, and runs a button tap as the "SprigFeedAction" task (task.ts).
 import { AppState, PermissionsAndroid, Platform } from 'react-native';
-import { canPostNotifications, hideFeedNotification, showFeedNotification, type FeedNotificationState } from '../../modules/feed-notification';
+import {
+  canPostNotifications,
+  hideFeedNotification,
+  showFeedNotification,
+  type FeedNotificationState,
+} from '../../modules/feed-notification';
 import { duration, time } from '../data/format';
 import { FEEDING_PAUSED, feedingTitle, other, sideName } from '../data/model';
 import { light } from '../ui/palette';
@@ -16,7 +21,9 @@ export function feedNotification(s: WidgetState, now = Date.now()): FeedNotifica
   if (!n) return null;
   const left = n.leftBefore + (n.runningSide === 'left' && n.runningSince ? (now - n.runningSince) / 1000 : 0);
   const right = n.rightBefore + (n.runningSide === 'right' && n.runningSince ? (now - n.runningSince) / 1000 : 0);
-  const sides = [left >= 1 && `Left ${duration(left)}`, right >= 1 && `Right ${duration(right)}`].filter(Boolean).join(' · ');
+  const sides = [left >= 1 && `Left ${duration(left)}`, right >= 1 && `Right ${duration(right)}`]
+    .filter(Boolean)
+    .join(' · ');
   const started = s.nursingStart !== null ? `Started ${time(s.nursingStart)}` : '';
 
   if (n.runningSide && n.runningSince) {

@@ -53,4 +53,7 @@ export async function emailSupport({ subject, prompt, extra }: { subject: string
 
 /** Settings › Send feedback. */
 export const sendFeedback = () =>
-  emailSupport({ subject: 'Sprig feedback', prompt: 'What happened, or what would make Sprig better?' });
+  emailSupport({
+    subject: 'Sprig feedback',
+    prompt: 'What happened, or what would make Sprig better?',
+  });

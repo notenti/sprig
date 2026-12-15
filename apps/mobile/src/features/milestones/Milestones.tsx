@@ -20,7 +20,11 @@ const AREAS = Object.keys(AREA_TITLES) as MilestoneArea[];
 /** "Dec 2", with the year when it isn't this one. */
 export function milestoneDay(t: number) {
   const d = new Date(t);
-  return d.toLocaleDateString([], { month: 'short', day: 'numeric', ...(d.getFullYear() === new Date().getFullYear() ? {} : { year: 'numeric' }) });
+  return d.toLocaleDateString([], {
+    month: 'short',
+    day: 'numeric',
+    ...(d.getFullYear() === new Date().getFullYear() ? {} : { year: 'numeric' }),
+  });
 }
 
 export function MilestonesSection({ birth, disabled }: { birth: number | null; disabled?: boolean }) {
@@ -43,7 +47,13 @@ export function MilestonesSection({ birth, disabled }: { birth: number | null; d
         const rows = items.filter((m) => m.area === area);
         return (
           <View key={area} style={{ paddingTop: 16 }}>
-            <Text variant="footnote" weight={600} tone="secondary" accessibilityRole="header" style={{ paddingBottom: 2 }}>
+            <Text
+              variant="footnote"
+              weight={600}
+              tone="secondary"
+              accessibilityRole="header"
+              style={{ paddingBottom: 2 }}
+            >
               {AREA_TITLES[area]}
             </Text>
             {rows.map((m, i) => {
@@ -55,7 +65,11 @@ export function MilestonesSection({ birth, disabled }: { birth: number | null; d
                     give="fade"
                     disabled={disabled}
                     onPress={() => {
-                      if (t) router.push({ pathname: '/milestone', params: { id: m.id } });
+                      if (t)
+                        router.push({
+                          pathname: '/milestone',
+                          params: { id: m.id },
+                        });
                       else {
                         haptic.logged();
                         tickMilestone(m.id);
@@ -65,7 +79,13 @@ export function MilestonesSection({ birth, disabled }: { birth: number | null; d
                     accessibilityState={{ checked: !!t }}
                     accessibilityLabel={t ? `${m.text}, ticked ${milestoneDay(t.at)}` : m.text}
                     accessibilityHint={t ? 'Change the date or untick it' : 'Ticks it off today'}
-                    style={{ flexDirection: 'row', alignItems: 'center', gap: 12, minHeight: 44, paddingVertical: 10 }}
+                    style={{
+                      flexDirection: 'row',
+                      alignItems: 'center',
+                      gap: 12,
+                      minHeight: 44,
+                      paddingVertical: 10,
+                    }}
                   >
                     <Mark ticked={t?.at ?? null} />
                     <Text variant="body" style={{ flex: 1 }}>
@@ -107,9 +127,29 @@ function Mark({ ticked }: { ticked: number | null }) {
   return (
     <View style={{ width: 28, height: 28 }}>
       <Burst fire={ticked} size={28} reach={9} />
-      <View style={{ width: 28, height: 28, borderRadius: 14, backgroundColor: c.wash, alignItems: 'center', justifyContent: 'center' }}>
+      <View
+        style={{
+          width: 28,
+          height: 28,
+          borderRadius: 14,
+          backgroundColor: c.wash,
+          alignItems: 'center',
+          justifyContent: 'center',
+        }}
+      >
         {ticked !== null && (
-          <Reanimated.View entering={animate ? fillIn : undefined} style={{ position: 'absolute', width: 28, height: 28, borderRadius: 14, backgroundColor: on.fill, alignItems: 'center', justifyContent: 'center' }}>
+          <Reanimated.View
+            entering={animate ? fillIn : undefined}
+            style={{
+              position: 'absolute',
+              width: 28,
+              height: 28,
+              borderRadius: 14,
+              backgroundColor: on.fill,
+              alignItems: 'center',
+              justifyContent: 'center',
+            }}
+          >
             <Reanimated.View entering={animate ? checkIn : undefined}>
               <Icon name="check" role="solo" text="footnote" color={on.ink} />
             </Reanimated.View>
@@ -122,11 +162,20 @@ function Mark({ ticked }: { ticked: number | null }) {
 
 const fillIn = () => {
   'worklet';
-  return { initialValues: { transform: [{ scale: 0.2 }] }, animations: { transform: [{ scale: withSpring(1, SPRINGS.release) }] } };
+  return {
+    initialValues: { transform: [{ scale: 0.2 }] },
+    animations: { transform: [{ scale: withSpring(1, SPRINGS.release) }] },
+  };
 };
 const checkIn = () => {
   'worklet';
-  return { initialValues: { opacity: 0, transform: [{ scale: 0.4 }] }, animations: { opacity: withDelay(60, withTiming(1, { duration: 0 })), transform: [{ scale: withDelay(60, withSpring(1, SPRINGS.release)) }] } };
+  return {
+    initialValues: { opacity: 0, transform: [{ scale: 0.4 }] },
+    animations: {
+      opacity: withDelay(60, withTiming(1, { duration: 0 })),
+      transform: [{ scale: withDelay(60, withSpring(1, SPRINGS.release)) }],
+    },
+  };
 };
 
 /** The checklist's ages, one row of chips (the chosen one solid ink), scrolled so the chosen one shows. */
@@ -154,7 +203,10 @@ function AgeChips({ selected, onChoose }: { selected: number; onChoose: (months:
             onLayout={(e) => {
               if (!picked || placed.current) return;
               placed.current = true;
-              scroll.current?.scrollTo({ x: Math.max(0, e.nativeEvent.layout.x - 20), animated: false });
+              scroll.current?.scrollTo({
+                x: Math.max(0, e.nativeEvent.layout.x - 20),
+                animated: false,
+              });
             }}
             accessibilityRole="radio"
             accessibilityState={{ selected: picked }}

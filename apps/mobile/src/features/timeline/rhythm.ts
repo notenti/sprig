@@ -5,9 +5,21 @@
 export type RhythmKind = 'feed' | 'clusterFeed' | 'activity' | 'nap' | 'sleep' | 'windDown';
 
 /** One block of the day, in minutes since midnight. */
-export type RhythmBlock = { kind: RhythmKind; start: number; end: number; title: string; detail: string };
+export type RhythmBlock = {
+  kind: RhythmKind;
+  start: number;
+  end: number;
+  title: string;
+  detail: string;
+};
 
-const block = (kind: RhythmKind, start: number, end: number, title: string, detail: string): RhythmBlock => ({ kind, start, end, title, detail });
+const block = (kind: RhythmKind, start: number, end: number, title: string, detail: string): RhythmBlock => ({
+  kind,
+  start,
+  end,
+  title,
+  detail,
+});
 
 /** Eat, activity, sleep from 7 am to 6:30 pm; cluster feeding and a wind-down in the evening; bed at
  * 10:30 pm with one night feed around 3 am. */

@@ -39,7 +39,9 @@ type Look = { stem: string; berry: string; background?: string };
 /** The master in other colors; no `background` means transparent. */
 function variant({ stem, berry, background }: Look) {
   let svg = master.replaceAll(PINE, stem).replaceAll(BERRY, berry);
-  svg = background ? svg.replace(BACKGROUND, `<rect id="background" width="1024" height="1024" fill="${background}"/>`) : svg.replace(BACKGROUND, '');
+  svg = background
+    ? svg.replace(BACKGROUND, `<rect id="background" width="1024" height="1024" fill="${background}"/>`)
+    : svg.replace(BACKGROUND, '');
   return svg.replace(/<!--[\s\S]*?-->\s*/, ''); // the master's notes are about the master
 }
 
@@ -59,7 +61,8 @@ type Name = keyof typeof LOOKS;
 const svgs = Object.fromEntries(Object.entries(LOOKS).map(([k, look]) => [k, variant(look)])) as Record<Name, string>;
 
 /** `svg` at `size` px; `grid` is its own width (1024 for the icon, 24 for the notification sprig). */
-const render = (svg: string, size: number, grid = 1024) => sharp(Buffer.from(svg), { density: (72 * size) / grid }).resize(size, size);
+const render = (svg: string, size: number, grid = 1024) =>
+  sharp(Buffer.from(svg), { density: (72 * size) / grid }).resize(size, size);
 /** An opaque PNG (the stores refuse an icon with transparency). */
 const opaque = (svg: string, size: number, file: string) =>
   render(svg, size).flatten({ background: PAPER }).removeAlpha().png().toFile(file);
@@ -69,7 +72,14 @@ const clear = (svg: string, size: number, file: string) => render(svg, size).png
 async function centered(svg: string, canvas: number, inner: number, file: string) {
   const art = await render(svg, inner).png().toBuffer();
   const pad = Math.floor((canvas - inner) / 2);
-  await sharp({ create: { width: canvas, height: canvas, channels: 4, background: { r: 0, g: 0, b: 0, alpha: 0 } } })
+  await sharp({
+    create: {
+      width: canvas,
+      height: canvas,
+      channels: 4,
+      background: { r: 0, g: 0, b: 0, alpha: 0 },
+    },
+  })
     .composite([{ input: art, left: pad, top: pad }])
     .png()
     .toFile(file);
@@ -91,7 +101,9 @@ await clear(svgs.mark, 1024, join(ASSETS, 'splash-icon.png'));
 await clear(svgs['mark-on-dark'], 1024, join(ASSETS, 'splash-icon-dark.png'));
 // Adaptive icons: 108 dp layers, of which the middle 72 dp show. The whole iPhone icon maps onto those
 // 72 dp, so the sprig sits as it does on iPhone.
-await sharp({ create: { width: 512, height: 512, channels: 3, background: PAPER } }).png().toFile(join(ASSETS, 'android-icon-background.png'));
+await sharp({ create: { width: 512, height: 512, channels: 3, background: PAPER } })
+  .png()
+  .toFile(join(ASSETS, 'android-icon-background.png'));
 await centered(svgs.mark, 512, Math.round((512 * 72) / 108), join(ASSETS, 'android-icon-foreground.png'));
 // Android's notification icon (expo-notifications makes each density from 96 px).
 await render(notification, 96, 24).png().toFile(join(ASSETS, 'notification-icon.png'));
@@ -104,11 +116,16 @@ mkdirSync(join(KIT, 'png'), { recursive: true });
 for (const [name, svg] of Object.entries(svgs)) writeFileSync(join(KIT, 'svg', `${name}.svg`), svg);
 writeFileSync(join(KIT, 'svg', 'icon-rounded.svg'), rounded(svgs.icon));
 writeFileSync(join(KIT, 'svg', 'notification.svg'), notification.replace(/<!--[\s\S]*?-->\s*/, ''));
-for (const size of [96, 48, 24]) await render(notification, size, 24).png().toFile(join(KIT, 'png', `notification-${size}.png`));
+for (const size of [96, 48, 24])
+  await render(notification, size, 24)
+    .png()
+    .toFile(join(KIT, 'png', `notification-${size}.png`));
 
 // App Store 1024, Google Play 512, then the sizes a web page, a doc or a slide tends to want.
-for (const size of [1024, 512, 256, 180, 128, 64, 32, 16]) await opaque(svgs.icon, size, join(KIT, 'png', `icon-${size}.png`));
-for (const size of [1024, 512, 256]) await clear(rounded(svgs.icon), size, join(KIT, 'png', `icon-rounded-${size}.png`));
+for (const size of [1024, 512, 256, 180, 128, 64, 32, 16])
+  await opaque(svgs.icon, size, join(KIT, 'png', `icon-${size}.png`));
+for (const size of [1024, 512, 256])
+  await clear(rounded(svgs.icon), size, join(KIT, 'png', `icon-rounded-${size}.png`));
 await clear(svgs['icon-dark'], 1024, join(KIT, 'png', 'icon-dark-1024.png'));
 await clear(svgs['icon-tinted'], 1024, join(KIT, 'png', 'icon-tinted-1024.png'));
 for (const name of ['mark', 'mark-on-dark', 'mark-ink', 'mark-white'] as const) {

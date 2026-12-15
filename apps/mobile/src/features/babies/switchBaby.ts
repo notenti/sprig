@@ -21,7 +21,10 @@ export function switchBaby(id: string | null): boolean {
   const what = running();
   if (what) {
     const who = currentBaby().name || 'this baby';
-    Alert.alert(`Stop ${what} first`, `${who} has ${what} running. Stop it before switching babies, so it isn't left running out of sight.`);
+    Alert.alert(
+      `Stop ${what} first`,
+      `${who} has ${what} running. Stop it before switching babies, so it isn't left running out of sight.`,
+    );
     return false;
   }
   chooseBaby(id);

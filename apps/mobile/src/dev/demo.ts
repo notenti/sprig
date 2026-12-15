@@ -2,7 +2,15 @@
 // Five weeks of a baby born about six weeks ago: nursing every two to three hours on alternating sides, a bottle
 // or two a day, diapers, naps and nights, tummy time, baths, vitamin D and a weekly weigh-in. Seeded, so every run
 // draws the same log, shifted to end now.
-import { encodeBackup, entryToRow, SLEEP_PLACES, type BackupTables, type Entry, type EntryId, type Side } from '@sprig/shared';
+import {
+  encodeBackup,
+  entryToRow,
+  SLEEP_PLACES,
+  type BackupTables,
+  type Entry,
+  type EntryId,
+  type Side,
+} from '@sprig/shared';
 
 const MIN = 60_000;
 const HOUR = 60 * MIN;
@@ -34,18 +42,20 @@ export const DEMO_BABY = { name: 'Robin', sex: 'girl' as const, ageDays: 44 };
 export function demoBackup(now = Date.now()): string {
   const rand = seeded(20261212);
   const between = (lo: number, hi: number) => lo + rand() * (hi - lo);
-  const pick = <T,>(xs: readonly T[]) => xs[Math.floor(rand() * xs.length)];
+  const pick = <T>(xs: readonly T[]) => xs[Math.floor(rand() * xs.length)];
   const entries: Entry[] = [];
   const common = { deleted: false, note: '' };
   type Draft = Entry extends infer E ? (E extends Entry ? Omit<E, 'id' | 'deleted' | 'note'> : never) : never;
-  const add = (e: Draft) =>
-    entries.push({ ...common, ...e, id: idFrom(rand) } as Entry);
+  const add = (e: Draft) => entries.push({ ...common, ...e, id: idFrom(rand) });
 
   const birth = now - DEMO_BABY.ageDays * DAY;
   const start = now - 35 * DAY;
   // Today opens on the same moment every time: a feed that started 92 minutes ago and finished on the right.
   const fed = now - 92 * MIN;
-  const hourOf = (t: number) => { const d = new Date(t); return d.getHours() + d.getMinutes() / 60; };
+  const hourOf = (t: number) => {
+    const d = new Date(t);
+    return d.getHours() + d.getMinutes() / 60;
+  };
   const daysOld = (t: number) => (t - birth) / DAY;
 
   const other = (s: Side): Side => (s === 'left' ? 'right' : 'left');
@@ -80,7 +90,13 @@ export function demoBackup(now = Date.now()): string {
     let fedEnd: number;
     if (!night && rand() < 0.1) {
       const minutes = between(10, 18);
-      add({ kind: 'bottle', at: t, amountML: Math.round(between(60, 110) / 10) * 10, contents: rand() < 0.75 ? 'breastMilk' : 'formula', durationSeconds: Math.round(minutes * 60) });
+      add({
+        kind: 'bottle',
+        at: t,
+        amountML: Math.round(between(60, 110) / 10) * 10,
+        contents: rand() < 0.75 ? 'breastMilk' : 'formula',
+        durationSeconds: Math.round(minutes * 60),
+      });
       fedEnd = t + minutes * MIN;
     } else {
       const both = rand() < 0.8;
@@ -102,7 +118,12 @@ export function demoBackup(now = Date.now()): string {
       if (t > fed - 30 * MIN) break;
       continue;
     } else {
-      if (rand() < 0.5) add({ kind: 'tummyTime', at: fedEnd + between(10, 25) * MIN, durationSeconds: Math.round(between(3, 4 + daysOld(t) / 8) * 60) });
+      if (rand() < 0.5)
+        add({
+          kind: 'tummyTime',
+          at: fedEnd + between(10, 25) * MIN,
+          durationSeconds: Math.round(between(3, 4 + daysOld(t) / 8) * 60),
+        });
       sleepAt = t + between(55, 90) * MIN;
       sleepFor = between(35, 110) * MIN;
       place = pick(['crib', 'crib', 'arms', 'carrier', 'stroller'] as const);
@@ -111,7 +132,13 @@ export function demoBackup(now = Date.now()): string {
     if (next > fed - 30 * MIN) {
       // The last sleep before the pinned feed ends shortly before it.
       const until = fed - 8 * MIN;
-      if (until - sleepAt > 20 * MIN) add({ kind: 'sleep', at: sleepAt, durationSeconds: Math.round((until - sleepAt) / 1000), place });
+      if (until - sleepAt > 20 * MIN)
+        add({
+          kind: 'sleep',
+          at: sleepAt,
+          durationSeconds: Math.round((until - sleepAt) / 1000),
+          place,
+        });
       break;
     }
     add({ kind: 'sleep', at: sleepAt, durationSeconds: Math.round(sleepFor / 1000), place });
@@ -119,7 +146,16 @@ export function demoBackup(now = Date.now()): string {
   }
   const fedEnd = nurse(fed, 'left', 13 * MIN, 13 * MIN);
   add({ kind: 'diaper', at: fedEnd + 4 * MIN, pee: true, poop: false, peeAmount: 1 });
-  add({ kind: 'diaper', at: now - 48 * MIN, pee: true, poop: true, peeAmount: 1, poopAmount: 1, poopColor: 'yellow', poopConsistency: 'seedy' });
+  add({
+    kind: 'diaper',
+    at: now - 48 * MIN,
+    pee: true,
+    poop: true,
+    peeAmount: 1,
+    poopAmount: 1,
+    poopColor: 'yellow',
+    poopConsistency: 'seedy',
+  });
 
   // Once a day: vitamin D in the morning, a pump late morning every other day, a bath every third evening.
   for (let day = start; day < now; day += DAY) {
@@ -131,27 +167,50 @@ export function demoBackup(now = Date.now()): string {
     const vitamin = at(9);
     if (keep(vitamin)) add({ kind: 'medicine', at: vitamin, name: 'Vitamin D', dose: '1 drop' });
     const pump = at(11);
-    if (index % 2 === 0 && keep(pump)) add({ kind: 'pump', at: pump, leftML: Math.round(between(40, 70)), rightML: Math.round(between(40, 70)), durationSeconds: 15 * 60 });
+    if (index % 2 === 0 && keep(pump))
+      add({
+        kind: 'pump',
+        at: pump,
+        leftML: Math.round(between(40, 70)),
+        rightML: Math.round(between(40, 70)),
+        durationSeconds: 15 * 60,
+      });
     const bath = at(19.25);
     if (index % 3 === 0 && keep(bath)) add({ kind: 'bath', at: bath });
   }
 
   // Growth: birth, then every week or so, near the 50th percentile for a girl.
   for (const [days, kg, cm, head] of [
-    [0, 3.3, 49.5, 34.0], [5, 3.15, null, null], [14, 3.55, 51.5, 35.2], [21, 3.85, null, null],
-    [28, 4.15, 53.6, 36.4], [35, 4.4, null, null], [42, 4.7, 55.4, 37.3],
+    [0, 3.3, 49.5, 34.0],
+    [5, 3.15, null, null],
+    [14, 3.55, 51.5, 35.2],
+    [21, 3.85, null, null],
+    [28, 4.15, 53.6, 36.4],
+    [35, 4.4, null, null],
+    [42, 4.7, 55.4, 37.3],
   ] as const) {
     const at = birth + days * DAY + 10 * HOUR;
-    if (at < now) add({ kind: 'growth', at, weightKG: kg, lengthCM: cm ?? undefined, headCM: head ?? undefined });
+    if (at < now)
+      add({
+        kind: 'growth',
+        at,
+        weightKG: kg,
+        lengthCM: cm ?? undefined,
+        headCM: head ?? undefined,
+      });
   }
 
   const rows: BackupTables = { entries: {} };
   for (const e of entries) rows.entries[e.id] = entryToRow(e);
   const birthDate = new Date(birth);
   const pad = (n: number) => String(n).padStart(2, '0');
-  return encodeBackup(rows, {
-    babyName: DEMO_BABY.name,
-    babySex: DEMO_BABY.sex,
-    babyBirthDate: `${birthDate.getFullYear()}-${pad(birthDate.getMonth() + 1)}-${pad(birthDate.getDate())}`,
-  }, new Date(now));
+  return encodeBackup(
+    rows,
+    {
+      babyName: DEMO_BABY.name,
+      babySex: DEMO_BABY.sex,
+      babyBirthDate: `${birthDate.getFullYear()}-${pad(birthDate.getMonth() + 1)}-${pad(birthDate.getDate())}`,
+    },
+    new Date(now),
+  );
 }

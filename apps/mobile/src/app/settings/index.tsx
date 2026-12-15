@@ -37,25 +37,60 @@ export default function Settings() {
           last={!android}
         />
         {android && (
-          <SettingsRow glyph="plus" title="Add widget to home screen" action onPress={() => requestPinWidget({ widgetName: WIDGET_NAME }).catch(() => undefined)} last />
+          <SettingsRow
+            glyph="plus"
+            title="Add widget to home screen"
+            action
+            onPress={() => requestPinWidget({ widgetName: WIDGET_NAME }).catch(() => undefined)}
+            last
+          />
         )}
       </Section>
 
       <Section title="Shared">
-        <SettingsRow glyph="sync" title="Sharing" value={sharingSummary(sharing)} onPress={() => router.push('/settings/sharing')} last={!sharing.household} />
+        <SettingsRow
+          glyph="sync"
+          title="Sharing"
+          value={sharingSummary(sharing)}
+          onPress={() => router.push('/settings/sharing')}
+          last={!sharing.household}
+        />
         {sharing.household && (
-          <SettingsRow glyph="share" title="Caregivers" value="Links, no app needed" onPress={() => router.push('/settings/caregivers')} last />
+          <SettingsRow
+            glyph="share"
+            title="Caregivers"
+            value="Links, no app needed"
+            onPress={() => router.push('/settings/caregivers')}
+            last
+          />
         )}
       </Section>
 
       <Section title="Your data">
-        <SettingsRow glyph="share" title="Export" value="CSV, Sprig file" onPress={() => router.push('/settings/export')} />
-        <SettingsRow glyph="import" title="Import" value="Sprig file, Huckleberry" onPress={() => router.push('/settings/restore')} last />
+        <SettingsRow
+          glyph="share"
+          title="Export"
+          value="CSV, Sprig file"
+          onPress={() => router.push('/settings/export')}
+        />
+        <SettingsRow
+          glyph="import"
+          title="Import"
+          value="Sprig file, Huckleberry"
+          onPress={() => router.push('/settings/restore')}
+          last
+        />
       </Section>
 
       <Section>
         <SettingsRow glyph="edit" title="Send feedback" action onPress={sendFeedback} />
-        <SettingsRow glyph="more" title="About" value={`Version ${VERSION}`} onPress={() => router.push('/settings/about')} last />
+        <SettingsRow
+          glyph="more"
+          title="About"
+          value={`Version ${VERSION}`}
+          onPress={() => router.push('/settings/about')}
+          last
+        />
       </Section>
     </SettingsPage>
   );
@@ -64,5 +99,11 @@ export default function Settings() {
 function sharingSummary(s: SharingState) {
   if (!s.user) return 'Off';
   if (!s.household) return 'Signed in';
-  return { off: 'Off', connecting: 'Connecting…', synced: 'Shared', offline: 'Offline', removed: 'Off' }[s.status];
+  return {
+    off: 'Off',
+    connecting: 'Connecting…',
+    synced: 'Shared',
+    offline: 'Offline',
+    removed: 'Off',
+  }[s.status];
 }

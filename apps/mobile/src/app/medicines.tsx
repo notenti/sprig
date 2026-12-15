@@ -19,7 +19,10 @@ export default function Medicines() {
   const whose = babies.length > 1 && current.name ? `${current.name}'s medicines` : 'Your medicines';
 
   return (
-    <SettingsPage title="Medicines" intro="Set a medicine up once and it's one tap to give, on both phones when you share.">
+    <SettingsPage
+      title="Medicines"
+      intro="Set a medicine up once and it's one tap to give, on both phones when you share."
+    >
       <View style={{ paddingTop: 20 }}>
         <SectionHead title={whose} />
         {inUse.length === 0 && (
@@ -36,7 +39,12 @@ export default function Medicines() {
       </View>
 
       {inUse.length > 0 && (
-        <Section title="Remind me" sub="On this phone, when a dose is due" action={<MedicineReminderSwitch label="Remind me when a dose is due" />} top={28} />
+        <Section
+          title="Remind me"
+          sub="On this phone, when a dose is due"
+          action={<MedicineReminderSwitch label="Remind me when a dose is due" />}
+          top={28}
+        />
       )}
 
       {finished.length > 0 && (

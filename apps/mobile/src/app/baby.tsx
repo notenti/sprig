@@ -22,17 +22,37 @@ import { HeaderPill, ScreenHeader, useHeaderDivider } from '../features/timeline
 import { ButtonLabel, Hairline, LineButton, Section } from '../ui/components';
 import { Icon, solid, Text, usePalette } from '../ui/theme';
 
-type Measurement = { id: string; at: number; weightKG: number | null; lengthCM: number | null; headCM: number | null; wellVisit?: boolean; note: string };
+type Measurement = {
+  id: string;
+  at: number;
+  weightKG: number | null;
+  lengthCM: number | null;
+  headCM: number | null;
+  wellVisit?: boolean;
+  note: string;
+};
 
 const DAY = 86_400_000;
 
 function preview(now: number): { measurements: Measurement[]; profile: Profile } {
   const rows: [number, number, number | null, number | null][] = [
-    [-70, 3.4, 50.0, 34.5], [-63, 3.3, null, null], [-56, 3.62, null, null],
-    [-42, 4.05, 53.5, 36.8], [-28, 4.6, null, null], [-14, 5.1, 57.0, 38.6], [-2, 5.45, 58.4, 39.2],
+    [-70, 3.4, 50.0, 34.5],
+    [-63, 3.3, null, null],
+    [-56, 3.62, null, null],
+    [-42, 4.05, 53.5, 36.8],
+    [-28, 4.6, null, null],
+    [-14, 5.1, 57.0, 38.6],
+    [-2, 5.45, 58.4, 39.2],
   ];
   return {
-    measurements: rows.map(([d, kg, l, h], i) => ({ id: `preview-${i}`, at: now + d * DAY, weightKG: kg, lengthCM: l, headCM: h, note: '' })),
+    measurements: rows.map(([d, kg, l, h], i) => ({
+      id: `preview-${i}`,
+      at: now + d * DAY,
+      weightKG: kg,
+      lengthCM: l,
+      headCM: h,
+      note: '',
+    })),
     profile: { birth: now - 72 * DAY, sex: 'girl' },
   };
 }
@@ -41,7 +61,15 @@ function preview(now: number): { measurements: Measurement[]; profile: Profile }
 function previewWeeks(now: number): Weeks {
   const first = new Date(now - 8 * DAY).setHours(0, 0, 0, 0);
   const rows: [number | null, number | null, number | null][] = [
-    [6, 1, 3.42], [9, 2, null], [10, 3, 3.21], [null, null, null], [11, 5, 3.25], [10, 6, null], [12, 6, 3.36], [11, 7, null], [5, 3, null],
+    [6, 1, 3.42],
+    [9, 2, null],
+    [10, 3, 3.21],
+    [null, null, null],
+    [11, 5, 3.25],
+    [10, 6, null],
+    [12, 6, 3.36],
+    [11, 7, null],
+    [5, 3, null],
   ];
   return {
     dayOfLife: 9,
@@ -67,18 +95,32 @@ export default function Baby() {
   const { birth, sex, name } = current;
   const [opened] = useState(() => Date.now());
   const foods = useMemo(() => foodsTried(log), [log]);
-  const weeks = useMemo(() => (isPreview ? (params.preview === 'first' ? previewWeeks(opened) : null) : firstWeeks(log, birth, opened)), [isPreview, params.preview, log, birth, opened]);
+  const weeks = useMemo(
+    () => (isPreview ? (params.preview === 'first' ? previewWeeks(opened) : null) : firstWeeks(log, birth, opened)),
+    [isPreview, params.preview, log, birth, opened],
+  );
 
   const { measurements, profile } = useMemo(() => {
     if (isPreview) return preview(opened);
     const own = log
       .filter((e): e is EventEntry => isEvent(e) && e.kind === 'growth')
-      .map((e) => ({ id: e.id, at: e.at, weightKG: e.weightKG, lengthCM: e.lengthCM, headCM: e.headCM, wellVisit: e.wellVisit === true, note: e.note }))
+      .map((e) => ({
+        id: e.id,
+        at: e.at,
+        weightKG: e.weightKG,
+        lengthCM: e.lengthCM,
+        headCM: e.headCM,
+        wellVisit: e.wellVisit === true,
+        note: e.note,
+      }))
       .sort((a, b) => a.at - b.at);
     return { measurements: own, profile: birth != null && sex ? { birth, sex } : null };
   }, [isPreview, opened, log, birth, sex]);
 
-  const vaccines = useMemo(() => log.filter((e): e is EventEntry => isEvent(e) && e.kind === 'vaccine').sort((a, b) => b.at - a.at), [log]);
+  const vaccines = useMemo(
+    () => log.filter((e): e is EventEntry => isEvent(e) && e.kind === 'vaccine').sort((a, b) => b.at - a.at),
+    [log],
+  );
 
   const add = () => router.push({ pathname: '/event', params: { kind: 'growth' } });
   const key = { weight: 'weightKG', length: 'lengthCM', head: 'headCM' } as const;
@@ -88,18 +130,27 @@ export default function Baby() {
 
   return (
     <View style={{ flex: 1, backgroundColor: c.paper }}>
-      <ScreenHeader divider={divider} title={name || 'Baby'}>{!isPreview && measurements.length > 0 && <HeaderPill title="Measure" glyph="plus" onPress={add} />}</ScreenHeader>
+      <ScreenHeader divider={divider} title={name || 'Baby'}>
+        {!isPreview && measurements.length > 0 && <HeaderPill title="Measure" glyph="plus" onPress={add} />}
+      </ScreenHeader>
       <ScrollView {...scrollProps} contentContainerStyle={{ paddingHorizontal: 20, paddingBottom: 40 }}>
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8, paddingTop: 2 }}>
           <Text variant="body" tone="secondary" style={{ flex: 1 }}>
             {years ?? 'Birth date not set'}
           </Text>
-          <LineButton compact onPress={() => router.push('/babies')} accessibilityHint="Name, birth date, sex and the other babies">
+          <LineButton
+            compact
+            onPress={() => router.push('/babies')}
+            accessibilityHint="Name, birth date, sex and the other babies"
+          >
             <ButtonLabel title="Details" glyph="edit" />
           </LineButton>
         </View>
         {weeks && <FirstWeeks weeks={weeks} />}
-        <Section title="Growth" sub={measurements.length ? `Last measured ${shortDay(measurements.at(-1)!.at)}` : 'Not measured yet'} />
+        <Section
+          title="Growth"
+          sub={measurements.length ? `Last measured ${shortDay(measurements.at(-1)!.at)}` : 'Not measured yet'}
+        />
         {measurements.length === 0 ? (
           <View style={{ gap: 12, paddingBottom: 8 }}>
             <Text variant="subheadline" tone="secondary">
@@ -112,8 +163,14 @@ export default function Baby() {
         ) : (
           <>
             {METRICS.map(({ metric, title }) => {
-              const points: Point[] = measurements.flatMap((m) => (m[key[metric]] != null ? [{ id: m.id, at: m.at, value: m[key[metric]]! }] : []));
-              return points.length > 0 && <GrowthChart key={metric} metric={metric} title={title} points={points} profile={profile} />;
+              const points: Point[] = measurements.flatMap((m) =>
+                m[key[metric]] != null ? [{ id: m.id, at: m.at, value: m[key[metric]]! }] : [],
+              );
+              return (
+                points.length > 0 && (
+                  <GrowthChart key={metric} metric={metric} title={title} points={points} profile={profile} />
+                )
+              );
             })}
             <Text variant="footnote" tone="secondary" style={{ paddingTop: 16 }}>
               {profile
@@ -124,12 +181,23 @@ export default function Baby() {
           </>
         )}
         <MilestonesSection key={current.id ?? 'first'} birth={shownBirth ?? null} disabled={isPreview} />
-        <Section title="Vaccines" sub={vaccines.length ? `Last given ${shortDay(vaccines[0].at)}` : 'None recorded yet'} />
+        <Section
+          title="Vaccines"
+          sub={vaccines.length ? `Last given ${shortDay(vaccines[0].at)}` : 'None recorded yet'}
+        />
         <Vaccines vaccines={isPreview ? [] : vaccines} />
         <Section title="Sleep" />
         <View style={{ gap: 14 }}>
-          <LinkRow title="Sleep plan" subtitle="Wake-up, naps and bedtime from your targets and the baby’s own sleep" onPress={() => router.push('/sleep')} />
-          <LinkRow title="A newborn’s day" subtitle="Feeds, naps and bedtime on a clock: a general guide, not a plan" onPress={() => router.push('/rhythm')} />
+          <LinkRow
+            title="Sleep plan"
+            subtitle="Wake-up, naps and bedtime from your targets and the baby’s own sleep"
+            onPress={() => router.push('/sleep')}
+          />
+          <LinkRow
+            title="A newborn’s day"
+            subtitle="Feeds, naps and bedtime on a clock: a general guide, not a plan"
+            onPress={() => router.push('/rhythm')}
+          />
         </View>
         {foods.length > 0 && (
           <>
@@ -141,7 +209,6 @@ export default function Baby() {
     </View>
   );
 }
-
 
 /** Newest first: weight on top, length and head below, then the date. Tap one to edit it. */
 function Measurements({ measurements, disabled }: { measurements: Measurement[]; disabled: boolean }) {
@@ -167,9 +234,23 @@ function Measurements({ measurements, disabled }: { measurements: Measurement[];
               onPress={() => router.push({ pathname: '/entry', params: { id: m.id } })}
               accessibilityRole="button"
               accessibilityLabel={`${lines.join(', ')}, ${date}`}
-              style={{ flexDirection: 'row', alignItems: 'center', gap: 14, paddingVertical: 11 }}
+              style={{
+                flexDirection: 'row',
+                alignItems: 'center',
+                gap: 14,
+                paddingVertical: 11,
+              }}
             >
-              <View style={{ width: 44, height: 44, borderRadius: 22, backgroundColor: c.wash, alignItems: 'center', justifyContent: 'center' }}>
+              <View
+                style={{
+                  width: 44,
+                  height: 44,
+                  borderRadius: 22,
+                  backgroundColor: c.wash,
+                  alignItems: 'center',
+                  justifyContent: 'center',
+                }}
+              >
                 <Icon name="growth" role="lead" text="body" color={c.ink} />
               </View>
               <View style={{ flex: 1, gap: 2 }}>
@@ -200,7 +281,9 @@ function Vaccines({ vaccines }: { vaccines: EventEntry[] }) {
     <View>
       {vaccines.map((v, i) => {
         const date = shortDay(v.at);
-        const detail = [v.lot ? `Lot ${v.lot}` : null, v.note || null].filter((x): x is string => x !== null).join(' · ');
+        const detail = [v.lot ? `Lot ${v.lot}` : null, v.note || null]
+          .filter((x): x is string => x !== null)
+          .join(' · ');
         return (
           <View key={v.id}>
             {i > 0 && <Hairline inset={58} />}
@@ -209,9 +292,23 @@ function Vaccines({ vaccines }: { vaccines: EventEntry[] }) {
               onPress={() => router.push({ pathname: '/entry', params: { id: v.id } })}
               accessibilityRole="button"
               accessibilityLabel={[v.name, detail, date].filter(Boolean).join(', ')}
-              style={{ flexDirection: 'row', alignItems: 'center', gap: 14, paddingVertical: 11 }}
+              style={{
+                flexDirection: 'row',
+                alignItems: 'center',
+                gap: 14,
+                paddingVertical: 11,
+              }}
             >
-              <View style={{ width: 44, height: 44, borderRadius: 22, backgroundColor: c.wash, alignItems: 'center', justifyContent: 'center' }}>
+              <View
+                style={{
+                  width: 44,
+                  height: 44,
+                  borderRadius: 22,
+                  backgroundColor: c.wash,
+                  alignItems: 'center',
+                  justifyContent: 'center',
+                }}
+              >
                 <Icon name="vaccine" role="lead" text="body" color={c.ink} />
               </View>
               <View style={{ flex: 1, gap: 2 }}>
@@ -231,7 +328,11 @@ function Vaccines({ vaccines }: { vaccines: EventEntry[] }) {
           </View>
         );
       })}
-      <LineButton compact style={{ alignSelf: 'flex-start', marginTop: vaccines.length ? 8 : 0 }} onPress={() => router.push({ pathname: '/event', params: { kind: 'vaccine' } })}>
+      <LineButton
+        compact
+        style={{ alignSelf: 'flex-start', marginTop: vaccines.length ? 8 : 0 }}
+        onPress={() => router.push({ pathname: '/event', params: { kind: 'vaccine' } })}
+      >
         <ButtonLabel title="Add vaccine" glyph="plus" />
       </LineButton>
     </View>
@@ -250,11 +351,24 @@ function Foods({ foods }: { foods: ReturnType<typeof foodsTried> }) {
       {shown.map((f, i) => (
         <View key={f.food}>
           {i > 0 && <Hairline />}
-          <View style={{ flexDirection: 'row', alignItems: 'baseline', paddingVertical: 10, gap: 8 }} accessible>
+          <View
+            style={{
+              flexDirection: 'row',
+              alignItems: 'baseline',
+              paddingVertical: 10,
+              gap: 8,
+            }}
+            accessible
+          >
             <View style={{ flex: 1, gap: 2 }}>
               <Text variant="body">{f.food}</Text>
               <Text variant="footnote" color={f.possibleAllergy ? c.ink : c.secondary}>
-                {[f.times === 1 ? 'Once' : `${f.times} times`, f.liked > 0 && `liked ${f.liked}`, f.disliked > 0 && `didn’t like ${f.disliked}`, f.possibleAllergy && 'possible reaction']
+                {[
+                  f.times === 1 ? 'Once' : `${f.times} times`,
+                  f.liked > 0 && `liked ${f.liked}`,
+                  f.disliked > 0 && `didn’t like ${f.disliked}`,
+                  f.possibleAllergy && 'possible reaction',
+                ]
                   .filter(Boolean)
                   .join(' · ')}
               </Text>
@@ -271,12 +385,23 @@ function Foods({ foods }: { foods: ReturnType<typeof foodsTried> }) {
         </LineButton>
       )}
       <View style={{ paddingTop: 24 }}>
-        <SubHead title="Common allergens" trailing={`${allergens.filter((a) => a.food).length} of ${allergens.length}`} />
+        <SubHead
+          title="Common allergens"
+          trailing={`${allergens.filter((a) => a.food).length} of ${allergens.length}`}
+        />
       </View>
       {allergens.map((a, i) => (
         <View key={a.name}>
           {i > 0 && <Hairline />}
-          <View style={{ flexDirection: 'row', alignItems: 'center', paddingVertical: 10, gap: 10 }} accessible>
+          <View
+            style={{
+              flexDirection: 'row',
+              alignItems: 'center',
+              paddingVertical: 10,
+              gap: 10,
+            }}
+            accessible
+          >
             <Icon name={a.food ? 'check' : 'gap'} role="lead" color={a.food ? c.ink : c.tertiary} />
             <Text variant="body" style={{ flex: 1 }}>
               {a.name}
@@ -288,8 +413,8 @@ function Foods({ foods }: { foods: ReturnType<typeof foodsTried> }) {
         </View>
       ))}
       <Text variant="footnote" tone="secondary" style={{ paddingTop: 10 }}>
-        The nine major food allergens the US FDA lists, matched by the names of the foods you’ve logged. Ask your pediatrician
-        how and when to introduce them.
+        The nine major food allergens the US FDA lists, matched by the names of the foods you’ve logged. Ask your
+        pediatrician how and when to introduce them.
       </Text>
     </View>
   );
@@ -298,7 +423,11 @@ function Foods({ foods }: { foods: ReturnType<typeof foodsTried> }) {
 /** "Dec 2", with the year when it isn't this one. */
 function shortDay(t: number) {
   const d = new Date(t);
-  return d.toLocaleDateString([], { month: 'short', day: 'numeric', ...(d.getFullYear() === new Date().getFullYear() ? {} : { year: 'numeric' }) });
+  return d.toLocaleDateString([], {
+    month: 'short',
+    day: 'numeric',
+    ...(d.getFullYear() === new Date().getFullYear() ? {} : { year: 'numeric' }),
+  });
 }
 
 /** A heading inside a section, as in a sheet: small, with a count on the right. */

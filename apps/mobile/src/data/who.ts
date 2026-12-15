@@ -13,7 +13,12 @@ export type WhoRow = WhoCounts & { who: string };
  * more than one) and caregivers by name, each by most done; then what nobody was recorded for, if any. Feeds count
  * nursing and fed bottles together, as Today does; a night feed starts between 7 pm and 6 am (sleep.ts's night, as History's The nights).
  */
-export function whoDidWhat(log: readonly Entry[], start: number, end: number, me: string | null): { rows: WhoRow[]; unrecorded: WhoCounts } {
+export function whoDidWhat(
+  log: readonly Entry[],
+  start: number,
+  end: number,
+  me: string | null,
+): { rows: WhoRow[]; unrecorded: WhoCounts } {
   const byKey = new Map<string, WhoCounts>();
   const unrecorded: WhoCounts = { nightFeeds: 0, diapers: 0 };
   const others: string[] = [];

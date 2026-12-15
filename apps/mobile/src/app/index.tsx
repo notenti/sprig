@@ -1,12 +1,31 @@
 import { type ComponentRef, type ReactNode, useEffect, useMemo, useRef, useState } from 'react';
 import { Platform, useWindowDimensions, View } from 'react-native';
-import Reanimated, { type EntryAnimationsValues, useAnimatedRef, useAnimatedScrollHandler, useSharedValue, withDelay, withSpring, withTiming } from 'react-native-reanimated';
+import Reanimated, {
+  type EntryAnimationsValues,
+  useAnimatedRef,
+  useAnimatedScrollHandler,
+  useSharedValue,
+  withDelay,
+  withSpring,
+  withTiming,
+} from 'react-native-reanimated';
 import { SPRINGS } from '../ui/physics';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useEntries } from '../data/log';
 import { Redirect } from 'expo-router';
 import { useSettings } from '../data/settings';
-import { activeFeed, dayCounts, lastEvent, lastFinishedFeed, lastPee, lastPoop, onDay, runningEvent, startOfDay, toiletRow } from '../data/queries';
+import {
+  activeFeed,
+  dayCounts,
+  lastEvent,
+  lastFinishedFeed,
+  lastPee,
+  lastPoop,
+  onDay,
+  runningEvent,
+  startOfDay,
+  toiletRow,
+} from '../data/queries';
 import { addShortcut, useShortcuts, type ShortcutKind } from '../data/shortcuts';
 import { useDrawer } from '../features/drawer/Drawer';
 import { LogNowSheet, type Rect } from '../features/lognow/LogNowSheet';
@@ -26,7 +45,6 @@ import { Hairline, useNow } from '../ui/components';
 import { haptic } from '../ui/haptics';
 import { usePalette, useReduceMotion } from '../ui/theme';
 import { ENDED_MS, FOLD_AWAY_MS, FoldAway } from '../ui/unfold';
-import type { EventEntry } from '../data/schema';
 
 export default function Today() {
   const c = usePalette();
@@ -75,10 +93,12 @@ export default function Today() {
   }, [woke]);
   const timers = [
     ...t.timers,
-    ...[...ending, ...(woke && !ending.includes(woke.id) ? [woke.id] : [])].filter((id) => !t.timers.some((r) => r.id === id)).flatMap((id) => {
-      const e = log.find((x) => x.id === id);
-      return e && (e.kind === 'sleep' || e.kind === 'tummyTime') ? [e as EventEntry] : [];
-    }),
+    ...[...ending, ...(woke && !ending.includes(woke.id) ? [woke.id] : [])]
+      .filter((id) => !t.timers.some((r) => r.id === id))
+      .flatMap((id) => {
+        const e = log.find((x) => x.id === id);
+        return e && (e.kind === 'sleep' || e.kind === 'tummyTime') ? [e] : [];
+      }),
   ].sort((a, b) => (a.kind === b.kind ? 0 : a.kind === 'sleep' ? -1 : 1));
 
   const reduce = useReduceMotion();
@@ -116,7 +136,12 @@ export default function Today() {
           setTarget({ x: x - rx, y: sy - over - ry, width, height });
           grid.current?.measureInWindow((gx, gy, gw) => {
             const rows = Math.ceil((shortcuts.length + 1) / 2);
-            gridAt.current = { x: gx, y: gy - over, width: gw, height: rows * (TILE_HEIGHT + GAP) - GAP };
+            gridAt.current = {
+              x: gx,
+              y: gy - over,
+              width: gw,
+              height: rows * (TILE_HEIGHT + GAP) - GAP,
+            };
           });
         });
       });
@@ -173,7 +198,11 @@ export default function Today() {
         automaticallyAdjustKeyboardInsets
         keyboardShouldPersistTaps="handled"
         style={{ flex: 1, backgroundColor: c.paper }}
-        contentContainerStyle={{ paddingTop: 4, paddingHorizontal: 20, paddingBottom: 32 + (Platform.OS === 'android' ? insets.bottom : 0) }}
+        contentContainerStyle={{
+          paddingTop: 4,
+          paddingHorizontal: 20,
+          paddingBottom: 32 + (Platform.OS === 'android' ? insets.bottom : 0),
+        }}
       >
         {timers.map((r) => {
           const ended = !t.timers.some((x) => x.id === r.id);
@@ -220,7 +249,12 @@ export default function Today() {
         <Hairline />
         {part(
           <View style={{ paddingVertical: 18 }}>
-            <FeedSection feed={t.active} lastFeed={t.lastFeed} lastBottle={t.lastBottle} runningBottle={t.runningBottle} />
+            <FeedSection
+              feed={t.active}
+              lastFeed={t.lastFeed}
+              lastBottle={t.lastBottle}
+              runningBottle={t.runningBottle}
+            />
           </View>,
         )}
         <Hairline />
@@ -247,7 +281,15 @@ export default function Today() {
           </View>,
         )}
         {part(<ToDo log={log} now={now} />)}
-        {part(<SoFar log={log} today={t.today} counts={t.counts} now={now} potty={t.toilet.training || t.counts.inPotty + t.counts.accidents > 0} />)}
+        {part(
+          <SoFar
+            log={log}
+            today={t.today}
+            counts={t.counts}
+            now={now}
+            potty={t.toilet.training || t.counts.inPotty + t.counts.accidents > 0}
+          />,
+        )}
       </Reanimated.ScrollView>
       <LogNowSheet
         open={adding}

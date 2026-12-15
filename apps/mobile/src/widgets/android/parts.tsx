@@ -30,22 +30,57 @@ export type Look = { fill: string; ink: string; border?: string };
 /** The one main tap of a thing (Pee, Poop, Done): solid() gives a strong tint at Midnight. */
 export const solidLook = (c: Palette, color: string): Look => solid(c, color);
 /** Start and the running side: solid, and at Midnight outlined in the side's color, as on Today. */
-export const sideLook = (c: Palette, color: string): Look => ({ ...solid(c, color), border: c.night ? color : undefined });
+export const sideLook = (c: Palette, color: string): Look => ({
+  ...solid(c, color),
+  border: c.night ? color : undefined,
+});
 export const tintedLook = (color: string): Look => ({ fill: tint(color), ink: color });
 export const washLook = (c: Palette): Look => ({ fill: c.wash, ink: c.ink });
 
-export function G({ name, color, size, c, second }: { name: Glyph; color: string; size: number; c: Palette; second?: string }) {
-  return <SvgWidget svg={glyphSvg(name, color, { size, dark: c !== light, second })} style={{ width: size, height: size }} />;
+export function G({
+  name,
+  color,
+  size,
+  c,
+  second,
+}: {
+  name: Glyph;
+  color: string;
+  size: number;
+  c: Palette;
+  second?: string;
+}) {
+  return (
+    <SvgWidget svg={glyphSvg(name, color, { size, dark: c !== light, second })} style={{ width: size, height: size }} />
+  );
 }
 
 /** One line of Allo; `fit` shrinks it to the width instead of cutting it off. */
-export function Label({ text, color, size = 13, weight = '400', fit }: { text: string; color: string; size?: number; weight?: '400' | '500' | '600' | '700'; fit?: boolean }) {
+export function Label({
+  text,
+  color,
+  size = 13,
+  weight = '400',
+  fit,
+}: {
+  text: string;
+  color: string;
+  size?: number;
+  weight?: '400' | '500' | '600' | '700';
+  fit?: boolean;
+}) {
   return (
     <TextWidget
       text={text}
       maxLines={1}
       truncate={fit ? undefined : 'END'}
-      style={{ fontSize: size, fontFamily: FONT, fontWeight: weight, color: hex(color), ...(fit ? { adjustsFontSizeToFit: true } : {}) }}
+      style={{
+        fontSize: size,
+        fontFamily: FONT,
+        fontWeight: weight,
+        color: hex(color),
+        ...(fit ? { adjustsFontSizeToFit: true } : {}),
+      }}
     />
   );
 }
@@ -111,7 +146,13 @@ export const Space = ({ w, h, flex }: { w?: number; h?: number; flex?: number })
  * takes an array.) */
 export function Row({ height, flex, children }: { height?: number; flex?: number; children: React.ReactElement[] }) {
   return (
-    <FlexWidget style={{ flexDirection: 'row', width: 'match_parent', ...(flex ? { flex, height: 0 } : { height }) }}>
+    <FlexWidget
+      style={{
+        flexDirection: 'row',
+        width: 'match_parent',
+        ...(flex ? { flex, height: 0 } : { height }),
+      }}
+    >
       {children.flatMap((child, i) => (i === 0 ? [child] : [<Space key={`gap${i}`} w={GAP} />, child]))}
     </FlexWidget>
   );
@@ -122,7 +163,14 @@ export function Frame({ c, children }: { c: Palette; children: React.ReactNode }
   return (
     <FlexWidget
       clickAction="OPEN_APP"
-      style={{ height: 'match_parent', width: 'match_parent', backgroundColor: hex(c.paper), borderRadius: RADIUS, padding: PAD, flexDirection: 'column' }}
+      style={{
+        height: 'match_parent',
+        width: 'match_parent',
+        backgroundColor: hex(c.paper),
+        borderRadius: RADIUS,
+        padding: PAD,
+        flexDirection: 'column',
+      }}
     >
       {children}
     </FlexWidget>

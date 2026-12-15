@@ -37,7 +37,8 @@ function finishedSleeps(log: readonly Entry[], since: number): { start: number; 
   return out.sort((a, b) => a.start - b.start);
 }
 
-export const runningSleep = (log: readonly Entry[]) => log.find((e): e is EventEntry => isSleep(e) && eventIsRunning(e));
+export const runningSleep = (log: readonly Entry[]) =>
+  log.find((e): e is EventEntry => isSleep(e) && eventIsRunning(e));
 export const lastSleep = (log: readonly Entry[]) => log.find((e): e is EventEntry => isSleep(e) && !eventIsRunning(e));
 
 /** When the baby last woke: the end of the last finished sleep. */
@@ -48,7 +49,13 @@ export function lastWake(log: readonly Entry[]): number | null {
 
 // MARK: Totals
 
-export type SleepDay = { day: number; napSec: number; nightSec: number; naps: number; longestSec: number };
+export type SleepDay = {
+  day: number;
+  napSec: number;
+  nightSec: number;
+  naps: number;
+  longestSec: number;
+};
 
 /** Sleep in each day of [start, end), split at midnight; a nap counts on the day it started. */
 export function sleepDays(log: readonly Entry[], start: number, end: number, now = Date.now()): SleepDay[] {
@@ -68,7 +75,7 @@ export function sleepDays(log: readonly Entry[], start: number, end: number, now
     if (first && !night) first.naps++;
     if (first) first.longestSec = Math.max(first.longestSec, (to - e.at) / 1000);
     // Split at midnight, so a night's sleep is counted on each day it touched.
-    for (let t = Math.max(e.at, start); t < Math.min(to, end); ) {
+    for (let t = Math.max(e.at, start); t < Math.min(to, end);) {
       const day = at(t);
       const next = Math.min(addDays(startOfDay(t), 1), to, end);
       if (day) {
@@ -96,7 +103,14 @@ export function sleepsOn(log: readonly Entry[], start: number, end: number, now 
   return out;
 }
 
-export type SleepTotals = { totalSec: number; napSec: number; nightSec: number; naps: number; sleeps: number; longestSec: number };
+export type SleepTotals = {
+  totalSec: number;
+  napSec: number;
+  nightSec: number;
+  naps: number;
+  sleeps: number;
+  longestSec: number;
+};
 
 export function sleepTotals(log: readonly Entry[], start: number, end: number, now = Date.now()): SleepTotals {
   const days = sleepDays(log, start, end, now);
@@ -123,7 +137,13 @@ const quantile = (sorted: number[], q: number) => {
   const lo = Math.floor(i);
   return sorted[lo] + (sorted[Math.min(lo + 1, sorted.length - 1)] - sorted[lo]) * (i - lo);
 };
-const median = (xs: number[]) => (xs.length ? quantile([...xs].sort((a, b) => a - b), 0.5) : null);
+const median = (xs: number[]) =>
+  xs.length
+    ? quantile(
+        [...xs].sort((a, b) => a - b),
+        0.5,
+      )
+    : null;
 
 /** Daytime wake windows (minutes awake between a sleep ending by day and the next one starting), last 7 days. */
 export function wakeWindows(log: readonly Entry[], now = Date.now()): number[] {
@@ -209,7 +229,9 @@ export function typicalDay(log: readonly Entry[], now = Date.now()): TypicalDay 
     const h = hourOf(n.woke);
     if (h >= 4 && h < 11) wakes.push(minutesOf(n.woke));
   }
-  const days = sleepDays(log, startOfDay(now) - LOOK_BACK_DAYS * DAY, startOfDay(now), now).filter((d) => d.napSec + d.nightSec > 0);
+  const days = sleepDays(log, startOfDay(now) - LOOK_BACK_DAYS * DAY, startOfDay(now), now).filter(
+    (d) => d.napSec + d.nightSec > 0,
+  );
   const enough = (xs: unknown[]) => xs.length >= 3;
   return {
     wakeUp: enough(wakes) ? median(wakes) : null,
@@ -220,7 +242,11 @@ export function typicalDay(log: readonly Entry[], now = Date.now()): TypicalDay 
 }
 
 /** What the parent set; anything left null comes from the baby's own sleep. */
-export type SleepTargets = { wakeUp: ClockTime | null; bedtime: ClockTime | null; naps: number | null };
+export type SleepTargets = {
+  wakeUp: ClockTime | null;
+  bedtime: ClockTime | null;
+  naps: number | null;
+};
 
 export type PlanBlock = { kind: 'wake' | 'nap' | 'bed'; start: ClockTime; end: ClockTime };
 export type SleepPlan = {
@@ -232,7 +258,12 @@ export type SleepPlan = {
   windowMin: number;
   blocks: PlanBlock[];
   /** Where each number came from: the parent's target or the baby's own last 7 days. */
-  from: { wakeUp: 'target' | 'baby'; bedtime: 'target' | 'baby'; naps: 'target' | 'baby'; napMin: 'baby' | 'none' };
+  from: {
+    wakeUp: 'target' | 'baby';
+    bedtime: 'target' | 'baby';
+    naps: 'target' | 'baby';
+    napMin: 'baby' | 'none';
+  };
 };
 
 /**

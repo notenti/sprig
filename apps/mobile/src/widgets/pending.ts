@@ -59,11 +59,15 @@ function askOtherSide(side: Side) {
   if (activeFeed(log) || !lastFinishedFeed(log)) return Tracker.start(side);
   const next = suggestedSide(log);
   if (side === next) return Tracker.start(side);
-  Alert.alert(`Start on ${sideName(side)}?`, `The last feed finished on ${sideName(next)}, so ${sideName(next)} is up next.`, [
-    { text: `Start ${sideName(side)}`, onPress: () => Tracker.start(side) },
-    { text: `Start ${sideName(other(side))}`, onPress: () => Tracker.start(other(side)) },
-    { text: 'Cancel', style: 'cancel' },
-  ]);
+  Alert.alert(
+    `Start on ${sideName(side)}?`,
+    `The last feed finished on ${sideName(next)}, so ${sideName(next)} is up next.`,
+    [
+      { text: `Start ${sideName(side)}`, onPress: () => Tracker.start(side) },
+      { text: `Start ${sideName(other(side))}`, onPress: () => Tracker.start(other(side)) },
+      { text: 'Cancel', style: 'cancel' },
+    ],
+  );
 }
 
 function apply(a: Action) {

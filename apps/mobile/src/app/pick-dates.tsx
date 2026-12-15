@@ -24,8 +24,12 @@ export default function PickDates() {
   const now = useNow(60_000);
   const today = startOfDay(now);
   const params = useLocalSearchParams<{ start?: string; end?: string }>();
-  const [first, setFirst] = useState<number | null>(() => (Number(params.start) ? startOfDay(Number(params.start)) : null));
-  const [last, setLast] = useState<number | null>(() => (Number(params.end) ? Math.min(addDays(startOfDay(Number(params.end)), -1), today) : null));
+  const [first, setFirst] = useState<number | null>(() =>
+    Number(params.start) ? startOfDay(Number(params.start)) : null,
+  );
+  const [last, setLast] = useState<number | null>(() =>
+    Number(params.end) ? Math.min(addDays(startOfDay(Number(params.end)), -1), today) : null,
+  );
   const log = useEntries();
   const logged = useMemo(() => loggedDays(log), [log]);
   const [month, setMonth] = useState(() => {
@@ -54,8 +58,15 @@ export default function PickDates() {
   const step = (n: number) => setMonth(new Date(m.getFullYear(), m.getMonth() + n, 1).getTime());
   const lead = (m.getDay() - firstWeekday() + 7) % 7;
   const count = new Date(m.getFullYear(), m.getMonth() + 1, 0).getDate();
-  const cells: (number | null)[] = [...Array(lead).fill(null), ...Array.from({ length: count }, (_, k) => new Date(m.getFullYear(), m.getMonth(), k + 1).getTime())];
-  const weekdays = Array.from({ length: 7 }, (_, k) => new Date(2023, 0, 1 + ((k + firstWeekday()) % 7)).toLocaleDateString([], { weekday: 'narrow' }));
+  const cells: (number | null)[] = [
+    ...Array(lead).fill(null),
+    ...Array.from({ length: count }, (_, k) => new Date(m.getFullYear(), m.getMonth(), k + 1).getTime()),
+  ];
+  const weekdays = Array.from({ length: 7 }, (_, k) =>
+    new Date(2023, 0, 1 + ((k + firstWeekday()) % 7)).toLocaleDateString([], {
+      weekday: 'narrow',
+    }),
+  );
   const on = solid(c, c.ink);
 
   return (
@@ -69,10 +80,19 @@ export default function PickDates() {
         </Text>
         <View style={{ flexDirection: 'row', gap: 8 }}>
           <HeaderIcon glyph="previous" label="Previous month" onPress={() => step(-1)} />
-          <HeaderIcon glyph="chevron" label="Next month" onPress={() => step(1)} disabled={new Date(m.getFullYear(), m.getMonth() + 1, 1).getTime() > now} />
+          <HeaderIcon
+            glyph="chevron"
+            label="Next month"
+            onPress={() => step(1)}
+            disabled={new Date(m.getFullYear(), m.getMonth() + 1, 1).getTime() > now}
+          />
         </View>
       </View>
-      <View style={{ flexDirection: 'row' }} importantForAccessibility="no-hide-descendants" accessibilityElementsHidden>
+      <View
+        style={{ flexDirection: 'row' }}
+        importantForAccessibility="no-hide-descendants"
+        accessibilityElementsHidden
+      >
         {weekdays.map((w, k) => (
           <Text key={k} variant="caption" tone="secondary" style={{ flex: 1, textAlign: 'center', paddingBottom: 6 }}>
             {w}
@@ -102,23 +122,51 @@ export default function PickDates() {
                   backgroundColor: ends ? on.fill : inside ? c.wash : pressed ? c.hairline : 'transparent',
                 })}
               >
-                <Text variant="subheadline" figures weight={ends || d === today ? 600 : 400} color={ends ? on.ink : future ? c.stone : c.ink}>
+                <Text
+                  variant="subheadline"
+                  figures
+                  weight={ends || d === today ? 600 : 400}
+                  color={ends ? on.ink : future ? c.stone : c.ink}
+                >
                   {new Date(d).getDate()}
                 </Text>
-                {has && <View style={{ position: 'absolute', bottom: 5, width: 4, height: 4, borderRadius: 2, backgroundColor: ends ? on.ink : c.secondary }} />}
+                {has && (
+                  <View
+                    style={{
+                      position: 'absolute',
+                      bottom: 5,
+                      width: 4,
+                      height: 4,
+                      borderRadius: 2,
+                      backgroundColor: ends ? on.ink : c.secondary,
+                    }}
+                  />
+                )}
               </Pressable>
             </View>
           );
         })}
       </View>
-      <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 6, paddingTop: 10 }} importantForAccessibility="no-hide-descendants" accessibilityElementsHidden>
+      <View
+        style={{
+          flexDirection: 'row',
+          alignItems: 'center',
+          justifyContent: 'center',
+          gap: 6,
+          paddingTop: 10,
+        }}
+        importantForAccessibility="no-hide-descendants"
+        accessibilityElementsHidden
+      >
         <View style={{ width: 4, height: 4, borderRadius: 2, backgroundColor: c.secondary }} />
         <Text variant="caption" tone="secondary">
           Something logged
         </Text>
       </View>
       <Text variant="subheadline" tone="secondary" figures style={{ paddingTop: 16, textAlign: 'center' }}>
-        {first === null || end === null ? ' ' : `${rangeTitle({ start: first, end: addDays(end, 1) }, now)} · ${days} ${days === 1 ? 'day' : 'days'}${empty ? ` · ${empty} with nothing logged` : ''}`}
+        {first === null || end === null
+          ? ' '
+          : `${rangeTitle({ start: first, end: addDays(end, 1) }, now)} · ${days} ${days === 1 ? 'day' : 'days'}${empty ? ` · ${empty} with nothing logged` : ''}`}
       </Text>
     </Sheet>
   );

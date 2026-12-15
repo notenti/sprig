@@ -78,7 +78,15 @@ function saveDraft(d: Draft) {
     case 'bottle':
       return Tracker.saveEvent({ ...Tracker.blankEvent('bottle', d.start), amountML: d.ml, contents: d.contents });
     case 'diaper':
-      return Tracker.saveDiaper(null, { type: d.type, at: d.start, note: '', peeAmount: null, poopAmount: null, poopColor: null, poopConsistency: null });
+      return Tracker.saveDiaper(null, {
+        type: d.type,
+        at: d.start,
+        note: '',
+        peeAmount: null,
+        poopAmount: null,
+        poopColor: null,
+        poopConsistency: null,
+      });
   }
 }
 
@@ -107,7 +115,9 @@ export type Adding = {
 
 type Box = ComponentRef<typeof View>;
 const measure = (v: Box | ComponentRef<typeof ScrollView>) =>
-  new Promise<LayoutRectangle>((done) => v.measureInWindow((x: number, y: number, width: number, height: number) => done({ x, y, width, height })));
+  new Promise<LayoutRectangle>((done) =>
+    v.measureInWindow((x: number, y: number, width: number, height: number) => done({ x, y, width, height })),
+  );
 
 type Live = {
   carry: Carry | null;
@@ -286,7 +296,12 @@ function carrier(sets: Sets) {
       const v = views.get('draft');
       if (!v || !scroll) return;
       const [r, sv] = await Promise.all([measure(v), measure(scroll)]);
-      const by = r.y + r.height > sv.y + sv.height ? Math.min(r.y + r.height - (sv.y + sv.height) + 12, r.y - sv.y - 8) : r.y < sv.y ? r.y - sv.y - 8 : 0;
+      const by =
+        r.y + r.height > sv.y + sv.height
+          ? Math.min(r.y + r.height - (sv.y + sv.height) + 12, r.y - sv.y - 8)
+          : r.y < sv.y
+            ? r.y - sv.y - 8
+            : 0;
       if (by)
         scroll.scrollTo({
           y: Math.max(0, scrollY + by),
@@ -446,7 +461,10 @@ export function AddButton({ s }: { s: AddingState }) {
     >
       <Roll
         index={s.open ? 1 : 0}
-        items={[<Icon key="plus" name="plus" role="solo" color={c.ink} />, <Icon key="close" name="close" role="solo" color={c.ink} />]}
+        items={[
+          <Icon key="plus" name="plus" role="solo" color={c.ink} />,
+          <Icon key="close" name="close" role="solo" color={c.ink} />,
+        ]}
       />
     </Press>
   );
@@ -473,7 +491,12 @@ export function AddPanel({ s, day, now }: { s: AddingState; day: number; now: nu
               borderColor: c.hairline,
             }}
           >
-            <Text variant="footnote" weight={600} tone="secondary" style={{ paddingHorizontal: 6, paddingTop: 2, paddingBottom: 2 }}>
+            <Text
+              variant="footnote"
+              weight={600}
+              tone="secondary"
+              style={{ paddingHorizontal: 6, paddingTop: 2, paddingBottom: 2 }}
+            >
               Drag onto the day, or tap
             </Text>
             {KINDS.map((k) => (
@@ -494,7 +517,19 @@ function chipColor(c: ReturnType<typeof usePalette>, kind: AddKind) {
 }
 
 /** A chip: a tap puts its card in; carried more than a few points, it comes off and follows the finger. */
-function Chip({ kind, title, glyph, s, onTap }: { kind: AddKind; title: string; glyph: Glyph; s: AddingState; onTap: () => void }) {
+function Chip({
+  kind,
+  title,
+  glyph,
+  s,
+  onTap,
+}: {
+  kind: AddKind;
+  title: string;
+  glyph: Glyph;
+  s: AddingState;
+  onTap: () => void;
+}) {
   const c = usePalette();
   const col = chipColor(c, kind);
   const t = useRef({ x: 0, y: 0, carrying: false });

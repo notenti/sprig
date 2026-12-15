@@ -14,7 +14,10 @@ export default function Babies() {
   const { current } = useBabies();
   return (
     <SettingsPage title="Details" intro="Shared with everyone you share Sprig with.">
-      <Section title={current.name || 'This baby'} footer="Birth date and sex place the growth charts on the WHO curves.">
+      <Section
+        title={current.name || 'This baby'}
+        footer="Birth date and sex place the growth charts on the WHO curves."
+      >
         <Details key={current.id ?? 'first'} />
       </Section>
       <Section title="Babies">
@@ -42,7 +45,10 @@ function Details() {
         {birth != null ? (
           <DateTimeField value={birth} onChange={(t) => Tracker.setBaby({ birthDate: t }, id)} />
         ) : (
-          <LineButton compact onPress={() => Tracker.setBaby({ birthDate: new Date(new Date().setHours(0, 0, 0, 0)).getTime() }, id)}>
+          <LineButton
+            compact
+            onPress={() => Tracker.setBaby({ birthDate: new Date(new Date().setHours(0, 0, 0, 0)).getTime() }, id)}
+          >
             <ButtonLabel title="Set birth date" />
           </LineButton>
         )}

@@ -51,7 +51,10 @@ export function writeIOSSnapshot(s: WidgetState, settings: Settings) {
   };
   storage.set('widgetSnapshot', JSON.stringify(json));
   // The Live Activity shows the same running feed (NursingActivityAttributes.ContentState).
-  syncLiveActivity(json.nursing ? JSON.stringify(json.nursing) : null, s.nursingStart === null ? null : swift(s.nursingStart));
+  syncLiveActivity(
+    json.nursing ? JSON.stringify(json.nursing) : null,
+    s.nursingStart === null ? null : swift(s.nursingStart),
+  );
   // The widget's Settings reads this key with the same raw values.
   storage.set('unitSystem', settings.unitSystem);
   storage.set('temperatureUnit', settings.temperatureUnit);

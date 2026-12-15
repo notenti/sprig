@@ -9,18 +9,40 @@ import { getSettings, updateSettings, useSettings } from './settings';
 import * as Tracker from './tracker';
 
 export type TimerKind = 'tummyTime' | 'sleep';
-export type ShortcutKind = TimerKind | 'pump' | 'bath' | 'solids' | 'potty' | 'medicine' | 'temperature' | 'growth' | 'vaccine' | 'question';
+export type ShortcutKind =
+  | TimerKind
+  | 'pump'
+  | 'bath'
+  | 'solids'
+  | 'potty'
+  | 'medicine'
+  | 'temperature'
+  | 'growth'
+  | 'vaccine'
+  | 'question';
 
 /** The + sheet's timers (big tiles) and its other kinds (rows), in its order. */
 export const TIMER_KINDS: TimerKind[] = ['tummyTime', 'sleep'];
-export const ROW_KINDS: ShortcutKind[] = ['pump', 'bath', 'solids', 'potty', 'medicine', 'temperature', 'growth', 'vaccine', 'question'];
+export const ROW_KINDS: ShortcutKind[] = [
+  'pump',
+  'bath',
+  'solids',
+  'potty',
+  'medicine',
+  'temperature',
+  'growth',
+  'vaccine',
+  'question',
+];
 const ALL: readonly string[] = [...TIMER_KINDS, ...ROW_KINDS];
 
 export const isTimerKind = (kind: ShortcutKind): kind is TimerKind => kind === 'tummyTime' || kind === 'sleep';
 
 /** Known kinds only, each once: a newer build's kind or a repeat never reaches the screen. */
 export const cleanShortcuts = (list: unknown): ShortcutKind[] =>
-  Array.isArray(list) ? (list.filter((k, i) => typeof k === 'string' && ALL.includes(k) && list.indexOf(k) === i) as ShortcutKind[]) : [];
+  Array.isArray(list)
+    ? (list.filter((k, i) => typeof k === 'string' && ALL.includes(k) && list.indexOf(k) === i) as ShortcutKind[])
+    : [];
 
 export function useShortcuts(): ShortcutKind[] {
   const saved = useSettings().shortcuts;
@@ -37,7 +59,9 @@ export function addShortcut(kind: ShortcutKind, at?: number) {
 }
 
 export function removeShortcut(kind: ShortcutKind) {
-  updateSettings({ shortcuts: cleanShortcuts(getSettings().shortcuts).filter((k) => k !== kind) });
+  updateSettings({
+    shortcuts: cleanShortcuts(getSettings().shortcuts).filter((k) => k !== kind),
+  });
 }
 
 export function setShortcutOrder(order: ShortcutKind[]) {

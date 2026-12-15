@@ -11,7 +11,11 @@ const MS = 600;
 /** Quick to leave, long to settle: an ease-out with a soft landing. */
 export const MOTION = { duration: MS, easing: Easing.bezier(0.22, 1, 0.36, 1) };
 
-export type SharedTween = { from: SharedValue<number[]>; to: SharedValue<number[]>; t: SharedValue<number> };
+export type SharedTween = {
+  from: SharedValue<number[]>;
+  to: SharedValue<number[]>;
+  t: SharedValue<number>;
+};
 
 /**
  * `useTween` for the UI thread: `target` as shared values a worklet reads with `mixed`. The values change before the
@@ -44,7 +48,7 @@ export function mixed(tw: SharedTween): number[] {
   for (let i = 0; i < o.length; i++) {
     const a = f[i];
     const b = o[i];
-    out.push((b !== b) || a === undefined || (a !== a) ? b : a + (b - a) * p);
+    out.push(b !== b || a === undefined || a !== a ? b : a + (b - a) * p);
   }
   return out;
 }
@@ -71,7 +75,7 @@ function resample(values: number[], n: number, stride: number): number[] {
     for (let s = 0; s < stride; s++) {
       const a = values[lo * stride + s];
       const b = values[hi * stride + s];
-      next.push((a !== a) ? b : (b !== b) ? a : a + (b - a) * f);
+      next.push(a !== a ? b : b !== b ? a : a + (b - a) * f);
     }
   }
   return next;
@@ -82,7 +86,8 @@ function retarget(tw: SharedTween, next: number[], stride: number, reduce: boole
   'worklet';
   const old = tw.to.value;
   let unchanged = old.length === next.length && tw.t.value === 1;
-  for (let i = 0; unchanged && i < next.length; i++) unchanged = old[i] === next[i] || ((old[i] !== old[i]) && (next[i] !== next[i]));
+  for (let i = 0; unchanged && i < next.length; i++)
+    unchanged = old[i] === next[i] || (old[i] !== old[i] && next[i] !== next[i]);
   if (unchanged) return;
   const shown = mixed(tw);
   tw.from.value = reduce ? next : resample(shown, next.length, stride);

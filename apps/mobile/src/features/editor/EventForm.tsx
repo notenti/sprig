@@ -5,7 +5,16 @@ import { router, useLocalSearchParams } from 'expo-router';
 import { useMemo, useState } from 'react';
 import { Alert, ScrollView, View } from 'react-native';
 import { Press } from '../../ui/press';
-import { contentsTitle, KIND_TITLES, methodTitle, OUTCOME_TITLES, placeTitle, QUALITY_TITLES, REACTION_TITLES, SOLIDS_AMOUNT_TITLES } from '../../data/describe';
+import {
+  contentsTitle,
+  KIND_TITLES,
+  methodTitle,
+  OUTCOME_TITLES,
+  placeTitle,
+  QUALITY_TITLES,
+  REACTION_TITLES,
+  SOLIDS_AMOUNT_TITLES,
+} from '../../data/describe';
 import { duration, time, timeOnDay } from '../../data/format';
 import { entries, entry } from '../../data/log';
 import { elapsed, eventIsRunning } from '../../data/model';
@@ -31,13 +40,38 @@ import {
 } from '../../data/schema';
 import { currentBaby } from '../../data/babies';
 import { dueWellVisit } from '../../data/wellVisits';
-import { findMedicine, isInUse, lastDoseOf, medicineKey, medicines as savedMedicines, medicineSummary, scheduleOf, useMedicines, type Medicine } from '../../data/medicines';
+import {
+  findMedicine,
+  isInUse,
+  lastDoseOf,
+  medicineKey,
+  medicines as savedMedicines,
+  medicineSummary,
+  scheduleOf,
+  useMedicines,
+  type Medicine,
+} from '../../data/medicines';
 import { dueCaption, dueState, medicineGap, nextDoseAt } from '../../reminders/medicine';
 import { askForReminders, syncReminders } from '../../reminders/schedule';
 import { bagFromPump, useMilkBags } from '../../data/milkBags';
 import * as Tracker from '../../data/tracker';
 import * as Units from '../../data/units';
-import { DateTimeField, DeleteButton, MissingEntry, useAutosave, useInline, NoteField, NumberInput, numberText, parseNumber, Row, Section, Sheet, TextField, Toggle } from './Form';
+import {
+  DateTimeField,
+  DeleteButton,
+  MissingEntry,
+  useAutosave,
+  useInline,
+  NoteField,
+  NumberInput,
+  numberText,
+  parseNumber,
+  Row,
+  Section,
+  Sheet,
+  TextField,
+  Toggle,
+} from './Form';
 import { ButtonLabel, Choices, Hairline, LineButton, Segmented, useNow } from '../../ui/components';
 import { haptic } from '../../ui/haptics';
 import { Icon, solid, Text, usePalette } from '../../ui/theme';
@@ -73,7 +107,10 @@ type Draft = {
 };
 
 /** A new entry starts from the last one of its kind (same bottle size, same medicine…). */
-function newDraft(kind: EventKind, last: EventEntry | undefined): { d: Draft; ml: number; left: number; right: number } {
+function newDraft(
+  kind: EventKind,
+  last: EventEntry | undefined,
+): { d: Draft; ml: number; left: number; right: number } {
   let seconds = kind === 'tummyTime' ? 5 * 60 : kind === 'pump' ? 15 * 60 : kind === 'sleep' ? 60 * 60 : 0;
   if (kind === 'sleep' && last?.durationSeconds) seconds = Math.max(5, Math.round(last.durationSeconds / 300) * 5) * 60;
   if (kind === 'pump' && last?.durationSeconds) seconds = Math.round(last.durationSeconds / 60) * 60;
@@ -118,7 +155,14 @@ const mlFrom = (text: string) => {
 };
 
 /** A new potty entry from Today's Potty buttons: `type` pee, poop or both, `outcome` potty or accident. */
-type Params = { id?: string; kind?: string; name?: string; type?: string; outcome?: string; visit?: string };
+type Params = {
+  id?: string;
+  kind?: string;
+  name?: string;
+  type?: string;
+  outcome?: string;
+  visit?: string;
+};
 
 export function EventEditor() {
   // `name` starts a new medicine dose from the last dose of that medicine (Today's To do).
@@ -133,7 +177,15 @@ export function EventEditor() {
   return <EventForm params={params} existing={opened.existing} kind={opened.kind} />;
 }
 
-export function EventForm({ params, existing, kind }: { params: Params; existing: EventEntry | null; kind: EventKind }) {
+export function EventForm({
+  params,
+  existing,
+  kind,
+}: {
+  params: Params;
+  existing: EventEntry | null;
+  kind: EventKind;
+}) {
   const c = usePalette();
   const inline = useInline();
   const metric = Units.usesMetric();
@@ -141,14 +193,18 @@ export function EventForm({ params, existing, kind }: { params: Params; existing
 
   const initial = useMemo(() => {
     if (!existing) {
-      const named = kind === 'medicine' && params.name ? recentMedicines(entries(), 50).find((m) => m.name.toLowerCase() === params.name!.toLowerCase()) : undefined;
+      const named =
+        kind === 'medicine' && params.name
+          ? recentMedicines(entries(), 50).find((m) => m.name.toLowerCase() === params.name!.toLowerCase())
+          : undefined;
       // With medicines set up, they're the quick way; the form below starts empty for something else.
       const listed = kind === 'medicine' && !params.name && savedMedicines().some((m) => isInUse(m));
       const fresh = newDraft(kind, named ?? (listed ? undefined : lastEvent(entries(), kind)));
       if (kind === 'potty') {
         const type = params.type === 'pee' || params.type === 'poop' || params.type === 'both' ? params.type : null;
         if (type) fresh.d = { ...fresh.d, pee: type !== 'poop', poop: type !== 'pee' };
-        if (params.outcome === 'potty' || params.outcome === 'accident') fresh.d = { ...fresh.d, outcome: params.outcome };
+        if (params.outcome === 'potty' || params.outcome === 'accident')
+          fresh.d = { ...fresh.d, outcome: params.outcome };
       }
       // A measurement starts as a well visit from To do's Log visit, or while a checkup is due.
       if (kind === 'growth') fresh.d = { ...fresh.d, wellVisit: params.visit === '1' || checkupDue() };
@@ -322,7 +378,8 @@ export function EventForm({ params, existing, kind }: { params: Params; existing
       prompted: kind === 'potty' ? d.prompted : null,
       lot: kind === 'vaccine' && d.lot.trim() ? d.lot.trim() : null,
     });
-    if (kind === 'medicine' && !existing && keep && !findMedicine(d.name)) Tracker.addMedicine({ name: d.name, dose: d.dose, gapHours: parseNumber(newGap) });
+    if (kind === 'medicine' && !existing && keep && !findMedicine(d.name))
+      Tracker.addMedicine({ name: d.name, dose: d.dose, gapHours: parseNumber(newGap) });
     // Inline, each change is kept as it's made, with nothing to close.
     if (inline) return;
     haptic.logged();
@@ -330,17 +387,26 @@ export function EventForm({ params, existing, kind }: { params: Params; existing
   }
   useAutosave({ d, amount, left, right, temp, weight, lengthText, head, freeze }, save, canSave);
 
-  const title = !existing ? `Add ${KIND_TITLES[kind].toLowerCase()}` : running && kind === 'bottle' ? 'Finish bottle' : `Edit ${KIND_TITLES[kind].toLowerCase()}`;
+  const title = !existing
+    ? `Add ${KIND_TITLES[kind].toLowerCase()}`
+    : running && kind === 'bottle'
+      ? 'Finish bottle'
+      : `Edit ${KIND_TITLES[kind].toLowerCase()}`;
   const savedMedicine = kind === 'medicine' ? findMedicine(d.name) : undefined;
   const inUse = kind === 'medicine' && !existing && !params.name ? saved.filter((m) => isInUse(m, now)) : [];
   // Recent doses as chips, but not the medicines already listed above.
-  const medicines = kind === 'medicine' ? recentMedicines(entries()).filter((m) => !inUse.some((u) => medicineKey(u.name) === medicineKey(m.name))) : [];
+  const medicines =
+    kind === 'medicine'
+      ? recentMedicines(entries()).filter((m) => !inUse.some((u) => medicineKey(u.name) === medicineKey(m.name)))
+      : [];
   const foods = kind === 'solids' ? recentFoods(entries()) : [];
   const chosenFoods = new Set(splitFoods(d.foods).map((f) => f.toLowerCase()));
   const toggleFood = (food: string) => {
     const list = splitFoods(d.foods);
     const on = chosenFoods.has(food.toLowerCase());
-    set({ foods: (on ? list.filter((f) => f.toLowerCase() !== food.toLowerCase()) : [...list, food]).join(', ') });
+    set({
+      foods: (on ? list.filter((f) => f.toLowerCase() !== food.toLowerCase()) : [...list, food]).join(', '),
+    });
   };
   const gap = kind === 'medicine' ? medicineGap(d.name) : null;
   const nextDose = kind === 'medicine' && !existing ? nextDoseAt(entries(), d.name) : null;
@@ -351,29 +417,31 @@ export function EventForm({ params, existing, kind }: { params: Params; existing
       <Section
         header={inUse.length > 0 ? 'Something else' : undefined}
         footer={
-          still
-            ? kind === 'sleep'
-              ? 'Still asleep. Woke up on Today ends it.'
-              : 'Still going. Stop on Today ends it.'
-            : running
-              ? 'The timer is running. Saving stops it at the end time.'
-            : kind === 'bottle' && !existing ? (
-                <LineButton
-                  look={{ kind: 'tinted', colors: [c.heather] }}
-                  onPress={() => {
-                    Tracker.startBottle(d.contents);
-                    haptic.logged();
-                    router.back();
-                    // The bottle reminds at its use-by: the first one asks to allow notifications (only once).
-                    askForReminders()
-                      .then((ok) => (ok ? syncReminders(entries()) : undefined))
-                      .catch(() => undefined);
-                  }}
-                  accessibilityHint={`Starts timing now, with a reminder at its use-by (${d.contents === 'formula' ? '1 hour' : '2 hours'}). Set the amount when it's done.`}
-                >
-                  <ButtonLabel title="Start bottle timer" glyph="feed" center />
-                </LineButton>
-              ) : undefined
+          still ? (
+            kind === 'sleep' ? (
+              'Still asleep. Woke up on Today ends it.'
+            ) : (
+              'Still going. Stop on Today ends it.'
+            )
+          ) : running ? (
+            'The timer is running. Saving stops it at the end time.'
+          ) : kind === 'bottle' && !existing ? (
+            <LineButton
+              look={{ kind: 'tinted', colors: [c.heather] }}
+              onPress={() => {
+                Tracker.startBottle(d.contents);
+                haptic.logged();
+                router.back();
+                // The bottle reminds at its use-by: the first one asks to allow notifications (only once).
+                askForReminders()
+                  .then((ok) => (ok ? syncReminders(entries()) : undefined))
+                  .catch(() => undefined);
+              }}
+              accessibilityHint={`Starts timing now, with a reminder at its use-by (${d.contents === 'formula' ? '1 hour' : '2 hours'}). Set the amount when it's done.`}
+            >
+              <ButtonLabel title="Start bottle timer" glyph="feed" center />
+            </LineButton>
+          ) : undefined
         }
       >
         {kind === 'bottle' && (
@@ -382,11 +450,17 @@ export function EventForm({ params, existing, kind }: { params: Params; existing
               label="Contents"
               value={d.contents}
               onChange={(contents) => set({ contents })}
-              options={BOTTLE_CONTENTS.map((b) => ({ value: b, title: contentsTitle(b) }))}
+              options={BOTTLE_CONTENTS.map((b) => ({
+                value: b,
+                title: contentsTitle(b),
+              }))}
             />
           </View>
         )}
-        <Row label={hasEnd || still ? 'Started' : kind === 'vaccine' ? 'Given' : 'Time'} last={!hasEnd && kind !== 'bottle'}>
+        <Row
+          label={hasEnd || still ? 'Started' : kind === 'vaccine' ? 'Given' : 'Time'}
+          last={!hasEnd && kind !== 'bottle'}
+        >
           <DateTimeField value={d.at} max={still ? now : undefined} onChange={setStart} />
         </Row>
         {hasEnd ? (
@@ -402,7 +476,10 @@ export function EventForm({ params, existing, kind }: { params: Params; existing
               if (hasEnd) return set({ seconds: 0 });
               // Times a bottle logged afterwards: it ended now, or 15 minutes after a start set earlier.
               const at = now - d.at < 5 * MIN ? now - 15 * MIN : d.at;
-              set({ at, seconds: Math.max(60, (Math.min(at + 15 * MIN, now) - at) / 1000) });
+              set({
+                at,
+                seconds: Math.max(60, (Math.min(at + 15 * MIN, now) - at) / 1000),
+              });
             }}
           >
             <ButtonLabel title={hasEnd ? 'Remove end time' : 'Add end time'} glyph={hasEnd ? 'close' : 'clock'} />
@@ -413,7 +490,13 @@ export function EventForm({ params, existing, kind }: { params: Params; existing
       {kind === 'bottle' && (
         <Section header="Amount">
           <Row label="Fed" last>
-            <NumberInput value={amount} onChangeText={setAmount} unit={Units.volumeUnit()} autoFocus={running} accessibilityLabel="Amount fed" />
+            <NumberInput
+              value={amount}
+              onChangeText={setAmount}
+              unit={Units.volumeUnit()}
+              autoFocus={running}
+              accessibilityLabel="Amount fed"
+            />
           </Row>
         </Section>
       )}
@@ -438,7 +521,13 @@ export function EventForm({ params, existing, kind }: { params: Params; existing
         (frozen ? (
           <Section footer={`In the freezer stash as a bag of ${Units.volume(frozen.amountML)}.`}>{null}</Section>
         ) : (
-          <Section footer={freeze ? `A bag of ${Units.volume(leftML + rightML)} goes in the freezer stash, oldest used first.` : undefined}>
+          <Section
+            footer={
+              freeze
+                ? `A bag of ${Units.volume(leftML + rightML)} goes in the freezer stash, oldest used first.`
+                : undefined
+            }
+          >
             <Row label="Into the freezer" last>
               <Toggle
                 accessibilityLabel="Put it in the freezer stash"
@@ -468,8 +557,20 @@ export function EventForm({ params, existing, kind }: { params: Params; existing
             ) : undefined
           }
         >
-          <TextField value={d.name} onChangeText={(name) => set({ name })} placeholder="Name" autoCapitalize="words" autoFocus={!existing && !d.name && inUse.length === 0} accessibilityLabel="Name" />
-          <TextField value={d.dose} onChangeText={(dose) => set({ dose })} placeholder="Dose (e.g. 2.5 mL)" accessibilityLabel="Dose" />
+          <TextField
+            value={d.name}
+            onChangeText={(name) => set({ name })}
+            placeholder="Name"
+            autoCapitalize="words"
+            autoFocus={!existing && !d.name && inUse.length === 0}
+            accessibilityLabel="Name"
+          />
+          <TextField
+            value={d.dose}
+            onChangeText={(dose) => set({ dose })}
+            placeholder="Dose (e.g. 2.5 mL)"
+            accessibilityLabel="Dose"
+          />
         </Section>
       )}
 
@@ -486,7 +587,12 @@ export function EventForm({ params, existing, kind }: { params: Params; existing
           </Row>
           {keep && (
             <Row label="Hours between doses" last>
-              <NumberInput value={newGap} onChangeText={setNewGap} unit="h" accessibilityLabel="Least hours between doses" />
+              <NumberInput
+                value={newGap}
+                onChangeText={setNewGap}
+                unit="h"
+                accessibilityLabel="Least hours between doses"
+              />
             </Row>
           )}
         </Section>
@@ -519,8 +625,22 @@ export function EventForm({ params, existing, kind }: { params: Params; existing
 
       {kind === 'vaccine' && (
         <Section footer="As it’s written on the vaccine record.">
-          <TextField value={d.name} onChangeText={(name) => set({ name })} placeholder="Vaccine (e.g. DTaP)" autoCapitalize="words" autoFocus={!existing} accessibilityLabel="Vaccine" />
-          <TextField value={d.lot} onChangeText={(lot) => set({ lot })} placeholder="Lot number" autoCapitalize="characters" autoCorrect={false} accessibilityLabel="Lot number" />
+          <TextField
+            value={d.name}
+            onChangeText={(name) => set({ name })}
+            placeholder="Vaccine (e.g. DTaP)"
+            autoCapitalize="words"
+            autoFocus={!existing}
+            accessibilityLabel="Vaccine"
+          />
+          <TextField
+            value={d.lot}
+            onChangeText={(lot) => set({ lot })}
+            placeholder="Lot number"
+            autoCapitalize="characters"
+            autoCorrect={false}
+            accessibilityLabel="Lot number"
+          />
         </Section>
       )}
 
@@ -538,33 +658,72 @@ export function EventForm({ params, existing, kind }: { params: Params; existing
           }
         >
           <Row label="Reading">
-            <NumberInput value={temp} onChangeText={setTemp} unit={Units.temperatureUnit()} autoFocus={!existing} accessibilityLabel="Reading" />
+            <NumberInput
+              value={temp}
+              onChangeText={setTemp}
+              unit={Units.temperatureUnit()}
+              autoFocus={!existing}
+              accessibilityLabel="Reading"
+            />
           </Row>
           <View style={{ paddingVertical: 10 }}>
             <Segmented
               label="Taken"
               value={d.method}
               onChange={(method) => set({ method })}
-              options={TEMPERATURE_METHODS.map((m) => ({ value: m, title: methodTitle(m) }))}
+              options={TEMPERATURE_METHODS.map((m) => ({
+                value: m,
+                title: methodTitle(m),
+              }))}
             />
           </View>
         </Section>
       )}
 
       {kind === 'growth' && (
-        <Section footer={d.wellVisit ? 'Fill in whatever was measured. A well visit takes its checkup off To do.' : 'Fill in whatever was measured.'}>
+        <Section
+          footer={
+            d.wellVisit
+              ? 'Fill in whatever was measured. A well visit takes its checkup off To do.'
+              : 'Fill in whatever was measured.'
+          }
+        >
           <Row label="Weight">
             {metric ? (
-              <NumberInput value={weight.a} onChangeText={(a) => setWeight({ ...weight, a })} unit="kg" autoFocus={!existing} accessibilityLabel="Weight in kilograms" />
+              <NumberInput
+                value={weight.a}
+                onChangeText={(a) => setWeight({ ...weight, a })}
+                unit="kg"
+                autoFocus={!existing}
+                accessibilityLabel="Weight in kilograms"
+              />
             ) : (
               <View style={{ flexDirection: 'row', gap: 8 }}>
-                <NumberInput width={56} value={weight.a} onChangeText={(a) => setWeight({ ...weight, a })} unit="lb" autoFocus={!existing} accessibilityLabel="Pounds" />
-                <NumberInput width={56} value={weight.oz} onChangeText={(oz) => setWeight({ ...weight, oz })} unit="oz" accessibilityLabel="Ounces" />
+                <NumberInput
+                  width={56}
+                  value={weight.a}
+                  onChangeText={(a) => setWeight({ ...weight, a })}
+                  unit="lb"
+                  autoFocus={!existing}
+                  accessibilityLabel="Pounds"
+                />
+                <NumberInput
+                  width={56}
+                  value={weight.oz}
+                  onChangeText={(oz) => setWeight({ ...weight, oz })}
+                  unit="oz"
+                  accessibilityLabel="Ounces"
+                />
               </View>
             )}
           </Row>
           <Row label="Length">
-            <NumberInput value={lengthText} onChangeText={setLength} unit={Units.lengthUnit()} accessibilityLabel="Length" />
+            <NumberInput
+              value={lengthText}
+              onChangeText={setLength}
+              unit={Units.lengthUnit()}
+              accessibilityLabel="Length"
+            />
           </Row>
           <Row label="Head">
             <NumberInput value={head} onChangeText={setHead} unit={Units.lengthUnit()} accessibilityLabel="Head" />
@@ -583,7 +742,13 @@ export function EventForm({ params, existing, kind }: { params: Params; existing
       )}
 
       {kind === 'sleep' && (
-        <SleepDetails live={still} place={d.place} quality={d.sleepQuality} onPlace={(place) => set({ place })} onQuality={(sleepQuality) => set({ sleepQuality })} />
+        <SleepDetails
+          live={still}
+          place={d.place}
+          quality={d.sleepQuality}
+          onPlace={(place) => set({ place })}
+          onQuality={(sleepQuality) => set({ sleepQuality })}
+        />
       )}
 
       {kind === 'solids' && (
@@ -628,14 +793,24 @@ export function EventForm({ params, existing, kind }: { params: Params; existing
               <Segmented<SolidsAmount>
                 label="How much"
                 value={d.solidsAmount}
-                onChange={(solidsAmount) => set({ solidsAmount: solidsAmount === d.solidsAmount ? null : solidsAmount })}
-                options={SOLIDS_AMOUNTS.map((a) => ({ value: a, title: SOLIDS_AMOUNT_TITLES[a] }))}
+                onChange={(solidsAmount) =>
+                  set({
+                    solidsAmount: solidsAmount === d.solidsAmount ? null : solidsAmount,
+                  })
+                }
+                options={SOLIDS_AMOUNTS.map((a) => ({
+                  value: a,
+                  title: SOLIDS_AMOUNT_TITLES[a],
+                }))}
               />
               <Segmented<SolidsReaction>
                 label="Reaction"
                 value={d.reaction}
                 onChange={(reaction) => set({ reaction: reaction === d.reaction ? null : reaction })}
-                options={SOLIDS_REACTIONS.map((r) => ({ value: r, title: REACTION_TITLES[r] }))}
+                options={SOLIDS_REACTIONS.map((r) => ({
+                  value: r,
+                  title: REACTION_TITLES[r],
+                }))}
               />
             </View>
             <Row label="Possible allergic reaction" last>
@@ -658,7 +833,10 @@ export function EventForm({ params, existing, kind }: { params: Params; existing
               label="Where"
               value={d.outcome}
               onChange={(outcome) => set({ outcome })}
-              options={POTTY_OUTCOMES.map((o) => ({ value: o, title: OUTCOME_TITLES[o] }))}
+              options={POTTY_OUTCOMES.map((o) => ({
+                value: o,
+                title: OUTCOME_TITLES[o],
+              }))}
             />
             <View style={{ flexDirection: 'row', gap: 10 }}>
               {(['pee', 'poop'] as const).map((k) => {
@@ -673,7 +851,13 @@ export function EventForm({ params, existing, kind }: { params: Params; existing
                     accessibilityRole="checkbox"
                     accessibilityState={{ checked: on }}
                   >
-                    <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
+                    <View
+                      style={{
+                        flexDirection: 'row',
+                        alignItems: 'center',
+                        gap: 8,
+                      }}
+                    >
                       <Icon name={k} text="subheadline" color={color} filled={on} />
                       <Text variant="subheadline" weight={on ? 600 : 400}>
                         {k === 'pee' ? 'Pee' : 'Poop'}
@@ -756,21 +940,35 @@ function GiveNow({ medicines, now }: { medicines: Medicine[]; now: number }) {
               give="fade"
               onPress={() => {
                 if (twice)
-                  return Alert.alert(`Give ${m.name} again?`, `It was given at ${timeOnDay(twice.at, now)}.${twice.next !== null ? ` The next dose is due ${timeOnDay(twice.next, now)}.` : ''}`, [
+                  return Alert.alert(
+                    `Give ${m.name} again?`,
+                    `It was given at ${timeOnDay(twice.at, now)}.${twice.next !== null ? ` The next dose is due ${timeOnDay(twice.next, now)}.` : ''}`,
+                    [
+                      { text: 'Give now', onPress: () => give(m) },
+                      { text: 'Cancel', style: 'cancel' },
+                    ],
+                  );
+                if (!early) return give(m);
+                Alert.alert(
+                  `Give ${m.name} now?`,
+                  `The last dose was at ${time(last.at)}. With ${m.gapHours} h between doses, the next is allowed at ${timeOnDay(allowedAt, now)}.`,
+                  [
                     { text: 'Give now', onPress: () => give(m) },
                     { text: 'Cancel', style: 'cancel' },
-                  ]);
-                if (!early) return give(m);
-                Alert.alert(`Give ${m.name} now?`, `The last dose was at ${time(last.at)}. With ${m.gapHours} h between doses, the next is allowed at ${timeOnDay(allowedAt, now)}.`, [
-                  { text: 'Give now', onPress: () => give(m) },
-                  { text: 'Cancel', style: 'cancel' },
-                ]);
+                  ],
+                );
               }}
               onLongPress={() => router.push({ pathname: '/medicine', params: { id: m.id } })}
               accessibilityRole="button"
               accessibilityLabel={[`Give ${m.name}`, caption].filter(Boolean).join(', ')}
               accessibilityHint="Logs a dose now. Touch and hold to change the medicine"
-              style={{ flexDirection: 'row', alignItems: 'center', gap: 12, minHeight: 56, paddingVertical: 8 }}
+              style={{
+                flexDirection: 'row',
+                alignItems: 'center',
+                gap: 12,
+                minHeight: 56,
+                paddingVertical: 8,
+              }}
             >
               <Icon name="medicine" role="lead" color={c.ink} />
               <View style={{ flex: 1, gap: 2 }}>
@@ -778,8 +976,16 @@ function GiveNow({ medicines, now }: { medicines: Medicine[]; now: number }) {
                   {m.name}
                 </Text>
                 {caption !== '' && (
-                  <View style={{ flexDirection: 'row', alignItems: 'center', gap: 4 }}>
-                    {(early || (due?.kind === 'due' && due.late)) && <Icon name="warning" text="footnote" color={c.ink} />}
+                  <View
+                    style={{
+                      flexDirection: 'row',
+                      alignItems: 'center',
+                      gap: 4,
+                    }}
+                  >
+                    {(early || (due?.kind === 'due' && due.late)) && (
+                      <Icon name="warning" text="footnote" color={c.ink} />
+                    )}
                     <Text variant="footnote" tone={early ? 'ink' : 'secondary'} figures numberOfLines={1}>
                       {caption}
                     </Text>
@@ -816,15 +1022,29 @@ function SleepDetails({
     <>
       <Section header={how}>
         <View style={{ paddingVertical: 10 }}>
-          <Choices label={how} optional value={quality} onChange={onQuality} options={SLEEP_QUALITIES.map((q) => ({ value: q, title: live && q === 'wokeOften' ? 'Waking a lot' : QUALITY_TITLES[q] }))} />
+          <Choices
+            label={how}
+            optional
+            value={quality}
+            onChange={onQuality}
+            options={SLEEP_QUALITIES.map((q) => ({
+              value: q,
+              title: live && q === 'wokeOften' ? 'Waking a lot' : QUALITY_TITLES[q],
+            }))}
+          />
         </View>
       </Section>
       <Section header="Where">
         <View style={{ paddingVertical: 10 }}>
-          <Choices label="Where" optional value={place} onChange={onPlace} options={SLEEP_PLACES.map((p) => ({ value: p, title: placeTitle(p) }))} />
+          <Choices
+            label="Where"
+            optional
+            value={place}
+            onChange={onPlace}
+            options={SLEEP_PLACES.map((p) => ({ value: p, title: placeTitle(p) }))}
+          />
         </View>
       </Section>
     </>
   );
 }
-

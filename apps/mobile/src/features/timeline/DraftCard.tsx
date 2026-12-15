@@ -50,7 +50,8 @@ const sideColor = (c: Palette, s: Side) => (s === 'left' ? c.pine : c.amber);
 /** The draft's start and end, as the ruler moves them. */
 type Span = { start: number; end: number };
 const spanOf = (d: Draft): Span => ({ start: d.start, end: d.kind === 'sleep' ? d.end : d.start });
-const withSpan = (d: Draft, s: Span): Draft => (d.kind === 'sleep' ? { ...d, start: s.start, end: s.end } : { ...d, start: s.start });
+const withSpan = (d: Draft, s: Span): Draft =>
+  d.kind === 'sleep' ? { ...d, start: s.start, end: s.end } : { ...d, start: s.start };
 
 /** What it is, in a few words: "Sleep, 1h 10m", "Bottle, 60 mL". */
 function headline(d: Draft) {
@@ -140,11 +141,26 @@ export function DraftCard({
           )}
         </View>
         {/* The badge it will have in the list, in its own colors, on paper. */}
-        <View style={{ width: 36, height: 36, borderRadius: 18, backgroundColor: c.paper, alignItems: 'center', justifyContent: 'center' }}>
+        <View
+          style={{
+            width: 36,
+            height: 36,
+            borderRadius: 18,
+            backgroundColor: c.paper,
+            alignItems: 'center',
+            justifyContent: 'center',
+          }}
+        >
           {live.kind === 'diaper' ? (
             <DiaperGlyph kind={live.type} role="solo" text="subheadline" />
           ) : (
-            <Icon name={look.glyph} role="solo" text="subheadline" color={live.kind === 'bottle' ? c.heather : c.ink} filled={look.filled} />
+            <Icon
+              name={look.glyph}
+              role="solo"
+              text="subheadline"
+              color={live.kind === 'bottle' ? c.heather : c.ink}
+              filled={look.filled}
+            />
           )}
         </View>
         <View style={{ flex: 1, gap: 2 }} accessible accessibilityLabel={`${what}, ${when}, not saved yet`}>
@@ -162,7 +178,10 @@ export function DraftCard({
           accessibilityRole="button"
           accessibilityLabel={`Save ${what.toLowerCase()}, ${when}`}
           accessibilityState={{ disabled: !canSave }}
-          fill={{ rest: c.night ? 'transparent' : c.paper, pressed: c.night ? tint(card.ink) : pressedSolid(c, c.paper) }}
+          fill={{
+            rest: c.night ? 'transparent' : c.paper,
+            pressed: c.night ? tint(card.ink) : pressedSolid(c, c.paper),
+          }}
           style={{
             minHeight: 44,
             paddingHorizontal: 18,
@@ -242,8 +261,12 @@ export function DraftCard({
                 value={Units.volume(draft.ml)}
                 unit={Units.usesMetric() ? '10 mL' : 'half an ounce'}
                 surface={card}
-                less={() => set(stepAmount(draft.ml, -1) === draft.ml ? null : { ...draft, ml: stepAmount(draft.ml, -1) })}
-                more={() => set(stepAmount(draft.ml, 1) === draft.ml ? null : { ...draft, ml: stepAmount(draft.ml, 1) })}
+                less={() =>
+                  set(stepAmount(draft.ml, -1) === draft.ml ? null : { ...draft, ml: stepAmount(draft.ml, -1) })
+                }
+                more={() =>
+                  set(stepAmount(draft.ml, 1) === draft.ml ? null : { ...draft, ml: stepAmount(draft.ml, 1) })
+                }
                 arrows="amount"
               />
             </>
@@ -253,13 +276,18 @@ export function DraftCard({
               label="What was in it"
               surface={card}
               value={draft.type}
-              options={(['pee', 'poop', 'both', 'dry'] as DiaperKind[]).map((k) => ({ value: k, title: diaperTitle(k) }))}
+              options={(['pee', 'poop', 'both', 'dry'] as DiaperKind[]).map((k) => ({
+                value: k,
+                title: diaperTitle(k),
+              }))}
               onChange={(type) => set({ ...draft, type })}
             />
           )}
           <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8, marginTop: 4 }}>
             <Text variant="footnote" color={card.ink} style={{ flex: 1, opacity: 0.75 }}>
-              {live.kind === 'sleep' ? 'Drag an end or the bar. Slow down for single minutes.' : 'Drag to the time. Slow down for single minutes.'}
+              {live.kind === 'sleep'
+                ? 'Drag an end or the bar. Slow down for single minutes.'
+                : 'Drag to the time. Slow down for single minutes.'}
             </Text>
             <Press
               give="scale"
@@ -267,7 +295,13 @@ export function DraftCard({
               accessibilityRole="button"
               accessibilityLabel={`Discard this ${look.title.toLowerCase()}`}
               fill={{ rest: tint(card.ink), pressed: tint(card.ink, true) }}
-              style={{ minHeight: 40, paddingHorizontal: 14, borderRadius: 20, justifyContent: 'center', backgroundColor: tint(card.ink) }}
+              style={{
+                minHeight: 40,
+                paddingHorizontal: 14,
+                borderRadius: 20,
+                justifyContent: 'center',
+                backgroundColor: tint(card.ink),
+              }}
             >
               <Text variant="subheadline" weight={600} color={card.ink}>
                 Discard
@@ -281,7 +315,17 @@ export function DraftCard({
 }
 
 /** A feed's sides: which came first, and how long each went, a minute a step. A side at 0 wasn't fed on. */
-function FeedFields({ d, now, surface, set }: { d: Extract<Draft, { kind: 'feed' }>; now: number; surface: Surface; set: (d: Draft | null) => void }) {
+function FeedFields({
+  d,
+  now,
+  surface,
+  set,
+}: {
+  d: Extract<Draft, { kind: 'feed' }>;
+  now: number;
+  surface: Surface;
+  set: (d: Draft | null) => void;
+}) {
   const c = usePalette();
   const side = (s: Side, by: 1 | -1) => {
     const mins = d[s] + by;
@@ -296,7 +340,11 @@ function FeedFields({ d, now, surface, set }: { d: Extract<Draft, { kind: 'feed'
         label="Started on"
         surface={surface}
         value={d.first}
-        options={(['left', 'right'] as Side[]).map((s) => ({ value: s, title: s === 'left' ? 'Left' : 'Right', color: sideColor(c, s) }))}
+        options={(['left', 'right'] as Side[]).map((s) => ({
+          value: s,
+          title: s === 'left' ? 'Left' : 'Right',
+          color: sideColor(c, s),
+        }))}
         onChange={(first) => set({ ...d, first })}
       />
       <View style={{ flexDirection: 'row', justifyContent: 'space-between' }}>
@@ -349,7 +397,11 @@ function Choices<T extends string>({
       <Text variant="footnote" weight={600} color={surface.ink} style={{ opacity: 0.75 }}>
         {label}
       </Text>
-      <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }} accessibilityRole="radiogroup" accessibilityLabel={label}>
+      <View
+        style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}
+        accessibilityRole="radiogroup"
+        accessibilityLabel={label}
+      >
         {options.map((o) => {
           const on = o.value === value;
           const own = on && o.color ? solid(c, o.color) : null;
@@ -423,7 +475,17 @@ function Stepper({
   );
 }
 
-function Arrow({ glyph, label, onPress, surface }: { glyph: 'previous' | 'chevron'; label: string; onPress: () => void; surface: Surface }) {
+function Arrow({
+  glyph,
+  label,
+  onPress,
+  surface,
+}: {
+  glyph: 'previous' | 'chevron';
+  label: string;
+  onPress: () => void;
+  surface: Surface;
+}) {
   return (
     <Press
       give="scale"
@@ -432,7 +494,14 @@ function Arrow({ glyph, label, onPress, surface }: { glyph: 'previous' | 'chevro
       accessibilityLabel={label}
       fill={{ rest: tint(surface.ink), pressed: tint(surface.ink, true) }}
       hitSlop={6}
-      style={{ width: 34, height: 34, borderRadius: 17, alignItems: 'center', justifyContent: 'center', backgroundColor: tint(surface.ink) }}
+      style={{
+        width: 34,
+        height: 34,
+        borderRadius: 17,
+        alignItems: 'center',
+        justifyContent: 'center',
+        backgroundColor: tint(surface.ink),
+      }}
     >
       <Icon name={glyph} role="solo" text="footnote" color={surface.ink} />
     </Press>
@@ -594,7 +663,12 @@ function TimeRuler({
   const ticks = [];
   if (width) {
     for (let t = w0; t <= w1; t += HOUR) {
-      ticks.push(<View key={t} style={{ position: 'absolute', left: X(t) - 0.5, top: 27, width: 1, height: 6, backgroundColor: faint }} />);
+      ticks.push(
+        <View
+          key={t}
+          style={{ position: 'absolute', left: X(t) - 0.5, top: 27, width: 1, height: 6, backgroundColor: faint }}
+        />,
+      );
     }
   }
   const hours = (w1 - w0) / HOUR;
@@ -631,7 +705,16 @@ function TimeRuler({
     >
       {width > 0 && (
         <>
-          <View style={{ position: 'absolute', left: KNOB / 2, right: KNOB / 2, top: 26, height: 1, backgroundColor: faint }} />
+          <View
+            style={{
+              position: 'absolute',
+              left: KNOB / 2,
+              right: KNOB / 2,
+              top: 26,
+              height: 1,
+              backgroundColor: faint,
+            }}
+          />
           {ticks}
           {!single && (
             <View
@@ -650,7 +733,13 @@ function TimeRuler({
           {held && (
             <View
               pointerEvents="none"
-              style={{ position: 'absolute', top: -18, left: Math.max(-4, Math.min(width - 60, hx - 32)), width: 64, alignItems: 'center' }}
+              style={{
+                position: 'absolute',
+                top: -18,
+                left: Math.max(-4, Math.min(width - 60, hx - 32)),
+                width: 64,
+                alignItems: 'center',
+              }}
             >
               <View style={{ paddingHorizontal: 8, borderRadius: 9, backgroundColor: ink }}>
                 <Text variant="caption" weight={700} figures color={c.night ? c.paper : surface.fill}>
@@ -667,7 +756,14 @@ function TimeRuler({
               variant="caption"
               figures
               color={ink}
-              style={{ position: 'absolute', top: 44, width: 60, left: Math.max(-6, Math.min(width - 54, X(t) - 30)), textAlign: 'center', opacity: 0.75 }}
+              style={{
+                position: 'absolute',
+                top: 44,
+                width: 60,
+                left: Math.max(-6, Math.min(width - 54, X(t) - 30)),
+                textAlign: 'center',
+                opacity: 0.75,
+              }}
             >
               {hourLabel(t)}
             </Text>
@@ -678,7 +774,19 @@ function TimeRuler({
   );
 }
 
-function Knob({ x, big, fill, ring, surface }: { x: number; big: boolean; fill: string; ring: string; surface: Surface }) {
+function Knob({
+  x,
+  big,
+  fill,
+  ring,
+  surface,
+}: {
+  x: number;
+  big: boolean;
+  fill: string;
+  ring: string;
+  surface: Surface;
+}) {
   return (
     <View
       pointerEvents="none"

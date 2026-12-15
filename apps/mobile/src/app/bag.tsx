@@ -5,7 +5,17 @@ import { useState } from 'react';
 import { milkBags } from '../data/milkBags';
 import * as Tracker from '../data/tracker';
 import * as Units from '../data/units';
-import { DateTimeField, DeleteButton, MissingEntry, NumberInput, numberText, parseNumber, Row, Section, Sheet } from '../features/editor/Form';
+import {
+  DateTimeField,
+  DeleteButton,
+  MissingEntry,
+  NumberInput,
+  numberText,
+  parseNumber,
+  Row,
+  Section,
+  Sheet,
+} from '../features/editor/Form';
 import { useNow } from '../ui/components';
 import { haptic } from '../ui/haptics';
 
@@ -21,7 +31,14 @@ export default function BagSheet() {
 
   // An amount left as it was keeps its exact stored value, so saving never rounds it through ounces.
   const typed = parseNumber(amount);
-  const amountML = existing && amount === textOf(existing.amountML) ? existing.amountML : typed === null ? null : Units.usesMetric() ? typed : Units.ml(typed);
+  const amountML =
+    existing && amount === textOf(existing.amountML)
+      ? existing.amountML
+      : typed === null
+        ? null
+        : Units.usesMetric()
+          ? typed
+          : Units.ml(typed);
 
   function save() {
     if (amountML === null) return;
@@ -35,7 +52,13 @@ export default function BagSheet() {
     <Sheet title={existing ? 'Edit bag' : 'Add a bag'} onSave={save} canSave={amountML !== null}>
       <Section>
         <Row label="Amount">
-          <NumberInput value={amount} onChangeText={setAmount} unit={Units.volumeUnit()} autoFocus={!existing} accessibilityLabel="Amount in the bag" />
+          <NumberInput
+            value={amount}
+            onChangeText={setAmount}
+            unit={Units.volumeUnit()}
+            autoFocus={!existing}
+            accessibilityLabel="Amount in the bag"
+          />
         </Row>
         <Row label="Pumped" last>
           <DateTimeField value={pumpedAt} onChange={setPumpedAt} max={now} />

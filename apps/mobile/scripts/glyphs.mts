@@ -27,7 +27,10 @@ const imageset = (file: string) =>
   json({
     images: [{ filename: file, idiom: 'universal' }],
     info: { author: 'xcode', version: 1 },
-    properties: { 'preserves-vector-representation': true, 'template-rendering-intent': 'template' },
+    properties: {
+      'preserves-vector-representation': true,
+      'template-rendering-intent': 'template',
+    },
   });
 
 /** Every generated file, by path relative to apps/mobile. */
@@ -43,14 +46,23 @@ function files(): Map<string, string> {
       const name = only === 'second' ? `${glyph}.second` : glyph;
       out.set(`${widget}/glyph.${name}.imageset/${name}.svg`, glyphSvg(glyph, '#000000', { only }) + '\n');
       out.set(`${widget}/glyph.${name}.imageset/Contents.json`, imageset(`${name}.svg`));
-      out.set(`${widget}/glyph.${name}.small.imageset/${name}.small.svg`, glyphSvg(glyph, '#000000', { size: SMALL, only }) + '\n');
+      out.set(
+        `${widget}/glyph.${name}.small.imageset/${name}.small.svg`,
+        glyphSvg(glyph, '#000000', { size: SMALL, only }) + '\n',
+      );
       out.set(`${widget}/glyph.${name}.small.imageset/Contents.json`, imageset(`${name}.small.svg`));
     }
   }
 
   for (const glyph of SYMBOLS) {
     out.set(`${widget}/symbol.${glyph}.symbolset/${glyph}.svg`, symbolSvg(glyph));
-    out.set(`${widget}/symbol.${glyph}.symbolset/Contents.json`, json({ info: { author: 'xcode', version: 1 }, symbols: [{ filename: `${glyph}.svg`, idiom: 'universal' }] }));
+    out.set(
+      `${widget}/symbol.${glyph}.symbolset/Contents.json`,
+      json({
+        info: { author: 'xcode', version: 1 },
+        symbols: [{ filename: `${glyph}.svg`, idiom: 'universal' }],
+      }),
+    );
   }
 
   // The status bar draws a notification's small icon at 24 dp, as a mask: white lines, the small weight.

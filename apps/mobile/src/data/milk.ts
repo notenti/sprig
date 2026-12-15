@@ -16,7 +16,10 @@ import type { BottleContents, EventEntry } from './schema';
 const HOUR = 3_600_000;
 
 /** How long a bottle keeps from the start of the feed. */
-export const BOTTLE_USE_WITHIN: Record<BottleContents, number> = { breastMilk: 2 * HOUR, formula: 1 * HOUR };
+export const BOTTLE_USE_WITHIN: Record<BottleContents, number> = {
+  breastMilk: 2 * HOUR,
+  formula: 1 * HOUR,
+};
 
 /** When a bottle being fed should be used by, or null when its contents aren't known. */
 export function bottleUseBy(bottle: Pick<EventEntry, 'at' | 'contents'>): number | null {
@@ -25,7 +28,9 @@ export function bottleUseBy(bottle: Pick<EventEntry, 'at' | 'contents'>): number
 
 /** The CDC's rule for a bottle, in a few words, for the reminder. */
 export function bottleRule(contents: BottleContents): string {
-  return contents === 'formula' ? 'The CDC says to use formula within 1 hour of starting a feed and throw out what’s left.' : 'The CDC says to use warmed or room-temperature breast milk within 2 hours.';
+  return contents === 'formula'
+    ? 'The CDC says to use formula within 1 hour of starting a feed and throw out what’s left.'
+    : 'The CDC says to use warmed or room-temperature breast milk within 2 hours.';
 }
 
 const DAY = 24 * HOUR;

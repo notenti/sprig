@@ -18,18 +18,33 @@ function SidesBar({ f, now }: { f: FeedEntry; now: number }) {
   const turns = runs(f, now).filter((r) => r.seconds > 0);
   if (!turns.length) return null;
   return (
-    <View style={{ flexDirection: 'row', height: 6, gap: 2, marginTop: 5, marginBottom: 1 }} importantForAccessibility="no-hide-descendants">
+    <View
+      style={{ flexDirection: 'row', height: 6, gap: 2, marginTop: 5, marginBottom: 1 }}
+      importantForAccessibility="no-hide-descendants"
+    >
       {turns.map((r, i) => (
         <View
           key={i}
-          style={{ flexGrow: r.seconds, flexBasis: 0, minWidth: 3, borderRadius: 3, backgroundColor: r.side === 'left' ? c.pine : c.amber }}
+          style={{
+            flexGrow: r.seconds,
+            flexBasis: 0,
+            minWidth: 3,
+            borderRadius: 3,
+            backgroundColor: r.side === 'left' ? c.pine : c.amber,
+          }}
         />
       ))}
     </View>
   );
 }
 
-type RowProps = { e: Entry; log: readonly Entry[]; now: number; open: boolean; onToggle: () => void };
+type RowProps = {
+  e: Entry;
+  log: readonly Entry[];
+  now: number;
+  open: boolean;
+  onToggle: () => void;
+};
 
 export function TodayRow(p: RowProps) {
   // A feed that's running redraws every second, so its bar and totals keep up with the timer above.
@@ -64,7 +79,16 @@ function Row({ e, log, now, open, onToggle }: RowProps) {
           </Pop>
           <View style={{ flex: 1, gap: 2 }}>
             <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
-              {running && <View style={{ width: 7, height: 7, borderRadius: 4, backgroundColor: c.ink }} />}
+              {running && (
+                <View
+                  style={{
+                    width: 7,
+                    height: 7,
+                    borderRadius: 4,
+                    backgroundColor: c.ink,
+                  }}
+                />
+              )}
               <Text variant="subheadline" weight={600} figures numberOfLines={1}>
                 {title}
               </Text>

@@ -1,16 +1,42 @@
 // What the entry detail sheet says about one entry (its facts, context rows and week chart), kept
 // free of UI.
-import { contentsTitle, DIAPER_AMOUNTS, eventDetail, OUTCOME_TITLES, placeTitle, pottyWhat, QUALITY_TITLES, REACTION_TITLES, SOLIDS_AMOUNT_TITLES } from '../../data/describe';
+import {
+  contentsTitle,
+  DIAPER_AMOUNTS,
+  eventDetail,
+  OUTCOME_TITLES,
+  placeTitle,
+  pottyWhat,
+  QUALITY_TITLES,
+  REACTION_TITLES,
+  SOLIDS_AMOUNT_TITLES,
+} from '../../data/describe';
 import { sleepDays } from '../../data/sleep';
 import { capitalize, duration, time } from '../../data/format';
-import { elapsed, eventIsRunning, firstSide, isDiaper, isFeed, other, sideName, sideSeconds, totalSeconds } from '../../data/model';
+import {
+  elapsed,
+  eventIsRunning,
+  firstSide,
+  isDiaper,
+  isFeed,
+  other,
+  sideName,
+  sideSeconds,
+  totalSeconds,
+} from '../../data/model';
 import type { DiaperEntry, Entry, EventEntry, FeedEntry, PoopColor, Side } from '../../data/schema';
 import { ounces, usesMetric, volume } from '../../data/units';
 
 export type Fact = { label: string; value: string; side?: Side; swatch?: PoopColor };
 export type ContextRow = { label: string; value: string; note?: string };
 export type WeekBar = { day: number; value: number; tracked: boolean };
-export type WeekChart = { title: string; bars: WeekBar[]; highlight: number; tint: 'left' | 'pee' | 'poop' | 'bottle' | 'ink'; format: (v: number) => string };
+export type WeekChart = {
+  title: string;
+  bars: WeekBar[];
+  highlight: number;
+  tint: 'left' | 'pee' | 'poop' | 'bottle' | 'ink';
+  format: (v: number) => string;
+};
 
 const isBottle = (e: Entry): e is EventEntry & { kind: 'bottle' } => e.kind === 'bottle';
 const startOfDay = (t: number) => {
@@ -39,10 +65,13 @@ export function when(e: Entry, now: number) {
   const days = Math.round((startOfDay(now) - startOfDay(start)) / 86_400_000);
   const d = new Date(start);
   const day =
-    days === 0 ? 'today'
-    : days === 1 ? 'yesterday'
-    : days > 1 && days < 7 ? d.toLocaleDateString([], { weekday: 'long' })
-    : d.toLocaleDateString([], { weekday: 'short', month: 'short', day: 'numeric' });
+    days === 0
+      ? 'today'
+      : days === 1
+        ? 'yesterday'
+        : days > 1 && days < 7
+          ? d.toLocaleDateString([], { weekday: 'long' })
+          : d.toLocaleDateString([], { weekday: 'short', month: 'short', day: 'numeric' });
   return `${times}, ${day}`;
 }
 
@@ -60,7 +89,8 @@ export function facts(e: Entry, now: number): Fact[] {
   }
   if (isDiaper(e)) {
     const out: Fact[] = [];
-    if (e.pee && e.peeAmount !== null) out.push({ label: e.poop ? 'Pee' : 'Amount', value: DIAPER_AMOUNTS[e.peeAmount] });
+    if (e.pee && e.peeAmount !== null)
+      out.push({ label: e.poop ? 'Pee' : 'Amount', value: DIAPER_AMOUNTS[e.peeAmount] });
     if (e.poop) {
       if (e.poopAmount !== null) out.push({ label: e.pee ? 'Poop' : 'Amount', value: DIAPER_AMOUNTS[e.poopAmount] });
       if (e.poopColor) out.push({ label: 'Color', value: capitalize(e.poopColor), swatch: e.poopColor });
@@ -80,7 +110,11 @@ export function facts(e: Entry, now: number): Fact[] {
     if (eventIsRunning(e)) out[0] = { label: 'Asleep for', value: duration(elapsed(e, now)) };
     else if (e.durationSeconds !== null) out.push({ label: 'Woke', value: time(e.at + e.durationSeconds * 1000) });
     if (e.place) out.push({ label: 'Where', value: placeTitle(e.place) });
-    if (e.sleepQuality) out.push({ label: eventIsRunning(e) ? 'How it’s going' : 'How it went', value: QUALITY_TITLES[e.sleepQuality] });
+    if (e.sleepQuality)
+      out.push({
+        label: eventIsRunning(e) ? 'How it’s going' : 'How it went',
+        value: QUALITY_TITLES[e.sleepQuality],
+      });
     return out;
   }
   if (e.kind === 'solids') {
@@ -146,8 +180,16 @@ export function contextRows(e: Entry, log: Entry[], now: number): ContextRow[] {
     const prev = spans.filter((s) => s.start < start).at(-1);
     const next = spans.find((s) => s.start > start);
     const rows: ContextRow[] = [];
-    if (prev) rows.push({ label: 'Since the previous feed', value: duration((start - prev.start) / 1000) });
-    if (next) rows.push({ label: 'Until the next feed', value: duration((next.start - start) / 1000) });
+    if (prev)
+      rows.push({
+        label: 'Since the previous feed',
+        value: duration((start - prev.start) / 1000),
+      });
+    if (next)
+      rows.push({
+        label: 'Until the next feed',
+        value: duration((next.start - start) / 1000),
+      });
     const typical = isFeed(e) ? typicalNursing(log, week, now) : null;
     if (typical !== null) rows.push({ label: 'Typical feed this week', value: duration(typical) });
     return rows;
@@ -158,10 +200,18 @@ export function contextRows(e: Entry, log: Entry[], now: number): ContextRow[] {
     const same = diapers.filter(sameType(e.poop));
     const rows: ContextRow[] = [];
     const prev = same.filter((d) => d.at < e.at).at(-1);
-    if (prev) rows.push({ label: `Since the last ${word}`, value: duration((e.at - prev.at) / 1000) });
+    if (prev)
+      rows.push({
+        label: `Since the last ${word}`,
+        value: duration((e.at - prev.at) / 1000),
+      });
     const day = startOfDay(e.at);
     const soFar = same.filter((d) => d.at >= day && d.at <= e.at).length;
-    rows.push({ label: `${capitalize(word)}s by ${time(e.at)}`, value: String(soFar), note: usualByThen(diapers, week, e.poop, e.at) });
+    rows.push({
+      label: `${capitalize(word)}s by ${time(e.at)}`,
+      value: String(soFar),
+      note: usualByThen(diapers, week, e.poop, e.at),
+    });
     return rows;
   }
   return [];
@@ -177,12 +227,18 @@ export function weekChart(e: Entry, log: Entry[], now: number): WeekChart | null
   // A day counts as tracked when any feed (nursing or bottle) or any diaper was logged.
   const fedOn = (day: number) => log.some((x) => (isFeed(x) || isBottle(x)) && inDay(day)(x));
   const changedOn = (day: number) => log.some((x) => isDiaper(x) && inDay(day)(x));
-  const bars = (tracked: (day: number) => boolean, value: (day: number) => number) => week.map((day) => ({ day, value: value(day), tracked: tracked(day) }));
+  const bars = (tracked: (day: number) => boolean, value: (day: number) => number) =>
+    week.map((day) => ({ day, value: value(day), tracked: tracked(day) }));
 
   if (isFeed(e)) {
     return {
       title: 'Nursing time, last 7 days',
-      bars: bars(fedOn, (day) => log.filter((x): x is FeedEntry => isFeed(x) && inDay(day)(x)).reduce((s, f) => s + totalSeconds(f, now), 0) / 60),
+      bars: bars(
+        fedOn,
+        (day) =>
+          log.filter((x): x is FeedEntry => isFeed(x) && inDay(day)(x)).reduce((s, f) => s + totalSeconds(f, now), 0) /
+          60,
+      ),
       highlight,
       tint: 'ink',
       format: (v) => duration(v * 60),
@@ -191,7 +247,10 @@ export function weekChart(e: Entry, log: Entry[], now: number): WeekChart | null
   if (isDiaper(e)) {
     return {
       title: e.poop ? 'Poops, last 7 days' : 'Pees, last 7 days',
-      bars: bars(changedOn, (day) => log.filter((x): x is DiaperEntry => isDiaper(x) && inDay(day)(x) && sameType(e.poop)(x)).length),
+      bars: bars(
+        changedOn,
+        (day) => log.filter((x): x is DiaperEntry => isDiaper(x) && inDay(day)(x) && sameType(e.poop)(x)).length,
+      ),
       highlight,
       tint: e.poop ? 'poop' : 'pee',
       format: (v) => String(Math.round(v)),
@@ -202,7 +261,11 @@ export function weekChart(e: Entry, log: Entry[], now: number): WeekChart | null
     const days = sleepDays(log, week[0], addDays(week[6], 1), now);
     return {
       title: 'Sleep, last 7 days',
-      bars: week.map((day, i) => ({ day, value: (days[i].nightSec + days[i].napSec) / 60, tracked: sleptOn(day) })),
+      bars: week.map((day, i) => ({
+        day,
+        value: (days[i].nightSec + days[i].napSec) / 60,
+        tracked: sleptOn(day),
+      })),
       highlight,
       tint: 'ink',
       format: (v) => duration(v * 60),
@@ -213,12 +276,15 @@ export function weekChart(e: Entry, log: Entry[], now: number): WeekChart | null
     return {
       title: 'Bottle volume, last 7 days',
       bars: bars(fedOn, (day) => {
-        const ml = log.filter((x): x is EventEntry => isBottle(x) && inDay(day)(x)).reduce((s, b) => s + (b.amountML ?? 0), 0);
+        const ml = log
+          .filter((x): x is EventEntry => isBottle(x) && inDay(day)(x))
+          .reduce((s, b) => s + (b.amountML ?? 0), 0);
         return metric ? ml : ounces(ml);
       }),
       highlight,
       tint: 'bottle',
-      format: (v) => (metric ? `${Math.round(v)} mL` : `${v.toLocaleString(undefined, { maximumFractionDigits: 1 })} oz`),
+      format: (v) =>
+        metric ? `${Math.round(v)} mL` : `${v.toLocaleString(undefined, { maximumFractionDigits: 1 })} oz`,
     };
   }
   return null;
@@ -233,5 +299,7 @@ export function average(chart: WeekChart) {
 /** The entries of one day that open in the sheet, in time order: everything but a running feed. */
 export const openable = (log: Entry[], at: number) => {
   const day = startOfDay(at);
-  return log.filter((x) => x.at >= day && x.at < addDays(day, 1) && !(isFeed(x) && x.endAt === null)).sort((a, b) => a.at - b.at);
+  return log
+    .filter((x) => x.at >= day && x.at < addDays(day, 1) && !(isFeed(x) && x.endAt === null))
+    .sort((a, b) => a.at - b.at);
 };

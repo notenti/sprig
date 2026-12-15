@@ -23,28 +23,35 @@ export const suggestedSide = (log: Entry[]): Side => nextStartSide(lastFinishedF
 
 /** The latest finished entry of a kind; a timer still going isn't "last". */
 export const lastEvent = (log: Entry[], kind: EventKind) =>
-  log.find((e): e is EventEntry => e.kind === kind && !eventIsRunning(e as EventEntry));
+  log.find((e): e is EventEntry => e.kind === kind && !eventIsRunning(e));
 
 export const runningEvent = (log: Entry[], kind: EventKind) =>
-  log.find((e): e is EventEntry => e.kind === kind && eventIsRunning(e as EventEntry));
+  log.find((e): e is EventEntry => e.kind === kind && eventIsRunning(e));
 
 export const lastDiaper = (log: Entry[]) => log.find(isDiaper);
 /** A pee or poop, in a diaper or the potty (an accident counts too): what "since pee" measures. */
-const withPee = (e: Entry) => (isDiaper(e) || e.kind === 'potty') && (e as DiaperEntry | EventEntry).pee;
-const withPoop = (e: Entry) => (isDiaper(e) || e.kind === 'potty') && (e as DiaperEntry | EventEntry).poop;
-export const lastPee = (log: Entry[]) => log.find((e): e is DiaperEntry | EventEntry => !!withPee(e));
-export const lastPoop = (log: Entry[]) => log.find((e): e is DiaperEntry | EventEntry => !!withPoop(e));
+const withPee = (e: Entry) => (isDiaper(e) || e.kind === 'potty') && e.pee;
+const withPoop = (e: Entry) => (isDiaper(e) || e.kind === 'potty') && e.poop;
+export const lastPee = (log: Entry[]) => log.find((e): e is DiaperEntry | EventEntry => withPee(e));
+export const lastPoop = (log: Entry[]) => log.find((e): e is DiaperEntry | EventEntry => withPoop(e));
 
 /** How long after the last potty entry Today stops offering Accident: training is over, or on pause. */
 export const TRAINING_MS = 30 * 24 * 60 * 60 * 1000;
 
 /** Today's toilet row: which act is big (the last diaper change or sit on the potty; an accident never leads), and
  *  whether potty training is on (a potty entry in the last 30 days), which brings Accident. Newest first, as the log is. */
-export function toiletRow(log: Entry[], now = Date.now()): { lead: 'diaper' | 'potty'; training: boolean; last: DiaperEntry | EventEntry | undefined } {
+export function toiletRow(
+  log: Entry[],
+  now = Date.now(),
+): { lead: 'diaper' | 'potty'; training: boolean; last: DiaperEntry | EventEntry | undefined } {
   const last = log.find((e): e is DiaperEntry | EventEntry => isDiaper(e) || e.kind === 'potty');
-  const lastLead = log.find((e) => isDiaper(e) || (e.kind === 'potty' && (e as EventEntry).outcome !== 'accident'));
+  const lastLead = log.find((e) => isDiaper(e) || (e.kind === 'potty' && e.outcome !== 'accident'));
   const lastPotty = log.find((e) => e.kind === 'potty');
-  return { lead: lastLead?.kind === 'potty' ? 'potty' : 'diaper', training: !!lastPotty && now - lastPotty.at < TRAINING_MS, last };
+  return {
+    lead: lastLead?.kind === 'potty' ? 'potty' : 'diaper',
+    training: !!lastPotty && now - lastPotty.at < TRAINING_MS,
+    last,
+  };
 }
 
 /** Entries that started on the day starting at `day` (local midnight). */
@@ -61,7 +68,13 @@ export function onDay(log: Entry[], day: number): Entry[] {
 
 /** `pee` and `poop` count every pee and poop, in a diaper or the potty, as "since pee" does. `inPotty` counts trips
  * to the potty that came to something; `accidents` counts accidents. */
-export type DayCounts = { feeds: number; pee: number; poop: number; inPotty: number; accidents: number };
+export type DayCounts = {
+  feeds: number;
+  pee: number;
+  poop: number;
+  inPotty: number;
+  accidents: number;
+};
 /** What a Today so far tile counts (sleep is time, not a count: `sleepsOn`). */
 export type Counted = keyof DayCounts;
 /** What a Today so far tile opens: its own count, or Sleep. */

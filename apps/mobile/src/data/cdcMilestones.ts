@@ -34,6 +34,8 @@ export const AREA_TITLES: Record<MilestoneArea, string> = {
   movement: 'Movement/physical development',
 };
 
+// One milestone a line, as the CDC lists them.
+// oxfmt-ignore
 export const CDC_MILESTONES: readonly CdcMilestone[] = [
   // 2 months
   { id: '2m-calms-spoken-picked', months: 2, area: 'social', text: "Calms down when spoken to or picked up" },

@@ -6,13 +6,13 @@ How the app (`apps/mobile/`) gets to phones, and where each part of the set-up s
 
 As of 2026-12-13.
 
-| | State |
-| --- | --- |
-| iPhone → TestFlight | **Working.** CI uploads on `mobile-v*` tags to the OT testing group. The family iPhone runs it. |
+|                                 | State                                                                                                   |
+| ------------------------------- | ------------------------------------------------------------------------------------------------------- |
+| iPhone → TestFlight             | **Working.** CI uploads on `mobile-v*` tags to the OT testing group. The family iPhone runs it.         |
 | Android → Play internal testing | **Working.** CI uploads on `mobile-v*` tags. The Pixel still runs a sideloaded build (Android, step 4). |
-| The sync Worker | **Deployed** from main. The Sign in with Apple key is still empty (`apps/server/README.md`, step 9). |
-| Partner pushes | **Keys set** on the Worker (APNs and FCM); not yet checked on two phones. |
-| The website | **Live** at https://sprigbaby.app (`apps/web`). |
+| The sync Worker                 | **Deployed** from main. The Sign in with Apple key is still empty (`apps/server/README.md`, step 9).    |
+| Partner pushes                  | **Keys set** on the Worker (APNs and FCM); not yet checked on two phones.                               |
+| The website                     | **Live** at https://sprigbaby.app (`apps/web`).                                                         |
 
 ## Shipping a build
 
@@ -48,11 +48,11 @@ A debug build is `dev.local.sprig.expo` and sits beside the installed app. `SPRI
 (`apps/mobile/app.config.js`) gives a release build the real identity, the one the original Swift
 app had, which is how the release replaced it in place and kept its Home Screen widgets:
 
-| | Dev build | Release build |
-| --- | --- | --- |
-| App | `dev.local.sprig.expo` | `<prefix>.sprig` |
-| Widgets | `dev.local.sprig.expo.widgets` | `<prefix>.sprig.widgets` |
-| App Group | `group.dev.local.sprig.expo` | `group.<prefix>.sprig` |
+|           | Dev build                      | Release build            |
+| --------- | ------------------------------ | ------------------------ |
+| App       | `dev.local.sprig.expo`         | `<prefix>.sprig`         |
+| Widgets   | `dev.local.sprig.expo.widgets` | `<prefix>.sprig.widgets` |
+| App Group | `group.dev.local.sprig.expo`   | `group.<prefix>.sprig`   |
 
 `<prefix>` is `SPRIG_ID_PREFIX`. Native code always finds the App Group as `group.` + the app's
 bundle id. Never install a release-identity build on a device or Simulator by hand: it replaces
@@ -115,6 +115,7 @@ Set up once (done 2026-12-11, apart from step 4):
 
    To replace the key, make a new one on the service account's Keys page, set the secret again,
    delete the downloaded file, and delete the old key.
+
 4. Move the Pixel over (not done yet). A sideloaded build can't take the Play build over it,
    because the signatures differ, and uninstalling deletes its local log. Check the household has
    everything, uninstall, install from Play and sign in. A brand-new app's Play page can show

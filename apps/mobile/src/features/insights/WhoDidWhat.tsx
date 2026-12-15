@@ -13,10 +13,14 @@ const COL = 96;
 
 export function WhoDidWhat({ log, interval }: { log: readonly Entry[]; interval: S.Interval }) {
   const { rows, unrecorded } = useMemo(() => whoDidWhat(log, interval.start, interval.end, author()), [log, interval]);
-  const all: WhoRow[] = unrecorded.nightFeeds + unrecorded.diapers > 0 ? [...rows, { who: 'Not recorded', ...unrecorded }] : rows;
+  const all: WhoRow[] =
+    unrecorded.nightFeeds + unrecorded.diapers > 0 ? [...rows, { who: 'Not recorded', ...unrecorded }] : rows;
   const feeds = all.reduce((n, r) => n + r.nightFeeds, 0);
   const diapers = all.reduce((n, r) => n + r.diapers, 0);
-  const sub = feeds + diapers === 0 ? 'Nothing logged in this range' : `${plural(feeds, 'night feed')} · ${plural(diapers, 'diaper change')}`;
+  const sub =
+    feeds + diapers === 0
+      ? 'Nothing logged in this range'
+      : `${plural(feeds, 'night feed')} · ${plural(diapers, 'diaper change')}`;
   return (
     <View>
       <Hairline />
@@ -37,11 +41,22 @@ export function WhoDidWhat({ log, interval }: { log: readonly Entry[]; interval:
             <View key={r.who}>
               {i > 0 && <Hairline />}
               <View
-                style={{ flexDirection: 'row', alignItems: 'center', minHeight: 44, paddingVertical: 8 }}
+                style={{
+                  flexDirection: 'row',
+                  alignItems: 'center',
+                  minHeight: 44,
+                  paddingVertical: 8,
+                }}
                 accessible
                 accessibilityLabel={`${r.who}: ${plural(r.nightFeeds, 'night feed')}, ${plural(r.diapers, 'diaper change')}`}
               >
-                <Text variant="subheadline" weight={600} tone={r.who === 'Not recorded' ? 'secondary' : undefined} numberOfLines={1} style={{ flex: 1 }}>
+                <Text
+                  variant="subheadline"
+                  weight={600}
+                  tone={r.who === 'Not recorded' ? 'secondary' : undefined}
+                  numberOfLines={1}
+                  style={{ flex: 1 }}
+                >
                   {r.who}
                 </Text>
                 <Text variant="body" weight={600} figures style={{ width: COL, textAlign: 'right' }}>
@@ -56,8 +71,8 @@ export function WhoDidWhat({ log, interval }: { log: readonly Entry[]; interval:
         </>
       )}
       <Text variant="footnote" tone="secondary" style={{ paddingTop: 8, paddingBottom: 18 }}>
-        A night feed starts between 7 pm and 6 am, as in The nights; bottles count. Not recorded is what was logged before
-        sharing, or on a phone that wasn’t signed in.
+        A night feed starts between 7 pm and 6 am, as in The nights; bottles count. Not recorded is what was logged
+        before sharing, or on a phone that wasn’t signed in.
       </Text>
     </View>
   );

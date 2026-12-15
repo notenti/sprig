@@ -84,7 +84,13 @@ export function dayModel(log: readonly Entry[], dayStart: number, now: number): 
     if (!contains(e.at) && end <= dayStart) continue;
     const start = Math.max(e.at, dayStart);
     const clamped = Math.max(end, start);
-    items.push({ entry: e, start, end: clamped, running, hasDuration: clamped > start || running });
+    items.push({
+      entry: e,
+      start,
+      end: clamped,
+      running,
+      hasDuration: clamped > start || running,
+    });
     if (isFeed(e)) {
       if (contains(e.at)) feeds++;
       for (const s of e.segments) {
@@ -96,5 +102,15 @@ export function dayModel(log: readonly Entry[], dayStart: number, now: number): 
   }
 
   items.sort((a, b) => a.start - b.start);
-  return { dayStart, dayEnd, now, items, isToday: contains(now), feeds, pee, poop, nursingSeconds: nursing };
+  return {
+    dayStart,
+    dayEnd,
+    now,
+    items,
+    isToday: contains(now),
+    feeds,
+    pee,
+    poop,
+    nursingSeconds: nursing,
+  };
 }

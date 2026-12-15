@@ -39,7 +39,11 @@ export function rangeOf(choice: RangeChoice, now: number, birth: number | null, 
   if ('last' in choice) return { start: addDays(end, -choice.last), end };
   // From birth, or from the first entry when logging began later: days before it would count as days with nothing
   // logged and pull every average down.
-  if ('since' in choice) return { start: Math.min(startOfDay(Math.max(birth ?? 0, first ?? 0) || now), addDays(end, -1)), end };
+  if ('since' in choice)
+    return {
+      start: Math.min(startOfDay(Math.max(birth ?? 0, first ?? 0) || now), addDays(end, -1)),
+      end,
+    };
   return choice;
 }
 
@@ -54,7 +58,12 @@ export function rangeTitle(i: Interval, now = Date.now()) {
   const first = new Date(i.start);
   const last = new Date(i.end - 1);
   const year = first.getFullYear() !== new Date(now).getFullYear() || last.getFullYear() !== first.getFullYear();
-  const f = (x: Date) => x.toLocaleDateString([], { month: 'short', day: 'numeric', ...(year ? { year: 'numeric' } : {}) });
+  const f = (x: Date) =>
+    x.toLocaleDateString([], {
+      month: 'short',
+      day: 'numeric',
+      ...(year ? { year: 'numeric' } : {}),
+    });
   return i.end - i.start <= DAY ? f(first) : `${f(first)} – ${f(last)}`;
 }
 
@@ -62,11 +71,16 @@ export function rangeTitle(i: Interval, now = Date.now()) {
 export function dayTitle(i: Interval, now = Date.now()) {
   if (i.start === startOfDay(now)) return 'Today';
   if (i.start === addDays(startOfDay(now), -1)) return 'Yesterday';
-  return new Date(i.start).toLocaleDateString([], { weekday: 'long', month: 'short', day: 'numeric' });
+  return new Date(i.start).toLocaleDateString([], {
+    weekday: 'long',
+    month: 'short',
+    day: 'numeric',
+  });
 }
 
 /** The Log's title for one day: its date, so the Log never reads "Today", the home screen's name. */
-export const logDayTitle = (i: Interval) => new Date(i.start).toLocaleDateString([], { weekday: 'short', month: 'short', day: 'numeric' });
+export const logDayTitle = (i: Interval) =>
+  new Date(i.start).toLocaleDateString([], { weekday: 'short', month: 'short', day: 'numeric' });
 
 /** Days covered so far: a period still in progress only counts the time elapsed. */
 export const elapsedDays = (i: Interval, now: number) => Math.max(1, (Math.min(i.end, now) - i.start) / DAY);
@@ -74,9 +88,20 @@ export const elapsedDays = (i: Interval, now: number) => Math.max(1, (Math.min(i
 // MARK: Records
 
 export type SegmentRecord = { side: Side; start: number; end: number };
-export type FeedRecord = { start: number; end: number; segments: SegmentRecord[]; totalSeconds: number; firstSide: Side | null };
+export type FeedRecord = {
+  start: number;
+  end: number;
+  segments: SegmentRecord[];
+  totalSeconds: number;
+  firstSide: Side | null;
+};
 export type DiaperRecord = { at: number; pee: boolean; poop: boolean };
-export type VolumeRecord = { at: number; kind: 'bottle' | 'pump'; contents: BottleContents | null; ml: number };
+export type VolumeRecord = {
+  at: number;
+  kind: 'bottle' | 'pump';
+  contents: BottleContents | null;
+  ml: number;
+};
 export type CareRecord = { at: number; kind: 'tummyTime' | 'bath'; seconds: number };
 export type SolidsRecord = { at: number; foods: string[] };
 /** A sit on the potty or an accident, and what came of it. */
@@ -94,12 +119,24 @@ export type InsightData = {
 };
 
 export function insightData(log: readonly Entry[], window: Interval, now: number): InsightData {
-  const data: InsightData = { feeds: [], diapers: [], volumes: [], care: [], solids: [], potty: [], now };
+  const data: InsightData = {
+    feeds: [],
+    diapers: [],
+    volumes: [],
+    care: [],
+    solids: [],
+    potty: [],
+    now,
+  };
   for (const e of log) {
     if (isFeed(e)) {
       const end = e.endAt ?? now;
       if (e.at >= window.end || end <= window.start) continue;
-      const segments = e.segments.map((s) => ({ side: s.side, start: s.start, end: s.end ?? now }));
+      const segments = e.segments.map((s) => ({
+        side: s.side,
+        start: s.start,
+        end: s.end ?? now,
+      }));
       data.feeds.push({
         start: e.at,
         end,
@@ -112,12 +149,24 @@ export function insightData(log: readonly Entry[], window: Interval, now: number
     if (e.at < window.start || e.at >= window.end) continue;
     if (isDiaper(e)) data.diapers.push({ at: e.at, pee: e.pee, poop: e.poop });
     else if (isEvent(e)) {
-      if (e.kind === 'bottle' && e.amountML !== null) data.volumes.push({ at: e.at, kind: 'bottle', contents: e.contents, ml: e.amountML });
+      if (e.kind === 'bottle' && e.amountML !== null)
+        data.volumes.push({
+          at: e.at,
+          kind: 'bottle',
+          contents: e.contents,
+          ml: e.amountML,
+        });
       else if (e.kind === 'pump') data.volumes.push({ at: e.at, kind: 'pump', contents: null, ml: pumpedML(e) });
       else if (e.kind === 'tummyTime') data.care.push({ at: e.at, kind: 'tummyTime', seconds: elapsed(e, now) });
       else if (e.kind === 'bath') data.care.push({ at: e.at, kind: 'bath', seconds: 0 });
       else if (e.kind === 'solids') data.solids.push({ at: e.at, foods: splitFoods(e.foods) });
-      else if (e.kind === 'potty') data.potty.push({ at: e.at, accident: e.outcome === 'accident', pee: e.pee, poop: e.poop });
+      else if (e.kind === 'potty')
+        data.potty.push({
+          at: e.at,
+          accident: e.outcome === 'accident',
+          pee: e.pee,
+          poop: e.poop,
+        });
     }
   }
   return data;
@@ -126,7 +175,8 @@ export function insightData(log: readonly Entry[], window: Interval, now: number
 /** Bottles that were fed (a bottle still being timed has no amount and isn't a feed yet). */
 export const bottleTimes = (d: InsightData) => d.volumes.filter((v) => v.kind === 'bottle').map((v) => v.at);
 
-const overlap = (s: { start: number; end: number }, i: Interval) => Math.max(0, Math.min(s.end, i.end) - Math.max(s.start, i.start));
+const overlap = (s: { start: number; end: number }, i: Interval) =>
+  Math.max(0, Math.min(s.end, i.end) - Math.max(s.start, i.start));
 
 /** Splits a segment into minutes per clock hour. */
 export function hourChunks(s: SegmentRecord): { hour: number; minutes: number }[] {
@@ -197,7 +247,9 @@ export function summary(i: Interval, d: InsightData): Summary {
   s.poop = all.filter((x) => x.poop).length;
   if (inPeriod.length) s.avgFeedSec = inPeriod.reduce((t, f) => t + f.totalSeconds, 0) / inPeriod.length;
   // Every feed as a span; a bottle is an instant.
-  const spans = [...inPeriod.map((f) => [f.start, f.end] as const), ...bottlesIn.map((t) => [t, t] as const)].sort((a, b) => a[0] - b[0]);
+  const spans = [...inPeriod.map((f) => [f.start, f.end] as const), ...bottlesIn.map((t) => [t, t] as const)].sort(
+    (a, b) => a[0] - b[0],
+  );
   if (spans.length > 1) {
     let gaps = 0;
     let longest = 0;
@@ -209,7 +261,10 @@ export function summary(i: Interval, d: InsightData): Summary {
     s.longestStretchSec = longest / 1000;
   }
   // Gaps that end in the period, starting from the last poop before it, plus the one still open.
-  const poops = wetsAndDirties(d).filter((x) => x.poop).map((x) => x.at).sort((a, b) => a - b);
+  const poops = wetsAndDirties(d)
+    .filter((x) => x.poop)
+    .map((x) => x.at)
+    .sort((a, b) => a - b);
   const gaps: number[] = [];
   for (let k = 1; k < poops.length; k++) if (contains(i, poops[k])) gaps.push(poops[k] - poops[k - 1]);
   const openEnd = Math.min(i.end, now);
@@ -245,7 +300,22 @@ function dayKeys(i: Interval) {
 }
 
 export function days(i: Interval, d: InsightData): DayBucket[] {
-  const map = new Map(dayKeys(i).map((day) => [day, { day, leftMin: 0, rightMin: 0, feeds: 0, bottles: 0, pee: 0, poop: 0, inPotty: 0, accidents: 0 }]));
+  const map = new Map(
+    dayKeys(i).map((day) => [
+      day,
+      {
+        day,
+        leftMin: 0,
+        rightMin: 0,
+        feeds: 0,
+        bottles: 0,
+        pee: 0,
+        poop: 0,
+        inPotty: 0,
+        accidents: 0,
+      },
+    ]),
+  );
   for (const f of d.feeds) {
     if (contains(i, f.start)) map.get(startOfDay(f.start))!.feeds++;
     for (const seg of f.segments)
@@ -275,7 +345,14 @@ export function days(i: Interval, d: InsightData): DayBucket[] {
 // MARK: Volumes and care
 
 export type VolumeTotals = { bottleML: number; pumpedML: number; bottles: number; pumps: number };
-export type VolumeDay = { day: number; breastMilkML: number; formulaML: number; pumpedML: number; bottles: number; pumps: number };
+export type VolumeDay = {
+  day: number;
+  breastMilkML: number;
+  formulaML: number;
+  pumpedML: number;
+  bottles: number;
+  pumps: number;
+};
 
 export function volumes(i: Interval, d: InsightData): VolumeTotals {
   const t = { bottleML: 0, pumpedML: 0, bottles: 0, pumps: 0 };
@@ -293,7 +370,9 @@ export function volumes(i: Interval, d: InsightData): VolumeTotals {
 }
 
 export function volumeDays(i: Interval, d: InsightData): VolumeDay[] {
-  const map = new Map(dayKeys(i).map((day) => [day, { day, breastMilkML: 0, formulaML: 0, pumpedML: 0, bottles: 0, pumps: 0 }]));
+  const map = new Map(
+    dayKeys(i).map((day) => [day, { day, breastMilkML: 0, formulaML: 0, pumpedML: 0, bottles: 0, pumps: 0 }]),
+  );
   for (const r of d.volumes) {
     if (!contains(i, r.at)) continue;
     const b = map.get(startOfDay(r.at))!;
@@ -311,7 +390,12 @@ export function volumeDays(i: Interval, d: InsightData): VolumeDay[] {
   return [...map.values()];
 }
 
-export type CareTotals = { tummySec: number; tummySessions: number; longestTummySec: number; baths: number };
+export type CareTotals = {
+  tummySec: number;
+  tummySessions: number;
+  longestTummySec: number;
+  baths: number;
+};
 export type CareDay = { day: number; tummySec: number; tummySessions: number; baths: number };
 
 export function care(i: Interval, d: InsightData): CareTotals {
@@ -345,7 +429,10 @@ export function careDays(i: Interval, d: InsightData): CareDay[] {
 export type SolidsTotals = { meals: number; foods: number };
 export function solids(i: Interval, d: InsightData): SolidsTotals {
   const inside = d.solids.filter((r) => contains(i, r.at));
-  return { meals: inside.length, foods: new Set(inside.flatMap((r) => r.foods.map((f) => f.toLowerCase()))).size };
+  return {
+    meals: inside.length,
+    foods: new Set(inside.flatMap((r) => r.foods.map((f) => f.toLowerCase()))).size,
+  };
 }
 
 /** Sits and accidents: `inPotty` only counts the sits that came to something, as Today does. */
@@ -358,7 +445,13 @@ export function potty(i: Interval, d: InsightData): PottyTotals {
 
 // MARK: Comparison
 
-export type Totals = { summary: Summary; volumes: VolumeTotals; care: CareTotals; solids: SolidsTotals; potty: PottyTotals };
+export type Totals = {
+  summary: Summary;
+  volumes: VolumeTotals;
+  care: CareTotals;
+  solids: SolidsTotals;
+  potty: PottyTotals;
+};
 export const totals = (i: Interval, d: InsightData): Totals => ({
   summary: summary(i, d),
   volumes: volumes(i, d),

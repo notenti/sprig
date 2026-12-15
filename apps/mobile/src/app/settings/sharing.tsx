@@ -27,7 +27,8 @@ export default function SharingSettings() {
     <SettingsPage
       onBack={fromWelcome && welcomed ? toToday : undefined}
       title="Sharing"
-      intro="Share with a partner, so you both see and add to the same baby, each on your own phone.">
+      intro="Share with a partner, so you both see and add to the same baby, each on your own phone."
+    >
       <Section>
         <Sharing code={code ? parseInviteCode(code) : undefined} join={!!join} />
       </Section>

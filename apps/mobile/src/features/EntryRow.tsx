@@ -13,7 +13,8 @@ import { Icon, kindColor, Text, usePalette, type GlyphFit } from '../ui/theme';
 export function editEntry(e: Entry) {
   // A running feed is changed with its side buttons on Today, not in the editor.
   if (e.kind === 'feed' && e.endAt === null) return router.navigate('/');
-  const pathname = e.kind === 'feed' ? '/feed' : e.kind === 'diaper' ? '/diaper' : e.kind === 'question' ? '/question' : '/event';
+  const pathname =
+    e.kind === 'feed' ? '/feed' : e.kind === 'diaper' ? '/diaper' : e.kind === 'question' ? '/question' : '/event';
   router.push({ pathname, params: { id: e.id } });
 }
 
@@ -41,9 +42,26 @@ export function EntryBadge({ e, size = 44 }: { e: Entry; size?: number }) {
   // A dry diaper has no pee or poop to color: it's the diaper alone, in iris, like a sit on the potty. An accident is ink.
   const sit = e.kind === 'potty' && e.outcome !== 'accident';
   const color =
-    kind === 'poop' ? c.bark : kind === 'pee' || kind === 'both' ? c.rain : kind === 'dry' || sit ? c.iris : e.kind === 'bottle' ? c.heather : null;
+    kind === 'poop'
+      ? c.bark
+      : kind === 'pee' || kind === 'both'
+        ? c.rain
+        : kind === 'dry' || sit
+          ? c.iris
+          : e.kind === 'bottle'
+            ? c.heather
+            : null;
   return (
-    <View style={{ width: size, height: size, borderRadius: size / 2, alignItems: 'center', justifyContent: 'center', backgroundColor: color ? tint(color) : c.wash }}>
+    <View
+      style={{
+        width: size,
+        height: size,
+        borderRadius: size / 2,
+        alignItems: 'center',
+        justifyContent: 'center',
+        backgroundColor: color ? tint(color) : c.wash,
+      }}
+    >
       <EntryGlyph e={e} role="lead" text={size < 44 ? 'subheadline' : 'body'} />
     </View>
   );
@@ -53,7 +71,17 @@ export function EntryBadge({ e, size = 44 }: { e: Entry; size?: number }) {
  * One entry, as in Today so far: badge, what it was, details, and the time on the right. Tap to open it (the editor
  * by default); `open` null draws it without a tap, as an import's preview does. `stamp` replaces the time of day.
  */
-export function EntryRow({ e, now, open = editEntry, stamp = time }: { e: Entry; now: number; open?: ((e: Entry) => void) | null; stamp?: (at: number) => string }) {
+export function EntryRow({
+  e,
+  now,
+  open = editEntry,
+  stamp = time,
+}: {
+  e: Entry;
+  now: number;
+  open?: ((e: Entry) => void) | null;
+  stamp?: (at: number) => string;
+}) {
   const title = entryTitle(e, now);
   const detail = entryDetail(e, now);
   return (

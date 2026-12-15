@@ -6,9 +6,15 @@
     "packages/*"
   ],
   "scripts": {
+    "check": "vp check",
+    "fix": "vp check --fix",
     "test": "npm test --workspaces --if-present",
     "typecheck": "npm run typecheck --workspaces --if-present",
-    "verify": "node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON apps/mobile/scripts/verify.mts"
+    "verify": "node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON apps/mobile/scripts/verify.mts",
+    "prepare": "vp config --no-agent"
+  },
+  "devDependencies": {
+    "vite-plus": "1.10.0"
   },
   "overrides": {
     "vite": "npm:@voidzero-dev/vite-plus-core@8.4.2000",

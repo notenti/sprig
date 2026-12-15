@@ -30,13 +30,31 @@ export default function RemindersScreen() {
   const saved = useMedicines();
   const { current } = useBabies();
   const custom = useReminders();
-  const upcoming = useMemo(() => plannedReminders(log, r, custom, current.name, now), [log, r, custom, current.name, now]);
+  const upcoming = useMemo(
+    () => plannedReminders(log, r, custom, current.name, now),
+    [log, r, custom, current.name, now],
+  );
   // As needed: when the next dose is allowed. On a schedule: when the next one is due.
   const medicines = useMemo(() => {
     const due = new Map<string, { id: string | undefined; name: string; at: number; due: boolean }>();
-    for (const d of dueDoses(log, now, now + 48 * 3600_000)) if (!due.has(d.medicine.id)) due.set(d.medicine.id, { id: d.medicine.id, name: d.medicine.name, at: d.at, due: true });
-    return [...nextDoses(log).map((d) => ({ id: findMedicine(d.name)?.id, name: d.name, at: d.at, due: false })), ...due.values()];
-  }, [log, saved, now]); // eslint-disable-line react-hooks/exhaustive-deps
+    for (const d of dueDoses(log, now, now + 48 * 3600_000))
+      if (!due.has(d.medicine.id))
+        due.set(d.medicine.id, {
+          id: d.medicine.id,
+          name: d.medicine.name,
+          at: d.at,
+          due: true,
+        });
+    return [
+      ...nextDoses(log).map((d) => ({
+        id: findMedicine(d.name)?.id,
+        name: d.name,
+        at: d.at,
+        due: false,
+      })),
+      ...due.values(),
+    ];
+  }, [log, saved, now]); // oxlint-disable-line react/exhaustive-deps
 
   const set = (change: Partial<Reminders>) => updateSettings({ reminders: { ...r, ...change } });
   const denied = useNotificationsDenied();
@@ -53,7 +71,10 @@ export default function RemindersScreen() {
       <ScrollView {...scrollProps} contentContainerStyle={{ paddingHorizontal: 20, paddingBottom: 40 }}>
         {denied && (
           <View style={{ paddingTop: 12, gap: 10 }}>
-            <SectionHead title="Notifications are off" sub="Reminders here won’t go off until notifications for Sprig are allowed." />
+            <SectionHead
+              title="Notifications are off"
+              sub="Reminders here won’t go off until notifications for Sprig are allowed."
+            />
             <LineButton onPress={() => Linking.openSettings()}>
               <ButtonLabel title="Open Settings" glyph="settings" center />
             </LineButton>
@@ -72,14 +93,20 @@ export default function RemindersScreen() {
             label="Feed every"
             value={r.feed.minutes}
             onChange={(minutes) => minutes !== null && set({ feed: { ...r.feed, minutes } })}
-            options={[120, 150, 180, 210, 240].map((m) => ({ value: m, title: duration(m * 60) }))}
+            options={[120, 150, 180, 210, 240].map((m) => ({
+              value: m,
+              title: duration(m * 60),
+            }))}
           />
           <Caption>{"Heads-up before it's due"}</Caption>
           <Choices<number>
             label="Heads-up before it's due"
             value={r.feed.lead}
             onChange={(lead) => lead !== null && set({ feed: { ...r.feed, lead } })}
-            options={[0, 15, 30, 45, 60].map((m) => ({ value: m, title: m === 0 ? 'None' : m === 60 ? '1 h' : `${m} min` }))}
+            options={[0, 15, 30, 45, 60].map((m) => ({
+              value: m,
+              title: m === 0 ? 'None' : m === 60 ? '1 h' : `${m} min`,
+            }))}
           />
         </Group>
 
@@ -102,7 +129,12 @@ export default function RemindersScreen() {
                 onPress={() => m.id && router.push({ pathname: '/medicine', params: { id: m.id } })}
                 accessibilityRole="button"
                 accessibilityHint="Opens the medicine"
-                style={{ flexDirection: 'row', alignItems: 'center', gap: 8, minHeight: 44 }}
+                style={{
+                  flexDirection: 'row',
+                  alignItems: 'center',
+                  gap: 8,
+                  minHeight: 44,
+                }}
               >
                 <Text variant="body" style={{ flex: 1 }}>
                   {m.name}
@@ -119,7 +151,9 @@ export default function RemindersScreen() {
         <Group
           title="Wind-down"
           on={r.windDown.on}
-          onToggle={(on) => (on ? turnOn({ windDown: { ...r.windDown, on } }) : set({ windDown: { ...r.windDown, on } }))}
+          onToggle={(on) =>
+            on ? turnOn({ windDown: { ...r.windDown, on } }) : set({ windDown: { ...r.windDown, on } })
+          }
           footer="Before the next nap (from the baby's own wake windows, once a few days are logged) and before the sleep plan's bedtime."
         >
           <Choices<number>
@@ -142,7 +176,15 @@ export default function RemindersScreen() {
             upcoming.slice(0, 8).map((p, i) => (
               <View key={p.id}>
                 {i > 0 && <Hairline />}
-                <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10, paddingVertical: 10 }} accessible>
+                <View
+                  style={{
+                    flexDirection: 'row',
+                    alignItems: 'center',
+                    gap: 10,
+                    paddingVertical: 10,
+                  }}
+                  accessible
+                >
                   <Icon name="bell" role="lead" text="subheadline" color={c.secondary} />
                   <View style={{ flex: 1 }}>
                     <Text variant="subheadline" weight={500}>
@@ -174,7 +216,19 @@ function Caption({ children }: { children: string }) {
   );
 }
 
-function Group({ title, on, onToggle, footer, children }: { title: string; on: boolean; onToggle: (on: boolean) => void; footer: string; children: ReactNode }) {
+function Group({
+  title,
+  on,
+  onToggle,
+  footer,
+  children,
+}: {
+  title: string;
+  on: boolean;
+  onToggle: (on: boolean) => void;
+  footer: string;
+  children: ReactNode;
+}) {
   const c = usePalette();
   return (
     <Section
@@ -208,8 +262,24 @@ function OneOff({ reminders, now }: { reminders: readonly Reminder[]; now: numbe
       {soon.map((x, i) => (
         <View key={x.id}>
           {i > 0 && <Hairline inset={58} />}
-          <View style={{ flexDirection: 'row', alignItems: 'center', gap: 14, paddingVertical: 10 }}>
-            <View style={{ width: 44, height: 44, borderRadius: 22, backgroundColor: c.wash, alignItems: 'center', justifyContent: 'center' }}>
+          <View
+            style={{
+              flexDirection: 'row',
+              alignItems: 'center',
+              gap: 14,
+              paddingVertical: 10,
+            }}
+          >
+            <View
+              style={{
+                width: 44,
+                height: 44,
+                borderRadius: 22,
+                backgroundColor: c.wash,
+                alignItems: 'center',
+                justifyContent: 'center',
+              }}
+            >
               <Icon name="bell" role="lead" text="body" color={c.ink} />
             </View>
             <View style={{ flex: 1, gap: 2 }}>
@@ -223,14 +293,27 @@ function OneOff({ reminders, now }: { reminders: readonly Reminder[]; now: numbe
             <Press
               give="fade"
               onPress={() =>
-                Alert.alert(`Delete ${x.title ? `“${x.title}”` : 'this reminder'}?`, 'It’s deleted on every phone in the household.', [
-                  { text: 'Cancel', style: 'cancel' },
-                  { text: 'Delete', style: 'destructive', onPress: () => Tracker.removeReminder(x.id) },
-                ])
+                Alert.alert(
+                  `Delete ${x.title ? `“${x.title}”` : 'this reminder'}?`,
+                  'It’s deleted on every phone in the household.',
+                  [
+                    { text: 'Cancel', style: 'cancel' },
+                    {
+                      text: 'Delete',
+                      style: 'destructive',
+                      onPress: () => Tracker.removeReminder(x.id),
+                    },
+                  ],
+                )
               }
               accessibilityRole="button"
               accessibilityLabel={`Delete ${x.title || 'reminder'}`}
-              style={{ width: 44, height: 44, alignItems: 'center', justifyContent: 'center' }}
+              style={{
+                width: 44,
+                height: 44,
+                alignItems: 'center',
+                justifyContent: 'center',
+              }}
             >
               <Icon name="trash" role="solo" text="subheadline" color={c.secondary} />
             </Press>
@@ -241,7 +324,9 @@ function OneOff({ reminders, now }: { reminders: readonly Reminder[]; now: numbe
         <ButtonLabel title="Add a reminder" glyph="plus" center />
       </LineButton>
       <Text variant="footnote" tone="secondary" style={{ paddingTop: 10 }}>
-        {sharing.household ? 'Shared: they show and go off on every phone in the household.' : 'Once you share with a partner, they show and go off on every phone in the household.'}{' '}
+        {sharing.household
+          ? 'Shared: they show and go off on every phone in the household.'
+          : 'Once you share with a partner, they show and go off on every phone in the household.'}{' '}
         {"The ones below are this phone's own."}
       </Text>
     </View>

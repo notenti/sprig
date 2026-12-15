@@ -53,11 +53,17 @@ export function startSync(store: MergeableStore, config: SyncConfig): SyncClient
     set('connecting');
     // React Native's WebSocket takes headers as a third argument; browsers can't, but this
     // client only runs on the phones.
-    const RNWebSocket = WebSocket as unknown as new (url: string, protocols: string[] | undefined, options: { headers: Record<string, string> }) => WebSocket;
-    const ws = new RNWebSocket(syncUrl(config.server, config.household, config.install), undefined, { headers: { Authorization: `Bearer ${config.token}` } });
+    const RNWebSocket = WebSocket as unknown as new (
+      url: string,
+      protocols: string[] | undefined,
+      options: { headers: Record<string, string> },
+    ) => WebSocket;
+    const ws = new RNWebSocket(syncUrl(config.server, config.household, config.install), undefined, {
+      headers: { Authorization: `Bearer ${config.token}` },
+    });
     ws.addEventListener('close', (e) => {
       // Left or deleted the household: stop for good. The log stays on this phone.
-      if ((e as CloseEvent).code === CLOSE_NOT_A_MEMBER) {
+      if (e.code === CLOSE_NOT_A_MEMBER) {
         stopped = true;
         clearTimeout(retry);
         foreground.remove();
@@ -99,11 +105,11 @@ export function startSync(store: MergeableStore, config: SyncConfig): SyncClient
   const foreground = AppState.addEventListener('change', (state) => {
     if (state === 'active' && status === 'offline') {
       attempt = 0;
-      connect();
+      void connect();
     }
   });
 
-  connect();
+  void connect();
 
   return {
     status: () => status,
