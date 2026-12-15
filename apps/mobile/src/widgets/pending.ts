@@ -1,18 +1,25 @@
 // Taps on the iPhone's widget and Control Center buttons, and Siri's sleep shortcuts. The widget extension can't write the
 // log, so it queues each tap in the App Group (targets/widget/PendingActions.swift); this writes
 // them through the Tracker, in order and at the time they were tapped: when the app starts, when
-// it comes to the front, and when a LiveActivityIntent runs in the app (modules/live-activity).
+// it comes to the front, when a LiveActivityIntent runs in the app (modules/live-activity), and before a
+// partner's push redraws the widgets (src/sync/wake.ts).
 //
 // Taps are taken off the queue before they're written, so a replay never toggles a side twice.
 // A diaper or potty trip also carries the id its entry gets, so one written twice is still one entry.
+//
+// A LiveActivityIntent keeps the app awake until this says the taps are written, saved and drawn
+// (`liveActivityTapsWritten`): iOS suspends a backgrounded app as soon as the intent returns, and a tap
+// left in the queue would wait for the app to be opened.
 import { Alert, AppState, Platform } from 'react-native';
 import { entries } from '../data/log';
 import { DIAPER_KINDS, other, sideName, type DiaperKind } from '../data/model';
 import { activeFeed, lastFinishedFeed, suggestedSide } from '../data/queries';
 import type { Side } from '../data/schema';
+import { flush } from '../data/store';
 import * as Tracker from '../data/tracker';
-import { onLiveActivityTap } from '../../modules/live-activity';
+import { liveActivityTapsWritten, onLiveActivityTap } from '../../modules/live-activity';
 import { storage } from './ios';
+import { publishNow } from './publish';
 
 const KEY = 'pendingActions';
 
@@ -91,7 +98,8 @@ function apply(a: Action) {
   }
 }
 
-export function drainPending() {
+/** Writes the queued taps. Resolves once they're saved and the widgets and Live Activity show them. */
+export async function drainPending() {
   if (!storage) return;
   const taken = read();
   if (taken.length === 0) return;
@@ -103,17 +111,26 @@ export function drainPending() {
 
   const actions = taken.filter(valid).sort((a, b) => a.at - b.at);
   if (__DEV__ && actions.length < taken.length) console.warn('Skipped unknown widget actions', taken);
-  for (const a of actions) apply(a);
+  try {
+    for (const a of actions) apply(a);
+  } finally {
+    // Drawn now, not after publish's usual pause: iOS may suspend the app as soon as the intent returns.
+    await publishNow().catch(() => undefined);
+    await flush().catch(() => undefined);
+    liveActivityTapsWritten(
+      taken.flatMap((a) => (typeof (a as { id?: unknown }).id === 'string' ? [(a as { id: string }).id] : [])),
+    );
+  }
 }
 
 let started = false;
 export function startDrainingPending() {
   if (started || Platform.OS !== 'ios') return;
   started = true;
-  drainPending();
+  void drainPending();
   // A Live Activity or widget button ran in the app's process (it may have been woken for it).
-  onLiveActivityTap(drainPending);
+  onLiveActivityTap(() => void drainPending());
   AppState.addEventListener('change', (s) => {
-    if (s === 'active') drainPending();
+    if (s === 'active') void drainPending();
   });
 }

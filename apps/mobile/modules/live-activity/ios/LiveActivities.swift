@@ -5,7 +5,7 @@ import WidgetKit
 /// Starts, updates and ends the nursing Live Activity. The app's JS calls `sync` after every change
 /// to the log (src/widgets/ios.ts). The activity's buttons are LiveActivityIntents that run in the
 /// app's process (plugins/app-intents): they update the activity at once, queue the tap for the
-/// Tracker, and wake the JS to write it.
+/// Tracker, and wake the JS to write it, waiting until it has (`handOff`).
 public enum LiveActivities {
     /// The App Group is always "group." + the app's bundle id (app.config.js).
     static let appGroup = "group." + (Bundle.main.bundleIdentifier ?? "")
@@ -13,6 +13,9 @@ public enum LiveActivities {
     static let snapshotKey = "widgetSnapshot"
     /// Posted when an intent queued a tap, so a running JS writes it at once.
     public static let pendingNotification = Notification.Name("SprigLiveActivityPending")
+    /// The longest an intent keeps the app awake for its JS to write the tap. The JS takes well under
+    /// a second; this only bounds a JS that never answers (still loading, or an older bundle).
+    static let handOffTimeout: TimeInterval = 5
 
     static var current: Activity<NursingActivityAttributes>? { Activity<NursingActivityAttributes>.activities.first }
 
@@ -74,25 +77,25 @@ public enum LiveActivities {
     /// A side button: start, switch, or pause the running side.
     public static func tap(_ side: NursingSide) async {
         let now = Date.now
-        queue("tap", ["side": side.rawValue], at: now)
+        let id = queue("tap", ["side": side.rawValue], at: now)
         if let feed = running() {
             await show(feed.state.after(side, pausing: true, at: now), startedAt: feed.startedAt)
         } else {
             await show(.starting(side, at: now), startedAt: now)
         }
-        wake()
+        await handOff(id)
     }
 
     /// Start on `side`, or switch to it; never pauses (Siri's "Start nursing on the left").
     public static func start(_ side: NursingSide) async {
         let now = Date.now
-        queue("start", ["side": side.rawValue], at: now)
+        let id = queue("start", ["side": side.rawValue], at: now)
         if let feed = running() {
             await show(feed.state.after(side, pausing: false, at: now), startedAt: feed.startedAt)
         } else {
             await show(.starting(side, at: now), startedAt: now)
         }
-        wake()
+        await handOff(id)
     }
 
     /// Start (or resume) the side up next, as the Start Nursing control does. Returns the side, or
@@ -121,26 +124,24 @@ public enum LiveActivities {
     public static func finish() async -> TimeInterval? {
         let now = Date.now
         var state = running()?.state
-        queue("finish", [:], at: now)
+        let id = queue("finish", [:], at: now)
         for activity in Activity<NursingActivityAttributes>.activities {
             await activity.end(nil, dismissalPolicy: .immediate)
         }
         state?.close(at: now)
         updateSnapshot(finished: state)
-        wake()
+        await handOff(id)
         return state.map { $0.leftBefore + $0.rightBefore }
     }
 
     /// `kind`: pee, poop or both. Written by the app's Tracker with the id queued here.
-    public static func logDiaper(_ kind: String) {
-        queue("diaper", ["kind": kind], at: .now)
-        wake()
+    public static func logDiaper(_ kind: String) async {
+        await handOff(queue("diaper", ["kind": kind], at: .now))
     }
 
     /// The baby fell asleep (true) or woke up (false), now: the app starts or stops the sleep timer.
-    public static func sleep(_ asleep: Bool) {
-        queue(asleep ? "sleepStart" : "sleepStop", [:], at: .now)
-        wake()
+    public static func sleep(_ asleep: Bool) async {
+        await handOff(queue(asleep ? "sleepStart" : "sleepStop", [:], at: .now))
     }
 
     /// The side up next, from the widget snapshot the app last wrote.
@@ -152,20 +153,48 @@ public enum LiveActivities {
     }
 
     /// Adds a tap to the App Group queue that src/widgets/pending.ts drains, in the same shape as
-    /// the widget's queue (targets/widget/PendingActions.swift).
-    private static func queue(_ type: String, _ fields: [String: Any], at now: Date) {
-        guard let defaults = UserDefaults(suiteName: appGroup) else { return }
+    /// the widget's queue (targets/widget/PendingActions.swift). Returns the tap's id.
+    @discardableResult
+    private static func queue(_ type: String, _ fields: [String: Any], at now: Date) -> String? {
+        guard let defaults = UserDefaults(suiteName: appGroup) else { return nil }
         var list: [[String: Any]] = []
         if let json = defaults.string(forKey: pendingKey),
            let old = try? JSONSerialization.jsonObject(with: Data(json.utf8)) as? [[String: Any]] {
             list = old
         }
-        var action: [String: Any] = ["id": UUID().uuidString.lowercased(), "type": type, "at": (now.timeIntervalSince1970 * 1000).rounded()]
+        let id = UUID().uuidString.lowercased()
+        var action: [String: Any] = ["id": id, "type": type, "at": (now.timeIntervalSince1970 * 1000).rounded()]
         action.merge(fields) { _, new in new }
         list.append(action)
         if let data = try? JSONSerialization.data(withJSONObject: list), let json = String(data: data, encoding: .utf8) {
             defaults.set(json, forKey: pendingKey)
         }
+        return id
+    }
+
+    // MARK: Handing the tap to the JS
+    // An intent's process may be an app iOS had already suspended in the background: iOS wakes it for
+    // perform() and suspends it again as soon as perform() returns, before the JS has run. The tap
+    // then waited in the queue until the app was next opened, while a JS woken meanwhile (a
+    // partner's push) redrew the widgets and the activity from a log that still had the side running.
+    // So the intent waits, with the app awake, until the JS says it has written the tap.
+
+    private static let handOffs = HandOffs()
+
+    /// Wakes the JS to write the queued tap `id`, and returns once it has (`written`), or after
+    /// `handOffTimeout`.
+    private static func handOff(_ id: String?) async {
+        guard let id else { return wake() }
+        await withCheckedContinuation { (done: CheckedContinuation<Void, Never>) in
+            handOffs.wait(for: id, done)
+            wake()
+            DispatchQueue.global().asyncAfter(deadline: .now() + handOffTimeout) { handOffs.finish([id]) }
+        }
+    }
+
+    /// The JS wrote these queued taps to the log, saved it and redrew the widgets (src/widgets/pending.ts).
+    public static func written(_ ids: [String]) {
+        handOffs.finish(ids)
     }
 
     private static func wake() {
@@ -213,5 +242,32 @@ public enum LiveActivities {
             s["nursing"] = nil
             s["nursingStart"] = nil
         }
+    }
+}
+
+/// The intents waiting for the JS to write their taps, by tap id. A tap the JS wrote before its
+/// intent began waiting (it drained the queue on its own, coming to the front) is remembered, so
+/// that intent doesn't wait for nothing.
+private final class HandOffs: @unchecked Sendable {
+    private let lock = NSLock()
+    private var waiting: [String: CheckedContinuation<Void, Never>] = [:]
+    private var written: [String] = []
+
+    func wait(for id: String, _ done: CheckedContinuation<Void, Never>) {
+        lock.lock()
+        if written.contains(id) {
+            lock.unlock()
+            return done.resume()
+        }
+        waiting[id] = done
+        lock.unlock()
+    }
+
+    func finish(_ ids: [String]) {
+        lock.lock()
+        let done = ids.compactMap { waiting.removeValue(forKey: $0) }
+        written = Array((written + ids).suffix(50))
+        lock.unlock()
+        for d in done { d.resume() }
     }
 }

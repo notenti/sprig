@@ -22,6 +22,11 @@ public class LiveActivityModule: Module {
             self.observer = nil
         }
 
+        /// The JS wrote these queued taps: the intents waiting on them can return (LiveActivities.handOff).
+        Function("written") { (ids: [String]) in
+            LiveActivities.written(ids)
+        }
+
         /// The running feed as the ContentState JSON (Swift dates: seconds since 2001) and its
         /// start, or nil to end the activity.
         AsyncFunction("sync") { (json: String?, startedAt: Double?) in

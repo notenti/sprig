@@ -16,7 +16,8 @@
   writes to the App Group (`src/widgets/ios.ts`). Widget, control, Live Activity and Siri buttons
   are App Intents compiled into the app (`plugins/app-intents`), so they run in the app's process;
   they queue the tap in the App Group and the app writes it through the Tracker
-  (`src/widgets/pending.ts`). The Live Activity is a local module (`modules/live-activity`).
+  (`src/widgets/pending.ts`), keeping the app awake until it has (a suspended app's JavaScript
+  wouldn't otherwise run before iOS suspends it again). The Live Activity is a local module (`modules/live-activity`).
 - **Android native parts**: the widgets are drawn in JS (`src/widgets/android/`) and their taps
   run as a headless task through the Tracker; the feed notification is a local module
   (`modules/feed-notification`).
