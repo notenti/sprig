@@ -5,7 +5,6 @@
 import { useEffect, useMemo, useRef, useState, type ComponentRef } from 'react';
 import { ScrollView, View, type LayoutRectangle } from 'react-native';
 import Reanimated, { useAnimatedStyle, useSharedValue, withSpring } from 'react-native-reanimated';
-import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { time } from '../../data/format';
 import { entries } from '../../data/log';
 import { addDays } from '../../data/queries';
@@ -13,10 +12,10 @@ import * as Units from '../../data/units';
 import * as Tracker from '../../data/tracker';
 import type { Glyph } from '../../ui/glyphs';
 import { haptic } from '../../ui/haptics';
-import { pressedSolid, tint } from '../../ui/palette';
+import { tint } from '../../ui/palette';
 import { SPRINGS } from '../../ui/physics';
 import { Press } from '../../ui/press';
-import { Icon, solid, Text, TILE, usePalette, useReduceMotion } from '../../ui/theme';
+import { Icon, Text, TILE, usePalette, useReduceMotion } from '../../ui/theme';
 import { Roll, Unfold } from '../../ui/unfold';
 import { place, SHORTEST_SLEEP, startAt, type AddKind, type Draft, type Spot } from './adding';
 
@@ -425,35 +424,42 @@ export function useAdding(day: number, now: number) {
 
 export type AddingState = ReturnType<typeof useAdding>;
 
-/** How far up the list's last rows need to clear the corner's +. */
-export const CORNER_CLEARANCE = 88;
-
 /**
- * The + in the day's corner. Tapped, it unfolds upward into the four chips, and rolls to a close mark. While a sleep
- * is being added (its card has Save and Discard) it steps away.
+ * History's +, at the top right like Today's. Tapped, its panel unfolds under the header (`AddPanel`) and it rolls to
+ * a close mark. While a sleep is being added (its card has Save and Discard) it steps away.
  */
-export function AddCorner({ s, day, now }: { s: AddingState; day: number; now: number }) {
+export function AddButton({ s }: { s: AddingState }) {
   const c = usePalette();
-  const insets = useSafeAreaInsets();
-  const on = solid(c, c.ink);
+  if (s.draft) return null;
+  return (
+    <Press
+      onPress={() => {
+        haptic.select();
+        s.setOpen(!s.open);
+      }}
+      accessibilityRole="button"
+      accessibilityLabel={s.open ? 'Close' : 'Add something that was missed'}
+      accessibilityHint={s.open ? undefined : 'Sleep, feed, bottle or diaper, onto this day'}
+      accessibilityState={{ expanded: s.open }}
+      fill={{ rest: c.wash, pressed: c.hairline }}
+      style={{ width: 44, height: 44, borderRadius: 22, alignItems: 'center', justifyContent: 'center' }}
+    >
+      <Roll
+        index={s.open ? 1 : 0}
+        items={[<Icon key="plus" name="plus" role="solo" color={c.ink} />, <Icon key="close" name="close" role="solo" color={c.ink} />]}
+      />
+    </Press>
+  );
+}
+
+/** The four chips, unfolding down from under the header's + over the top of the day. */
+export function AddPanel({ s, day, now }: { s: AddingState; day: number; now: number }) {
+  const c = usePalette();
   if (s.draft) return null;
   // A chip tapped puts its card in: at noon on a past day, or now on today.
   const tapAt = now < addDays(day, 1) ? now : day + 12 * HOUR;
-  const toggle = () => {
-    haptic.select();
-    s.setOpen(!s.open);
-  };
   return (
-    <View
-      pointerEvents="box-none"
-      style={{
-        position: 'absolute',
-        right: 20,
-        bottom: Math.max(16, insets.bottom),
-        alignItems: 'flex-end',
-        gap: 10,
-      }}
-    >
+    <View pointerEvents="box-none" style={{ position: 'absolute', top: 0, right: 20 }}>
       {/* Unfold lays its content out on its own, so it's given the panel's width. */}
       <View style={{ width: 196 }}>
         <Unfold open={s.open}>
@@ -465,19 +471,9 @@ export function AddCorner({ s, day, now }: { s: AddingState; day: number; now: n
               backgroundColor: c.paper,
               borderWidth: 1,
               borderColor: c.hairline,
-              marginBottom: 2,
             }}
           >
-            <Text
-              variant="footnote"
-              weight={600}
-              tone="secondary"
-              style={{
-                paddingHorizontal: 6,
-                paddingTop: 2,
-                paddingBottom: 2,
-              }}
-            >
+            <Text variant="footnote" weight={600} tone="secondary" style={{ paddingHorizontal: 6, paddingTop: 2, paddingBottom: 2 }}>
               Drag onto the day, or tap
             </Text>
             {KINDS.map((k) => (
@@ -486,34 +482,6 @@ export function AddCorner({ s, day, now }: { s: AddingState; day: number; now: n
           </View>
         </Unfold>
       </View>
-      <Press
-        give="scale"
-        onPress={toggle}
-        accessibilityRole="button"
-        accessibilityLabel={s.open ? 'Close' : 'Add something that was missed'}
-        accessibilityState={{ expanded: s.open }}
-        fill={{ rest: on.fill, pressed: pressedSolid(c, c.ink) }}
-        style={{
-          width: 56,
-          height: 56,
-          borderRadius: 28,
-          alignItems: 'center',
-          justifyContent: 'center',
-          backgroundColor: on.fill,
-          shadowOpacity: c.night ? 0 : 0.18,
-          shadowRadius: 10,
-          shadowOffset: { width: 0, height: 4 },
-          elevation: 5,
-        }}
-      >
-        <Roll
-          index={s.open ? 1 : 0}
-          items={[
-            <Icon key="plus" name="plus" role="solo" text="title3" color={on.ink} />,
-            <Icon key="close" name="close" role="solo" text="title3" color={on.ink} />,
-          ]}
-        />
-      </Press>
     </View>
   );
 }

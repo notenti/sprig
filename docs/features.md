@@ -156,8 +156,8 @@ The full tour of what Sprig does, screen by screen. The [README](../README.md) h
   (feeds, diapers, asleep), then every entry in order under Night, Morning, Afternoon and Evening, each
   with its time, its icon and what it was; a sleep says when it ended, and a feed how long after the
   last one it came (not past 6 hours, which more likely means one wasn't logged). A sleep from the
-  night before opens the night. Tap an entry to open it in place. Under a day, **adding what was missed**: a + in
-  the corner unfolds into Sleep, Feed, Bottle and Diaper, to carry onto the list. The rows part where it would land,
+  night before opens the night. Tap an entry to open it in place. Under a day, **adding what was missed**: the + at the
+  top right (like Today's) unfolds into Sleep, Feed, Bottle and Diaper, to carry onto the list. The rows part where it would land,
   with the time it would get, and stepping to the next slot ticks; let go and it glides into the gap (a tap on a chip
   puts it in at now, or noon on a past day). It stays in the list as a card, not yet saved, in the color its row will
   have (a diaper the color of what was in it), unfolded to its time on a ruler. A sleep has both its ends on it: drag
