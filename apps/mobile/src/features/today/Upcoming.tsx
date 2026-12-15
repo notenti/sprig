@@ -10,7 +10,7 @@ import { findMedicine, lastDoseOf, useMedicines } from '../../data/medicines';
 import { useBabies } from '../../data/babies';
 import { useReminders } from '../../data/reminders';
 import { dueWellVisit } from '../../data/wellVisits';
-import { addDays, lastEvent, startOfDay, type DayCounts } from '../../data/queries';
+import { addDays, lastEvent, startOfDay, type CountedView, type DayCounts } from '../../data/queries';
 import type { Entry, EventEntry, EventKind } from '../../data/schema';
 import { questionsCaption } from '../../data/questions';
 import { sleepTotals } from '../../data/sleep';
@@ -24,7 +24,7 @@ import { TimerFace } from './TimerFace';
 import { CountdownRing, useCountdown } from '../../ui/countdown';
 import { Rolling } from '../../ui/rolling';
 import { Arrive, ROW_LAYOUT, useArrivals } from '../../ui/arrive';
-import { SPRINGS } from '../../ui/physics';
+import { PRESS_SCALE, SPRINGS } from '../../ui/physics';
 import Reanimated, { useAnimatedStyle, useSharedValue, withSpring } from 'react-native-reanimated';
 import { TimerUnfold } from './Unfolds';
 import { Roll, Unfold, useHold } from '../../ui/unfold';
@@ -441,6 +441,9 @@ export function ToDo({ log, now }: { log: Entry[]; now: number }) {
   );
 }
 
+/** A Today so far tile opens what it counted (`app/counted.tsx`). */
+const openCounted = (what: CountedView) => router.push({ pathname: '/counted', params: { what } });
+
 /** Today so far: the day's counts since midnight and its latest few entries, then the whole day in the Log. */
 export function SoFar({ log, today, counts, now, potty }: { log: Entry[]; today: Entry[]; counts: DayCounts; now: number; potty: boolean }) {
   const c = usePalette();
@@ -459,16 +462,16 @@ export function SoFar({ log, today, counts, now, potty }: { log: Entry[]; today:
       <View style={{ height: 12 }} />
       <SectionHead title="Today so far" sub="Since midnight" />
       <View style={{ flexDirection: 'row', gap: 8, paddingBottom: 6 }}>
-        <Stat value={String(counts.feeds)} n={counts.feeds} label={counts.feeds === 1 ? 'Feed' : 'Feeds'} />
-        <Stat value={String(counts.pee)} n={counts.pee} label="Pee" color={c.rain} />
-        <Stat value={String(counts.poop)} n={counts.poop} label="Poop" color={c.bark} />
-        <Stat value={slept > 0 ? duration(slept) : '–'} n={slept} label="Sleep" wide />
+        <Stat value={String(counts.feeds)} n={counts.feeds} label={counts.feeds === 1 ? 'Feed' : 'Feeds'} onPress={() => openCounted('feeds')} hint="Shows today's feeds" />
+        <Stat value={String(counts.pee)} n={counts.pee} label="Pee" color={c.rain} onPress={() => openCounted('pee')} hint="Shows today's pee" />
+        <Stat value={String(counts.poop)} n={counts.poop} label="Poop" color={c.bark} onPress={() => openCounted('poop')} hint="Shows today's poop" />
+        <Stat value={slept > 0 ? duration(slept) : '–'} n={slept} label="Sleep" wide onPress={() => openCounted('sleep')} hint="Shows today's sleep" />
       </View>
       {/* While potty training (or on a day with a potty entry): how the trips went. Pee and Poop above count them too. */}
       {potty && (
         <View style={{ flexDirection: 'row', gap: 8, paddingBottom: 6 }}>
-          <Stat value={String(counts.inPotty)} n={counts.inPotty} label="In the potty" color={c.iris} />
-          <Stat value={String(counts.accidents)} n={counts.accidents} label={counts.accidents === 1 ? 'Accident' : 'Accidents'} />
+          <Stat value={String(counts.inPotty)} n={counts.inPotty} label="In the potty" color={c.iris} onPress={() => openCounted('inPotty')} hint="Shows today's trips that came to something in the potty" />
+          <Stat value={String(counts.accidents)} n={counts.accidents} label={counts.accidents === 1 ? 'Accident' : 'Accidents'} onPress={() => openCounted('accidents')} hint="Shows today's accidents" />
         </View>
       )}
       {latest.length === 0 ? (
@@ -500,20 +503,41 @@ export function SoFar({ log, today, counts, now, potty }: { log: Entry[]; today:
 }
 
 /** A day's count as a tile, like the feed block's: tinted in its color (pee, poop), else a quiet wash. */
-export function Stat({ value, n, label, color, wide }: { value: string; n?: number; label: string; color?: string; wide?: boolean }) {
+export function Stat({ value, n, label, color, wide, onPress, hint }: { value: string; n?: number; label: string; color?: string; wide?: boolean; onPress?: () => void; hint?: string }) {
   const c = usePalette();
-  return (
-    <View
-      style={{ flex: wide ? 1.5 : 1, minHeight: 76, borderRadius: TILE, padding: 12, justifyContent: 'space-between', backgroundColor: color ? tint(color) : c.wash }}
-      accessible
-      accessibilityLabel={`${value} ${label.toLowerCase()}`}
-    >
-      <Text variant="footnote" weight={600} color={color ?? c.secondary} numberOfLines={1}>
-        {label}
-      </Text>
+  const fill = color ? tint(color) : c.wash;
+  const inner = (
+    <>
+      <View style={{ flexDirection: 'row', alignItems: 'center', gap: 2 }}>
+        <Text variant="footnote" weight={600} color={color ?? c.secondary} numberOfLines={1} style={{ flexShrink: 1 }}>
+          {label}
+        </Text>
+        {/* A tile that opens what it counted says so with a chevron after its label. */}
+        {onPress && <Icon name="chevron" text="caption" color={color ?? c.secondary} />}
+      </View>
       {/* A count rolls up when something is logged, and down if it's taken back. */}
       <Rolling value={value} n={n} size={28} weight={600} color={color ?? c.ink} figures fit />
-    </View>
+    </>
+  );
+  const style = { flex: wide ? 1.5 : 1, minHeight: 76, borderRadius: TILE, padding: 12, justifyContent: 'space-between' as const };
+  if (!onPress)
+    return (
+      <View style={[style, { backgroundColor: fill }]} accessible accessibilityLabel={`${value} ${label.toLowerCase()}`}>
+        {inner}
+      </View>
+    );
+  return (
+    <Press
+      onPress={onPress}
+      scale={PRESS_SCALE.tile}
+      fill={{ rest: fill, pressed: color ? tint(color, true) : c.hairline }}
+      accessibilityRole="button"
+      accessibilityLabel={`${value} ${label.toLowerCase()}`}
+      accessibilityHint={hint}
+      style={style}
+    >
+      {inner}
+    </Press>
   );
 }
 

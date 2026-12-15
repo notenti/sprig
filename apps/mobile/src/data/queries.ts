@@ -62,19 +62,24 @@ export function onDay(log: Entry[], day: number): Entry[] {
 /** `pee` and `poop` count every pee and poop, in a diaper or the potty, as "since pee" does. `inPotty` counts trips
  * to the potty that came to something; `accidents` counts accidents. */
 export type DayCounts = { feeds: number; pee: number; poop: number; inPotty: number; accidents: number };
+/** What a Today so far tile counts (sleep is time, not a count: `sleepsOn`). */
+export type Counted = keyof DayCounts;
+/** What a Today so far tile opens: its own count, or Sleep. */
+export type CountedView = Counted | 'sleep';
 
-/** Feeds count nursing and fed bottles together; a running bottle isn't a feed yet. */
+/** Whether an entry counts toward a Today so far tile. One rule for the count and for the list a tile opens. */
+export function countsAs(e: Entry, k: Counted): boolean {
+  if (k === 'feeds') return isFeed(e) || isFinishedBottle(e);
+  if (!isDiaper(e) && e.kind !== 'potty') return false;
+  if (k === 'pee') return e.pee;
+  if (k === 'poop') return e.poop;
+  if (k === 'accidents') return e.kind === 'potty' && e.outcome === 'accident';
+  return e.kind === 'potty' && e.outcome !== 'accident' && (e.pee || e.poop);
+}
+
 export function dayCounts(entries: Entry[]): DayCounts {
   const c = { feeds: 0, pee: 0, poop: 0, inPotty: 0, accidents: 0 };
-  for (const e of entries) {
-    if (isFeed(e) || isFinishedBottle(e)) c.feeds++;
-    else if (isDiaper(e) || e.kind === 'potty') {
-      if (e.pee) c.pee++;
-      if (e.poop) c.poop++;
-      if (e.kind === 'potty' && e.outcome === 'accident') c.accidents++;
-      else if (e.kind === 'potty' && (e.pee || e.poop)) c.inPotty++;
-    }
-  }
+  for (const e of entries) for (const k of Object.keys(c) as Counted[]) if (countsAs(e, k)) c[k]++;
   return c;
 }
 
