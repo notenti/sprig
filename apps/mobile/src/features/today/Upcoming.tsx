@@ -21,6 +21,7 @@ import { haptic } from '../../ui/haptics';
 import { tint } from '../../ui/palette';
 import { Icon, solid, Text, TILE, usePalette, useReduceMotion, type Glyph } from '../../ui/theme';
 import { TimerFace } from './TimerFace';
+import { CountdownRing, useCountdown } from '../../ui/countdown';
 import { Rolling } from '../../ui/rolling';
 import { Arrive, ROW_LAYOUT, useArrivals } from '../../ui/arrive';
 import { SPRINGS } from '../../ui/physics';
@@ -32,6 +33,8 @@ import { TodayRow } from './TodayRow';
 import { useOpenRows } from '../OpenRow';
 
 const HOUR = 3600_000;
+/** How long a sleep ended by a feed, a diaper or tummy time can be taken back with Undo on its card. */
+export const WOKE_UNDO_MS = 5000;
 
 /** A sleep or tummy-time timer that's running: an ink card at the top of Today, with its clock and one tap to stop it.
  * Touch and hold it to change it as it happens: the card unfolds in place (when it started, and how the sleep is going
@@ -53,6 +56,8 @@ export function RunningTimer({ running, ended = false, onEnd, onUndo }: { runnin
   const [pressed, setPressed] = useState(false);
   const hold = useHold(() => !ended && setOpen((o) => !o), { charging: !open && !ended, onPressIn: () => setPressed(true), onPressOut: () => setPressed(false) });
   const stop = kind === 'sleep' ? 'Woke up' : 'Stop';
+  const reduce = useReduceMotion();
+  const undoLeft = useCountdown(WOKE_UNDO_MS, ended && !!onUndo);
   return (
     <View style={{ borderRadius: TILE, backgroundColor: card.fill, overflow: 'hidden' }}>
       <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12, paddingVertical: 12, paddingHorizontal: 14 }}>
@@ -106,11 +111,22 @@ export function RunningTimer({ running, ended = false, onEnd, onUndo }: { runnin
           <Roll
             index={ended && onUndo ? 1 : ended ? 2 : open ? 1 : 0}
             items={[
-              ...[stop, ended && onUndo ? 'Undo' : 'Done'].map((w) => (
-                <Text key={w} variant="body" weight={600} color={c.night ? card.ink : c.ink}>
-                  {w}
+              <Text key="stop" variant="body" weight={600} color={c.night ? card.ink : c.ink}>
+                {stop}
+              </Text>,
+              ended && onUndo ? (
+                // Undo, with a ring unwinding over the seconds it's there for.
+                <View key="undo" style={{ flexDirection: 'row', alignItems: 'center', gap: 7 }}>
+                  {!reduce && <CountdownRing left={undoLeft} ink={c.night ? card.ink : c.ink} track={c.hairline} />}
+                  <Text variant="body" weight={600} color={c.night ? card.ink : c.ink}>
+                    Undo
+                  </Text>
+                </View>
+              ) : (
+                <Text key="done" variant="body" weight={600} color={c.night ? card.ink : c.ink}>
+                  Done
                 </Text>
-              )),
+              ),
               // How long it was, once it has ended.
               <View key="ended" style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
                 <Icon name="check" role="lead" text="body" color={c.night ? card.ink : c.ink} />
@@ -165,7 +181,7 @@ type Item = {
 /** A medicine given about once a day reads by the day ("Not yet today"); a shorter gap reads by the clock. */
 const DAILY_GAP = 20;
 /** How long a dose given from To do can be taken back with Undo. */
-export const UNDO_MS = 8000;
+const UNDO_MS = 8000;
 
 /** An item's glyph in a round badge on wash, like Today so far's rows; a faded check once it's done. */
 function Badge({ glyph, done }: { glyph: Glyph; done?: boolean }) {
