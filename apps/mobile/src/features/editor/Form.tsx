@@ -1,15 +1,51 @@
 // The editors' shared parts: a sheet with Cancel and Save, sections split by hairlines, rows,
-// native date and time pickers, number and note fields.
+// native date and time pickers, number and note fields. An editor for an entry also opens inline, in the entry's own
+// row on Today and in History (`InlineEdit`): no sheet, nothing to save, each change kept as it's made (`useAutosave`).
 import { MAX_TEXT } from '@sprig/shared';
 import NativeDateTimePicker from '@react-native-community/datetimepicker';
 import { router } from 'expo-router';
-import { useState, type ReactNode } from 'react';
+import { createContext, useContext, useEffect, useRef, useState, type ReactNode } from 'react';
 import { clockLocale, clockOptions, uses24Hour } from '../../data/format';
 import { Alert, Platform, ScrollView, TextInput, View, type TextInputProps } from 'react-native';
 import { Press } from '../../ui/press';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Hairline, LineButton, useNow } from '../../ui/components';
 import { CORNER, font, Icon, SIZES, solid, Text, usePalette } from '../../ui/theme';
+
+/** Whether an editor is open inline, in its entry's row, rather than in a sheet of its own. */
+export const InlineEdit = createContext(false);
+export const useInline = () => useContext(InlineEdit);
+
+/** How long a change waits to be kept inline: a typed amount is kept once the typing stops, not at every digit. */
+const SETTLE_MS = 600;
+
+/**
+ * Inline, keeps an editor's changes as they're made: `save` runs once `state` has changed and settled (if it can be
+ * saved), and once more when the editor folds away with a change not yet kept. In a sheet it does nothing: Save does.
+ * `state` is the editor's fields, compared as JSON, so the first draw keeps nothing.
+ */
+export function useAutosave(state: unknown, save: () => void, canSave = true) {
+  const inline = useInline();
+  const key = JSON.stringify(state);
+  const [kept, setKept] = useState(key);
+  const pending = useRef<(() => void) | null>(null);
+  useEffect(() => {
+    if (!inline || key === kept || !canSave) {
+      pending.current = null;
+      return;
+    }
+    const keep = () => {
+      pending.current = null;
+      save();
+      setKept(key);
+    };
+    pending.current = keep;
+    const t = setTimeout(keep, SETTLE_MS);
+    return () => clearTimeout(t);
+  });
+  // Folded away before a change settled: keep it then.
+  useEffect(() => () => pending.current?.(), []);
+}
 
 export function Sheet({
   title,
@@ -27,6 +63,8 @@ export function Sheet({
 }) {
   const c = usePalette();
   const insets = useSafeAreaInsets();
+  // Inline, in its entry's row: just the fields.
+  if (useInline()) return <View>{children}</View>;
   return (
     // An iOS form sheet with a scroll view expects exactly these two subviews, the header (kept
     // unflattened by collapsable={false}) and the scroll view. Any wrapper, such as a
@@ -268,6 +306,7 @@ export function NoteField({ value, onChange, placeholder = 'Optional' }: { value
 /** Delete, after a confirmation. Deletes are soft: the entry is marked deleted, not erased. */
 export function DeleteButton({ what, onDelete }: { what: string; onDelete: () => void }) {
   const c = usePalette();
+  const inline = useInline();
   return (
     <View style={{ paddingTop: 28 }}>
       <LineButton
@@ -278,7 +317,8 @@ export function DeleteButton({ what, onDelete }: { what: string; onDelete: () =>
               style: 'destructive',
               onPress: () => {
                 onDelete();
-                router.back();
+                // Inline, the row folds away with its entry; a sheet closes.
+                if (!inline) router.back();
               },
             },
             { text: 'Cancel', style: 'cancel' },

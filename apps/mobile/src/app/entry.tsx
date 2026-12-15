@@ -5,7 +5,6 @@ import { router, useFocusEffect, useLocalSearchParams } from 'expo-router';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { ScrollView, TextInput, View } from 'react-native';
 import { Press } from '../ui/press';
-import { BarChart } from 'react-native-gifted-charts';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { entryTitle } from '../data/describe';
 import { time } from '../data/format';
@@ -14,9 +13,10 @@ import type { Entry } from '../data/schema';
 import * as Tracker from '../data/tracker';
 import * as D from '../features/detail/context';
 import { DeleteButton } from '../features/editor/Form';
+import { ContextRow, FactGrid, WeekBars } from '../features/detail/parts';
 import { EntryGlyph, editEntry } from '../features/EntryRow';
 import { Hairline } from '../ui/components';
-import { CORNER, font, Icon, POOP_SWATCH, sideColor, SIZES, Text, usePalette, useReduceMotion, type Glyph } from '../ui/theme';
+import { CORNER, font, Icon, SIZES, Text, usePalette, type Glyph } from '../ui/theme';
 
 export default function EntryDetail() {
   const c = usePalette();
@@ -154,133 +154,6 @@ function Body({ e, log, now }: { e: Entry; log: Entry[]; now: number }) {
       {chart && <WeekBars chart={chart} now={now} />}
       <Note e={e} />
       <DeleteButton what={D.noun(e)} onDelete={() => Tracker.remove(e.id)} />
-    </View>
-  );
-}
-
-/** Labels above values, side by side, wrapping on large type. */
-function FactGrid({ facts }: { facts: D.Fact[] }) {
-  const c = usePalette();
-  return (
-    <View style={{ flexDirection: 'row', flexWrap: 'wrap', columnGap: 28, rowGap: 12, paddingVertical: 16 }}>
-      {facts.map((f) => (
-        <View key={f.label} accessible style={{ gap: 2 }}>
-          <Text variant="footnote" tone="secondary">
-            {f.label}
-          </Text>
-          <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
-            {f.swatch && <View style={{ width: 10, height: 10, borderRadius: 5, backgroundColor: POOP_SWATCH[f.swatch], borderWidth: f.swatch === 'white' ? 1 : 0, borderColor: c.hairline }} />}
-            <Text weight={600} figures color={f.side ? sideColor(c, f.side) : c.ink}>
-              {f.value}
-            </Text>
-          </View>
-        </View>
-      ))}
-    </View>
-  );
-}
-
-function ContextRow({ row }: { row: D.ContextRow }) {
-  return (
-    <View accessible style={{ flexDirection: 'row', alignItems: 'baseline', gap: 12, paddingVertical: 13 }}>
-      <Text style={{ flex: 1 }}>{row.label}</Text>
-      <View style={{ alignItems: 'flex-end', gap: 1 }}>
-        <Text weight={600} figures>
-          {row.value}
-        </Text>
-        {row.note && (
-          <Text variant="footnote" tone="secondary" figures>
-            {row.note}
-          </Text>
-        )}
-      </View>
-    </View>
-  );
-}
-
-const LABEL = 140;
-
-/** Seven daily bars, the entry's day in full colour and the rest quieter, that day's value above
- *  it and a dashed line at the average of the days before. */
-function WeekBars({ chart, now }: { chart: D.WeekChart; now: number }) {
-  const c = usePalette();
-  const reduceMotion = useReduceMotion();
-  const [width, setWidth] = useState(0);
-  const tint = { left: c.pine, pee: c.rain, poop: c.bark, bottle: c.heather, ink: c.ink }[chart.tint];
-  const avg = D.average(chart);
-  const isToday = chart.highlight === D.weekOf(now)[6];
-  const top = Math.max(...chart.bars.map((b) => b.value), avg ?? 0);
-  const slot = width / 7;
-  const weekday = (day: number) => new Date(day).toLocaleDateString([], { weekday: 'short' });
-  const caption = { ...font(SIZES.caption), color: c.secondary };
-  return (
-    <View style={{ paddingTop: 28, gap: 10 }}>
-      <Text variant="subheadline" weight={600} tone="secondary">
-        {chart.title}
-      </Text>
-      <View
-        onLayout={(ev) => setWidth(ev.nativeEvent.layout.width)}
-        accessible
-        accessibilityLabel={chart.title}
-        accessibilityValue={{ text: chart.bars.map((b) => `${new Date(b.day).toLocaleDateString([], { weekday: 'long' })} ${chart.format(b.value)}`).join(', ') }}
-      >
-        {width > 0 && (
-          <View importantForAccessibility="no-hide-descendants" accessibilityElementsHidden>
-            <BarChart
-              key={`${width}-${chart.highlight}`}
-              data={chart.bars.map((b, i) => {
-                const isDay = b.day === chart.highlight;
-                // Centred over its bar, but kept inside the chart at either end.
-                const center = slot * 0.225 + i * slot + slot * 0.275;
-                const shift = Math.min(Math.max(center, LABEL / 2), width - LABEL / 2) - center;
-                return {
-                  value: b.value,
-                  label: weekday(b.day),
-                  frontColor: isDay ? tint : `${tint}59`,
-                  topLabelComponent: isDay
-                    ? () => (
-                        <View style={{ width: LABEL, marginBottom: 4, transform: [{ translateX: shift }], alignItems: shift < 0 ? 'flex-end' : shift > 0 ? 'flex-start' : 'center' }}>
-                          <Text variant="caption" weight={600} figures numberOfLines={1} style={{ backgroundColor: c.paper, paddingHorizontal: 3, borderRadius: 3 }}>
-                            {chart.format(b.value) + (isToday ? ' so far' : '')}
-                          </Text>
-                        </View>
-                      )
-                    : undefined,
-                };
-              })}
-              width={width}
-              height={110}
-              barWidth={slot * 0.55}
-              spacing={slot * 0.45}
-              initialSpacing={slot * 0.225}
-              endSpacing={0}
-              barBorderTopLeftRadius={3}
-              barBorderTopRightRadius={3}
-              maxValue={top > 0 ? top * 1.3 : 1}
-              noOfSections={1}
-              hideRules
-              hideYAxisText
-              yAxisLabelWidth={0}
-              yAxisThickness={0}
-              xAxisThickness={0}
-              xAxisLabelTextStyle={caption}
-              disableScroll
-              showReferenceLine1={avg !== null}
-              referenceLine1Position={avg ?? 0}
-              referenceLine1Config={{
-                color: c.secondary,
-                thickness: 1,
-                dashWidth: 3,
-                dashGap: 3,
-                labelText: avg !== null ? `avg ${chart.format(avg)}` : '',
-                labelTextStyle: { ...font(SIZES.caption), color: c.secondary, backgroundColor: c.paper, paddingHorizontal: 3, top: -16 },
-              }}
-              isAnimated={!reduceMotion}
-              animationDuration={400}
-            />
-          </View>
-        )}
-      </View>
     </View>
   );
 }

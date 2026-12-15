@@ -29,7 +29,7 @@ function SidesBar({ f, now }: { f: FeedEntry; now: number }) {
   );
 }
 
-type RowProps = { e: Entry; now: number; open: boolean; onToggle: () => void };
+type RowProps = { e: Entry; log: readonly Entry[]; now: number; open: boolean; onToggle: () => void };
 
 export function TodayRow(p: RowProps) {
   // A feed that's running redraws every second, so its bar and totals keep up with the timer above.
@@ -41,7 +41,7 @@ function LiveRow(p: RowProps) {
   return <Row {...p} now={Math.max(now, p.now)} />;
 }
 
-function Row({ e, now, open, onToggle }: RowProps) {
+function Row({ e, log, now, open, onToggle }: RowProps) {
   const c = usePalette();
   const feed = e.kind === 'feed' ? e : null;
   const running = feed !== null && feed.endAt === null && !isPaused(feed);
@@ -50,9 +50,10 @@ function Row({ e, now, open, onToggle }: RowProps) {
   return (
     <OpenRow
       e={e}
+      log={log}
+      now={now}
       open={open}
       onToggle={onToggle}
-      inset={58}
       label={[time(e.at), title, detail].filter(Boolean).join(', ')}
       style={{ flexDirection: 'row', alignItems: 'center', paddingVertical: 11, gap: 14 }}
       face={

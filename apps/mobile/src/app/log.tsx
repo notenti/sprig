@@ -164,7 +164,10 @@ export default function Log() {
         <Reanimated.View style={[StyleSheet.absoluteFill, dayStyle]} pointerEvents={mode === 'day' ? 'auto' : 'none'} accessibilityElementsHidden={mode !== 'day'} importantForAccessibility={mode === 'day' ? 'auto' : 'no-hide-descendants'}>
           {/* A day stepped to comes in from the side it's on: earlier from the left. */}
           <Turn at={shownDay} style={{ flex: 1 }}>
-            <ScrollView contentContainerStyle={{ paddingHorizontal: 20, paddingTop: 8, paddingBottom: 32 }}>{dayPage}</ScrollView>
+            {/* An entry opened in its row has a note to type: the keyboard makes room for it. */}
+            <ScrollView automaticallyAdjustKeyboardInsets keyboardShouldPersistTaps="handled" contentContainerStyle={{ paddingHorizontal: 20, paddingTop: 8, paddingBottom: 32 }}>
+              {dayPage}
+            </ScrollView>
           </Turn>
         </Reanimated.View>
         <Reanimated.View style={[StyleSheet.absoluteFill, rangeStyle]} pointerEvents={mode === 'range' ? 'auto' : 'none'} accessibilityElementsHidden={mode !== 'range'} importantForAccessibility={mode === 'range' ? 'auto' : 'no-hide-descendants'}>

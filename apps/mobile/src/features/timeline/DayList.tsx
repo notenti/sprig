@@ -92,6 +92,7 @@ export function DayList({ log, day, now }: { log: readonly Entry[]; day: number;
                 )}
                 <DayRow
                   item={i}
+                  log={log}
                   day={day}
                   now={now}
                   feedStarts={feedStarts}
@@ -110,6 +111,7 @@ export function DayList({ log, day, now }: { log: readonly Entry[]; day: number;
 // Memoized: a day can hold a hundred rows, and opening one should redraw only the rows that change.
 const DayRow = memo(function DayRow({
   item,
+  log,
   day,
   now,
   feedStarts,
@@ -117,6 +119,7 @@ const DayRow = memo(function DayRow({
   onToggle,
 }: {
   item: Item;
+  log: readonly Entry[];
   day: number;
   now: number;
   feedStarts: number[];
@@ -143,9 +146,10 @@ const DayRow = memo(function DayRow({
   return (
     <OpenRow
       e={e}
+      log={log}
+      now={now}
       open={open}
       onToggle={() => onToggle(e.id)}
-      inset={INSET}
       label={[yesterday ? `${time(e.at)} yesterday` : time(e.at), title, ...notes, gap && `${gap} after the last feed`].filter(Boolean).join(', ')}
       style={{ flexDirection: 'row', alignItems: 'center', paddingVertical: 10, gap: 12 }}
       face={

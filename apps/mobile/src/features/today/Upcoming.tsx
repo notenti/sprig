@@ -456,7 +456,7 @@ export function SoFar({ log, today, counts, now, potty }: { log: Entry[]; today:
         rows.map(({ item: e, key, arrival }, i) => (
           <Arrive key={key} arrival={arrival}>
             {i > 0 && <Hairline />}
-            <TodayRow e={e} now={now} open={opens.openId === e.id} onToggle={() => opens.toggle(e.id)} />
+            <TodayRow e={e} log={log} now={now} open={opens.openId === e.id} onToggle={() => opens.toggle(e.id)} />
           </Arrive>
         ))
       )}
