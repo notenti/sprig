@@ -1,15 +1,15 @@
 // One entry in Today so far: its glyph in a round badge, what it was, and the time on the right. A nursing feed
-// shows its sides as a pine/amber bar in the order they were fed, with each side's total under it. Tap to see it,
-// touch and hold to edit it.
+// shows its sides as a pine/amber bar in the order they were fed, with each side's total under it. Tap to open it
+// here, with what can be done to it (`OpenRow`).
 import { View } from 'react-native';
-import { Press } from '../../ui/press';
+import { OpenRow } from '../OpenRow';
 import { entryDetail, entryTitle, feedSidesDetail } from '../../data/describe';
 import { time } from '../../data/format';
 import { isPaused, runs } from '../../data/model';
 import type { Entry, FeedEntry } from '../../data/schema';
 import { useNow } from '../../ui/components';
 import { Text, usePalette } from '../../ui/theme';
-import { EntryBadge, editEntry } from '../EntryRow';
+import { EntryBadge } from '../EntryRow';
 import { Pop } from '../../ui/arrive';
 
 /** A feed's sides as one bar: each turn on a side is a segment as long as the time spent there. */
@@ -29,7 +29,7 @@ function SidesBar({ f, now }: { f: FeedEntry; now: number }) {
   );
 }
 
-type RowProps = { e: Entry; now: number; open: (e: Entry) => void };
+type RowProps = { e: Entry; log: readonly Entry[]; now: number; open: boolean; onToggle: () => void };
 
 export function TodayRow(p: RowProps) {
   // A feed that's running redraws every second, so its bar and totals keep up with the timer above.
@@ -41,49 +41,46 @@ function LiveRow(p: RowProps) {
   return <Row {...p} now={Math.max(now, p.now)} />;
 }
 
-function Row({ e, now, open }: RowProps) {
+function Row({ e, log, now, open, onToggle }: RowProps) {
   const c = usePalette();
   const feed = e.kind === 'feed' ? e : null;
   const running = feed !== null && feed.endAt === null && !isPaused(feed);
   const title = entryTitle(e, now);
   const detail = feed ? feedSidesDetail(feed, now) : entryDetail(e, now);
-  // A running feed is changed with its tiles on Today, not here.
-  const editable = !(feed && feed.endAt === null);
   return (
-    <Press
-      give="fade"
-      onPress={() => open(e)}
-      onLongPress={editable ? () => hold(e) : undefined}
-      accessibilityRole="button"
-      accessibilityLabel={[time(e.at), title, detail].filter(Boolean).join(', ')}
-      accessibilityHint={editable ? 'Opens it in full. Touch and hold to edit' : 'Opens it in full'}
-      accessibilityActions={editable ? [{ name: 'longpress', label: 'Edit' }] : undefined}
-      onAccessibilityAction={editable ? () => hold(e) : undefined}
+    <OpenRow
+      e={e}
+      log={log}
+      now={now}
+      open={open}
+      inset={58}
+      onToggle={onToggle}
+      label={[time(e.at), title, detail].filter(Boolean).join(', ')}
       style={{ flexDirection: 'row', alignItems: 'center', paddingVertical: 11, gap: 14 }}
-    >
-      <Pop>
-        <EntryBadge e={e} />
-      </Pop>
-      <View style={{ flex: 1, gap: 2 }}>
-        <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
-          {running && <View style={{ width: 7, height: 7, borderRadius: 4, backgroundColor: c.ink }} />}
-          <Text variant="subheadline" weight={600} figures numberOfLines={1}>
-            {title}
+      face={
+        <>
+          <Pop>
+            <EntryBadge e={e} />
+          </Pop>
+          <View style={{ flex: 1, gap: 2 }}>
+            <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
+              {running && <View style={{ width: 7, height: 7, borderRadius: 4, backgroundColor: c.ink }} />}
+              <Text variant="subheadline" weight={600} figures numberOfLines={1}>
+                {title}
+              </Text>
+            </View>
+            {feed && <SidesBar f={feed} now={now} />}
+            {detail && (
+              <Text variant="footnote" tone="secondary" figures numberOfLines={2}>
+                {detail}
+              </Text>
+            )}
+          </View>
+          <Text variant="body" weight={600} figures>
+            {time(e.at)}
           </Text>
-        </View>
-        {feed && <SidesBar f={feed} now={now} />}
-        {detail && (
-          <Text variant="footnote" tone="secondary" figures numberOfLines={2}>
-            {detail}
-          </Text>
-        )}
-      </View>
-      <Text variant="body" weight={600} figures numberOfLines={1}>
-        {time(e.at)}
-      </Text>
-    </Press>
+        </>
+      }
+    />
   );
 }
-
-/** Edit a saved entry (one still running keeps running: its card on Today ends it). */
-const hold = (e: Entry) => editEntry(e);

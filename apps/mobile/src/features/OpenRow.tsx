@@ -1,0 +1,119 @@
+// Entry rows that open in place (ui skill §8), in Today so far and History: the one way into an entry. A tap grows the
+// row's own lower half on the paper, under its words, holding the whole entry: how it sits among the others and its
+// week, then its fields, kept as they change (the editor, inline), so the week moves as the entry does. Tap the row
+// again, or another, and it folds back up. Each list keeps its own row (`face`); this adds the rest.
+import { useCallback, useState, type ReactNode } from 'react';
+import { View, type ViewStyle } from 'react-native';
+import { eventIsRunning } from '../data/model';
+import { isEventKind, type Entry, type EventEntry } from '../data/schema';
+import { haptic } from '../ui/haptics';
+import { Press } from '../ui/press';
+import { Text } from '../ui/theme';
+import { Unfold } from '../ui/unfold';
+import * as D from './detail/context';
+import { WeekBars } from './detail/parts';
+import { DiaperForm } from './editor/DiaperForm';
+import { EventForm } from './editor/EventForm';
+import { FeedForm } from './editor/FeedForm';
+import { InlineEdit } from './editor/Form';
+import { showEntry } from './EntryRow';
+import { Line } from './today/Unfolds';
+
+/** A timer still running is changed on Today, and a question in its own list: their rows open the sheet. */
+const inPlace = (e: Entry) => (e.kind === 'feed' ? e.endAt !== null : e.kind === 'diaper' || (e.kind !== 'question' && !eventIsRunning(e)));
+
+/** One list's open row: one at a time, and tapping it again folds it. */
+export function useOpenRows() {
+  const [openId, setOpenId] = useState<string | null>(null);
+  // Stable, so a long list's memoized rows don't all redraw when one opens.
+  const toggle = useCallback((id: string) => setOpenId((x) => (x === id ? null : id)), []);
+  return { openId, toggle };
+}
+
+export function OpenRow({
+  e,
+  log,
+  now,
+  open,
+  onToggle,
+  inset,
+  label,
+  style,
+  face,
+}: {
+  e: Entry;
+  log: readonly Entry[];
+  now: number;
+  open: boolean;
+  onToggle: () => void;
+  /** Where the row's words start: what opens lines up under them. */
+  inset: number;
+  label: string;
+  style: ViewStyle;
+  /** The row as its list draws it. */
+  face: ReactNode;
+}) {
+  if (!inPlace(e)) {
+    return (
+      <Press give="fade" onPress={() => showEntry(e)} accessibilityRole="button" accessibilityLabel={label} accessibilityHint={e.kind === 'feed' ? 'Goes to its timer on Today' : 'Opens it in full'} style={style}>
+        {face}
+      </Press>
+    );
+  }
+  return (
+    <View>
+      <Press
+        give="fade"
+        onPress={() => {
+          haptic.select();
+          onToggle();
+        }}
+        accessibilityRole="button"
+        accessibilityState={{ expanded: open }}
+        accessibilityLabel={label}
+        accessibilityHint={open ? 'Folds it back up' : 'Opens it here, to see and change'}
+        style={style}
+      >
+        {face}
+      </Press>
+      <Unfold open={open}>
+        <Whole e={e} log={log} now={now} inset={inset} />
+      </Unfold>
+    </View>
+  );
+}
+
+/**
+ * The entry in full, then its editor inline, under the row's words (`inset`) and a size below them, as Today's sleep
+ * card shows how a sleep is going under its clock: the row stays the heading.
+ */
+function Whole({ e, log, now, inset }: { e: Entry; log: readonly Entry[]; now: number; inset: number }) {
+  const rows = D.contextRows(e, log as Entry[], now);
+  const footnote = D.footnote(e);
+  const chart = D.weekChart(e, log as Entry[], now);
+  return (
+    <View style={{ paddingLeft: inset, paddingBottom: 18, gap: 8 }}>
+      {rows.map((r) => (
+        <Line key={r.label} left={r.label} right={r.value} />
+      ))}
+      {footnote && (
+        <Text variant="footnote" tone="secondary">
+          {footnote}
+        </Text>
+      )}
+      {chart && <WeekBars chart={chart} now={now} compact />}
+      <InlineEdit.Provider value>
+        <Editor e={e} />
+      </InlineEdit.Provider>
+    </View>
+  );
+}
+
+/** The entry's own editor, as it was when the row opened: it keeps each change as it's made. */
+function Editor({ e }: { e: Entry }) {
+  const [opened] = useState(e);
+  if (opened.kind === 'feed') return <FeedForm existing={opened} />;
+  if (opened.kind === 'diaper') return <DiaperForm params={{}} existing={opened} />;
+  if (isEventKind(opened.kind)) return <EventForm params={{}} existing={opened as EventEntry} kind={opened.kind} />;
+  return null;
+}

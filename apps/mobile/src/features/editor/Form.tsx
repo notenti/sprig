@@ -1,15 +1,54 @@
 // The editors' shared parts: a sheet with Cancel and Save, sections split by hairlines, rows,
-// native date and time pickers, number and note fields.
+// native date and time pickers, number and note fields. An editor for an entry also opens inline, in the entry's own
+// row on Today and in History (`InlineEdit`): no sheet, nothing to save, each change kept as it's made (`useAutosave`).
 import { MAX_TEXT } from '@sprig/shared';
 import NativeDateTimePicker from '@react-native-community/datetimepicker';
 import { router } from 'expo-router';
-import { useState, type ReactNode } from 'react';
+import { createContext, useContext, useEffect, useRef, useState, type ReactNode } from 'react';
 import { clockLocale, clockOptions, uses24Hour } from '../../data/format';
 import { Alert, Platform, ScrollView, TextInput, View, type TextInputProps } from 'react-native';
 import { Press } from '../../ui/press';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { Hairline, LineButton, useNow } from '../../ui/components';
+import { ButtonLabel, Hairline, LineButton, useNow } from '../../ui/components';
+import { haptic } from '../../ui/haptics';
+import { light } from '../../ui/palette';
 import { CORNER, font, Icon, SIZES, solid, Text, usePalette } from '../../ui/theme';
+import { Unfold } from '../../ui/unfold';
+
+/** Whether an editor is open inline, in its entry's row, rather than in a sheet of its own. */
+export const InlineEdit = createContext(false);
+export const useInline = () => useContext(InlineEdit);
+
+/** How long a change waits to be kept inline: a typed amount is kept once the typing stops, not at every digit. */
+const SETTLE_MS = 600;
+
+/**
+ * Inline, keeps an editor's changes as they're made: `save` runs once `state` has changed and settled (if it can be
+ * saved), and once more when the editor folds away with a change not yet kept. In a sheet it does nothing: Save does.
+ * `state` is the editor's fields, compared as JSON, so the first draw keeps nothing.
+ */
+export function useAutosave(state: unknown, save: () => void, canSave = true) {
+  const inline = useInline();
+  const key = JSON.stringify(state);
+  const [kept, setKept] = useState(key);
+  const pending = useRef<(() => void) | null>(null);
+  useEffect(() => {
+    if (!inline || key === kept || !canSave) {
+      pending.current = null;
+      return;
+    }
+    const keep = () => {
+      pending.current = null;
+      save();
+      setKept(key);
+    };
+    pending.current = keep;
+    const t = setTimeout(keep, SETTLE_MS);
+    return () => clearTimeout(t);
+  });
+  // Folded away before a change settled: keep it then.
+  useEffect(() => () => pending.current?.(), []);
+}
 
 export function Sheet({
   title,
@@ -27,6 +66,8 @@ export function Sheet({
 }) {
   const c = usePalette();
   const insets = useSafeAreaInsets();
+  // Inline, in its entry's row: just the fields.
+  if (useInline()) return <View>{children}</View>;
   return (
     // An iOS form sheet with a scroll view expects exactly these two subviews, the header (kept
     // unflattened by collapsable={false}) and the scroll view. Any wrapper, such as a
@@ -109,8 +150,10 @@ function HeaderButton(p: { title: string; glyph: 'close' | 'check'; prominent?: 
 
 /** A group of rows with an optional header above and footer below. */
 export function Section({ header, footer, children }: { header?: string; footer?: ReactNode; children: ReactNode }) {
+  // Inline, under its entry's row, everything sits closer: the row is the heading (as on Today's sleep card).
+  const inline = useInline();
   return (
-    <View style={{ paddingTop: 20 }}>
+    <View style={{ paddingTop: inline ? 12 : 20 }}>
       {header && (
         <Text variant="footnote" weight={600} tone="secondary" style={{ marginBottom: 4 }}>
           {header}
@@ -124,11 +167,20 @@ export function Section({ header, footer, children }: { header?: string; footer?
 
 /** A labelled row: label (and an optional line under it) on the left, the control on the right. */
 export function Row({ label, sub, subColor, children, last }: { label: string; sub?: string; subColor?: string; children?: ReactNode; last?: boolean }) {
+  // Inline, a label is quiet, as a reveal's are (`Line`): the entry's row above it is what's read first.
+  const inline = useInline();
   return (
     <>
-      <View style={{ flexDirection: 'row', alignItems: 'center', minHeight: 52, gap: 12, paddingVertical: 6 }}>
+      {/* Inline it wraps, so a time's wheel can unfold full width under its row. */}
+      <View style={{ flexDirection: 'row', flexWrap: inline ? 'wrap' : 'nowrap', alignItems: 'center', minHeight: inline ? 44 : 52, columnGap: 12, rowGap: 4, paddingVertical: inline ? 4 : 6 }}>
         <View style={{ flex: 1, gap: 2 }}>
-          <Text>{label}</Text>
+          {inline ? (
+            <Text variant="footnote" weight={600} tone="secondary">
+              {label}
+            </Text>
+          ) : (
+            <Text>{label}</Text>
+          )}
           {sub && (
             <Text variant="footnote" figures color={subColor} tone="secondary">
               {sub}
@@ -137,7 +189,7 @@ export function Row({ label, sub, subColor, children, last }: { label: string; s
         </View>
         {children}
       </View>
-      {!last && <Hairline />}
+      {!last && !inline && <Hairline />}
     </>
   );
 }
@@ -157,10 +209,65 @@ export function DateTimeField({
   timeOnly?: boolean;
 }) {
   const c = usePalette();
+  const inline = useInline();
   const now = useNow(30_000);
   const max = maxTime ?? now;
   const [open, setOpen] = useState<'date' | 'time' | null>(null);
+  // Which wheel the iPhone's inline picker shows, kept while it folds away.
+  const [wheel, setWheel] = useState<'date' | 'time'>('time');
   const clamp = (t: number) => Math.max(min ?? -Infinity, Math.min(max, t));
+
+  if (Platform.OS === 'ios' && inline) {
+    // Under an entry's row the system's compact picker is too loud: chips the size of the fields around them, and a
+    // tap unfolds the wheel in place under the row (which wraps to give it the width), as everything here unfolds.
+    const d = new Date(value);
+    const chip = (label: string, which: 'date' | 'time') => {
+      const on = open === which;
+      return (
+        <Press
+          accessibilityRole="button"
+          accessibilityLabel={which === 'date' ? `Date, ${label}` : `Time, ${label}`}
+          accessibilityState={{ expanded: on }}
+          onPress={() => {
+            haptic.select();
+            setWheel(which);
+            setOpen(on ? null : which);
+          }}
+          fill={{ rest: on ? c.hairline : c.wash, pressed: c.hairline }}
+          style={{ borderRadius: CORNER, paddingHorizontal: 12, paddingVertical: 7 }}
+        >
+          <Text variant="subheadline" weight={on ? 600 : 400} figures>
+            {label}
+          </Text>
+        </Press>
+      );
+    };
+    return (
+      <>
+        <View style={{ flexDirection: 'row', gap: 6 }}>
+          {!timeOnly && chip(d.toLocaleDateString([], { month: 'short', day: 'numeric' }), 'date')}
+          {chip(d.toLocaleTimeString([], clockOptions()), 'time')}
+        </View>
+        <View style={{ width: '100%' }}>
+          <Unfold open={open !== null}>
+            <NativeDateTimePicker
+              key={`${wheel}-${clockLocale() ?? 'phone'}`}
+              value={d}
+              mode={wheel}
+              display="spinner"
+              locale={clockLocale()}
+              themeVariant={c === light ? 'light' : 'dark'}
+              textColor={c.ink}
+              minimumDate={min !== undefined ? new Date(min) : undefined}
+              maximumDate={new Date(max)}
+              onValueChange={(_e, picked) => onChange(clamp(picked.getTime()))}
+              style={{ height: 180 }}
+            />
+          </Unfold>
+        </View>
+      </>
+    );
+  }
 
   if (Platform.OS === 'ios') {
     return (
@@ -223,6 +330,7 @@ export function DateTimeField({
 /** A decimal typed in display units, with its unit after it. */
 export function NumberInput({ value, onChangeText, unit, width = 96, ...rest }: TextInputProps & { unit: string; width?: number }) {
   const c = usePalette();
+  const size = useInline() ? SIZES.subheadline : SIZES.body;
   return (
     <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
       <TextInput
@@ -233,7 +341,7 @@ export function NumberInput({ value, onChangeText, unit, width = 96, ...rest }: 
         placeholder="—"
         placeholderTextColor={c.tertiary}
         selectTextOnFocus
-        style={[font(SIZES.body, 400, true), { color: c.ink, textAlign: 'right', minWidth: width, paddingVertical: 8, paddingHorizontal: 10, backgroundColor: c.wash, borderRadius: CORNER }]}
+        style={[font(size, 400, true), { color: c.ink, textAlign: 'right', minWidth: width, paddingVertical: 8, paddingHorizontal: 10, backgroundColor: c.wash, borderRadius: CORNER }]}
         {...rest}
       />
       <Text tone="secondary" style={{ minWidth: 24 }}>
@@ -246,21 +354,23 @@ export function NumberInput({ value, onChangeText, unit, width = 96, ...rest }: 
 /** A text field. It stops at MAX_TEXT: the server refuses longer text, and a refused write is undone on the phone. */
 export function TextField(props: TextInputProps) {
   const c = usePalette();
+  const inline = useInline();
   return (
     <TextInput
       maxFontSizeMultiplier={1.6}
       maxLength={MAX_TEXT}
       placeholderTextColor={c.tertiary}
       {...props}
-      style={[font(SIZES.body), { color: c.ink, paddingVertical: 12, paddingHorizontal: 12, backgroundColor: c.wash, borderRadius: CORNER, marginVertical: 4 }, props.style]}
+      style={[font(inline ? SIZES.subheadline : SIZES.body), { color: c.ink, paddingVertical: inline ? 10 : 12, paddingHorizontal: 12, backgroundColor: c.wash, borderRadius: CORNER, marginVertical: 4 }, props.style]}
     />
   );
 }
 
 export function NoteField({ value, onChange, placeholder = 'Optional' }: { value: string; onChange: (s: string) => void; placeholder?: string }) {
+  const inline = useInline();
   return (
     <Section header="Note">
-      <TextField value={value} onChangeText={onChange} placeholder={placeholder} multiline accessibilityLabel="Note" style={{ minHeight: 48 }} />
+      <TextField value={value} onChangeText={onChange} placeholder={placeholder} multiline accessibilityLabel="Note" style={{ minHeight: inline ? 40 : 48 }} />
     </Section>
   );
 }
@@ -268,9 +378,11 @@ export function NoteField({ value, onChange, placeholder = 'Optional' }: { value
 /** Delete, after a confirmation. Deletes are soft: the entry is marked deleted, not erased. */
 export function DeleteButton({ what, onDelete }: { what: string; onDelete: () => void }) {
   const c = usePalette();
+  const inline = useInline();
   return (
-    <View style={{ paddingTop: 28 }}>
+    <View style={{ paddingTop: inline ? 16 : 28, alignItems: inline ? 'flex-start' : 'stretch' }}>
       <LineButton
+        compact={inline}
         onPress={() =>
           Alert.alert(`Delete this ${what}?`, undefined, [
             {
@@ -278,16 +390,21 @@ export function DeleteButton({ what, onDelete }: { what: string; onDelete: () =>
               style: 'destructive',
               onPress: () => {
                 onDelete();
-                router.back();
+                // Inline, the row folds away with its entry; a sheet closes.
+                if (!inline) router.back();
               },
             },
             { text: 'Cancel', style: 'cancel' },
           ])
         }
       >
-        <Text variant="subheadline" weight={500} color={c.ink} style={{ textAlign: 'center' }}>
-          Delete {what}
-        </Text>
+        {inline ? (
+          <ButtonLabel title={`Delete ${what}`} glyph="trash" />
+        ) : (
+          <Text variant="subheadline" weight={500} color={c.ink} style={{ textAlign: 'center' }}>
+            Delete {what}
+          </Text>
+        )}
       </LineButton>
     </View>
   );

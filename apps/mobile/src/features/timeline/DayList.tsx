@@ -1,9 +1,8 @@
 // One day as a plain list, grouped by part of the day (night, morning, afternoon, evening): each entry one row with
 // its time, its badge, what it was and, where it helps, when a sleep ended or how long after the last feed it came. Not to
-// scale and with nothing to measure against: what was logged, in order, readable at a glance. Tap a row to open it.
-import { useMemo } from 'react';
+// scale and with nothing to measure against: what was logged, in order, readable at a glance. Tap a row to open it in place.
+import { memo, useMemo } from 'react';
 import { View } from 'react-native';
-import { Press } from '../../ui/press';
 import { entryDetail, entryTitle } from '../../data/describe';
 import { duration, time } from '../../data/format';
 import { endOf, isFeed } from '../../data/model';
@@ -11,7 +10,8 @@ import { addDays } from '../../data/queries';
 import type { Entry } from '../../data/schema';
 import { Hairline } from '../../ui/components';
 import { Text } from '../../ui/theme';
-import { EntryBadge, showEntry } from '../EntryRow';
+import { EntryBadge } from '../EntryRow';
+import { OpenRow, useOpenRows } from '../OpenRow';
 import { dayModel, type Item } from './model';
 
 const HOUR = 3600_000;
@@ -23,9 +23,13 @@ const PARTS = [
   { title: 'Afternoon', from: 12 },
   { title: 'Evening', from: 18 },
 ] as const;
+/** Where a row's words start (its time's column, the badge and their gaps): the open half and the hairlines line up there. */
+const INSET = 126;
 const isFeeding = (e: Entry) => isFeed(e) || e.kind === 'bottle';
 
 export function DayList({ log, day, now }: { log: readonly Entry[]; day: number; now: number }) {
+  // A row opens in place (`OpenRow`); a new day (this list is drawn afresh) starts with them all folded.
+  const opens = useOpenRows();
   const model = useMemo(() => dayModel(log, day, now), [log, day, now]);
   // Feed starts from the day before too, for the first feed's gap.
   const feedStarts = useMemo(
@@ -82,11 +86,19 @@ export function DayList({ log, day, now }: { log: readonly Entry[]; day: number;
               <View key={i.entry.id}>
                 {/* Inset to the text, so the times and badges read as one column. */}
                 {k > 0 && (
-                  <View style={{ marginLeft: 126 }}>
+                  <View style={{ marginLeft: INSET }}>
                     <Hairline />
                   </View>
                 )}
-                <DayRow item={i} day={day} now={now} feedStarts={feedStarts} />
+                <DayRow
+                  item={i}
+                  log={log}
+                  day={day}
+                  now={now}
+                  feedStarts={feedStarts}
+                  open={opens.openId === i.entry.id}
+                  onToggle={opens.toggle}
+                />
               </View>
             ))}
           </View>
@@ -96,7 +108,24 @@ export function DayList({ log, day, now }: { log: readonly Entry[]; day: number;
   );
 }
 
-function DayRow({ item, day, now, feedStarts }: { item: Item; day: number; now: number; feedStarts: number[] }) {
+// Memoized: a day can hold a hundred rows, and opening one should redraw only the rows that change.
+const DayRow = memo(function DayRow({
+  item,
+  log,
+  day,
+  now,
+  feedStarts,
+  open,
+  onToggle,
+}: {
+  item: Item;
+  log: readonly Entry[];
+  day: number;
+  now: number;
+  feedStarts: number[];
+  open: boolean;
+  onToggle: (id: string) => void;
+}) {
   const e = item.entry;
   const title = entryTitle(e, now);
   const notes: string[] = [];
@@ -115,35 +144,41 @@ function DayRow({ item, day, now, feedStarts }: { item: Item; day: number; now: 
   // No-break spaces: "after 2h 25m" moves to the next line whole rather than splitting.
   const shown = gap ? [...notes, `after ${gap}`.replace(/ /g, '\u00a0')] : notes;
   return (
-    <Press
-      give="fade"
-      onPress={() => showEntry(e)}
-      accessibilityRole="button"
-      accessibilityLabel={[yesterday ? `${time(e.at)} yesterday` : time(e.at), title, ...notes, gap && `${gap} after the last feed`].filter(Boolean).join(', ')}
-      accessibilityHint="Opens it in full"
+    <OpenRow
+      e={e}
+      log={log}
+      now={now}
+      open={open}
+      // Under the badge: the words' column (INSET) is too narrow for the fields.
+      inset={78}
+      onToggle={() => onToggle(e.id)}
+      label={[yesterday ? `${time(e.at)} yesterday` : time(e.at), title, ...notes, gap && `${gap} after the last feed`].filter(Boolean).join(', ')}
       style={{ flexDirection: 'row', alignItems: 'center', paddingVertical: 10, gap: 12 }}
-    >
-      <View style={{ width: 66 }}>
-        <Text variant="subheadline" weight={600} figures numberOfLines={1} adjustsFontSizeToFit>
-          {time(e.at)}
-        </Text>
-        {yesterday && (
-          <Text variant="caption" tone="secondary">
-            Yesterday
-          </Text>
-        )}
-      </View>
-      <EntryBadge e={e} size={36} />
-      <View style={{ flex: 1, gap: 2 }}>
-        <Text variant="subheadline" weight={600} figures numberOfLines={2}>
-          {title}
-        </Text>
-        {shown.length > 0 && (
-          <Text variant="footnote" tone="secondary" figures numberOfLines={3}>
-            {shown.join(' · ')}
-          </Text>
-        )}
-      </View>
-    </Press>
+      face={
+        <>
+          <View style={{ width: 66 }}>
+            <Text variant="subheadline" weight={600} figures numberOfLines={1} adjustsFontSizeToFit>
+              {time(e.at)}
+            </Text>
+            {yesterday && (
+              <Text variant="caption" tone="secondary">
+                Yesterday
+              </Text>
+            )}
+          </View>
+          <EntryBadge e={e} size={36} />
+          <View style={{ flex: 1, gap: 2 }}>
+            <Text variant="subheadline" weight={600} figures numberOfLines={2}>
+              {title}
+            </Text>
+            {shown.length > 0 && (
+              <Text variant="footnote" tone="secondary" figures numberOfLines={3}>
+                {shown.join(' · ')}
+              </Text>
+            )}
+          </View>
+        </>
+      }
+    />
   );
-}
+});
