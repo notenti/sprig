@@ -6,8 +6,9 @@ name: Android app to Play internal testing
 # Console; this takes every one after.
 #
 # Repository secrets: SPRIG_UPLOAD_KEYSTORE_B64 (the upload keystore, base64), SPRIG_UPLOAD_PASSWORD,
-# and PLAY_SERVICE_ACCOUNT (the JSON key of a service account invited to the Play Console with
-# release rights).
+# PLAY_SERVICE_ACCOUNT (the JSON key of a service account invited to the Play Console with
+# release rights) and GOOGLE_SERVICES_JSON (Firebase's google-services.json, so the app gets an FCM
+# token for partner pushes).
 on:
   push:
     tags: ["mobile-v*"]
@@ -45,6 +46,11 @@ jobs:
         env:
           KEYSTORE_B64: ${{ secrets.SPRIG_UPLOAD_KEYSTORE_B64 }}
         run: printf '%s' "$KEYSTORE_B64" | base64 -d > "$RUNNER_TEMP/upload.p12"
+
+      - name: Write the Firebase config
+        env:
+          GOOGLE_SERVICES_JSON: ${{ secrets.GOOGLE_SERVICES_JSON }}
+        run: printf '%s' "$GOOGLE_SERVICES_JSON" > apps/mobile/google-services.json
 
       - name: Build the app bundle
         env:

@@ -69,7 +69,8 @@ at `MAX_TEXT` (`packages/shared/src/entries.ts`); the row and table limits are o
      `APNS_TOPIC` (the app's bundle id). Debug builds register as sandbox tokens and go to APNs's development server.
    - **Android (FCM)**: create a Firebase project, add an Android app with the package name, and put its
      `google-services.json` at `apps/mobile/google-services.json` (the app reads it at build time through
-     `android.googleServicesFile`). Then Project settings › Service accounts › generate a private key, and add the
+     `android.googleServicesFile`). Release builds take it from the `GOOGLE_SERVICES_JSON` repository secret or
+     `~/.config/sprig/` (`docs/releasing.md` › Android). Then Project settings › Service accounts › generate a private key, and add the
      whole JSON as one string: `FCM_SERVICE_ACCOUNT`.
 
    APNs only speaks HTTP/2. The local runtime's `fetch` can't, so pushes to iPhone only work deployed; check one after

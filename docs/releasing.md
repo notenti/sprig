@@ -113,6 +113,14 @@ Set up once (done 2026-12-11, apart from step 4):
    gh secret set PLAY_SERVICE_ACCOUNT < path/to/service-account.json
    ```
 
+   ```bash
+   gh secret set GOOGLE_SERVICES_JSON < ~/.config/sprig/google-services.json
+   ```
+
+   The last is Firebase's `google-services.json` (Firebase console › Project settings › the Android app
+   `com.notenti.sprig`), which gives the app its FCM token for partner pushes. Keep a copy in
+   `~/.config/sprig/` for builds on this Mac: `release-android.sh` refuses to build without it.
+
    To replace the key, make a new one on the service account's Keys page, set the secret again,
    delete the downloaded file, and delete the old key.
 4. Move the Pixel over (not done yet). A sideloaded build can't take the Play build over it,

@@ -11,7 +11,8 @@
 # Signing, from the environment (plugins/withReleaseSigning.js):
 #   SPRIG_UPLOAD_KEYSTORE, SPRIG_UPLOAD_PASSWORD, SPRIG_UPLOAD_ALIAS
 # On this Mac they default to ~/.config/sprig/upload.p12, the macOS Keychain item
-# "sprig-upload-key" and the alias "upload".
+# "sprig-upload-key" and the alias "upload". Firebase's google-services.json must be in
+# apps/mobile/ or ~/.config/sprig/.
 set -euo pipefail
 
 # bash, not zsh: CI runs this on Ubuntu, which has no zsh.
@@ -27,6 +28,18 @@ fi
 export SPRIG_UPLOAD_PASSWORD=${SPRIG_UPLOAD_PASSWORD:-}
 if [[ ! -f "$SPRIG_UPLOAD_KEYSTORE" || -z "$SPRIG_UPLOAD_PASSWORD" ]]; then
   echo "No upload key: see README › Google Play internal testing." >&2
+  exit 1
+fi
+
+# Firebase's google-services.json gives the app its FCM token for partner pushes (app.config.js).
+# CI writes it from a secret; on this Mac it comes from ~/.config/sprig/. A Play build without it
+# would never be woken by a partner's change, so don't build one.
+firebase=$HOME/.config/sprig/google-services.json
+if [[ ! -f google-services.json && -f "$firebase" ]]; then
+  cp "$firebase" google-services.json
+fi
+if ! node -e 'const j = require("./google-services.json"); if (!j.client.some(c => c.client_info.android_client_info.package_name === "com.notenti.sprig")) process.exit(1)' 2>/dev/null; then
+  echo "No google-services.json for com.notenti.sprig: see docs/releasing.md › Android." >&2
   exit 1
 fi
 
