@@ -11,7 +11,7 @@ import type { EventEntry } from '../data/schema';
 import * as Tracker from '../data/tracker';
 import { DeleteButton, MissingEntry, Row, Section, Sheet, TextField } from '../features/editor/Form';
 import { haptic } from '../ui/haptics';
-import { solid, usePalette } from '../ui/theme';
+import { switchColors, usePalette } from '../ui/theme';
 import { QuestionRow } from '../features/doctor/QuestionRow';
 
 /** How many asked questions the list keeps showing; the rest are in History. */
@@ -98,13 +98,7 @@ function EditQuestion({ q }: { q: EventEntry }) {
       </Section>
       <Section footer={`Noted ${askedOn(q.at)}.`}>
         <Row label="Asked" sub={isAsked && q.askedAt !== null ? askedOn(q.askedAt) : undefined} last>
-          <Switch
-            value={isAsked}
-            onValueChange={setAsked}
-            accessibilityLabel="Asked"
-            trackColor={{ true: solid(c, c.ink).fill, false: c.hairline }}
-            thumbColor={isAsked ? solid(c, c.ink).ink : c.stone}
-          />
+          <Switch value={isAsked} onValueChange={setAsked} accessibilityLabel="Asked" {...switchColors(c, isAsked)} />
         </Row>
       </Section>
       <DeleteButton what="question" onDelete={() => Tracker.remove(q.id)} />

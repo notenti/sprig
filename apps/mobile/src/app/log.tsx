@@ -146,7 +146,11 @@ export default function Log() {
     },
     [setScroll],
   );
-  const keyboard = useKeyboardRoom(useCallback(() => list.current, []));
+  const listY = useRef(0);
+  const keyboard = useKeyboardRoom(
+    useCallback(() => list.current, []),
+    useCallback(() => listY.current, []),
+  );
   // Range has nothing to add onto: leaving the day folds the panel away, so it isn't still open on coming back.
   const { setOpen } = add;
   useEffect(() => {
@@ -229,7 +233,10 @@ export default function Log() {
               <ScrollView
                 ref={keepScroll}
                 scrollEnabled={!add.still}
-                onScroll={(e) => add.onScroll(e.nativeEvent.contentOffset.y)}
+                onScroll={(e) => {
+                  listY.current = e.nativeEvent.contentOffset.y;
+                  add.onScroll(e.nativeEvent.contentOffset.y);
+                }}
                 scrollEventThrottle={16}
                 onContentSizeChange={(_w, h) => add.onContent(h)}
                 onLayout={(e) => add.onFrame(e.nativeEvent.layout.height)}

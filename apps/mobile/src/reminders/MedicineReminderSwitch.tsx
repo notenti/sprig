@@ -3,7 +3,7 @@
 // flipping any of them flips them all. Turning it on asks for notifications first, as Reminders does.
 import { Switch } from 'react-native';
 import { updateSettings, useSettings } from '../data/settings';
-import { solid, usePalette } from '../ui/theme';
+import { switchColors, usePalette } from '../ui/theme';
 import { allowReminders } from './permission';
 
 /** Whether medicine reminders are on on this phone, and a setter that asks for notifications before turning them on. */
@@ -19,13 +19,5 @@ export function useMedicineReminder(): [boolean, (on: boolean) => Promise<void>]
 export function MedicineReminderSwitch({ label = 'Medicine reminder' }: { label?: string }) {
   const c = usePalette();
   const [on, set] = useMedicineReminder();
-  return (
-    <Switch
-      accessibilityLabel={label}
-      value={on}
-      onValueChange={set}
-      trackColor={{ true: solid(c, c.ink).fill, false: c.hairline }}
-      thumbColor={on ? solid(c, c.ink).ink : c.stone}
-    />
-  );
+  return <Switch accessibilityLabel={label} value={on} onValueChange={set} {...switchColors(c, on)} />;
 }

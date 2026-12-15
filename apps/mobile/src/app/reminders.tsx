@@ -19,7 +19,7 @@ import { useMedicineReminder } from '../reminders/MedicineReminderSwitch';
 import { allowReminders, useNotificationsDenied } from '../reminders/permission';
 import { plannedReminders } from '../reminders/schedule';
 import { ButtonLabel, Choices, Hairline, LineButton, Section, SectionHead, useNow } from '../ui/components';
-import { Icon, solid, Text, usePalette } from '../ui/theme';
+import { Icon, switchColors, Text, usePalette } from '../ui/theme';
 
 export default function RemindersScreen() {
   const { divider, scrollProps } = useHeaderDivider();
@@ -236,13 +236,7 @@ function Group({
       sub={on ? undefined : 'Off'}
       footer={footer}
       action={
-        <Switch
-          accessibilityLabel={`${title} reminder`}
-          value={on}
-          onValueChange={onToggle}
-          trackColor={{ true: solid(c, c.ink).fill, false: c.hairline }}
-          thumbColor={on ? solid(c, c.ink).ink : c.stone}
-        />
+        <Switch accessibilityLabel={`${title} reminder`} value={on} onValueChange={onToggle} {...switchColors(c, on)} />
       }
     >
       {on && <View style={{ gap: 10 }}>{children}</View>}

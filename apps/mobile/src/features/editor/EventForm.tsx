@@ -74,7 +74,7 @@ import {
 } from './Form';
 import { ButtonLabel, Choices, Hairline, LineButton, Segmented, useNow } from '../../ui/components';
 import { haptic } from '../../ui/haptics';
-import { Icon, solid, Text, usePalette } from '../../ui/theme';
+import { Icon, solid, switchColors, Text, usePalette } from '../../ui/theme';
 
 const MIN = 60_000;
 const timed = (k: EventKind) => k === 'pump' || k === 'tummyTime' || k === 'sleep';
@@ -534,8 +534,7 @@ export function EventForm({
                 value={freeze}
                 onValueChange={setFreeze}
                 disabled={leftML + rightML <= 0}
-                trackColor={{ true: solid(c, c.ink).fill, false: c.hairline }}
-                thumbColor={freeze ? solid(c, c.ink).ink : c.stone}
+                {...switchColors(c, freeze)}
               />
             </Row>
           </Section>
@@ -581,8 +580,7 @@ export function EventForm({
               accessibilityLabel="Add to your medicines"
               value={keep}
               onValueChange={setKeep}
-              trackColor={{ true: solid(c, c.ink).fill, false: c.hairline }}
-              thumbColor={keep ? solid(c, c.ink).ink : c.stone}
+              {...switchColors(c, keep)}
             />
           </Row>
           {keep && (
@@ -734,8 +732,7 @@ export function EventForm({
               accessibilityHint="Measured at a well-child checkup"
               value={d.wellVisit}
               onValueChange={(wellVisit) => set({ wellVisit })}
-              trackColor={{ true: solid(c, c.ink).fill, false: c.hairline }}
-              thumbColor={d.wellVisit ? solid(c, c.ink).ink : c.stone}
+              {...switchColors(c, d.wellVisit)}
             />
           </Row>
         </Section>
@@ -818,8 +815,7 @@ export function EventForm({
                 accessibilityLabel="Possible allergic reaction"
                 value={d.possibleAllergy}
                 onValueChange={(possibleAllergy) => set({ possibleAllergy })}
-                trackColor={{ true: solid(c, c.ink).fill, false: c.hairline }}
-                thumbColor={d.possibleAllergy ? solid(c, c.ink).ink : c.stone}
+                {...switchColors(c, d.possibleAllergy)}
               />
             </Row>
           </Section>

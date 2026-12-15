@@ -26,7 +26,7 @@ import {
 } from '../../sync/session';
 import { ButtonLabel, Hairline, LineButton, SectionHead } from '../../ui/components';
 import { SettingsRow } from '../settings/Page';
-import { CORNER, Icon, solid, Text, usePalette } from '../../ui/theme';
+import { CORNER, Icon, solid, switchColors, Text, usePalette } from '../../ui/theme';
 import { updateSettings, useSettings } from '../../data/settings';
 import { TextField } from '../editor/Form';
 import { GoogleSignInButton } from './GoogleSignInButton';
@@ -164,8 +164,7 @@ function WhoDidWhatRow() {
           accessibilityLabel="Who did what in History"
           value={whoDidWhat}
           onValueChange={(on) => updateSettings({ whoDidWhat: on })}
-          trackColor={{ true: solid(c, c.ink).fill, false: c.hairline }}
-          thumbColor={whoDidWhat ? solid(c, c.ink).ink : c.stone}
+          {...switchColors(c, whoDidWhat)}
         />
       </View>
       <Hairline inset={38} />

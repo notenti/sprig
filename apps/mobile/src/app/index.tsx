@@ -109,7 +109,10 @@ export default function Today() {
   const onScroll = useAnimatedScrollHandler((e) => {
     y.value = e.contentOffset.y;
   });
-  const keyboard = useKeyboardRoom(useCallback(() => scroll.current, [scroll]));
+  const keyboard = useKeyboardRoom(
+    useCallback(() => scroll.current, [scroll]),
+    useCallback(() => y.value, [y]),
+  );
 
   // The + sheet, and a kind held in it on its way to Shortcuts.
   const shortcuts = useShortcuts();
