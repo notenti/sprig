@@ -53,6 +53,7 @@ function Row({ e, log, now, open, onToggle }: RowProps) {
       log={log}
       now={now}
       open={open}
+      inset={58}
       onToggle={onToggle}
       label={[time(e.at), title, detail].filter(Boolean).join(', ')}
       style={{ flexDirection: 'row', alignItems: 'center', paddingVertical: 11, gap: 14 }}

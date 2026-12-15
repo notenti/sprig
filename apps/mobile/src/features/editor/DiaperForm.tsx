@@ -77,7 +77,7 @@ export function DiaperForm({ params, existing }: { params: Params; existing: Dia
   return (
     <Sheet title={existing ? 'Edit diaper' : 'Add diaper'} onSave={save}>
       <Section>
-        <View style={{ flexDirection: 'row', gap: 8, paddingVertical: 10 }} accessibilityRole="radiogroup" accessibilityLabel="Type">
+        <View style={{ flexDirection: 'row', gap: inline ? 6 : 8, paddingVertical: inline ? 4 : 10 }} accessibilityRole="radiogroup" accessibilityLabel="Type">
           {DIAPER_KINDS.map((k) => (
             <TypeTile key={k} kind={k} selected={type === k} onPress={() => setType(k)} />
           ))}
@@ -166,6 +166,8 @@ export function DiaperForm({ params, existing }: { params: Params; existing: Dia
 /** A diaper type as on Today: pee and poop tinted in their colors, both and dry on wash; the chosen one solid. */
 function TypeTile({ kind, selected, onPress }: { kind: DiaperKind; selected: boolean; onPress: () => void }) {
   const c = usePalette();
+  // Inline, under the diaper's own row, the tiles are chips' height: the row stays the biggest thing.
+  const inline = useInline();
   const color = kind === 'pee' ? c.rain : kind === 'poop' ? c.bark : null;
   const fill = selected ? solid(c, color ?? c.ink).fill : color ? tint(color) : c.wash;
   const ink = selected ? solid(c, color ?? c.ink).ink : (color ?? c.ink);
@@ -176,10 +178,10 @@ function TypeTile({ kind, selected, onPress }: { kind: DiaperKind; selected: boo
       accessibilityState={{ selected }}
       accessibilityLabel={diaperShortTitle(kind)}
       onPress={onPress}
-      style={{ flex: 1, minHeight: 64, borderRadius: TILE, backgroundColor: fill, alignItems: 'center', justifyContent: 'center', gap: 4 }}
+      style={{ flex: 1, minHeight: inline ? 44 : 64, borderRadius: inline ? 12 : TILE, backgroundColor: fill, alignItems: 'center', justifyContent: 'center', gap: 4, flexDirection: inline ? 'row' : 'column' }}
     >
-      {kind === 'both' && !selected ? <DiaperGlyph kind="both" role="lead" text="body" /> : <Icon name={kind === 'both' ? 'peeAndPoop' : kind === 'dry' ? 'diaper' : kind} role="lead" text="body" color={ink} />}
-      <Text variant="subheadline" weight={600} color={ink}>
+      {kind === 'both' && !selected ? <DiaperGlyph kind="both" role="lead" text={inline ? 'footnote' : 'body'} /> : <Icon name={kind === 'both' ? 'peeAndPoop' : kind === 'dry' ? 'diaper' : kind} role="lead" text={inline ? 'footnote' : 'body'} color={ink} />}
+      <Text variant={inline ? 'footnote' : 'subheadline'} weight={600} color={ink}>
         {diaperShortTitle(kind)}
       </Text>
     </Press>

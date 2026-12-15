@@ -50,7 +50,7 @@ const LABEL = 140;
 
 /** Seven daily bars, the entry's day in full colour and the rest quieter, that day's value above
  *  it and a dashed line at the average of the days before. */
-export function WeekBars({ chart, now }: { chart: D.WeekChart; now: number }) {
+export function WeekBars({ chart, now, compact }: { chart: D.WeekChart; now: number; /** Under an entry's row: shorter, its title quieter. */ compact?: boolean }) {
   const c = usePalette();
   const reduceMotion = useReduceMotion();
   const [width, setWidth] = useState(0);
@@ -62,8 +62,8 @@ export function WeekBars({ chart, now }: { chart: D.WeekChart; now: number }) {
   const weekday = (day: number) => new Date(day).toLocaleDateString([], { weekday: 'short' });
   const caption = { ...font(SIZES.caption), color: c.secondary };
   return (
-    <View style={{ paddingTop: 28, gap: 10 }}>
-      <Text variant="subheadline" weight={600} tone="secondary">
+    <View style={{ paddingTop: compact ? 14 : 28, gap: compact ? 6 : 10 }}>
+      <Text variant={compact ? 'footnote' : 'subheadline'} weight={600} tone="secondary">
         {chart.title}
       </Text>
       <View
@@ -97,7 +97,7 @@ export function WeekBars({ chart, now }: { chart: D.WeekChart; now: number }) {
                 };
               })}
               width={width}
-              height={110}
+              height={compact ? 72 : 110}
               barWidth={slot * 0.55}
               spacing={slot * 0.45}
               initialSpacing={slot * 0.225}

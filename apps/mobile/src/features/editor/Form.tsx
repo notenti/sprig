@@ -9,7 +9,7 @@ import { clockLocale, clockOptions, uses24Hour } from '../../data/format';
 import { Alert, Platform, ScrollView, TextInput, View, type TextInputProps } from 'react-native';
 import { Press } from '../../ui/press';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { Hairline, LineButton, useNow } from '../../ui/components';
+import { ButtonLabel, Hairline, LineButton, useNow } from '../../ui/components';
 import { CORNER, font, Icon, SIZES, solid, Text, usePalette } from '../../ui/theme';
 
 /** Whether an editor is open inline, in its entry's row, rather than in a sheet of its own. */
@@ -147,8 +147,10 @@ function HeaderButton(p: { title: string; glyph: 'close' | 'check'; prominent?: 
 
 /** A group of rows with an optional header above and footer below. */
 export function Section({ header, footer, children }: { header?: string; footer?: ReactNode; children: ReactNode }) {
+  // Inline, under its entry's row, everything sits closer: the row is the heading (as on Today's sleep card).
+  const inline = useInline();
   return (
-    <View style={{ paddingTop: 20 }}>
+    <View style={{ paddingTop: inline ? 12 : 20 }}>
       {header && (
         <Text variant="footnote" weight={600} tone="secondary" style={{ marginBottom: 4 }}>
           {header}
@@ -162,11 +164,19 @@ export function Section({ header, footer, children }: { header?: string; footer?
 
 /** A labelled row: label (and an optional line under it) on the left, the control on the right. */
 export function Row({ label, sub, subColor, children, last }: { label: string; sub?: string; subColor?: string; children?: ReactNode; last?: boolean }) {
+  // Inline, a label is quiet, as a reveal's are (`Line`): the entry's row above it is what's read first.
+  const inline = useInline();
   return (
     <>
-      <View style={{ flexDirection: 'row', alignItems: 'center', minHeight: 52, gap: 12, paddingVertical: 6 }}>
+      <View style={{ flexDirection: 'row', alignItems: 'center', minHeight: inline ? 44 : 52, gap: 12, paddingVertical: inline ? 4 : 6 }}>
         <View style={{ flex: 1, gap: 2 }}>
-          <Text>{label}</Text>
+          {inline ? (
+            <Text variant="footnote" weight={600} tone="secondary">
+              {label}
+            </Text>
+          ) : (
+            <Text>{label}</Text>
+          )}
           {sub && (
             <Text variant="footnote" figures color={subColor} tone="secondary">
               {sub}
@@ -175,7 +185,7 @@ export function Row({ label, sub, subColor, children, last }: { label: string; s
         </View>
         {children}
       </View>
-      {!last && <Hairline />}
+      {!last && !inline && <Hairline />}
     </>
   );
 }
@@ -261,6 +271,7 @@ export function DateTimeField({
 /** A decimal typed in display units, with its unit after it. */
 export function NumberInput({ value, onChangeText, unit, width = 96, ...rest }: TextInputProps & { unit: string; width?: number }) {
   const c = usePalette();
+  const size = useInline() ? SIZES.subheadline : SIZES.body;
   return (
     <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
       <TextInput
@@ -271,7 +282,7 @@ export function NumberInput({ value, onChangeText, unit, width = 96, ...rest }: 
         placeholder="—"
         placeholderTextColor={c.tertiary}
         selectTextOnFocus
-        style={[font(SIZES.body, 400, true), { color: c.ink, textAlign: 'right', minWidth: width, paddingVertical: 8, paddingHorizontal: 10, backgroundColor: c.wash, borderRadius: CORNER }]}
+        style={[font(size, 400, true), { color: c.ink, textAlign: 'right', minWidth: width, paddingVertical: 8, paddingHorizontal: 10, backgroundColor: c.wash, borderRadius: CORNER }]}
         {...rest}
       />
       <Text tone="secondary" style={{ minWidth: 24 }}>
@@ -284,21 +295,23 @@ export function NumberInput({ value, onChangeText, unit, width = 96, ...rest }: 
 /** A text field. It stops at MAX_TEXT: the server refuses longer text, and a refused write is undone on the phone. */
 export function TextField(props: TextInputProps) {
   const c = usePalette();
+  const inline = useInline();
   return (
     <TextInput
       maxFontSizeMultiplier={1.6}
       maxLength={MAX_TEXT}
       placeholderTextColor={c.tertiary}
       {...props}
-      style={[font(SIZES.body), { color: c.ink, paddingVertical: 12, paddingHorizontal: 12, backgroundColor: c.wash, borderRadius: CORNER, marginVertical: 4 }, props.style]}
+      style={[font(inline ? SIZES.subheadline : SIZES.body), { color: c.ink, paddingVertical: inline ? 10 : 12, paddingHorizontal: 12, backgroundColor: c.wash, borderRadius: CORNER, marginVertical: 4 }, props.style]}
     />
   );
 }
 
 export function NoteField({ value, onChange, placeholder = 'Optional' }: { value: string; onChange: (s: string) => void; placeholder?: string }) {
+  const inline = useInline();
   return (
     <Section header="Note">
-      <TextField value={value} onChangeText={onChange} placeholder={placeholder} multiline accessibilityLabel="Note" style={{ minHeight: 48 }} />
+      <TextField value={value} onChangeText={onChange} placeholder={placeholder} multiline accessibilityLabel="Note" style={{ minHeight: inline ? 40 : 48 }} />
     </Section>
   );
 }
@@ -308,8 +321,9 @@ export function DeleteButton({ what, onDelete }: { what: string; onDelete: () =>
   const c = usePalette();
   const inline = useInline();
   return (
-    <View style={{ paddingTop: 28 }}>
+    <View style={{ paddingTop: inline ? 16 : 28, alignItems: inline ? 'flex-start' : 'stretch' }}>
       <LineButton
+        compact={inline}
         onPress={() =>
           Alert.alert(`Delete this ${what}?`, undefined, [
             {
@@ -325,9 +339,13 @@ export function DeleteButton({ what, onDelete }: { what: string; onDelete: () =>
           ])
         }
       >
-        <Text variant="subheadline" weight={500} color={c.ink} style={{ textAlign: 'center' }}>
-          Delete {what}
-        </Text>
+        {inline ? (
+          <ButtonLabel title={`Delete ${what}`} glyph="trash" />
+        ) : (
+          <Text variant="subheadline" weight={500} color={c.ink} style={{ textAlign: 'center' }}>
+            Delete {what}
+          </Text>
+        )}
       </LineButton>
     </View>
   );

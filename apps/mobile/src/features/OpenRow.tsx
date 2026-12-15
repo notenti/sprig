@@ -6,18 +6,18 @@ import { useCallback, useState, type ReactNode } from 'react';
 import { View, type ViewStyle } from 'react-native';
 import { eventIsRunning } from '../data/model';
 import { isEventKind, type Entry, type EventEntry } from '../data/schema';
-import { Hairline } from '../ui/components';
 import { haptic } from '../ui/haptics';
 import { Press } from '../ui/press';
 import { Text } from '../ui/theme';
 import { Unfold } from '../ui/unfold';
 import * as D from './detail/context';
-import { ContextRow, WeekBars } from './detail/parts';
+import { WeekBars } from './detail/parts';
 import { DiaperForm } from './editor/DiaperForm';
 import { EventForm } from './editor/EventForm';
 import { FeedForm } from './editor/FeedForm';
 import { InlineEdit } from './editor/Form';
 import { showEntry } from './EntryRow';
+import { Line } from './today/Unfolds';
 
 /** A timer still running is changed on Today, and a question in its own list: their rows open the sheet. */
 const inPlace = (e: Entry) => (e.kind === 'feed' ? e.endAt !== null : e.kind === 'diaper' || (e.kind !== 'question' && !eventIsRunning(e)));
@@ -36,6 +36,7 @@ export function OpenRow({
   now,
   open,
   onToggle,
+  inset,
   label,
   style,
   face,
@@ -45,6 +46,8 @@ export function OpenRow({
   now: number;
   open: boolean;
   onToggle: () => void;
+  /** Where the row's words start: what opens lines up under them. */
+  inset: number;
   label: string;
   style: ViewStyle;
   /** The row as its list draws it. */
@@ -74,32 +77,31 @@ export function OpenRow({
         {face}
       </Press>
       <Unfold open={open}>
-        <Whole e={e} log={log} now={now} />
+        <Whole e={e} log={log} now={now} inset={inset} />
       </Unfold>
     </View>
   );
 }
 
-/** The entry in full, then its editor inline. */
-function Whole({ e, log, now }: { e: Entry; log: readonly Entry[]; now: number }) {
+/**
+ * The entry in full, then its editor inline, under the row's words (`inset`) and a size below them, as Today's sleep
+ * card shows how a sleep is going under its clock: the row stays the heading.
+ */
+function Whole({ e, log, now, inset }: { e: Entry; log: readonly Entry[]; now: number; inset: number }) {
   const rows = D.contextRows(e, log as Entry[], now);
   const footnote = D.footnote(e);
   const chart = D.weekChart(e, log as Entry[], now);
   return (
-    <View style={{ paddingBottom: 20 }}>
+    <View style={{ paddingLeft: inset, paddingBottom: 18, gap: 8 }}>
       {rows.map((r) => (
-        <View key={r.label}>
-          <Hairline />
-          <ContextRow row={r} />
-        </View>
+        <Line key={r.label} left={r.label} right={r.value} />
       ))}
       {footnote && (
-        <Text variant="footnote" tone="secondary" style={{ paddingTop: 10 }}>
+        <Text variant="footnote" tone="secondary">
           {footnote}
         </Text>
       )}
-      {chart && <WeekBars chart={chart} now={now} />}
-      <View style={{ height: 16 }} />
+      {chart && <WeekBars chart={chart} now={now} compact />}
       <InlineEdit.Provider value>
         <Editor e={e} />
       </InlineEdit.Provider>

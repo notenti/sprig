@@ -149,6 +149,8 @@ const DayRow = memo(function DayRow({
       log={log}
       now={now}
       open={open}
+      // Under the badge: the words' column (INSET) is too narrow for the fields.
+      inset={78}
       onToggle={() => onToggle(e.id)}
       label={[yesterday ? `${time(e.at)} yesterday` : time(e.at), title, ...notes, gap && `${gap} after the last feed`].filter(Boolean).join(', ')}
       style={{ flexDirection: 'row', alignItems: 'center', paddingVertical: 10, gap: 12 }}
