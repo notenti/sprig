@@ -1,8 +1,8 @@
 // Today's since strip.
-import { useEffect, type ReactNode } from 'react';
+import { useEffect, useState, type ReactNode } from 'react';
 import { View } from 'react-native';
 import Reanimated, { cancelAnimation, Easing, useAnimatedStyle, useSharedValue, withDelay, withRepeat, withSequence, withTiming } from 'react-native-reanimated';
-import { clock, since, sinceFigure, time } from '../../data/format';
+import { duration, since, sinceFigure, time } from '../../data/format';
 import { elapsed, feedingLabel, nextStartSide, runningSide, sideName, totalSeconds, type DiaperKind } from '../../data/model';
 import type { DiaperEntry, EventEntry, FeedEntry } from '../../data/schema';
 import { DiaperGlyph, Hairline, useNow } from '../../ui/components';
@@ -11,7 +11,8 @@ import { Rolling } from '../../ui/rolling';
 
 /** Two columns that read as sentences: "3h 26m / since feed / At 2:26 PM · left next", and the same for the
  * diaper (pee and poop as one: the Diaper buttons right below tell them apart). While feeding, the first column
- * is the feed's clock. Sleep isn't here: it's logged as it happens or not at all, so a "since sleep" figure is
+ * is how long the feed has run, in whole minutes: the side's tile right below is the clock that ticks seconds, and
+ * two of them ticking side by side pull the eye. Its note is how long after the last feed it began. Sleep isn't here: it's logged as it happens or not at all, so a "since sleep" figure is
  * often wrong, and a running sleep already has its timer at the top of Today. No glyphs. */
 export function SinceStrip(p: {
   lastFeed: FeedEntry | undefined;
@@ -27,14 +28,22 @@ export function SinceStrip(p: {
 }) {
   const c = usePalette();
   const feeding = !!(p.activeFeed || p.runningBottle);
-  const now = useNow(feeding ? 1000 : 30_000);
+  // Every second through a feed's first minute (it counts seconds then), then every few.
+  const [fast, setFast] = useState(true);
+  const now = useNow(!feeding ? 30_000 : fast ? 1000 : 5000);
+  const running = p.activeFeed ? totalSeconds(p.activeFeed, now) : p.runningBottle ? elapsed(p.runningBottle, now) : 0;
+  if (fast !== running < 60) setFast(running < 60);
+  // The feed or bottle before this one (a running bottle is also the latest bottle, so not that one).
+  const bottle = p.lastBottle && p.lastBottle.id !== p.runningBottle?.id ? p.lastBottle.at : 0;
+  const prev = Math.max(p.lastFeed?.at ?? 0, bottle);
+  const after = (at: number) => (prev > 0 && prev < at ? `${since(prev, at)} after the last feed` : `Started ${time(at)}`);
   return (
     <View style={{ flexDirection: 'row' }}>
       {p.activeFeed ? (
         // A paused feed has no mark.
-        <Column value={clock(totalSeconds(p.activeFeed, now))} n={totalSeconds(p.activeFeed, now)} ticking line={feedingLabel(p.activeFeed)} live={activeColor(c, p.activeFeed)} note={`Started ${time(p.activeFeed.at)}`} />
+        <Column value={minutes(totalSeconds(p.activeFeed, now))} n={totalSeconds(p.activeFeed, now)} ticking line={feedingLabel(p.activeFeed)} live={activeColor(c, p.activeFeed)} note={after(p.activeFeed.at)} />
       ) : p.runningBottle ? (
-        <Column value={clock(elapsed(p.runningBottle, now))} n={elapsed(p.runningBottle, now)} ticking line="Bottle" live={c.heather} note={`Started ${time(p.runningBottle.at)}`} />
+        <Column value={minutes(elapsed(p.runningBottle, now))} n={elapsed(p.runningBottle, now)} ticking line="Bottle" live={c.heather} note={after(p.runningBottle.at)} />
       ) : (
         <FeedColumn {...p} now={now} />
       )}
@@ -43,6 +52,10 @@ export function SinceStrip(p: {
     </View>
   );
 }
+
+/** "12s" through the first minute, so a feed just started is seen to be running (the tile beside it reads the same
+ * then), then "1m", "12m", "1h 5m": from there only the tile ticks seconds. */
+const minutes = (seconds: number) => duration(seconds);
 
 const activeColor = (c: ReturnType<typeof usePalette>, f: FeedEntry) => {
   const side = runningSide(f);
