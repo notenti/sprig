@@ -45,6 +45,17 @@ struct SprigProvider: TimelineProvider {
             let date = start.addingTimeInterval(Double(i) * 60)
             return SprigEntry(date: max(date, now), snapshot: i == 0 ? snapshot : .read(now: date))
         }
+        // A running feed's "3m" turns over on the feed's own minutes, not the clock's, so it says what
+        // the Live Activity says: an entry at each whole minute of this side's and the whole feed's time.
+        if let n = snapshot.nursing {
+            for feedStart in [n.runningSide.flatMap { n.timerStart($0) }, n.totalTimerStart].compactMap({ $0 }) {
+                let done = (now.timeIntervalSince(feedStart) / 60).rounded(.down)
+                for k in 1...60 {
+                    let date = feedStart.addingTimeInterval((done + Double(k)) * 60)
+                    entries.append(SprigEntry(date: date, snapshot: .read(now: date)))
+                }
+            }
+        }
         // A diaper just logged from a widget shows "Logged" until this entry puts the tile back.
         if let q = snapshot.quickLog {
             let back = q.date.addingTimeInterval(QuickLog.confirmation)
