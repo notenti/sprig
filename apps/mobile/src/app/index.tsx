@@ -1,4 +1,4 @@
-import { type ComponentRef, type ReactNode, useMemo, useRef, useState } from 'react';
+import { type ComponentRef, type ReactNode, useEffect, useMemo, useRef, useState } from 'react';
 import { Platform, useWindowDimensions, View } from 'react-native';
 import Reanimated, { type EntryAnimationsValues, useAnimatedRef, useAnimatedScrollHandler, useSharedValue, withDelay, withSpring, withTiming } from 'react-native-reanimated';
 import { SPRINGS } from '../ui/physics';
@@ -17,7 +17,8 @@ import { StaleTimerNote } from '../features/today/StaleTimerNote';
 import { SinceStrip } from '../features/today/Sections';
 import { ToiletSection } from '../features/today/ToiletSection';
 import { GAP, Shortcuts, TILE_HEIGHT } from '../features/today/Shortcuts';
-import { RunningTimer, SoFar, ToDo } from '../features/today/Upcoming';
+import { RunningTimer, SoFar, ToDo, UNDO_MS } from '../features/today/Upcoming';
+import * as Tracker from '../data/tracker';
 import { TodayHeader } from '../features/today/TodayHeader';
 import { WelcomeNote } from '../features/today/WelcomeNote';
 import { feedDue } from '../reminders/schedule';
@@ -61,9 +62,20 @@ export default function Today() {
     setEnding((x) => [...x, id]);
     setTimeout(() => setEnding((x) => x.filter((i) => i !== id)), ENDED_MS + FOLD_AWAY_MS + 100);
   };
+  // A sleep just ended by a feed, a bottle, a diaper or tummy time: its card stays ended, with Undo, for a few seconds.
+  const [woke, setWoke] = useState<Tracker.Woke | null>(null);
+  useEffect(() => Tracker.onWoke(setWoke), []);
+  useEffect(() => {
+    if (!woke) return;
+    const t = setTimeout(() => {
+      endTimer(woke.id);
+      setWoke(null);
+    }, UNDO_MS);
+    return () => clearTimeout(t);
+  }, [woke]);
   const timers = [
     ...t.timers,
-    ...ending.filter((id) => !t.timers.some((r) => r.id === id)).flatMap((id) => {
+    ...[...ending, ...(woke && !ending.includes(woke.id) ? [woke.id] : [])].filter((id) => !t.timers.some((r) => r.id === id)).flatMap((id) => {
       const e = log.find((x) => x.id === id);
       return e && (e.kind === 'sleep' || e.kind === 'tummyTime') ? [e as EventEntry] : [];
     }),
@@ -165,10 +177,23 @@ export default function Today() {
       >
         {timers.map((r) => {
           const ended = !t.timers.some((x) => x.id === r.id);
+          const undoable = ended && woke?.id === r.id ? woke : null;
           return part(
-            <FoldAway gone={ended}>
+            <FoldAway gone={ended && !undoable}>
               <View style={{ paddingTop: 8 }}>
-                <RunningTimer running={r} ended={ended} onEnd={() => endTimer(r.id)} />
+                <RunningTimer
+                  running={r}
+                  ended={ended}
+                  onEnd={() => endTimer(r.id)}
+                  onUndo={
+                    undoable
+                      ? () => {
+                          Tracker.keepSleeping(undoable);
+                          setWoke(null);
+                        }
+                      : undefined
+                  }
+                />
               </View>
             </FoldAway>,
             r.id,

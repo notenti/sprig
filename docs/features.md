@@ -67,7 +67,10 @@ The full tour of what Sprig does, screen by screen. The [README](../README.md) h
   the card to change it as it happens: it unfolds in place, growing a lower half with when it started (the
   time ruler, up to an hour back) and for a sleep How it’s going and Where, saved the moment they change, while
   Woke up rolls to Done, which folds it back. Tapping Woke up (or Stop) saves it at once; the card stays a moment,
-  saying how long it was ("Slept from 1:40 PM", ✓ 1h 7m), then folds away. A start more than an hour back, or a note, goes in the editor
+  saying how long it was ("Slept from 1:40 PM", ✓ 1h 7m), then folds away. Starting something the baby is awake for (a feed or bottle, a
+  diaper or the potty from Today or a widget, tummy time) ends a running sleep then; the card stays ended with Undo
+  for 8 seconds, which sets the sleep going again. Entries saved from an editor, pumping, medicine and the rest leave it
+  running. A start more than an hour back, or a note, goes in the editor
   once it has ended (tap its row). **Today so far**
   counts feeds, pee, poop (in a diaper or the potty) and sleep since midnight, and while potty training
   (or on a day with a potty entry) the trips that came to something in the potty and the accidents; it

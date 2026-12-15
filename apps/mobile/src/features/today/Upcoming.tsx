@@ -35,8 +35,9 @@ const HOUR = 3600_000;
 
 /** A sleep or tummy-time timer that's running: an ink card at the top of Today, with its clock and one tap to stop it.
  * Touch and hold it to change it as it happens: the card unfolds in place (when it started, and how the sleep is going
- * and where), and Woke up rolls to Done, which folds it back. */
-export function RunningTimer({ running, ended = false, onEnd }: { running: EventEntry; ended?: boolean; onEnd?: () => void }) {
+ * and where), and Woke up rolls to Done, which folds it back. A sleep ended by a feed or a diaper (Tracker.wake) stays
+ * ended for a few seconds with Undo (`onUndo`), which sets it running again. */
+export function RunningTimer({ running, ended = false, onEnd, onUndo }: { running: EventEntry; ended?: boolean; onEnd?: () => void; onUndo?: () => void }) {
   const c = usePalette();
   const now = useNow(1000);
   const [open, setOpen] = useState(false);
@@ -71,6 +72,10 @@ export function RunningTimer({ running, ended = false, onEnd }: { running: Event
           give="fade"
           dim={0.8}
           onPress={() => {
+            if (ended && onUndo) {
+              haptic.undo();
+              return onUndo();
+            }
             if (ended) return;
             if (open) {
               // Done: everything in the half saved as it was changed.
@@ -84,8 +89,10 @@ export function RunningTimer({ running, ended = false, onEnd }: { running: Event
           }}
           {...hold}
           accessibilityRole="button"
-          accessibilityLabel={ended ? `${title}, ${duration(seconds)}` : open ? 'Done' : kind === 'sleep' ? 'Baby woke up' : 'Stop tummy time'}
-          accessibilityHint={open ? 'Folds it away. Changes are already saved' : 'Touch and hold to change it'}
+          accessibilityLabel={
+            ended && onUndo ? `${title}, ${duration(seconds)}. Undo` : ended ? `${title}, ${duration(seconds)}` : open ? 'Done' : kind === 'sleep' ? 'Baby woke up' : 'Stop tummy time'
+          }
+          accessibilityHint={ended && onUndo ? 'Baby is still asleep: the sleep keeps going' : open ? 'Folds it away. Changes are already saved' : 'Touch and hold to change it'}
           style={{
             minHeight: 48,
             paddingHorizontal: 18,
@@ -97,9 +104,9 @@ export function RunningTimer({ running, ended = false, onEnd }: { running: Event
           }}
         >
           <Roll
-            index={ended ? 2 : open ? 1 : 0}
+            index={ended && onUndo ? 1 : ended ? 2 : open ? 1 : 0}
             items={[
-              ...[stop, 'Done'].map((w) => (
+              ...[stop, ended && onUndo ? 'Undo' : 'Done'].map((w) => (
                 <Text key={w} variant="body" weight={600} color={c.night ? card.ink : c.ink}>
                   {w}
                 </Text>
@@ -158,7 +165,7 @@ type Item = {
 /** A medicine given about once a day reads by the day ("Not yet today"); a shorter gap reads by the clock. */
 const DAILY_GAP = 20;
 /** How long a dose given from To do can be taken back with Undo. */
-const UNDO_MS = 8000;
+export const UNDO_MS = 8000;
 
 /** An item's glyph in a round badge on wash, like Today so far's rows; a faded check once it's done. */
 function Badge({ glyph, done }: { glyph: Glyph; done?: boolean }) {
