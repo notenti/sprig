@@ -98,10 +98,14 @@ export function saveDiaper(id: string | null, f: DiaperFields) {
 }
 
 /** One tap from a widget: a diaper now, nothing else set. With an `id` (a queued iPhone widget
- *  tap) it is written once: a row with that id already there, even deleted, is left alone. */
+ *  tap) it is written once: a row with that id already there, even deleted, is left alone. A running sleep ends
+ *  then: the baby is awake. */
 export function logDiaper(type: DiaperKind, at = Date.now(), id?: string) {
   if (id && (!isEntryId(id) || store.hasRow(entriesTable(), id))) return;
-  saveDiaper(id ?? null, { type, at, note: '', peeAmount: null, poopAmount: null, poopColor: null, poopConsistency: null });
+  store.transaction(() => {
+    saveDiaper(id ?? null, { type, at, note: '', peeAmount: null, poopAmount: null, poopColor: null, poopConsistency: null });
+    wake(at);
+  });
 }
 
 /** A detail picked on Today's Diaper row, after the diaper was logged. */
@@ -129,10 +133,46 @@ export function saveEvent(e: EventEntry) {
   write(e);
 }
 
-/** Starts a timer (tummy time or sleep); one of each kind runs at a time. */
+/** Starts a timer (tummy time or sleep); one of each kind runs at a time. Tummy time ends a running sleep. */
 export function startTimer(kind: 'tummyTime' | 'sleep', now = Date.now()) {
   if (runningEvent(entries(), kind)) return;
-  write(blankEvent(kind, now));
+  store.transaction(() => {
+    write(blankEvent(kind, now));
+    if (kind === 'tummyTime') wake(now);
+  });
+}
+
+// MARK: Waking
+
+/** A sleep ended because something the baby is awake for started (a feed, a bottle, a diaper, the potty, tummy time):
+ *  its id and when it ended, for Today's Undo. */
+export type Woke = { id: string; at: number };
+const wokeListeners = new Set<(w: Woke) => void>();
+
+/** Hears each sleep ended by `wake`. Returns the unsubscribe. */
+export function onWoke(listener: (w: Woke) => void) {
+  wokeListeners.add(listener);
+  return () => void wokeListeners.delete(listener);
+}
+
+/**
+ * Something the baby is awake for started at `at`, live (a tap now, or a widget tap queued then): a sleep running since
+ * before then ends there. Entries saved from an editor never call this: one put in from earlier says nothing about now.
+ */
+function wake(at: number) {
+  const sleep = runningEvent(entries(), 'sleep');
+  if (!sleep || at <= sleep.at) return;
+  write({ ...sleep, durationSeconds: Math.max(1, (at - sleep.at) / 1000) });
+  for (const l of wokeListeners) l({ id: sleep.id, at });
+}
+
+/** Undo for `wake`: the sleep runs again, as long as it still ended where `wake` put it and no other sleep has
+ *  started since. */
+export function keepSleeping(w: Woke) {
+  const e = entry(w.id);
+  if (!e || e.kind !== 'sleep' || runningEvent(entries(), 'sleep')) return;
+  if (e.durationSeconds === null || Math.abs(e.at + e.durationSeconds * 1000 - w.at) > 1000) return;
+  store.setPartialRow(entriesTable(), w.id, { durationSeconds: null } as unknown as Record<string, never>);
 }
 
 export function stopTimer(kind: 'tummyTime' | 'sleep', now = Date.now()) {
@@ -163,7 +203,10 @@ export const stopSleep = (now = Date.now()) => stopTimer('sleep', now);
 /** Time a bottle as it happens: it has no amount until it's finished in the bottle sheet. */
 export function startBottle(contents: BottleContents, now = Date.now()) {
   if (runningEvent(entries(), 'bottle')) return;
-  write({ ...blankEvent('bottle', now), contents });
+  store.transaction(() => {
+    write({ ...blankEvent('bottle', now), contents });
+    wake(now);
+  });
 }
 
 export function discardBottle() {
@@ -180,8 +223,12 @@ const setSegments = (feed: FeedEntry, segments: Segment[], endAt: number | null 
 const closed = (feed: FeedEntry, now: number): Segment[] =>
   feed.segments.map((s) => (s.end === null ? { ...s, end: now } : s));
 
+/** A new feed: the baby is awake, so a running sleep ends. */
 function begin(side: Side, now: number) {
-  write({ id: newId(), kind: 'feed', at: now, note: '', endAt: null, segments: [{ side, start: now, end: null }] });
+  store.transaction(() => {
+    write({ id: newId(), kind: 'feed', at: now, note: '', endAt: null, segments: [{ side, start: now, end: null }] });
+    wake(now);
+  });
 }
 
 /** The main side button: start, switch to the other side, or pause the running side. */
@@ -384,7 +431,10 @@ export function removeBaby(id: string) {
 export function logPotty(type: DiaperKind, outcome: PottyOutcome = 'potty', at = Date.now(), id?: string) {
   if (id && (!isEntryId(id) || store.hasRow(entriesTable(), id))) return;
   const e = blankEvent('potty', at);
-  write({ ...e, id: (id ?? e.id) as typeof e.id, pee: hasPee(type), poop: hasPoop(type), outcome, prompted: lastEvent(entries(), 'potty')?.prompted ?? null });
+  store.transaction(() => {
+    write({ ...e, id: (id ?? e.id) as typeof e.id, pee: hasPee(type), poop: hasPoop(type), outcome, prompted: lastEvent(entries(), 'potty')?.prompted ?? null });
+    wake(at);
+  });
 }
 
 /** What Today's toilet row logs: a diaper change, a sit on the potty or an accident. */
