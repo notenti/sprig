@@ -17,7 +17,7 @@ import { StaleTimerNote } from '../features/today/StaleTimerNote';
 import { SinceStrip } from '../features/today/Sections';
 import { ToiletSection } from '../features/today/ToiletSection';
 import { GAP, Shortcuts, TILE_HEIGHT } from '../features/today/Shortcuts';
-import { RunningTimer, SoFar, ToDo, UNDO_MS } from '../features/today/Upcoming';
+import { RunningTimer, SoFar, ToDo, WOKE_UNDO_MS } from '../features/today/Upcoming';
 import * as Tracker from '../data/tracker';
 import { TodayHeader } from '../features/today/TodayHeader';
 import { WelcomeNote } from '../features/today/WelcomeNote';
@@ -62,7 +62,7 @@ export default function Today() {
     setEnding((x) => [...x, id]);
     setTimeout(() => setEnding((x) => x.filter((i) => i !== id)), ENDED_MS + FOLD_AWAY_MS + 100);
   };
-  // A sleep just ended by a feed, a bottle, a diaper or tummy time: its card stays ended, with Undo, for a few seconds.
+  // A sleep just ended by a feed, a bottle, a diaper or tummy time: its card stays ended, with Undo and its ring, for 5 seconds.
   const [woke, setWoke] = useState<Tracker.Woke | null>(null);
   useEffect(() => Tracker.onWoke(setWoke), []);
   useEffect(() => {
@@ -70,7 +70,7 @@ export default function Today() {
     const t = setTimeout(() => {
       endTimer(woke.id);
       setWoke(null);
-    }, UNDO_MS);
+    }, WOKE_UNDO_MS);
     return () => clearTimeout(t);
   }, [woke]);
   const timers = [

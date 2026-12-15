@@ -16,8 +16,8 @@ import { useEffect, useState, type ReactNode } from 'react';
 import { Pressable, View } from 'react-native';
 import { PRESS_SCALE } from '../../ui/physics';
 import { Press } from '../../ui/press';
-import Reanimated, { Easing, useAnimatedProps, useSharedValue, withTiming } from 'react-native-reanimated';
-import Svg, { Circle } from 'react-native-svg';
+import Reanimated, { Easing, useSharedValue, withTiming } from 'react-native-reanimated';
+import { CountdownRing } from '../../ui/countdown';
 import { capitalize, time } from '../../data/format';
 import { hasPee, hasPoop, type DiaperKind } from '../../data/model';
 import { POOP_COLORS, type DiaperAmount, type DiaperEntry, type Entry, type EventEntry, type PoopColor } from '../../data/schema';
@@ -471,36 +471,16 @@ function askLine(fields: Field[]) {
  */
 function DoneButton({ left, ring: showRing, onPress }: { left: ReturnType<typeof useSharedValue<number>>; ring: boolean; onPress: () => void }) {
   const c = usePalette();
-  const ring = useAnimatedProps(() => ({ strokeDashoffset: RING_LENGTH * (1 - left.get()) }));
   return (
     <LineButton style={{ minHeight: 44, paddingHorizontal: 14, borderRadius: 10 }} onPress={onPress} accessibilityHint="Goes back; the diaper stays logged">
       <View style={{ flexDirection: 'row', alignItems: 'center', gap: 7 }}>
-        {showRing && (
-          <Svg width={20} height={20} viewBox="0 0 20 20" accessible={false}>
-            <Circle cx={10} cy={10} r={RING_R} fill="none" stroke={c.hairline} strokeWidth={2.25} />
-            <AnimatedCircle
-              cx={10}
-              cy={10}
-              r={RING_R}
-              fill="none"
-              stroke={c.ink}
-              strokeWidth={2.25}
-              strokeLinecap="round"
-              strokeDasharray={RING_LENGTH}
-              transform="rotate(-90 10 10)"
-              animatedProps={ring}
-            />
-          </Svg>
-        )}
+        {showRing && <CountdownRing left={left} ink={c.ink} track={c.hairline} />}
         <ButtonLabel title="Done" />
       </View>
     </LineButton>
   );
 }
 
-const RING_R = 8;
-const RING_LENGTH = 2 * Math.PI * RING_R;
-const AnimatedCircle = Reanimated.createAnimatedComponent(Circle);
 
 
 /** A tile's face, the same at rest and on the belt. */
