@@ -3,7 +3,7 @@
 // EventEditor.swift and EventDraft in Events.swift.
 import { router, useLocalSearchParams } from 'expo-router';
 import { useMemo, useState } from 'react';
-import { Alert, ScrollView, Switch, View } from 'react-native';
+import { Alert, ScrollView, View } from 'react-native';
 import { Press } from '../../ui/press';
 import { contentsTitle, KIND_TITLES, methodTitle, OUTCOME_TITLES, placeTitle, QUALITY_TITLES, REACTION_TITLES, SOLIDS_AMOUNT_TITLES } from '../../data/describe';
 import { duration, time, timeOnDay } from '../../data/format';
@@ -37,7 +37,7 @@ import { askForReminders, syncReminders } from '../../reminders/schedule';
 import { bagFromPump, useMilkBags } from '../../data/milkBags';
 import * as Tracker from '../../data/tracker';
 import * as Units from '../../data/units';
-import { DateTimeField, DeleteButton, MissingEntry, useAutosave, useInline, NoteField, NumberInput, numberText, parseNumber, Row, Section, Sheet, TextField } from './Form';
+import { DateTimeField, DeleteButton, MissingEntry, useAutosave, useInline, NoteField, NumberInput, numberText, parseNumber, Row, Section, Sheet, TextField, Toggle } from './Form';
 import { ButtonLabel, Choices, Hairline, LineButton, Segmented, useNow } from '../../ui/components';
 import { haptic } from '../../ui/haptics';
 import { Icon, solid, Text, usePalette } from '../../ui/theme';
@@ -440,7 +440,7 @@ export function EventForm({ params, existing, kind }: { params: Params; existing
         ) : (
           <Section footer={freeze ? `A bag of ${Units.volume(leftML + rightML)} goes in the freezer stash, oldest used first.` : undefined}>
             <Row label="Into the freezer" last>
-              <Switch
+              <Toggle
                 accessibilityLabel="Put it in the freezer stash"
                 value={freeze}
                 onValueChange={setFreeze}
@@ -476,7 +476,7 @@ export function EventForm({ params, existing, kind }: { params: Params; existing
       {kind === 'medicine' && d.name.trim() !== '' && !savedMedicine && !existing && (
         <Section footer="Set up once, it's one tap to give next time, from the top of this sheet. Change it in Settings › Medicines.">
           <Row label="Add to your medicines" last={!keep}>
-            <Switch
+            <Toggle
               accessibilityLabel="Add to your medicines"
               value={keep}
               onValueChange={setKeep}
@@ -570,7 +570,7 @@ export function EventForm({ params, existing, kind }: { params: Params; existing
             <NumberInput value={head} onChangeText={setHead} unit={Units.lengthUnit()} accessibilityLabel="Head" />
           </Row>
           <Row label="Well visit" last>
-            <Switch
+            <Toggle
               accessibilityLabel="Well visit"
               accessibilityHint="Measured at a well-child checkup"
               value={d.wellVisit}
@@ -639,7 +639,7 @@ export function EventForm({ params, existing, kind }: { params: Params; existing
               />
             </View>
             <Row label="Possible allergic reaction" last>
-              <Switch
+              <Toggle
                 accessibilityLabel="Possible allergic reaction"
                 value={d.possibleAllergy}
                 onValueChange={(possibleAllergy) => set({ possibleAllergy })}
