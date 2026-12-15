@@ -3,12 +3,15 @@
 // curves, so the dates are sampled on an even grid (each measurement on its nearest step, joined
 // by straight lines), and the bands are opaque areas stacked from the top: 97th, 85th, 15th, then
 // paper under the 3rd.
-import { useState } from 'react';
+// Drag along it to read an earlier measurement: the heading shows the one nearest the finger (only ever a
+// measurement, never a value between two) and goes back to the latest when the finger lifts.
+import { useRef, useState } from 'react';
 import { StyleSheet, useWindowDimensions, View } from 'react-native';
 import { LineChart } from 'react-native-gifted-charts';
 import type { BabySex } from '../../data/schema';
 import { inches, length, lengthChange, pounds, usesMetric, weight, weightChange } from '../../data/units';
 import { Card } from '../insights/charts';
+import { haptic } from '../../ui/haptics';
 import { Rolling } from '../../ui/rolling';
 import { font, SIZES, Text, usePalette, useReduceMotion } from '../../ui/theme';
 import { dateAtMonths, describePercentile, lms, MAX_MONTHS, months, percentile, valueAt, Z, zScore, type GrowthMetric } from './standards';
@@ -65,8 +68,12 @@ export function GrowthChart({ metric, title, points, profile }: { metric: Growth
   const c = usePalette();
   const reduceMotion = useReduceMotion();
   const [width, setWidth] = useState(0);
+  // The measurement being read under the finger; null shows the latest.
+  const [read, setRead] = useState<number | null>(null);
   const latest = points[points.length - 1];
-  const previous = points.length > 1 ? points[points.length - 2] : null;
+  const at = read !== null && read < points.length ? read : points.length - 1;
+  const shownPoint = points[at];
+  const previous = at > 0 ? points[at - 1] : null;
 
   // Dates: the measured span with a little room, from birth when the curves give it context.
   const first = Math.min(points[0].at, profile?.birth ?? Infinity);
@@ -158,8 +165,22 @@ export function GrowthChart({ metric, title, points, profile }: { metric: Growth
 
   const plot = Math.max(0, width - Y_AXIS - 4);
   const spacing = plot / STEPS;
-  const p = percentileOf(metric, profile, latest);
-  const subtitle = previous ? `${shortDate(latest.at)} · ${formatChange(metric, latest.value - previous.value)} since ${shortDate(previous.at)}` : `Measured ${shortDate(latest.at)}`;
+  const p = percentileOf(metric, profile, shownPoint);
+  const subtitle = previous ? `${shortDate(shownPoint.at)} · ${formatChange(metric, shownPoint.value - previous.value)} since ${shortDate(previous.at)}` : `Measured ${shortDate(shownPoint.at)}`;
+  const xOf = (i: number) => Y_AXIS + indexOf(points[i].at) * spacing;
+  /** The measurement nearest a finger at x. */
+  const nearest = (x: number) => {
+    let best = 0;
+    for (let i = 1; i < points.length; i++) if (Math.abs(xOf(i) - x) < Math.abs(xOf(best) - x)) best = i;
+    return best;
+  };
+  const scrub = useScrub(points.length > 1, (x) => {
+    const i = nearest(x);
+    setRead((r) => {
+      if (r !== i) haptic.select();
+      return i;
+    });
+  }, () => setRead(null));
   // The chart library's labels can't take a cap, so their size is divided back down: they grow to 1.2× at most,
   // which still fits the axis column.
   const { fontScale } = useWindowDimensions();
@@ -174,7 +195,7 @@ export function GrowthChart({ metric, title, points, profile }: { metric: Growth
       accessory={
         <View style={{ alignItems: 'flex-end', gap: 2 }}>
           {/* A new measurement rolls the figure to its value, up or down, where the parent is already looking. */}
-          <Rolling value={format(metric, latest.value)} n={latest.value} size={22} weight={600} figures />
+          <Rolling value={format(metric, shownPoint.value)} n={shownPoint.value} size={22} weight={600} figures />
           {p !== null && (
             <Text variant="footnote" tone="secondary">
               {describePercentile(p)}
@@ -227,6 +248,9 @@ export function GrowthChart({ metric, title, points, profile }: { metric: Growth
                 );
               })}
             </View>
+            {read !== null && <View pointerEvents="none" style={{ position: 'absolute', top: 0, bottom: 18, left: xOf(at) - 0.75, width: 1.5, backgroundColor: c.secondary }} />}
+            {/* Empty, so the finger's x is measured from the chart's own left edge. */}
+            <View style={StyleSheet.absoluteFill} {...scrub} />
           </View>
         )}
       </View>
@@ -237,4 +261,40 @@ export function GrowthChart({ metric, title, points, profile }: { metric: Growth
       )}
     </Card>
   );
+}
+
+/** How long a finger rests before it reads the chart, so a scroll that starts on it doesn't flash a reading. */
+const SETTLE = 120;
+
+/** Responder handlers for reading along a chart: a finger that rests or moves sideways reads it (and keeps it from the
+ * scroll view), one that moves up or down first is left to scroll. */
+function useScrub(enabled: boolean, onMove: (x: number) => void, onEnd: () => void) {
+  const state = useRef({ on: false, timer: 0 as ReturnType<typeof setTimeout> | 0, x: 0 });
+  const end = () => {
+    const s = state.current;
+    if (s.timer) clearTimeout(s.timer);
+    s.timer = 0;
+    if (s.on) onEnd();
+    s.on = false;
+  };
+  if (!enabled) return {};
+  return {
+    onStartShouldSetResponder: () => true,
+    onResponderGrant: (e: { nativeEvent: { locationX: number } }) => {
+      const s = state.current;
+      s.x = e.nativeEvent.locationX;
+      s.timer = setTimeout(() => {
+        s.on = true;
+        onMove(s.x);
+      }, SETTLE);
+    },
+    onResponderMove: (e: { nativeEvent: { locationX: number } }) => {
+      const s = state.current;
+      s.x = e.nativeEvent.locationX;
+      if (s.on) onMove(s.x);
+    },
+    onResponderTerminationRequest: () => !state.current.on,
+    onResponderRelease: end,
+    onResponderTerminate: end,
+  };
 }

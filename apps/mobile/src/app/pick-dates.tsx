@@ -1,12 +1,14 @@
 // The Log's own range: a month calendar, tap the first day and then the last (tap a day before the first to start
 // over), then Show. Days still to come can't be picked. The range is saved as this phone's Log range, so the Log
-// opens on it next time too.
+// opens on it next time too. A small dot under a day says something was logged that day, so a gap shows before its
+// averages do (History doesn't count days not logged as days the baby did less).
 import { haptic } from '../ui/haptics';
 import { getCalendars } from 'expo-localization';
 import { router, useLocalSearchParams } from 'expo-router';
-import { useState } from 'react';
+import { useMemo, useState } from 'react';
 import { Pressable, View } from 'react-native';
-import { addDays, startOfDay } from '../data/queries';
+import { useEntries } from '../data/log';
+import { addDays, loggedDays, startOfDay } from '../data/queries';
 import { updateSettings } from '../data/settings';
 import { Sheet } from '../features/editor/Form';
 import { rangeTitle } from '../features/insights/stats';
@@ -24,6 +26,8 @@ export default function PickDates() {
   const params = useLocalSearchParams<{ start?: string; end?: string }>();
   const [first, setFirst] = useState<number | null>(() => (Number(params.start) ? startOfDay(Number(params.start)) : null));
   const [last, setLast] = useState<number | null>(() => (Number(params.end) ? Math.min(addDays(startOfDay(Number(params.end)), -1), today) : null));
+  const log = useEntries();
+  const logged = useMemo(() => loggedDays(log), [log]);
   const [month, setMonth] = useState(() => {
     const d = new Date(last ?? today);
     return new Date(d.getFullYear(), d.getMonth(), 1).getTime();
@@ -38,6 +42,8 @@ export default function PickDates() {
   };
   const end = last ?? first;
   const days = first !== null && end !== null ? Math.round((addDays(end, 1) - first) / 86_400_000) : 0;
+  let empty = 0;
+  for (let d = first ?? 0; first !== null && end !== null && d <= end; d = addDays(d, 1)) if (!logged.has(d)) empty++;
   const show = () => {
     if (first === null || end === null) return;
     updateSettings({ logRange: { start: first, end: addDays(end, 1) } });
@@ -79,6 +85,7 @@ export default function PickDates() {
           const future = d > today;
           const ends = d === first || d === end;
           const inside = first !== null && end !== null && d > first && d < end;
+          const has = logged.has(d);
           return (
             <View key={d} style={{ width: CELL, height: 44, padding: 2 }}>
               <Pressable
@@ -86,7 +93,7 @@ export default function PickDates() {
                 onPress={() => pick(d)}
                 accessibilityRole="button"
                 accessibilityState={{ selected: ends || inside, disabled: future }}
-                accessibilityLabel={new Date(d).toLocaleDateString([], { weekday: 'long', month: 'long', day: 'numeric' })}
+                accessibilityLabel={`${new Date(d).toLocaleDateString([], { weekday: 'long', month: 'long', day: 'numeric' })}${has || future ? '' : ', nothing logged'}`}
                 style={({ pressed }) => ({
                   flex: 1,
                   borderRadius: 10,
@@ -98,13 +105,20 @@ export default function PickDates() {
                 <Text variant="subheadline" figures weight={ends || d === today ? 600 : 400} color={ends ? on.ink : future ? c.stone : c.ink}>
                   {new Date(d).getDate()}
                 </Text>
+                {has && <View style={{ position: 'absolute', bottom: 5, width: 4, height: 4, borderRadius: 2, backgroundColor: ends ? on.ink : c.secondary }} />}
               </Pressable>
             </View>
           );
         })}
       </View>
+      <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 6, paddingTop: 10 }} importantForAccessibility="no-hide-descendants" accessibilityElementsHidden>
+        <View style={{ width: 4, height: 4, borderRadius: 2, backgroundColor: c.secondary }} />
+        <Text variant="caption" tone="secondary">
+          Something logged
+        </Text>
+      </View>
       <Text variant="subheadline" tone="secondary" figures style={{ paddingTop: 16, textAlign: 'center' }}>
-        {first === null || end === null ? ' ' : `${rangeTitle({ start: first, end: addDays(end, 1) }, now)} · ${days} ${days === 1 ? 'day' : 'days'}`}
+        {first === null || end === null ? ' ' : `${rangeTitle({ start: first, end: addDays(end, 1) }, now)} · ${days} ${days === 1 ? 'day' : 'days'}${empty ? ` · ${empty} with nothing logged` : ''}`}
       </Text>
     </Sheet>
   );
