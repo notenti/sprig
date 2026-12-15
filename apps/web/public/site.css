@@ -19,6 +19,7 @@
   --rain: #0066b3;
   --bark: #6e5540;
   --heather: #a8457f;
+  --iris: #4e388a;
   --radius: 22px;
   color-scheme: light dark;
 }
@@ -35,6 +36,7 @@
     --rain: #5bb4f0;
     --bark: #c4a182;
     --heather: #ee8fc6;
+    --iris: #cfbcff;
   }
 }
 

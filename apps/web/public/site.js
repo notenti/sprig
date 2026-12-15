@@ -1,4 +1,4 @@
-// The hero's drifting tiles: Today's buttons, scattered. Each is one of the five colored things (or a
+// The hero's drifting tiles: Today's buttons, scattered. Each is one of the six colored things (or a
 // wash tile), in the app's fill strengths, some with the thing's own glyph (apps/mobile/src/ui/glyphs.ts).
 // Pure decoration: hidden from screen readers, still under prefers-reduced-motion (site.css).
 
@@ -9,12 +9,14 @@ const GLYPHS = {
     'M9.75 6.25C9.75 4 10.75 2.75 12 2.75S14.25 4 14.25 6.25M6.75 7.25a1 1 0 0 1 1-1h8.5a1 1 0 0 1 1 1v1.25a1 1 0 0 1-1 1h-8.5a1 1 0 0 1-1-1ZM7.75 9.5h8.5v2.25c0 1-1 1.5-1 2.5s1 1.5 1 2.5v1.5a2.75 2.75 0 0 1-2.75 2.75h-3a2.75 2.75 0 0 1-2.75-2.75v-1.5c0-1 1-1.5 1-2.5s-1-1.5-1-2.5Z',
   nursing:
     'M7.4 2.5C7.55 5.4 9.25 7.3 11.95 8.9C14.55 10.4 17.35 11.9 18 14.4C17.6 17.6 15.05 19.1 12.05 19.1C10.25 19.1 8.35 18.8 6.75 17.7M11.05 19.1C10.2 19.85 9.85 20.75 9.85 21.85',
+  diaper: 'M5 5.75h14a2 2 0 0 1 2 2v1.5a9 9 0 0 1-18 0V7.75a2 2 0 0 1 2-2ZM3 10.25h3.5M21 10.25h-3.5',
   sleep: 'M21 14.14A8.79 8.79 0 0 1 9.86 3a9.15 9.15 0 1 0 11.14 11.14Z',
   play: 'M5.71 4v16l12.57-8Z',
 };
 
 // [color, glyph, strength]: the pairs the app draws.
 const KINDS = [
+  ['--iris', 'diaper', 'solid'],
   ['--rain', 'pee', 'solid'],
   ['--bark', 'poop', 'solid'],
   ['--amber', 'play', 'solid'],
@@ -41,13 +43,13 @@ function random(seed) {
   };
 }
 
-// Where the words and the phone are, in % of the hero: tiles stay out of these.
+// Where the header, the words and the phone are, in % of the hero: tiles stay out of these.
 const CLEAR_WIDE = [
-  [0, 0, 22, 14],
+  [0, 0, 100, 14],
   [0, 20, 48, 88],
   [57, 4, 82, 100],
 ];
-const CLEAR_NARROW = [[0, 10, 100, 62]];
+const CLEAR_NARROW = [[0, 0, 100, 62]];
 
 const still = matchMedia('(prefers-reduced-motion: reduce)');
 

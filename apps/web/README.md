@@ -12,7 +12,7 @@ A few static pages: home, privacy policy, support and account deletion. No build
 
 - Colors and type are the app's: the palette from `apps/mobile/src/ui/palette.ts` (light and dark,
   following the visitor's setting) and Allo (`public/fonts`, SIL Open Font License).
-- The hero's drifting tiles are `public/site.js`: Today's buttons in the five colors, with the app's own
+- The hero's drifting tiles are `public/site.js`: Today's buttons in the six colors, with the app's own
   glyphs (paths copied from `apps/mobile/src/ui/glyphs.ts`). They hold still under Reduce Motion.
 - The icon is a copy from `docs/brand/icon`. The screenshots (`public/img`) come from the iPhone
   Simulator with a debug build of `main` and the demo log (`sprig://demo`), the status bar set with
