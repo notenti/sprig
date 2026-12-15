@@ -197,17 +197,16 @@ struct StatusWidgetView: View {
         let side = n.runningSide ?? n.lastSide ?? .left
         return VStack(alignment: .leading, spacing: 2) {
             FeedingHeading(state: n)
-            SideTimerText(side: side, state: n)
+            SideTimerText(side: side, state: n, at: entry.date)
                 .font(Theme.figure(28))
                 .foregroundStyle(Theme.ink)
                 .lineLimit(1)
                 .minimumScaleFactor(0.5)
+            // The small widget has room for one more figure: the whole feed's time (the other side's
+            // is on the medium widget and the Live Activity).
             HStack(spacing: 4) {
-                Text(side.other.name)
-                SideTimerText(side: side.other, state: n, detail: .minutes)
-                Text("· total")
-                // A live timer text takes all the width it's offered, so it goes last.
-                TotalTimerText(state: n, detail: .minutes)
+                Text("Total")
+                TotalTimerText(state: n, detail: .minutes, at: entry.date)
             }
             .font(.allo(.caption))
             .foregroundStyle(.secondary)
@@ -242,7 +241,7 @@ struct StatusWidgetView: View {
                 Group {
                     if let n = s.nursing {
                         SinceSentence(note: s.nursingStart.map { "Started \(Fmt.time($0))" }) {
-                            TotalTimerText(state: n)
+                            TotalTimerText(state: n, at: entry.date)
                         } line: {
                             FeedingHeading(state: n)
                         }
@@ -307,7 +306,7 @@ struct StatusWidgetView: View {
     private var circular: some View {
         ZStack {
             AccessoryWidgetBackground()
-            AccessoryCircularView(snapshot: s)
+            AccessoryCircularView(snapshot: s, now: entry.date)
         }
         .widgetLabel { AccessoryCircularLabel(snapshot: s) }
     }
@@ -550,7 +549,7 @@ struct QuickLogSmallView: View {
                     Spacer(minLength: 0)
                     Glyph(n.isPaused ? "play" : "pause", size: Theme.tileGlyph)
                 }
-                SideTimerText(side: side, state: n, detail: .minutes)
+                SideTimerText(side: side, state: n, detail: .minutes, at: now)
                     .font(Theme.figure(28))
                     .lineLimit(1)
                     .minimumScaleFactor(0.6)
