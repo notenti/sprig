@@ -12,7 +12,7 @@ export function useNotificationsDenied(): boolean {
       Notifications.getPermissionsAsync()
         .then((p) => setDenied(!p.granted && !p.canAskAgain))
         .catch(() => undefined);
-    check();
+    void check();
     const sub = AppState.addEventListener('change', (state) => state === 'active' && check());
     return () => sub.remove();
   }, []);

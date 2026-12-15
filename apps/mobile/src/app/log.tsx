@@ -5,7 +5,7 @@
 // charts by day (by week past 60 days), then the range added up, a typical day and the nights. Tapping a day's
 // bar or a night opens that day here; the arrows step a whole day or range at a time. Opens on today.
 import { haptic } from '../ui/haptics';
-import { router, useLocalSearchParams } from 'expo-router';
+import { router, Stack, useLocalSearchParams } from 'expo-router';
 import { startTransition, useCallback, useDeferredValue, useEffect, useMemo, useState } from 'react';
 import Reanimated, { useAnimatedStyle, useSharedValue, withTiming } from 'react-native-reanimated';
 import { ScrollView, StyleSheet, View } from 'react-native';
@@ -23,6 +23,7 @@ import { Summary } from '../features/insights/Summary';
 import { useTrends } from '../features/insights/Topics';
 import { WhoDidWhat } from '../features/insights/WhoDidWhat';
 import { HeaderIcon, HeaderPill, ScreenHeader } from '../features/timeline/Clock';
+import { AddButton, AddPanel, Ghost, useAdding } from '../features/timeline/AddTray';
 import { DayList } from '../features/timeline/DayList';
 import { PeriodRhythm } from '../features/timeline/PeriodRhythm';
 import { Hairline, Segmented, useNow } from '../ui/components';
@@ -56,10 +57,14 @@ export default function Log() {
 
   // The first feed, diaper or sleep: a birth weight logged on the day isn't the start of the log.
   const first = useMemo(() => {
-    for (let k = log.length - 1; k >= 0; k--) if (log[k].kind === 'feed' || log[k].kind === 'diaper' || log[k].kind === 'sleep') return log[k].at;
+    for (let k = log.length - 1; k >= 0; k--)
+      if (log[k].kind === 'feed' || log[k].kind === 'diaper' || log[k].kind === 'sleep') return log[k].at;
     return null;
   }, [log]);
-  const latest = useMemo(() => S.rangeOf(logRange, now, baby?.birth ?? null, first), [logRange, now, baby?.birth, first]);
+  const latest = useMemo(
+    () => S.rangeOf(logRange, now, baby?.birth ?? null, first),
+    [logRange, now, baby?.birth, first],
+  );
   const range = useMemo(() => (back === 0 ? latest : S.shiftRange(latest, -back)), [latest, back]);
   const day = useMemo(() => S.dayInterval(dayStart), [dayStart]);
   const interval = mode === 'day' ? day : range;
@@ -109,13 +114,28 @@ export default function Log() {
     setMode('range');
   }, []);
   const openTopic = useCallback(
-    (group: Group) => router.push({ pathname: '/trends', params: { group, start: String(shownRange.start), end: String(shownRange.end) } }),
+    (group: Group) =>
+      router.push({
+        pathname: '/trends',
+        params: { group, start: String(shownRange.start), end: String(shownRange.end) },
+      }),
     [shownRange],
   );
 
   // Each page redraws only when what it shows changes, not on the tap that asks for it (useDeferredValue's first,
   // urgent render): the chip or arrow answers at once, and the page follows with one redraw.
-  const dayPage = useMemo(() => <DayList log={log} day={shownDay} now={now} />, [log, shownDay, now]);
+  // The + at the top of a day: carry what was missed onto it (`AddTray.tsx`).
+  const add = useAdding(shownDay, now);
+  const { setBox, setScroll } = add;
+  // Range has nothing to add onto: leaving the day folds the panel away, so it isn't still open on coming back.
+  const { setOpen } = add;
+  useEffect(() => {
+    if (mode !== 'day') setOpen(false);
+  }, [mode, setOpen]);
+  const dayPage = useMemo(
+    () => <DayList log={log} day={shownDay} now={now} adding={add.adding} />,
+    [log, shownDay, now, add.adding],
+  );
   const rangePage = useMemo(
     () =>
       rangeBuilt && (
@@ -132,16 +152,29 @@ export default function Log() {
 
   const days = S.rangeDays(range);
   const title =
-    mode === 'day' ? S.logDayTitle(day) : back === 0 && 'last' in logRange ? `Last ${logRange.last} days` : since ? (baby?.birth && startOfDay(baby.birth) === range.start ? 'Since birth' : `Since ${new Date(range.start).toLocaleDateString([], { month: 'short', day: 'numeric' })}`) : S.rangeTitle(range, now);
+    mode === 'day'
+      ? S.logDayTitle(day)
+      : back === 0 && 'last' in logRange
+        ? `Last ${logRange.last} days`
+        : since
+          ? baby?.birth && startOfDay(baby.birth) === range.start
+            ? 'Since birth'
+            : `Since ${new Date(range.start).toLocaleDateString([], { month: 'short', day: 'numeric' })}`
+          : S.rangeTitle(range, now);
   const unit = mode === 'day' ? 'day' : `${days} days`;
 
   return (
     <View style={{ flex: 1, backgroundColor: c.paper }}>
+      {/* iOS 26 goes back on a swipe right from anywhere, which would take a sleep's ruler (or a carried chip) out from
+          under the finger: while one is being set, only the edge swipe goes back. */}
+      <Stack.Screen options={{ fullScreenGestureEnabled: !(add.draft || add.still) }} />
       <ScreenHeader
         title={title}
         beside={
           // Since birth has nothing to step to; the space keeps the row as tall as the arrows, so nothing below moves.
-          since && mode === 'range' ? <View style={{ height: 44 }} /> : (
+          since && mode === 'range' ? (
+            <View style={{ height: 44 }} />
+          ) : (
             <>
               <HeaderIcon glyph="previous" label={`Previous ${unit}`} onPress={() => step(-1)} />
               <HeaderIcon glyph="chevron" label={`Next ${unit}`} onPress={() => step(1)} disabled={isCurrent} />
@@ -156,21 +189,47 @@ export default function Log() {
             onPress={() => (mode === 'day' ? setDayStart(startOfDay(Date.now())) : setBack(0))}
           />
         )}
+        {mode === 'day' && <AddButton s={add} />}
       </ScreenHeader>
       <View style={{ paddingHorizontal: 20, paddingTop: 12, paddingBottom: 4 }}>
         <Segmented label="Show" options={S.MODES} value={mode} onChange={setMode} />
       </View>
       <View style={{ flex: 1 }}>
-        <Reanimated.View style={[StyleSheet.absoluteFill, dayStyle]} pointerEvents={mode === 'day' ? 'auto' : 'none'} accessibilityElementsHidden={mode !== 'day'} importantForAccessibility={mode === 'day' ? 'auto' : 'no-hide-descendants'}>
+        <Reanimated.View
+          style={[StyleSheet.absoluteFill, dayStyle]}
+          pointerEvents={mode === 'day' ? 'auto' : 'none'}
+          accessibilityElementsHidden={mode !== 'day'}
+          importantForAccessibility={mode === 'day' ? 'auto' : 'no-hide-descendants'}
+        >
           {/* A day stepped to comes in from the side it's on: earlier from the left. */}
-          <Turn at={shownDay} style={{ flex: 1 }}>
-            {/* An entry opened in its row has a note to type: the keyboard makes room for it. */}
-            <ScrollView automaticallyAdjustKeyboardInsets keyboardShouldPersistTaps="handled" contentContainerStyle={{ paddingHorizontal: 20, paddingTop: 8, paddingBottom: 32 }}>
-              {dayPage}
-            </ScrollView>
-          </Turn>
+          <View ref={setBox} collapsable={false} style={{ flex: 1 }}>
+            <Turn at={shownDay} style={{ flex: 1 }}>
+              {/* An entry opened in its row has a note to type: the keyboard makes room for it. While something is
+                  carried onto the day the list holds still, and scrolls only under it at the edges. */}
+              <ScrollView
+                ref={setScroll}
+                scrollEnabled={!add.still}
+                onScroll={(e) => add.onScroll(e.nativeEvent.contentOffset.y)}
+                scrollEventThrottle={16}
+                onContentSizeChange={(_w, h) => add.onContent(h)}
+                onLayout={(e) => add.onFrame(e.nativeEvent.layout.height)}
+                automaticallyAdjustKeyboardInsets
+                keyboardShouldPersistTaps="handled"
+                contentContainerStyle={{ paddingHorizontal: 20, paddingTop: 8, paddingBottom: 32 }}
+              >
+                {dayPage}
+              </ScrollView>
+            </Turn>
+            <AddPanel s={add} day={shownDay} now={now} />
+            <Ghost s={add} day={shownDay} />
+          </View>
         </Reanimated.View>
-        <Reanimated.View style={[StyleSheet.absoluteFill, rangeStyle]} pointerEvents={mode === 'range' ? 'auto' : 'none'} accessibilityElementsHidden={mode !== 'range'} importantForAccessibility={mode === 'range' ? 'auto' : 'no-hide-descendants'}>
+        <Reanimated.View
+          style={[StyleSheet.absoluteFill, rangeStyle]}
+          pointerEvents={mode === 'range' ? 'auto' : 'none'}
+          accessibilityElementsHidden={mode !== 'range'}
+          importantForAccessibility={mode === 'range' ? 'auto' : 'no-hide-descendants'}
+        >
           <RangeChips
             choice={logRange}
             birth={baby?.birth != null}
@@ -178,8 +237,14 @@ export default function Log() {
               haptic.select();
               choose(ch);
             }}
-            onPick={() => router.push({ pathname: '/pick-dates', params: { start: String(range.start), end: String(range.end) } })}
-            dates={title === S.rangeTitle(range, now) ? `${days} days` : `${S.rangeTitle(range, now)} · ${days} ${days === 1 ? 'day' : 'days'}`}
+            onPick={() =>
+              router.push({ pathname: '/pick-dates', params: { start: String(range.start), end: String(range.end) } })
+            }
+            dates={
+              title === S.rangeTitle(range, now)
+                ? `${days} days`
+                : `${S.rangeTitle(range, now)} · ${days} ${days === 1 ? 'day' : 'days'}`
+            }
           />
           <ScrollView contentContainerStyle={{ paddingHorizontal: 20, paddingBottom: 32 }}>{rangePage}</ScrollView>
         </Reanimated.View>
@@ -192,18 +257,47 @@ export default function Log() {
  * The range presets, one row of short chips (the chosen one solid ink), and a calendar button pinned at
  * the end that opens the Pick dates sheet: it never scrolls away, and goes solid when picked dates are shown.
  */
-function RangeChips({ choice, birth, dates, onChoose, onPick }: { choice: S.RangeChoice; birth: boolean; dates: string; onChoose: (c: S.RangeChoice) => void; onPick: () => void }) {
+function RangeChips({
+  choice,
+  birth,
+  dates,
+  onChoose,
+  onPick,
+}: {
+  choice: S.RangeChoice;
+  birth: boolean;
+  dates: string;
+  onChoose: (c: S.RangeChoice) => void;
+  onPick: () => void;
+}) {
   const c = usePalette();
   const chips: { title: string; label: string; selected: boolean; onPress: () => void }[] = [
-    ...S.LAST_DAYS.map((n) => ({ title: `${n}d`, label: `Last ${n} days`, selected: 'last' in choice && choice.last === n, onPress: () => onChoose({ last: n }) })),
-    { title: birth ? 'Since birth' : 'Everything', label: birth ? 'Since birth' : 'Everything', selected: 'since' in choice, onPress: () => onChoose({ since: 'birth' }) },
+    ...S.LAST_DAYS.map((n) => ({
+      title: `${n}d`,
+      label: `Last ${n} days`,
+      selected: 'last' in choice && choice.last === n,
+      onPress: () => onChoose({ last: n }),
+    })),
+    {
+      title: birth ? 'Since birth' : 'Everything',
+      label: birth ? 'Since birth' : 'Everything',
+      selected: 'since' in choice,
+      onPress: () => onChoose({ since: 'birth' }),
+    },
   ];
   const picked = 'start' in choice;
   const on = solid(c, c.ink);
   return (
     <View style={{ paddingBottom: 8 }}>
       <View style={{ flexDirection: 'row', alignItems: 'center', paddingRight: 20 }}>
-        <ScrollView horizontal showsHorizontalScrollIndicator={false} style={{ flex: 1 }} contentContainerStyle={{ paddingLeft: 20, paddingRight: 8, gap: 8, paddingVertical: 8 }} accessibilityRole="radiogroup" accessibilityLabel="Range">
+        <ScrollView
+          horizontal
+          showsHorizontalScrollIndicator={false}
+          style={{ flex: 1 }}
+          contentContainerStyle={{ paddingLeft: 20, paddingRight: 8, gap: 8, paddingVertical: 8 }}
+          accessibilityRole="radiogroup"
+          accessibilityLabel="Range"
+        >
           {chips.map((ch) => (
             <Chip key={ch.title} {...ch} />
           ))}
@@ -236,7 +330,17 @@ function RangeChips({ choice, birth, dates, onChoose, onPick }: { choice: S.Rang
   );
 }
 
-function Chip({ title, label, selected, onPress }: { title: string; label: string; selected: boolean; onPress: () => void }) {
+function Chip({
+  title,
+  label,
+  selected,
+  onPress,
+}: {
+  title: string;
+  label: string;
+  selected: boolean;
+  onPress: () => void;
+}) {
   const c = usePalette();
   const on = solid(c, c.ink);
   return (

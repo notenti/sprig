@@ -17,14 +17,20 @@ let timer: ReturnType<typeof setTimeout> | undefined;
 
 export async function publishNow() {
   const log = entries();
-  syncReminders(log);
+  void syncReminders(log);
   const state = makeWidgetState(log);
   if (Platform.OS === 'ios') writeIOSSnapshot(state, getSettings());
   if (Platform.OS === 'android') {
     syncFeedNotification(state);
     await Promise.all([
-      requestWidgetUpdate({ widgetName: WIDGET_NAME, renderWidget: (info) => renderSinceLastFeed(state, info) }),
-      requestWidgetUpdate({ widgetName: QUICK_LOG_NAME, renderWidget: () => renderQuickLog(state) }),
+      requestWidgetUpdate({
+        widgetName: WIDGET_NAME,
+        renderWidget: (info) => renderSinceLastFeed(state, info),
+      }),
+      requestWidgetUpdate({
+        widgetName: QUICK_LOG_NAME,
+        renderWidget: () => renderQuickLog(state),
+      }),
     ]).catch(() => undefined);
   }
 }

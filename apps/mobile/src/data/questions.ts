@@ -5,7 +5,8 @@ import type { Entry, EventEntry } from './schema';
 export const isQuestion = (e: Entry): e is EventEntry & { kind: 'question' } => e.kind === 'question';
 
 /** Still to ask, in the order they were noted. */
-export const toAsk = (log: readonly Entry[]) => log.filter((e) => isQuestion(e) && e.askedAt === null).sort((a, b) => a.at - b.at) as EventEntry[];
+export const toAsk = (log: readonly Entry[]) =>
+  log.filter((e) => isQuestion(e) && e.askedAt === null).sort((a, b) => a.at - b.at) as EventEntry[];
 
 /** Asked, the latest first. */
 export const asked = (log: readonly Entry[]) =>

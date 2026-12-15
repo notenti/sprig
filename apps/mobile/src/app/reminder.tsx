@@ -24,7 +24,13 @@ export default function NewReminder() {
       }}
     >
       <Section header="What for">
-        <TextField value={title} onChangeText={setTitle} placeholder="Like vitamin D" autoFocus accessibilityLabel="What the reminder is for" />
+        <TextField
+          value={title}
+          onChangeText={setTitle}
+          placeholder="Like vitamin D"
+          autoFocus
+          accessibilityLabel="What the reminder is for"
+        />
       </Section>
       <Section>
         <Row label="At" last>

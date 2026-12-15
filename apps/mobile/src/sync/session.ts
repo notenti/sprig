@@ -88,7 +88,14 @@ let synced: string | null = null;
 let client: SyncClient | undefined;
 let status: SyncStatus = 'off';
 let syncedAt: number | null = null;
-let snapshot: SharingState = { user: null, label: null, household: null, status: 'off', syncedAt: null, logFromAnotherHousehold: false };
+let snapshot: SharingState = {
+  user: null,
+  label: null,
+  household: null,
+  status: 'off',
+  syncedAt: null,
+  logFromAnotherHousehold: false,
+};
 const listeners = new Set<() => void>();
 
 function emit() {
@@ -124,7 +131,8 @@ async function call<T>(path: string, init: RequestInit = {}, as: Account | null 
   }
   if (res.ok) return (res.status === 204 ? undefined : await res.json()) as T;
   const body = (await res.json().catch(() => ({}))) as { error?: ErrorCode };
-  const code = body.error && body.error in ERROR_STATUS ? body.error : res.status === 401 ? 'unauthorized' : 'server_error';
+  const code =
+    body.error && body.error in ERROR_STATUS ? body.error : res.status === 401 ? 'unauthorized' : 'server_error';
   // The session expired or was revoked: sign out quietly, the log stays.
   if (code === 'unauthorized' && as === account) await signOut();
   throw new SharingError(code);
@@ -172,7 +180,12 @@ let lastCheck = 0;
 let installed: string | undefined;
 function run(h: string) {
   if (!account) return;
-  const c = startSync(store, { server: account.server, token: account.token, household: h, install: installed });
+  const c = startSync(store, {
+    server: account.server,
+    token: account.token,
+    household: h,
+    install: installed,
+  });
   client = c;
   c.subscribe((s) => {
     if (client !== c) return;
@@ -182,7 +195,7 @@ function run(h: string) {
     emit();
     // Removed from the household, or a socket that keeps failing (the server refuses one for a
     // household the user left, household_changed): ask the server where this phone belongs now.
-    if (s === 'removed' || (s === 'offline' && Date.now() - lastCheck > 30_000)) checkMe();
+    if (s === 'removed' || (s === 'offline' && Date.now() - lastCheck > 30_000)) void checkMe();
   });
   status = c.status();
 }
@@ -208,7 +221,7 @@ export function startSharing(): Promise<void> {
 
 async function start() {
   AppState.addEventListener('change', (s) => {
-    if (s === 'active') checkMe();
+    if (s === 'active') void checkMe();
   });
   onPushToken((token) => registerDevice(token));
   try {
@@ -219,7 +232,12 @@ async function start() {
     const raw = await SecureStore.getItemAsync(KEY);
     const saved = raw ? (JSON.parse(raw) as Partial<Saved>) : null;
     if (saved?.server && saved.token && saved.user) {
-      account = { server: saved.server, token: saved.token, user: saved.user, label: saved.label ?? saved.user };
+      account = {
+        server: saved.server,
+        token: saved.token,
+        user: saved.user,
+        label: saved.label ?? saved.user,
+      };
       household = saved.household ?? null;
       if (household) run(household);
     } else if (raw) {
@@ -230,8 +248,8 @@ async function start() {
     // A broken saved session leaves the app working on its own.
   }
   emit();
-  checkMe();
-  registerDevice();
+  void checkMe();
+  void registerDevice();
 }
 
 /**
@@ -270,13 +288,17 @@ async function signedIn(next: Account) {
   emit();
   await checkMe();
   registered = undefined;
-  registerDevice();
+  void registerDevice();
 }
 
 /** Google, through Credential Manager. Rejects with code CANCELLED or NO_ACCOUNT, or a SharingError. */
 export async function signInGoogle(server = SERVER_URL) {
   const google = await signInWithGoogle(GOOGLE_SERVER_CLIENT_ID);
-  const res = await call<SignInResponse>('/auth/google', { method: 'POST', body: JSON.stringify({ idToken: google.idToken }) }, { server, token: '', user: '', label: '' });
+  const res = await call<SignInResponse>(
+    '/auth/google',
+    { method: 'POST', body: JSON.stringify({ idToken: google.idToken }) },
+    { server, token: '', user: '', label: '' },
+  );
   await signedIn({ server, token: res.session, user: res.user, label: google.email });
 }
 
@@ -284,13 +306,20 @@ export async function signInGoogle(server = SERVER_URL) {
 export async function signInApple(server = SERVER_URL) {
   let credential: AppleAuthentication.AppleAuthenticationCredential;
   try {
-    credential = await AppleAuthentication.signInAsync({ requestedScopes: [AppleAuthentication.AppleAuthenticationScope.EMAIL] });
+    credential = await AppleAuthentication.signInAsync({
+      requestedScopes: [AppleAuthentication.AppleAuthenticationScope.EMAIL],
+    });
   } catch (e) {
-    if ((e as { code?: string }).code === 'ERR_REQUEST_CANCELED') throw Object.assign(new Error('Cancelled'), { code: 'CANCELLED' });
+    if ((e as { code?: string }).code === 'ERR_REQUEST_CANCELED')
+      throw Object.assign(new Error('Cancelled'), { code: 'CANCELLED' });
     throw e;
   }
   if (!credential.identityToken) throw new SharingError('sign_in_failed');
-  const res = await call<SignInResponse>('/auth/apple', { method: 'POST', body: JSON.stringify({ idToken: credential.identityToken }) }, { server, token: '', user: '', label: '' });
+  const res = await call<SignInResponse>(
+    '/auth/apple',
+    { method: 'POST', body: JSON.stringify({ idToken: credential.identityToken }) },
+    { server, token: '', user: '', label: '' },
+  );
   // Apple sends the email itself only the first time; the token carries it (or a relay address) every time.
   const label = credential.email ?? emailIn(credential.identityToken) ?? res.user;
   await signedIn({ server, token: res.session, user: res.user, label });
@@ -342,11 +371,17 @@ export async function deleteAccount() {
     try {
       credential = await AppleAuthentication.signInAsync({ requestedScopes: [] });
     } catch (e) {
-      if ((e as { code?: string }).code === 'ERR_REQUEST_CANCELED') throw Object.assign(new Error('Cancelled'), { code: 'CANCELLED' });
+      if ((e as { code?: string }).code === 'ERR_REQUEST_CANCELED')
+        throw Object.assign(new Error('Cancelled'), { code: 'CANCELLED' });
       throw e;
     }
     if (!credential.identityToken || !credential.authorizationCode) throw new SharingError('sign_in_failed');
-    body = { apple: { idToken: credential.identityToken, authorizationCode: credential.authorizationCode } };
+    body = {
+      apple: {
+        idToken: credential.identityToken,
+        authorizationCode: credential.authorizationCode,
+      },
+    };
   }
   await call<void>('/account', { method: 'DELETE', body: JSON.stringify(body) });
   // The server forgot this phone's push token with the account; signing out sends a harmless second removal.
@@ -362,7 +397,10 @@ export async function createHousehold() {
 export const createInvite = () => call<InviteResponse>('/household/invite', { method: 'POST' });
 
 export async function joinHousehold(code: string) {
-  const { household: h } = await call<HouseholdResponse>('/household/join', { method: 'POST', body: JSON.stringify({ code }) });
+  const { household: h } = await call<HouseholdResponse>('/household/join', {
+    method: 'POST',
+    body: JSON.stringify({ code }),
+  });
   await follow(h);
 }
 

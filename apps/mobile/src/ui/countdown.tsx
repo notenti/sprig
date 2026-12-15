@@ -1,7 +1,13 @@
 // A small ring that unwinds as a wait runs out: in the Diaper row's Done while the details wait, and in a just-ended
 // sleep's Undo. It says the button is going away on its own, and how soon.
 import { useEffect } from 'react';
-import Reanimated, { Easing, type SharedValue, useAnimatedProps, useSharedValue, withTiming } from 'react-native-reanimated';
+import Reanimated, {
+  Easing,
+  type SharedValue,
+  useAnimatedProps,
+  useSharedValue,
+  withTiming,
+} from 'react-native-reanimated';
 import Svg, { Circle } from 'react-native-svg';
 
 const RING_R = 8;

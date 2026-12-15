@@ -142,14 +142,14 @@ What you record is a baby's health record, so it's treated like one:
 Sprig is an [Expo](https://expo.dev) app with an optional [Cloudflare Worker](https://workers.cloudflare.com)
 for sharing, in one npm workspace:
 
-| Path | What's there |
-| --- | --- |
-| [`apps/mobile/`](apps/mobile) | The app for iPhone and Android: React Native, Expo Router, TinyBase on SQLite, SwiftUI widgets |
-| [`apps/server/`](apps/server) | The Worker and Durable Object that keep a household's phones in step |
-| [`apps/web/`](apps/web) | The website, [sprigbaby.app](https://sprigbaby.app): home, privacy, support |
-| [`packages/shared/`](packages/shared) | The entry schema and API types both use |
-| [`docs/`](docs) | Features, design, architecture, releasing |
-| [`BACKLOG.md`](BACKLOG.md) | The to-do list |
+| Path                                  | What's there                                                                                   |
+| ------------------------------------- | ---------------------------------------------------------------------------------------------- |
+| [`apps/mobile/`](apps/mobile)         | The app for iPhone and Android: React Native, Expo Router, TinyBase on SQLite, SwiftUI widgets |
+| [`apps/server/`](apps/server)         | The Worker and Durable Object that keep a household's phones in step                           |
+| [`apps/web/`](apps/web)               | The website, [sprigbaby.app](https://sprigbaby.app): home, privacy, support                    |
+| [`packages/shared/`](packages/shared) | The entry schema and API types both use                                                        |
+| [`docs/`](docs)                       | Features, design, architecture, releasing                                                      |
+| [`BACKLOG.md`](BACKLOG.md)            | The to-do list                                                                                 |
 
 You need Node 22+, JDK 17, the Android SDK (platform 36, NDK 28.2) and, for iOS, Xcode 26 with
 CocoaPods. Then, from the repository root:
@@ -177,9 +177,11 @@ npx expo run:android            # debug build on an emulator or a phone over USB
 
 ### Checks
 
-Every pull request runs `.github/workflows/checks.yml`: type checks, lint, and the tests of the
-shared package and the Worker (which run real TinyBase clients against it over WebSockets). Locally:
-`npm run typecheck`, `npm test`, and `npx expo lint` in `apps/mobile`. The app has no automated UI
+Every pull request runs `.github/workflows/checks.yml`: type checks, formatting and lint, and the tests of the
+shared package and the Worker (which run real TinyBase clients against it over WebSockets). Locally, at the
+repo root: `npm run typecheck`, `npm test`, and `npm run check` (`npm run fix` fixes what it can). Formatting
+(Oxfmt) and lint (Oxlint, type-aware) come from [Vite+](https://viteplus.dev), set up once for every
+workspace in `vite.config.ts`; a pre-commit hook formats and lints the staged files. The app has no automated UI
 tests, so a change is checked in the running app on the Android emulator and the iOS Simulator, light and dark.
 `npm run verify` sets that up on a simulator of its own, with a local Worker and a made-up second parent
 ([docs/verifying.md](docs/verifying.md)).

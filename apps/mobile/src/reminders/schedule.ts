@@ -26,14 +26,20 @@ export type Planned = { id: string; at: number; title: string; body: string };
 /** When the next feed is due: `minutes` after the last feed started, nursing or bottle. Null with no feed yet or
  * while one runs, bottle included. Today shows it as "Due by", and the feed reminder goes off then. */
 export function feedDue(log: readonly Entry[], feed: Reminders['feed']): { at: number; from: number } | null {
-  if (log.some((e) => (isFeed(e) && feedIsActive(e)) || (e.kind === 'bottle' && eventIsRunning(e as EventEntry)))) return null;
+  if (log.some((e) => (isFeed(e) && feedIsActive(e)) || (e.kind === 'bottle' && eventIsRunning(e)))) return null;
   const last = log.find((e) => isFeed(e) || isFinishedBottle(e));
   return last ? { at: last.at + feed.minutes * MIN, from: last.at } : null;
 }
 
 /** The reminders due after `now`, from the log, this phone's settings and the household's one-off reminders. Pure,
  * so it can be tested and shown. */
-export function plannedReminders(log: readonly Entry[], r: Reminders, custom: readonly Reminder[], babyName: string, now = Date.now()): Planned[] {
+export function plannedReminders(
+  log: readonly Entry[],
+  r: Reminders,
+  custom: readonly Reminder[],
+  babyName: string,
+  now = Date.now(),
+): Planned[] {
   const out: Planned[] = [];
   const who = babyName || 'the baby';
   if (r.feed.on) {
@@ -57,7 +63,12 @@ export function plannedReminders(log: readonly Entry[], r: Reminders, custom: re
   }
   if (r.medicine.on) {
     for (const dose of nextDoses(log)) {
-      out.push({ id: `medicine-${dose.name.toLowerCase()}`, at: dose.at, title: dose.name, body: `The next dose is allowed now.` });
+      out.push({
+        id: `medicine-${dose.name.toLowerCase()}`,
+        at: dose.at,
+        title: dose.name,
+        body: `The next dose is allowed now.`,
+      });
     }
     // On a schedule: each time a dose is due over the next two days, but not one already given (early).
     for (const { medicine, at } of dueDoses(log, now, now + 48 * 60 * MIN)) {
@@ -83,7 +94,12 @@ export function plannedReminders(log: readonly Entry[], r: Reminders, custom: re
     if (plan) {
       let bed = startOfDay(now) + plan.bedtime * MIN;
       if (bed - r.windDown.minutes * MIN <= now) bed += 24 * 60 * MIN;
-      out.push({ id: 'bedtime', at: bed - r.windDown.minutes * MIN, title: 'Bedtime soon', body: `Bedtime is ${time(bed)}.` });
+      out.push({
+        id: 'bedtime',
+        at: bed - r.windDown.minutes * MIN,
+        title: 'Bedtime soon',
+        body: `Bedtime is ${time(bed)}.`,
+      });
     }
   }
   // A bottle being fed reminds at its use-by on every phone, with no switch: it's over within the hour or two.
@@ -97,7 +113,13 @@ export function plannedReminders(log: readonly Entry[], r: Reminders, custom: re
       body: `Started at ${time(bottle.at)}. ${bottleRule(bottle.contents)}`,
     });
   }
-  for (const c of custom) out.push({ id: `custom-${c.id}`, at: c.at, title: c.title || 'Reminder', body: babyName ? babyName : 'Sprig' });
+  for (const c of custom)
+    out.push({
+      id: `custom-${c.id}`,
+      at: c.at,
+      title: c.title || 'Reminder',
+      body: babyName ? babyName : 'Sprig',
+    });
   // Whole seconds, as the system keeps them; and not one due in the next moment, which it would refuse.
   return out
     .map((p) => ({ ...p, at: Math.round(p.at / 1000) * 1000 }))
@@ -112,22 +134,33 @@ export async function askForReminders(): Promise<boolean> {
   const current = await Notifications.getPermissionsAsync();
   if (current.granted) return (permission = true);
   if (!current.canAskAgain) return (permission = false);
-  const asked = await Notifications.requestPermissionsAsync({ ios: { allowAlert: true, allowSound: true, allowBadge: false } });
+  const asked = await Notifications.requestPermissionsAsync({
+    ios: { allowAlert: true, allowSound: true, allowBadge: false },
+  });
   return (permission = asked.granted);
 }
 
 let channelMade = false;
 async function channel() {
   if (Platform.OS !== 'android' || channelMade) return;
-  await Notifications.setNotificationChannelAsync(CHANNEL, { name: 'Reminders', importance: AndroidImportance.HIGH });
+  await Notifications.setNotificationChannelAsync(CHANNEL, {
+    name: 'Reminders',
+    importance: AndroidImportance.HIGH,
+  });
   channelMade = true;
 }
 
 Notifications.setNotificationHandler({
-  handleNotification: async () => ({ shouldShowBanner: true, shouldShowList: true, shouldPlaySound: true, shouldSetBadge: false }),
+  handleNotification: async () => ({
+    shouldShowBanner: true,
+    shouldShowList: true,
+    shouldPlaySound: true,
+    shouldSetBadge: false,
+  }),
 });
 
-const runningBottle = (log: readonly Entry[]) => log.find((e): e is EventEntry => e.kind === 'bottle' && eventIsRunning(e as EventEntry));
+const runningBottle = (log: readonly Entry[]) =>
+  log.find((e): e is EventEntry => e.kind === 'bottle' && eventIsRunning(e));
 
 const anyOn = (r: Reminders, custom: readonly Reminder[], log: readonly Entry[], now: number) =>
   r.feed.on || r.medicine.on || r.windDown.on || custom.some((c) => c.at > now) || !!runningBottle(log);
@@ -167,7 +200,11 @@ async function sync(log: readonly Entry[]) {
     await Notifications.scheduleNotificationAsync({
       identifier,
       content: { title: p.title, body: p.body, sound: true, data: { at: p.at } },
-      trigger: { type: Notifications.SchedulableTriggerInputTypes.DATE, date: p.at, channelId: CHANNEL },
+      trigger: {
+        type: Notifications.SchedulableTriggerInputTypes.DATE,
+        date: p.at,
+        channelId: CHANNEL,
+      },
     }).catch((error) => {
       if (__DEV__) console.warn('Reminder not scheduled', identifier, error);
     });

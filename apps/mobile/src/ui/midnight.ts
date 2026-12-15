@@ -24,6 +24,12 @@ export function nextNightChange(d: Date, from: number, to: number): Date {
 
 /** Chosen in Settings › Display › Appearance, or in its hours (10 PM to 6 AM unless changed) unless
  * Appearance is Light or the schedule is off. */
-export function isMidnight(s: Pick<Settings, 'appearance' | 'midnightAtNight' | 'midnightFrom' | 'midnightTo'>, now: Date): boolean {
-  return s.appearance === 'midnight' || (s.midnightAtNight && s.appearance !== 'light' && isNightHour(now, s.midnightFrom, s.midnightTo));
+export function isMidnight(
+  s: Pick<Settings, 'appearance' | 'midnightAtNight' | 'midnightFrom' | 'midnightTo'>,
+  now: Date,
+): boolean {
+  return (
+    s.appearance === 'midnight' ||
+    (s.midnightAtNight && s.appearance !== 'light' && isNightHour(now, s.midnightFrom, s.midnightTo))
+  );
 }

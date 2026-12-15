@@ -79,4 +79,3 @@ The link opens `sprigbaby.app/c/<token>`, which the website redirects to the syn
 token from the address and asks `/c/<token>/data`. Allo comes from the Worker's static assets (`apps/server/public`,
 links to the website's font). Coming up works out a scheduled medicine's due times in the caregiver's browser, by
 the same windows as `packages/shared/src/doses.ts`.
-

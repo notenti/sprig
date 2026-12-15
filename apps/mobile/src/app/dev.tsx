@@ -45,7 +45,7 @@ async function act(p: Params) {
   }
 }
 
-function writeState(p: Params, error: string | null) {
+async function writeState(p: Params, error: string | null) {
   const state = {
     nonce: p.nonce ?? null,
     action: p.do ?? 'state',
@@ -56,7 +56,7 @@ function writeState(p: Params, error: string | null) {
     values: store.getValues(),
     tables: store.getTables(),
   };
-  new File(Paths.document, 'verify-state.json').write(JSON.stringify(state, null, 2));
+  await new File(Paths.document, 'verify-state.json').write(JSON.stringify(state, null, 2));
 }
 
 export default function Dev() {
@@ -67,18 +67,21 @@ export default function Dev() {
       router.replace('/');
       return;
     }
-    act(params)
-      .then(() => null, (e: unknown) => (e instanceof Error ? e.message : String(e)))
-      .then((error) => {
+    void act(params)
+      .then(
+        () => null,
+        (e: unknown) => (e instanceof Error ? e.message : String(e)),
+      )
+      .then(async (error) => {
         try {
-          writeState(params, error);
+          await writeState(params, error);
         } catch (e) {
           console.warn('sprig://dev could not write its state file', e);
         }
         router.replace((params.to as never) ?? '/');
       });
     // Runs once per link: a new link with new params mounts a new screen.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
+    // oxlint-disable-next-line react/exhaustive-deps
   }, [params.nonce, params.do]);
   return null;
 }

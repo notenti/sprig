@@ -75,7 +75,14 @@ export function Sharing({ code, join }: { code?: InviteCode; join?: boolean }) {
   const joining = join || !!code;
   if (!s.user) return <SignIn code={code} joining={joining} />;
   const [title, sub] = !s.household
-    ? ['Signed in', code ? 'Join your partner with their code.' : joining ? 'Enter the code your partner sent you.' : 'Start sharing, or join your partner.']
+    ? [
+        'Signed in',
+        code
+          ? 'Join your partner with their code.'
+          : joining
+            ? 'Enter the code your partner sent you.'
+            : 'Start sharing, or join your partner.',
+      ]
     : s.status === 'offline' && s.syncedAt
       ? ['Offline', `Last synced ${dateTime(s.syncedAt)}. Changes sync when the connection is back.`]
       : STATUS[s.status];
@@ -92,14 +99,37 @@ export function Sharing({ code, join }: { code?: InviteCode; join?: boolean }) {
           <Hairline />
           {s.household && (
             <>
-              <SettingsRow glyph="share" title="Caregivers" value="Links, no app needed" onPress={() => router.push('/settings/caregivers')} />
+              <SettingsRow
+                glyph="share"
+                title="Caregivers"
+                value="Links, no app needed"
+                onPress={() => router.push('/settings/caregivers')}
+              />
               <WhoDidWhatRow />
               <SettingsRow glyph="back" title="Leave household" onPress={confirmLeave} action />
-              <SettingsRow glyph="trash" title="Stop sharing" value="For everyone" onPress={() => confirmDelete()} action />
+              <SettingsRow
+                glyph="trash"
+                title="Stop sharing"
+                value="For everyone"
+                onPress={() => confirmDelete()}
+                action
+              />
             </>
           )}
-          <SettingsRow glyph="close" title="Sign out" value={s.label ?? undefined} onPress={() => attempt(signOut)} action />
-          <SettingsRow glyph="trash" title="Delete account" onPress={() => confirmDeleteAccount(!!s.household)} action last />
+          <SettingsRow
+            glyph="close"
+            title="Sign out"
+            value={s.label ?? undefined}
+            onPress={() => attempt(signOut)}
+            action
+          />
+          <SettingsRow
+            glyph="trash"
+            title="Delete account"
+            onPress={() => confirmDeleteAccount(!!s.household)}
+            action
+            last
+          />
         </View>
       )}
     </View>
@@ -112,7 +142,15 @@ function WhoDidWhatRow() {
   const { whoDidWhat } = useSettings();
   return (
     <>
-      <View style={{ flexDirection: 'row', alignItems: 'center', gap: 14, minHeight: 56, paddingVertical: 8 }}>
+      <View
+        style={{
+          flexDirection: 'row',
+          alignItems: 'center',
+          gap: 14,
+          minHeight: 56,
+          paddingVertical: 8,
+        }}
+      >
         <Icon name="history" role="lead" color={c.ink} />
         <View style={{ flex: 1 }}>
           <Text variant="body" weight={500}>
@@ -160,7 +198,11 @@ function SignIn({ code, joining }: { code?: InviteCode; joining: boolean }) {
           <SectionHead title="How it works" />
           <View style={{ gap: 10 }}>
             <Step n={1}>You each sign in with Apple or Google. Sprig doesn’t keep your name or email.</Step>
-            <Step n={2}>{joining ? 'Your partner starts sharing and sends you an invite.' : 'One of you starts sharing and sends the other an invite.'}</Step>
+            <Step n={2}>
+              {joining
+                ? 'Your partner starts sharing and sends you an invite.'
+                : 'One of you starts sharing and sends the other an invite.'}
+            </Step>
             <Step n={3}>Open the invite or enter its code, and you both see the same baby.</Step>
           </View>
         </View>
@@ -182,15 +224,17 @@ function SignInButtons() {
         // Apple's own button, as its guidelines ask: black on light, white on dark.
         <AppleAuthentication.AppleAuthenticationButton
           buttonType={AppleAuthentication.AppleAuthenticationButtonType.SIGN_IN}
-          buttonStyle={dark ? AppleAuthentication.AppleAuthenticationButtonStyle.WHITE : AppleAuthentication.AppleAuthenticationButtonStyle.BLACK}
+          buttonStyle={
+            dark
+              ? AppleAuthentication.AppleAuthenticationButtonStyle.WHITE
+              : AppleAuthentication.AppleAuthenticationButtonStyle.BLACK
+          }
           cornerRadius={CORNER}
           style={{ height: 48 }}
           onPress={() => attempt(() => signInApple())}
         />
       )}
-      {canSignInWithGoogle && (
-        <GoogleSignInButton onPress={() => attempt(() => signInGoogle())} />
-      )}
+      {canSignInWithGoogle && <GoogleSignInButton onPress={() => attempt(() => signInGoogle())} />}
     </View>
   );
 }
@@ -201,17 +245,31 @@ function DebugSignIn() {
   const [token, setToken] = useState('');
   if (!__DEV__) return null;
   return (
-        <View style={{ gap: 4, paddingTop: 16 }}>
-          <Hairline />
-          <Text variant="footnote" weight={600} tone="secondary" style={{ paddingTop: 12 }}>
-            Debug
-          </Text>
-          <TextField value={url} onChangeText={setUrl} placeholder="Server" autoCapitalize="none" autoCorrect={false} accessibilityLabel="Server" />
-          <TextField value={token} onChangeText={setToken} placeholder="Session token" autoCapitalize="none" autoCorrect={false} accessibilityLabel="Session token" />
-          <LineButton disabled={!url || !token} onPress={() => attempt(() => signInWithSession(url.trim(), token.trim()))}>
-            <ButtonLabel title="Sign in with a session (debug)" center />
-          </LineButton>
-        </View>
+    <View style={{ gap: 4, paddingTop: 16 }}>
+      <Hairline />
+      <Text variant="footnote" weight={600} tone="secondary" style={{ paddingTop: 12 }}>
+        Debug
+      </Text>
+      <TextField
+        value={url}
+        onChangeText={setUrl}
+        placeholder="Server"
+        autoCapitalize="none"
+        autoCorrect={false}
+        accessibilityLabel="Server"
+      />
+      <TextField
+        value={token}
+        onChangeText={setToken}
+        placeholder="Session token"
+        autoCapitalize="none"
+        autoCorrect={false}
+        accessibilityLabel="Session token"
+      />
+      <LineButton disabled={!url || !token} onPress={() => attempt(() => signInWithSession(url.trim(), token.trim()))}>
+        <ButtonLabel title="Sign in with a session (debug)" center />
+      </LineButton>
+    </View>
   );
 }
 
@@ -300,7 +358,15 @@ function inviteMessage(code: InviteCode) {
     : `Join me in Sprig: enter ${typed} in Settings › Sharing.`;
 }
 
-function Household({ invite, setInvite, linkIgnored }: { invite: Invite | null; setInvite: (i: Invite) => void; linkIgnored: boolean }) {
+function Household({
+  invite,
+  setInvite,
+  linkIgnored,
+}: {
+  invite: Invite | null;
+  setInvite: (i: Invite) => void;
+  linkIgnored: boolean;
+}) {
   const c = usePalette();
   return (
     <View style={{ gap: 8 }}>
@@ -311,18 +377,30 @@ function Household({ invite, setInvite, linkIgnored }: { invite: Invite | null; 
       )}
       {invite ? (
         <View style={{ gap: 6, paddingVertical: 8 }}>
-          <Text variant="largeTitle" weight={600} figures selectable accessibilityLabel={`Invite code ${[...invite.code].join(' ')}`}>
+          <Text
+            variant="largeTitle"
+            weight={600}
+            figures
+            selectable
+            accessibilityLabel={`Invite code ${[...invite.code].join(' ')}`}
+          >
             {formatInviteCode(invite.code)}
           </Text>
           <Text variant="footnote" tone="secondary">
             Your partner opens the link, or enters the code in Settings › Sharing. It works once, for 48 hours.
           </Text>
-          <LineButton look={{ kind: 'solid', color: c.ink }} onPress={() => Share.share({ message: inviteMessage(invite.code) })}>
+          <LineButton
+            look={{ kind: 'solid', color: c.ink }}
+            onPress={() => Share.share({ message: inviteMessage(invite.code) })}
+          >
             <ButtonLabel title="Send invite" glyph="share" color={solid(c, c.ink).ink} center />
           </LineButton>
         </View>
       ) : (
-        <LineButton look={{ kind: 'solid', color: c.ink }} onPress={() => attempt(async () => setInvite(await createInvite()))}>
+        <LineButton
+          look={{ kind: 'solid', color: c.ink }}
+          onPress={() => attempt(async () => setInvite(await createInvite()))}
+        >
           <ButtonLabel title="Invite a partner" glyph="plus" color={solid(c, c.ink).ink} center />
         </LineButton>
       )}
@@ -338,8 +416,9 @@ function confirmLeave() {
       onPress: () =>
         leaveHousehold().catch((e) => {
           // The last one in can't leave: the household would be left with no one to delete it.
-          if (e instanceof SharingError && e.code === 'last_member') confirmDelete('You’re the only one in this household. ');
-          else attempt(() => Promise.reject(e));
+          if (e instanceof SharingError && e.code === 'last_member')
+            confirmDelete('You’re the only one in this household. ');
+          else void attempt(() => Promise.reject(e));
         }),
     },
   ]);
@@ -362,7 +441,11 @@ function confirmDelete(lead = '') {
     `${lead}This deletes the household and its shared copy from the server, for everyone in it. It can’t be undone. Each phone keeps everything logged so far.`,
     [
       { text: 'Cancel', style: 'cancel' },
-      { text: 'Stop for everyone', style: 'destructive', onPress: () => attempt(deleteHousehold) },
+      {
+        text: 'Stop for everyone',
+        style: 'destructive',
+        onPress: () => attempt(deleteHousehold),
+      },
     ],
   );
 }

@@ -65,7 +65,10 @@ export function rhythm(log: readonly Entry[], i: Interval, now: number): Rhythm 
     if (e.at >= to) continue;
     if (e.at < from) break;
     if (isEvent(e) && e.kind === 'sleep') {
-      sleeps.push({ start: e.at, end: eventIsRunning(e) ? now : e.at + (e.durationSeconds ?? 0) * 1000 });
+      sleeps.push({
+        start: e.at,
+        end: eventIsRunning(e) ? now : e.at + (e.durationSeconds ?? 0) * 1000,
+      });
     } else if (isEvent(e) && e.kind === 'bottle') {
       feeds.push({ at: e.at, left: 0, right: 0, bottle: 1 });
     } else if (isFeed(e) && e.segments.length > 0) {
@@ -92,7 +95,7 @@ export function rhythm(log: readonly Entry[], i: Interval, now: number): Rhythm 
     if (k !== undefined) logged[k] = 1;
   }
   for (const sl of sleeps) {
-    for (let t = Math.max(sl.start, i.start); t < Math.min(sl.end, i.end); ) {
+    for (let t = Math.max(sl.start, i.start); t < Math.min(sl.end, i.end);) {
       const day = startOfDay(t);
       const k = index.get(day);
       const next = Math.min(sl.end, addDays(day, 1));
@@ -132,7 +135,9 @@ export function rhythm(log: readonly Entry[], i: Interval, now: number): Rhythm 
   }
   const byHour = sums.map((sum, h) => {
     const of = days.filter((d, k) => logged[k] && d + h * HOUR <= now).length;
-    return of ? { left: sum.left / of, right: sum.right / of, bottle: sum.bottle / of } : { left: 0, right: 0, bottle: 0 };
+    return of
+      ? { left: sum.left / of, right: sum.right / of, bottle: sum.bottle / of }
+      : { left: 0, right: 0, bottle: 0 };
   });
 
   // The nights: each day's evening, 7 pm to 6 am the next morning.

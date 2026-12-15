@@ -8,13 +8,24 @@ import { Hairline } from '../../ui/components';
 import { type Glyph } from '../../ui/glyphs';
 import { Icon, Text, usePalette } from '../../ui/theme';
 
-export function SettingsPage({ title, intro, children, onBack }: { title: string; intro?: string; children: ReactNode; onBack?: () => void }) {
+export function SettingsPage({
+  title,
+  intro,
+  children,
+  onBack,
+}: {
+  title: string;
+  intro?: string;
+  children: ReactNode;
+  onBack?: () => void;
+}) {
   const { divider, scrollProps } = useHeaderDivider();
   const c = usePalette();
   return (
     <View style={{ flex: 1, backgroundColor: c.paper }}>
       <ScreenHeader divider={divider} title={title} onBack={onBack} />
-      <ScrollView {...scrollProps}
+      <ScrollView
+        {...scrollProps}
         contentInsetAdjustmentBehavior="automatic"
         style={{ flex: 1, backgroundColor: c.paper }}
         contentContainerStyle={{ paddingHorizontal: 20, paddingBottom: 40 }}
@@ -56,7 +67,13 @@ export function SettingsRow({
         onPress={onPress}
         accessibilityRole="button"
         accessibilityLabel={value ? `${title}, ${value}` : title}
-        style={{ flexDirection: 'row', alignItems: 'center', gap: 14, minHeight: 56, paddingVertical: stacked ? 12 : 8 }}
+        style={{
+          flexDirection: 'row',
+          alignItems: 'center',
+          gap: 14,
+          minHeight: 56,
+          paddingVertical: stacked ? 12 : 8,
+        }}
       >
         <Icon name={glyph} role="lead" color={c.ink} />
         {stacked ? (
@@ -76,7 +93,12 @@ export function SettingsRow({
               {title}
             </Text>
             {value && (
-              <Text variant="subheadline" tone="secondary" numberOfLines={1} style={{ flexShrink: 1, textAlign: 'right' }}>
+              <Text
+                variant="subheadline"
+                tone="secondary"
+                numberOfLines={1}
+                style={{ flexShrink: 1, textAlign: 'right' }}
+              >
                 {value}
               </Text>
             )}

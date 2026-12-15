@@ -21,7 +21,19 @@ import { DayTaps } from './DayTaps';
 import * as S from './stats';
 import type { Trends } from './Topics';
 
-export function Summary({ log, trends, onOpen, openDay, openRange }: { log: readonly Entry[]; trends: Trends; onOpen: (group: Group) => void; openDay: (day: number) => void; openRange: (start: number, end: number) => void }) {
+export function Summary({
+  log,
+  trends,
+  onOpen,
+  openDay,
+  openRange,
+}: {
+  log: readonly Entry[];
+  trends: Trends;
+  onOpen: (group: Group) => void;
+  openDay: (day: number) => void;
+  openRange: (start: number, end: number) => void;
+}) {
   const p = usePalette();
   const c = trends.totals;
   const s = c.current.summary;
@@ -63,10 +75,24 @@ export function Summary({ log, trends, onOpen, openDay, openRange }: { log: read
       {(s.avgIntervalSec !== null || s.longestStretchSec !== null) && (
         <Tiles>
           <Stat value={s.avgIntervalSec !== null ? duration(s.avgIntervalSec) : '–'} label="Between feeds" wide />
-          <Stat value={s.longestStretchSec !== null ? duration(s.longestStretchSec) : '–'} label="Longest stretch" wide />
+          <Stat
+            value={s.longestStretchSec !== null ? duration(s.longestStretchSec) : '–'}
+            label="Longest stretch"
+            wide
+          />
         </Tiles>
       )}
-      {mini('Nursing time', mins, days.map((d) => ({ day: d.day, stacks: [{ value: d.leftMin, color: p.pine }, { value: d.rightMin, color: p.amber }] })))}
+      {mini(
+        'Nursing time',
+        mins,
+        days.map((d) => ({
+          day: d.day,
+          stacks: [
+            { value: d.leftMin, color: p.pine },
+            { value: d.rightMin, color: p.amber },
+          ],
+        })),
+      )}
       {s.bottles + v.pumps > 0 && (
         <Tiles>
           {s.bottles > 0 && <Stat value={number(per(s.bottles))} label="Bottles" color={p.heather} />}
@@ -74,8 +100,21 @@ export function Summary({ log, trends, onOpen, openDay, openRange }: { log: read
           {v.pumps > 0 && <Stat value={volume(per(v.pumpedML))} label="Pumped" />}
         </Tiles>
       )}
-      {v.bottleML > 0 && mini('Bottle volume', volume, vols.map((d) => ({ day: d.day, stacks: [{ value: d.breastMilkML + d.formulaML, color: p.heather }] })))}
-      {v.pumpedML > 0 && mini('Pumped', volume, vols.map((d) => ({ day: d.day, stacks: [{ value: d.pumpedML, color: nap }] })))}
+      {v.bottleML > 0 &&
+        mini(
+          'Bottle volume',
+          volume,
+          vols.map((d) => ({
+            day: d.day,
+            stacks: [{ value: d.breastMilkML + d.formulaML, color: p.heather }],
+          })),
+        )}
+      {v.pumpedML > 0 &&
+        mini(
+          'Pumped',
+          volume,
+          vols.map((d) => ({ day: d.day, stacks: [{ value: d.pumpedML, color: nap }] })),
+        )}
       {so.meals > 0 && (
         <Tiles>
           <Stat value={number(per(so.meals))} label="Solids" wide />
@@ -100,8 +139,29 @@ export function Summary({ log, trends, onOpen, openDay, openRange }: { log: read
           <Stat value={number(per(po.accidents))} label="Accidents" wide />
         </Tiles>
       )}
-      {mini('Pee and poop', (n) => String(Math.round(n)), days.map((d) => ({ day: d.day, stacks: [{ value: d.pee, color: p.rain }, { value: d.poop, color: p.bark }] })))}
-      {po.tries > 0 && mini('In the potty and accidents', (n) => String(Math.round(n)), days.map((d) => ({ day: d.day, stacks: [{ value: d.inPotty, color: p.iris }, { value: d.accidents, color: nap }] })))}
+      {mini(
+        'Pee and poop',
+        (n) => String(Math.round(n)),
+        days.map((d) => ({
+          day: d.day,
+          stacks: [
+            { value: d.pee, color: p.rain },
+            { value: d.poop, color: p.bark },
+          ],
+        })),
+      )}
+      {po.tries > 0 &&
+        mini(
+          'In the potty and accidents',
+          (n) => String(Math.round(n)),
+          days.map((d) => ({
+            day: d.day,
+            stacks: [
+              { value: d.inPotty, color: p.iris },
+              { value: d.accidents, color: nap },
+            ],
+          })),
+        )}
 
       <Section top={0} title="Sleep" sub={slept ? status : 'Not logged'} />
       <Tiles>
@@ -109,7 +169,18 @@ export function Summary({ log, trends, onOpen, openDay, openRange }: { log: read
         <Stat value={slept ? number(per(sleep.naps)) : '–'} label="Naps" />
         <Stat value={slept ? duration(sleep.longestSec) : '–'} label="Longest" wide />
       </Tiles>
-      {slept && mini('Night sleep and naps', duration, trends.sleep.days.map((d) => ({ day: d.day, stacks: [{ value: d.nightSec, color: p.ink }, { value: d.napSec, color: nap }] })))}
+      {slept &&
+        mini(
+          'Night sleep and naps',
+          duration,
+          trends.sleep.days.map((d) => ({
+            day: d.day,
+            stacks: [
+              { value: d.nightSec, color: p.ink },
+              { value: d.napSec, color: nap },
+            ],
+          })),
+        )}
 
       {care.tummySessions + care.baths > 0 && (
         <>
@@ -119,11 +190,26 @@ export function Summary({ log, trends, onOpen, openDay, openRange }: { log: read
             {/* A count for the whole range: "0.3 baths a day" reads oddly. */}
             <Stat value={String(care.baths)} label="Baths in all" wide />
           </Tiles>
-          {care.tummySec > 0 && mini('Tummy time', duration, careDays.map((d) => ({ day: d.day, stacks: [{ value: d.tummySec, color: nap }] })))}
+          {care.tummySec > 0 &&
+            mini(
+              'Tummy time',
+              duration,
+              careDays.map((d) => ({
+                day: d.day,
+                stacks: [{ value: d.tummySec, color: nap }],
+              })),
+            )}
         </>
       )}
 
-      {health.length > 0 && <Section top={0} title="Health" sub={healthLine(health)} action={<PillButton title="See all" label="Health, see all" chevron onPress={() => onOpen('health')} />} />}
+      {health.length > 0 && (
+        <Section
+          top={0}
+          title="Health"
+          sub={healthLine(health)}
+          action={<PillButton title="See all" label="Health, see all" chevron onPress={() => onOpen('health')} />}
+        />
+      )}
     </View>
   );
 }
@@ -142,7 +228,6 @@ function healthLine(entries: Entry[]) {
     .join(' · ');
 }
 
-
 const MINI_HEIGHT = 56;
 const WEEKLY_AFTER = 60;
 
@@ -158,7 +243,10 @@ function byWeek(bars: Bars, now: number): Bar[] {
     out.push({
       day: week[0].day,
       days: week.length,
-      stacks: week[0].stacks.map((x, k) => ({ color: x.color, value: week.reduce((t, b) => t + b.stacks[k].value, 0) / begun })),
+      stacks: week[0].stacks.map((x, k) => ({
+        color: x.color,
+        value: week.reduce((t, b) => t + b.stacks[k].value, 0) / begun,
+      })),
     });
   }
   return out;
@@ -168,7 +256,19 @@ function byWeek(bars: Bars, now: number): Bar[] {
  * so the bars mean something. A day that has passed with nothing logged keeps a thin stub, so it reads as none
  * rather than not yet; later days stay empty. Each day's bar opens that day; a week's bar shows that week.
  */
-function MiniBars({ title, fmt, bars, now, open }: { title: string; fmt: (v: number) => string; bars: Bar[]; now: number; open: (bar: Bar) => void }) {
+function MiniBars({
+  title,
+  fmt,
+  bars,
+  now,
+  open,
+}: {
+  title: string;
+  fmt: (v: number) => string;
+  bars: Bar[];
+  now: number;
+  open: (bar: Bar) => void;
+}) {
   const c = usePalette();
   const [width, setWidth] = useState(0);
   const totals = bars.map((b) => b.stacks.reduce((t, x) => t + x.value, 0));
@@ -185,13 +285,24 @@ function MiniBars({ title, fmt, bars, now, open }: { title: string; fmt: (v: num
   const highColor = bars[0]?.stacks[1]?.color ?? c.ink;
   const gap = bars.length > 20 ? 2 : bars.length > 10 ? 4 : 6;
   const bw = (width - gap * (bars.length - 1)) / bars.length;
-  const empty = bars.map((b, i) => (b.day <= now && totals[i] === 0 ? `M${i * (bw + gap)} ${MINI_HEIGHT - 2} h${bw} v2 h${-bw} Z` : '')).join(' ');
-  const whole = useAnimatedProps(() => ({ d: barsPath(mixed(tw), mixed(scale)[0], width, 'whole') }));
+  const empty = bars
+    .map((b, i) => (b.day <= now && totals[i] === 0 ? `M${i * (bw + gap)} ${MINI_HEIGHT - 2} h${bw} v2 h${-bw} Z` : ''))
+    .join(' ');
+  const whole = useAnimatedProps(() => ({
+    d: barsPath(mixed(tw), mixed(scale)[0], width, 'whole'),
+  }));
   const low = useAnimatedProps(() => ({ d: barsPath(mixed(tw), mixed(scale)[0], width, 'low') }));
   if (max === 0) return null;
   return (
     <View style={{ paddingBottom: 16 }}>
-      <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'baseline', paddingBottom: 6 }}>
+      <View
+        style={{
+          flexDirection: 'row',
+          justifyContent: 'space-between',
+          alignItems: 'baseline',
+          paddingBottom: 6,
+        }}
+      >
         <Text variant="footnote" tone="secondary">
           {title}
         </Text>
@@ -212,10 +323,18 @@ function MiniBars({ title, fmt, bars, now, open }: { title: string; fmt: (v: num
           gap={gap}
           can={(i) => bars[i].day <= now}
           onOpen={(i) => open(bars[i])}
-          hint={bars[0]?.days === 1 ? 'Swipe up or down to choose a day, double tap to open it' : 'Swipe up or down to choose a week, double tap to show it'}
+          hint={
+            bars[0]?.days === 1
+              ? 'Swipe up or down to choose a day, double tap to open it'
+              : 'Swipe up or down to choose a week, double tap to show it'
+          }
           label={(i) => {
             const b = bars[i];
-            const date = new Date(b.day).toLocaleDateString([], { weekday: b.days === 1 ? 'long' : undefined, month: 'long', day: 'numeric' });
+            const date = new Date(b.day).toLocaleDateString([], {
+              weekday: b.days === 1 ? 'long' : undefined,
+              month: 'long',
+              day: 'numeric',
+            });
             return `${b.days === 1 ? date : `The week from ${date}`}, ${totals[i] > 0 ? fmt(totals[i]) : 'none'}`;
           }}
         />
@@ -258,4 +377,3 @@ function barsPath(v: number[], max: number, width: number, part: 'whole' | 'low'
 function Tiles({ children }: { children: React.ReactNode }) {
   return <View style={{ flexDirection: 'row', gap: 8, paddingBottom: 16 }}>{children}</View>;
 }
-

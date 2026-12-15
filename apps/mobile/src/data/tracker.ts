@@ -7,7 +7,19 @@ import { randomUUID as uuid } from 'expo-crypto';
 import { entries, entriesTable, entry } from './log';
 import { other, runningSegment, totalSeconds, type DiaperKind, hasPee, hasPoop } from './model';
 import { activeFeed, lastEvent, runningEvent, suggestedSide } from './queries';
-import { MEDICINES, medicineToRow, MILESTONES, milestoneTickToRow, MILK_BAGS, milkBagToRow, REMINDERS, reminderToRow, timesCell, type EntryId, type Medicine } from '@sprig/shared';
+import {
+  MEDICINES,
+  medicineToRow,
+  MILESTONES,
+  milestoneTickToRow,
+  MILK_BAGS,
+  milkBagToRow,
+  REMINDERS,
+  reminderToRow,
+  timesCell,
+  type EntryId,
+  type Medicine,
+} from '@sprig/shared';
 import { authorCells } from './author';
 import { currentBaby } from './babies';
 import {
@@ -36,7 +48,7 @@ const newId = () => uuid().toLowerCase();
 function write(e: Entry) {
   const table = entriesTable();
   const by = store.hasRow(table, e.id) ? {} : authorCells();
-  store.setPartialRow(table, e.id, { ...entryToRow(e), ...by } as Record<string, never>);
+  store.setPartialRow(table, e.id, { ...entryToRow(e), ...by });
 }
 
 /** A blank event of a kind: every field present, nothing set. */
@@ -103,7 +115,15 @@ export function saveDiaper(id: string | null, f: DiaperFields) {
 export function logDiaper(type: DiaperKind, at = Date.now(), id?: string) {
   if (id && (!isEntryId(id) || store.hasRow(entriesTable(), id))) return;
   store.transaction(() => {
-    saveDiaper(id ?? null, { type, at, note: '', peeAmount: null, poopAmount: null, poopColor: null, poopConsistency: null });
+    saveDiaper(id ?? null, {
+      type,
+      at,
+      note: '',
+      peeAmount: null,
+      poopAmount: null,
+      poopColor: null,
+      poopConsistency: null,
+    });
     wake(at);
   });
 }
@@ -123,7 +143,7 @@ export function setDiaperDetail(id: string, detail: DiaperDetail) {
   if (detail.peeAmount !== undefined && e.pee) cells.peeAmount = detail.peeAmount;
   if (detail.poopAmount !== undefined && e.poop) cells.poopAmount = detail.poopAmount;
   if (detail.poopColor !== undefined && e.poop) cells.poopColor = detail.poopColor;
-  if (Object.keys(cells).length) store.setPartialRow(entriesTable(), id, cells as Record<string, never>);
+  if (Object.keys(cells).length) store.setPartialRow(entriesTable(), id, cells);
 }
 
 // MARK: Bottle, pumping, medicine, temperature, growth, tummy time, bath
@@ -172,7 +192,7 @@ export function keepSleeping(w: Woke) {
   const e = entry(w.id);
   if (!e || e.kind !== 'sleep' || runningEvent(entries(), 'sleep')) return;
   if (e.durationSeconds === null || Math.abs(e.at + e.durationSeconds * 1000 - w.at) > 1000) return;
-  store.setPartialRow(entriesTable(), w.id, { durationSeconds: null } as unknown as Record<string, never>);
+  store.setPartialRow(entriesTable(), w.id, { durationSeconds: null });
 }
 
 export function stopTimer(kind: 'tummyTime' | 'sleep', now = Date.now()) {
@@ -192,11 +212,18 @@ export function moveStart(id: string, at: number) {
 export function setSleepDetail(id: string, detail: Partial<Pick<EventEntry, 'place' | 'sleepQuality'>>) {
   const e = entry(id);
   if (!e || e.kind !== 'sleep' || !Object.keys(detail).length) return;
-  store.setPartialRow(entriesTable(), id, detail as Record<string, never>);
+  store.setPartialRow(entriesTable(), id, detail);
 }
 
 export const startTummyTime = (now = Date.now()) => startTimer('tummyTime', now);
 export const stopTummyTime = (now = Date.now()) => stopTimer('tummyTime', now);
+/** A sleep that was missed, added afterwards from History: a start and an end, both past. Returns its id. */
+export function logPastSleep(at: number, end: number): string {
+  const e = { ...blankEvent('sleep', at), durationSeconds: Math.max(60, (end - at) / 1000) };
+  write(e);
+  return e.id;
+}
+
 export const startSleep = (now = Date.now()) => startTimer('sleep', now);
 export const stopSleep = (now = Date.now()) => stopTimer('sleep', now);
 
@@ -278,7 +305,7 @@ export function turnOf(feed: FeedEntry, side: Side) {
  * has run a minute. Null for no limit (the feed's first turn). */
 export function earliestFor(feed: FeedEntry, side: Side): number | null {
   const t = turnOf(feed, side);
-  const ahead = t ? t.before : feed.segments.at(-1) ?? null;
+  const ahead = t ? t.before : (feed.segments.at(-1) ?? null);
   return ahead ? ahead.start + 60_000 : null;
 }
 
@@ -311,7 +338,9 @@ export function switchAt(side: Side, at: number) {
   // Never before the turn running then had a minute, and never later than now.
   const now = Date.now();
   const when = Math.min(now, Math.max(last.start + 60_000, at));
-  const segments = feed.segments.map((s, k) => (k === feed.segments.length - 1 && (s.end === null || s.end > when) ? { ...s, end: when } : s));
+  const segments = feed.segments.map((s, k) =>
+    k === feed.segments.length - 1 && (s.end === null || s.end > when) ? { ...s, end: when } : s,
+  );
   setSegments(feed, [...segments, { side, start: when, end: null }]);
 }
 
@@ -354,7 +383,7 @@ export function setQuestionText(id: string, text: string) {
 export function markAsked(id: string, asked: boolean, at = Date.now()) {
   const e = entry(id);
   if (e?.kind !== 'question') return;
-  store.setPartialRow(entriesTable(), id, { askedAt: asked ? at : null } as unknown as Record<string, never>);
+  store.setPartialRow(entriesTable(), id, { askedAt: asked ? at : null });
 }
 
 // MARK: Any entry
@@ -377,12 +406,15 @@ export const suggested = () => suggestedSide(entries());
  * Adds imported entries to a baby's table in one transaction, each row written whole. A row that's already there
  * (imported before, or synced from a partner who imported the same file) is left exactly as it is.
  */
-export function importEntries(table: string, rows: { id: string; row: Record<string, string | number | boolean | null> }[]): number {
+export function importEntries(
+  table: string,
+  rows: { id: string; row: Record<string, string | number | boolean | null> }[],
+): number {
   let added = 0;
   store.transaction(() => {
     for (const { id, row } of rows) {
       if (!isEntryId(id) || store.hasRow(table, id)) continue;
-      store.setPartialRow(table, id, row as Record<string, never>);
+      store.setPartialRow(table, id, row);
       added++;
     }
   });
@@ -392,19 +424,23 @@ export function importEntries(table: string, rows: { id: string; row: Record<str
 // MARK: Baby
 
 /** Changes a baby's details: the first baby's are the store values, a further baby's its row of `babies`. */
-export function setBaby(values: { name?: string; birthDate?: number | null; sex?: BabySex | null }, babyId: string | null = null) {
+export function setBaby(
+  values: { name?: string; birthDate?: number | null; sex?: BabySex | null },
+  babyId: string | null = null,
+) {
   if (babyId !== null) {
     const row: Record<string, string | null> = {};
     if (values.name !== undefined) row.name = values.name;
     if (values.birthDate !== undefined) row.birthDate = values.birthDate == null ? null : dateKey(values.birthDate);
     if (values.sex !== undefined) row.sex = values.sex;
-    if (store.hasRow(BABIES, babyId)) store.setPartialRow(BABIES, babyId, row as Record<string, never>);
+    if (store.hasRow(BABIES, babyId)) store.setPartialRow(BABIES, babyId, row);
     return;
   }
   store.transaction(() => {
     if (values.name !== undefined) store.setValue(VALUES.babyName, values.name);
-    if (values.birthDate !== undefined) store.setValue(VALUES.babyBirthDate, (values.birthDate == null ? null : dateKey(values.birthDate)) as never);
-    if (values.sex !== undefined) store.setValue(VALUES.babySex, values.sex as never);
+    if (values.birthDate !== undefined)
+      store.setValue(VALUES.babyBirthDate, values.birthDate == null ? null : dateKey(values.birthDate));
+    if (values.sex !== undefined) store.setValue(VALUES.babySex, values.sex);
   });
 }
 
@@ -432,7 +468,14 @@ export function logPotty(type: DiaperKind, outcome: PottyOutcome = 'potty', at =
   if (id && (!isEntryId(id) || store.hasRow(entriesTable(), id))) return;
   const e = blankEvent('potty', at);
   store.transaction(() => {
-    write({ ...e, id: (id ?? e.id) as typeof e.id, pee: hasPee(type), poop: hasPoop(type), outcome, prompted: lastEvent(entries(), 'potty')?.prompted ?? null });
+    write({
+      ...e,
+      id: id ?? e.id,
+      pee: hasPee(type),
+      poop: hasPoop(type),
+      outcome,
+      prompted: lastEvent(entries(), 'potty')?.prompted ?? null,
+    });
     wake(at);
   });
 }
@@ -454,7 +497,17 @@ export function logToilet(act: ToiletAct, result: DiaperKind, at = Date.now()): 
 /** A one-off reminder for the household: what it's for and when. Returns its id. */
 export function addReminder(at: number, title: string) {
   const id = newId();
-  store.setPartialRow(REMINDERS, id, reminderToRow({ id: id as EntryId, at, title: title.trim(), createdAt: Date.now(), deleted: false }) as Record<string, never>);
+  store.setPartialRow(
+    REMINDERS,
+    id,
+    reminderToRow({
+      id: id as EntryId,
+      at,
+      title: title.trim(),
+      createdAt: Date.now(),
+      deleted: false,
+    }),
+  );
   return id;
 }
 
@@ -468,8 +521,15 @@ export function removeReminder(id: string) {
 /** A bag into the freezer: how much (mL), when it was pumped, and the pump entry it came from, if any. Returns its id. */
 export function addBag(amountML: number, pumpedAt: number, pumpId: string | null = null) {
   const id = newId() as EntryId;
-  const row = milkBagToRow({ id, amountML, pumpedAt, pumpId: pumpId ?? undefined, createdAt: Date.now(), deleted: false });
-  store.setPartialRow(MILK_BAGS, id, row as Record<string, never>);
+  const row = milkBagToRow({
+    id,
+    amountML,
+    pumpedAt,
+    pumpId: pumpId ?? undefined,
+    createdAt: Date.now(),
+    deleted: false,
+  });
+  store.setPartialRow(MILK_BAGS, id, row);
   return id;
 }
 
@@ -479,13 +539,13 @@ export function updateBag(id: string, f: { amountML?: number; pumpedAt?: number 
   const row: Record<string, number> = {};
   if (f.amountML !== undefined) row.amountML = f.amountML;
   if (f.pumpedAt !== undefined) row.pumpedAt = f.pumpedAt;
-  store.setPartialRow(MILK_BAGS, id, row as Record<string, never>);
+  store.setPartialRow(MILK_BAGS, id, row);
 }
 
 /** Takes a bag out of the freezer, used or thrown out; null puts it back in. */
 export function takeOutBag(id: string, out: 'used' | 'thrownOut' | null, at = Date.now()) {
   if (!store.hasRow(MILK_BAGS, id)) return;
-  store.setPartialRow(MILK_BAGS, id, { out, outAt: out ? at : null } as unknown as Record<string, never>);
+  store.setPartialRow(MILK_BAGS, id, { out, outAt: out ? at : null });
 }
 
 /** Soft delete, for a bag added by mistake: gone from every phone's stash. */
@@ -511,9 +571,20 @@ const scheduleCells = (s: MedicineSchedule | null) => ({
 export function addMedicine(f: MedicineFields, babyId: string | null = currentBaby().id) {
   const id = newId() as EntryId;
   const gapHours = f.gapHours !== null && f.gapHours > 0 ? f.gapHours : undefined;
-  const m: Medicine = { id, name: f.name.trim(), dose: f.dose.trim(), gapHours, babyId: babyId ?? undefined, createdAt: Date.now(), deleted: false };
-  const row: Record<string, string | number | boolean | null> = { ...medicineToRow(m), ...scheduleCells(f.schedule ?? null) };
-  store.setPartialRow(MEDICINES, id, row as Record<string, never>);
+  const m: Medicine = {
+    id,
+    name: f.name.trim(),
+    dose: f.dose.trim(),
+    gapHours,
+    babyId: babyId ?? undefined,
+    createdAt: Date.now(),
+    deleted: false,
+  };
+  const row: Record<string, string | number | boolean | null> = {
+    ...medicineToRow(m),
+    ...scheduleCells(f.schedule ?? null),
+  };
+  store.setPartialRow(MEDICINES, id, row);
   return id;
 }
 
@@ -526,7 +597,7 @@ export function updateMedicine(id: string, f: Partial<MedicineFields> & { finish
   if (f.gapHours !== undefined) row.gapHours = f.gapHours !== null && f.gapHours > 0 ? f.gapHours : null;
   if (f.schedule !== undefined) Object.assign(row, scheduleCells(f.schedule));
   if (f.finished !== undefined) row.finished = f.finished;
-  store.setPartialRow(MEDICINES, id, row as Record<string, never>);
+  store.setPartialRow(MEDICINES, id, row);
 }
 
 /** Soft delete: gone from every phone's list. Its doses stay in History. */
@@ -549,7 +620,14 @@ export function tickMilestone(milestone: string, at = Date.now(), babyId: string
   store.setPartialRow(
     MILESTONES,
     id,
-    milestoneTickToRow({ id, milestone, at, babyId: babyId ?? undefined, createdAt: Date.now(), deleted: false }) as Record<string, never>,
+    milestoneTickToRow({
+      id,
+      milestone,
+      at,
+      babyId: babyId ?? undefined,
+      createdAt: Date.now(),
+      deleted: false,
+    }),
   );
   return id;
 }

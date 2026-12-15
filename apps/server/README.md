@@ -5,12 +5,12 @@ through the contract in [`packages/shared/src/api.ts`](../../packages/shared/src
 
 ## What runs
 
-| Part | Where | What it keeps |
-| --- | --- | --- |
-| Worker, `src/index.ts` | Every request | Nothing. It checks sign-in tokens and sessions, then calls the two Durable Objects. |
-| `Directory`, `src/directory.ts` | One Durable Object | Which household each user is in, each household's invite code, and failed join attempts from the past hour. |
-| `Household`, `src/household.ts` | One Durable Object per household | The log and the baby's name, sex and birth date, as a TinyBase MergeableStore in its SQLite. |
-| Caregiver page, `src/caregiver-page.ts` | `GET /c/<token>` | Nothing: one static page; its font is in `public/` (static assets). |
+| Part                                    | Where                            | What it keeps                                                                                               |
+| --------------------------------------- | -------------------------------- | ----------------------------------------------------------------------------------------------------------- |
+| Worker, `src/index.ts`                  | Every request                    | Nothing. It checks sign-in tokens and sessions, then calls the two Durable Objects.                         |
+| `Directory`, `src/directory.ts`         | One Durable Object               | Which household each user is in, each household's invite code, and failed join attempts from the past hour. |
+| `Household`, `src/household.ts`         | One Durable Object per household | The log and the baby's name, sex and birth date, as a TinyBase MergeableStore in its SQLite.                |
+| Caregiver page, `src/caregiver-page.ts` | `GET /c/<token>`                 | Nothing: one static page; its font is in `public/` (static assets).                                         |
 
 A user id is the sign-in provider's stable subject id, such as `google:1234`. The server stores no names, emails or
 profile photos. Deleting a household wipes its log for every member. The `Household` object then keeps one row with
@@ -20,13 +20,13 @@ the time of the delete, so that no phone can upload its copy of the log again.
 
 So a stranger can't fill the server's storage or keep it busy. Each is far past what a family does.
 
-| Limit | Where | Past it |
-| --- | --- | --- |
-| 120 requests a minute per user, sync connects included | `Directory.admit` (in memory) | 429 `too_many_requests` |
-| 10 households made a day per user | `Directory.createHousehold` | 429 `too_many_requests` |
-| 5 wrong invite codes an hour per user | `Directory.join` | 429 `too_many_attempts` |
-| 100,000 rows and 25 tables per household | `Household.canWriteCell` | the write is refused |
-| 4,000 characters in a text cell or value (`MAX_TEXT`) | `Household.canWriteCell`, `canWriteValue` | the write is refused |
+| Limit                                                  | Where                                     | Past it                 |
+| ------------------------------------------------------ | ----------------------------------------- | ----------------------- |
+| 120 requests a minute per user, sync connects included | `Directory.admit` (in memory)             | 429 `too_many_requests` |
+| 10 households made a day per user                      | `Directory.createHousehold`               | 429 `too_many_requests` |
+| 5 wrong invite codes an hour per user                  | `Directory.join`                          | 429 `too_many_attempts` |
+| 100,000 rows and 25 tables per household               | `Household.canWriteCell`                  | the write is refused    |
+| 4,000 characters in a text cell or value (`MAX_TEXT`)  | `Household.canWriteCell`, `canWriteValue` | the write is refused    |
 
 A refused write is undone on the phone that made it, like any other the server refuses, so the app's text fields stop
 at `MAX_TEXT` (`packages/shared/src/entries.ts`); the row and table limits are out of a family's reach.
@@ -53,15 +53,16 @@ at `MAX_TEXT` (`packages/shared/src/entries.ts`); the row and table limits are o
 
    ```json
    {
-   	"GOOGLE_CLIENT_IDS": "1234-web.apps.googleusercontent.com",
-   	"APPLE_CLIENT_IDS": "com.example.sprig",
-   	"SESSION_SECRET": "output of: openssl rand -base64 48"
+     "GOOGLE_CLIENT_IDS": "1234-web.apps.googleusercontent.com",
+     "APPLE_CLIENT_IDS": "com.example.sprig",
+     "SESSION_SECRET": "output of: openssl rand -base64 48"
    }
    ```
 
    Separate several ids with commas. An empty `GOOGLE_CLIENT_IDS` or `APPLE_CLIENT_IDS` turns that provider off. The
    server refuses every request when `SESSION_SECRET` is shorter than 32 characters. A new `SESSION_SECRET` signs
    every phone out.
+
 8. Optional: silent pushes, so a parent's change wakes the other phones to redraw their widgets (`src/push.ts`). Each
    platform is off until its secrets are in the file:
    - **iPhone (APNs)**: in the Apple Developer account, Keys › create a key with Apple Push Notifications service.
@@ -75,6 +76,7 @@ at `MAX_TEXT` (`packages/shared/src/entries.ts`); the row and table limits are o
 
    APNs only speaks HTTP/2. The local runtime's `fetch` can't, so pushes to iPhone only work deployed; check one after
    the first deploy with these secrets.
+
 9. Optional but needed for the App Store: revoking Sign in with Apple when someone deletes their account
    (`src/apple.ts`). In the Apple Developer account, Keys › create a key with Sign in with Apple, configured for the
    app's App ID. Add `APPLE_SIGNIN_KEY` (the `.p8` contents, newlines as `\n`), `APPLE_SIGNIN_KEY_ID` and

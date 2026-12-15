@@ -64,7 +64,7 @@ export default function ImportPreview() {
     setBusy(true);
     const added = runImport(preview);
     dropImport();
-    void haptic.logged();
+    haptic.logged();
     if (getSettings().welcomed) router.back();
     else {
       // Brought from Welcome: that's done now, so go on to Today with the history in it.
@@ -72,7 +72,10 @@ export default function ImportPreview() {
       router.dismissAll();
       router.replace('/');
     }
-    Alert.alert('Imported', added === 1 ? 'Added 1 entry from Huckleberry.' : `Added ${added.toLocaleString()} entries from Huckleberry.`);
+    Alert.alert(
+      'Imported',
+      added === 1 ? 'Added 1 entry from Huckleberry.' : `Added ${added.toLocaleString()} entries from Huckleberry.`,
+    );
   };
 
   return (
@@ -83,11 +86,22 @@ export default function ImportPreview() {
       <Section
         title={count === 0 ? 'Nothing new' : `${entriesWord(count)} to add`}
         sub={range}
-        footer={preview.alreadyHere > 0 ? `${entriesWord(preview.alreadyHere)} in the file ${preview.alreadyHere === 1 ? 'is' : 'are'} already here and won’t be added again.` : undefined}
+        footer={
+          preview.alreadyHere > 0
+            ? `${entriesWord(preview.alreadyHere)} in the file ${preview.alreadyHere === 1 ? 'is' : 'are'} already here and won’t be added again.`
+            : undefined
+        }
       >
         {counts.map(({ kind, count: n }, i) => (
           <View key={kind}>
-            <View style={{ flexDirection: 'row', alignItems: 'center', minHeight: 44, paddingVertical: 8 }}>
+            <View
+              style={{
+                flexDirection: 'row',
+                alignItems: 'center',
+                minHeight: 44,
+                paddingVertical: 8,
+              }}
+            >
               <Text variant="body" weight={500} style={{ flex: 1 }}>
                 {KIND_COUNTS[kind] ?? GROUPS.find((g) => g.id === GROUP_OF[kind])?.title}
               </Text>
@@ -120,10 +134,23 @@ export default function ImportPreview() {
       )}
 
       {preview.skippedRows > 0 && (
-        <Section title="Left out" sub={preview.skippedRows === 1 ? '1 row of the file' : `${preview.skippedRows.toLocaleString()} rows of the file`}>
+        <Section
+          title="Left out"
+          sub={
+            preview.skippedRows === 1 ? '1 row of the file' : `${preview.skippedRows.toLocaleString()} rows of the file`
+          }
+        >
           {preview.skipped.map(({ reason, count: n }, i) => (
             <View key={reason}>
-              <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12, minHeight: 44, paddingVertical: 8 }}>
+              <View
+                style={{
+                  flexDirection: 'row',
+                  alignItems: 'center',
+                  gap: 12,
+                  minHeight: 44,
+                  paddingVertical: 8,
+                }}
+              >
                 <Text variant="subheadline" style={{ flex: 1 }}>
                   {reason}
                 </Text>

@@ -9,7 +9,14 @@ import { Alert, Share, View } from 'react-native';
 import { useBabies, type Baby } from '../../data/babies';
 import { SettingsPage } from '../../features/settings/Page';
 import { TextField } from '../../features/editor/Form';
-import { addCaregiver, caregivers, caregiverUrl, renewCaregiver, revokeCaregiver, type Caregiver } from '../../sync/caregivers';
+import {
+  addCaregiver,
+  caregivers,
+  caregiverUrl,
+  renewCaregiver,
+  revokeCaregiver,
+  type Caregiver,
+} from '../../sync/caregivers';
 import { SharingError, useSharing } from '../../sync/session';
 import { ButtonLabel, Hairline, LineButton, Section, Segmented, useNow } from '../../ui/components';
 import { Icon, solid, Text, usePalette } from '../../ui/theme';
@@ -33,7 +40,7 @@ const babyName = (babies: Baby[], id: string | null) => babies.find((b) => b.id 
 function send(link: Caregiver, babies: Baby[]) {
   if (!link.token) return;
   const name = babyName(babies, link.baby);
-  Share.share({
+  void Share.share({
     message: `To log ${name}’s feeds and diapers in Sprig, no app needed: ${caregiverUrl(link.token)}\nIt works until ${day(link.expiresAt)}.`,
   });
 }
@@ -84,7 +91,7 @@ export default function Caregivers() {
 
   const choose = (link: Caregiver, action: string) => {
     if (action === 'send') send(link, babies);
-    if (action === 'renew') act(() => renewCaregiver(link.id));
+    if (action === 'renew') void act(() => renewCaregiver(link.id));
     if (action === 'revoke') confirmRevoke(link, () => act(() => revokeCaregiver(link.id)));
   };
 
@@ -116,9 +123,22 @@ export default function Caregivers() {
             returnKeyType="done"
           />
           {babies.length > 1 && (
-            <Segmented label="Baby" value={baby ?? ''} onChange={(v) => setBaby(v === '' ? null : v)} options={babies.map((b) => ({ value: b.id ?? '', title: b.name || 'Baby' }))} />
+            <Segmented
+              label="Baby"
+              value={baby ?? ''}
+              onChange={(v) => setBaby(v === '' ? null : v)}
+              options={babies.map((b) => ({
+                value: b.id ?? '',
+                title: b.name || 'Baby',
+              }))}
+            />
           )}
-          <LineButton look={{ kind: 'solid', color: c.ink }} disabled={!name.trim() || busy} onPress={make} accessibilityHint="Then opens the share sheet to send it">
+          <LineButton
+            look={{ kind: 'solid', color: c.ink }}
+            disabled={!name.trim() || busy}
+            onPress={make}
+            accessibilityHint="Then opens the share sheet to send it"
+          >
             <ButtonLabel title="Make a link" glyph="share" color={solid(c, c.ink).ink} center />
           </LineButton>
           <Text variant="footnote" tone="secondary">
@@ -131,7 +151,11 @@ export default function Caregivers() {
           {links!.map((link, i) => (
             <View key={link.id}>
               {i > 0 && <Hairline />}
-              <LinkRow link={link} baby={babies.length > 1 ? babyName(babies, link.baby) : null} onChoose={(action) => choose(link, action)} />
+              <LinkRow
+                link={link}
+                baby={babies.length > 1 ? babyName(babies, link.baby) : null}
+                onChoose={(action) => choose(link, action)}
+              />
             </View>
           ))}
         </Section>
@@ -146,10 +170,24 @@ export default function Caregivers() {
 }
 
 /** A link, and its menu: Send (from the phone that made it), Renew, Turn off. */
-function LinkRow({ link, baby, onChoose }: { link: Caregiver; baby: string | null; onChoose: (action: string) => void }) {
+function LinkRow({
+  link,
+  baby,
+  onChoose,
+}: {
+  link: Caregiver;
+  baby: string | null;
+  onChoose: (action: string) => void;
+}) {
   const c = usePalette();
   const live = link.expiresAt > useNow(60_000);
-  const status = [live ? `Until ${day(link.expiresAt)}` : `Ended ${day(link.expiresAt)}`, baby, !link.token && live ? 'Made on another phone' : null].filter(Boolean).join(' · ');
+  const status = [
+    live ? `Until ${day(link.expiresAt)}` : `Ended ${day(link.expiresAt)}`,
+    baby,
+    !link.token && live ? 'Made on another phone' : null,
+  ]
+    .filter(Boolean)
+    .join(' · ');
   const actions = [
     ...(live && link.token ? [{ id: 'send', title: 'Send link' }] : []),
     { id: 'renew', title: live ? 'Renew for 30 days' : 'Turn back on for 30 days' },
@@ -163,7 +201,13 @@ function LinkRow({ link, baby, onChoose }: { link: Caregiver; baby: string | nul
         accessibilityRole="button"
         accessibilityLabel={`${link.name}, ${status}`}
         accessibilityHint={live && link.token ? 'Send, renew or turn off' : 'Renew or turn off'}
-        style={{ flexDirection: 'row', alignItems: 'center', gap: 14, minHeight: 56, paddingVertical: 11 }}
+        style={{
+          flexDirection: 'row',
+          alignItems: 'center',
+          gap: 14,
+          minHeight: 56,
+          paddingVertical: 11,
+        }}
       >
         <View style={{ flex: 1, gap: 2 }}>
           <Text variant="subheadline" weight={600}>

@@ -17,7 +17,8 @@ export const canSignInWithGoogle = native != null;
 
 /** Rejects with code CANCELLED, NO_ACCOUNT or FAILED. */
 export function signInWithGoogle(serverClientId: string): Promise<GoogleAccount> {
-  if (!native) return Promise.reject(Object.assign(new Error('Google sign-in is not available here'), { code: 'FAILED' }));
+  if (!native)
+    return Promise.reject(Object.assign(new Error('Google sign-in is not available here'), { code: 'FAILED' }));
   return native.signIn(serverClientId);
 }
 

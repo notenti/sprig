@@ -40,7 +40,9 @@ export function firstWeeks(log: readonly Entry[], birth: number | null, now = Da
   if (birth === null) return null;
   const today = dayOfLife(birth, now);
   if (today < 1 || today > FIRST_WEEKS_DAYS) return null;
-  const weights = log.filter((e): e is EventEntry => e.kind === 'growth' && (e as EventEntry).weightKG != null).sort((a, b) => a.at - b.at);
+  const weights = log
+    .filter((e): e is EventEntry => e.kind === 'growth' && e.weightKG != null)
+    .sort((a, b) => a.at - b.at);
   const first = startOfDay(birth);
   const atBirth = weights.find((w) => w.at >= first && w.at < addDays(first, 1));
   const birthWeightKG = atBirth?.weightKG ?? null;
@@ -57,7 +59,12 @@ export function firstWeeks(log: readonly Entry[], birth: number | null, now = Da
       today: n === today,
       feeds: counts.feeds > 0 ? counts.feeds : null,
       wet: diapers.length > 0 ? diapers.filter((d) => d.pee).length : null,
-      weight: last ? { kg: last.weightKG!, change: birthWeightKG ? ((last.weightKG! - birthWeightKG) / birthWeightKG) * 100 : null } : null,
+      weight: last
+        ? {
+            kg: last.weightKG!,
+            change: birthWeightKG ? ((last.weightKG! - birthWeightKG) / birthWeightKG) * 100 : null,
+          }
+        : null,
     });
   }
   return { dayOfLife: today, birthWeightKG, days };

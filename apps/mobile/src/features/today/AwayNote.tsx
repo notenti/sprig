@@ -72,10 +72,20 @@ function AwaySheet({ from, to, s }: { from: number; to: number; s: AwaySummary }
   );
 
   const scrim = useAnimatedStyle(() => ({ opacity: shown.value }));
-  const sheet = useAnimatedStyle(() => ({ transform: [{ translateY: (1 - shown.value) * height.value + drag.value }] }));
+  const sheet = useAnimatedStyle(() => ({
+    transform: [{ translateY: (1 - shown.value) * height.value + drag.value }],
+  }));
 
   return (
-    <Modal transparent visible animationType="none" statusBarTranslucent navigationBarTranslucent onShow={onShow} onRequestClose={close}>
+    <Modal
+      transparent
+      visible
+      animationType="none"
+      statusBarTranslucent
+      navigationBarTranslucent
+      onShow={onShow}
+      onRequestClose={close}
+    >
       <Reanimated.View style={[StyleSheet.absoluteFill, { backgroundColor: c.scrim }, scrim]}>
         <Pressable style={{ flex: 1 }} onPress={close} accessibilityRole="button" accessibilityLabel="Close" />
       </Reanimated.View>
@@ -100,7 +110,14 @@ function AwaySheet({ from, to, s }: { from: number; to: number; s: AwaySummary }
         {/* The grabber and heading: drag them down to put the sheet away. */}
         <View {...pan.panHandlers}>
           <View style={{ alignItems: 'center', paddingTop: 8, paddingBottom: 14 }}>
-            <View style={{ width: 36, height: 5, borderRadius: 3, backgroundColor: c.hairline }} />
+            <View
+              style={{
+                width: 36,
+                height: 5,
+                borderRadius: 3,
+                backgroundColor: c.hairline,
+              }}
+            />
           </View>
           <Text variant="title2" weight={700} accessibilityRole="header">
             While you were away
@@ -115,10 +132,22 @@ function AwaySheet({ from, to, s }: { from: number; to: number; s: AwaySummary }
             <View
               accessible
               accessibilityLabel={`${r.title}: ${r.figure}. ${r.spoken}`}
-              style={{ flexDirection: 'row', alignItems: 'center', paddingVertical: 11, gap: 14 }}
+              style={{
+                flexDirection: 'row',
+                alignItems: 'center',
+                paddingVertical: 11,
+                gap: 14,
+              }}
             >
               <View
-                style={{ width: 44, height: 44, borderRadius: 22, alignItems: 'center', justifyContent: 'center', backgroundColor: r.badge ? tint(c[r.badge]) : c.wash }}
+                style={{
+                  width: 44,
+                  height: 44,
+                  borderRadius: 22,
+                  alignItems: 'center',
+                  justifyContent: 'center',
+                  backgroundColor: r.badge ? tint(c[r.badge]) : c.wash,
+                }}
               >
                 {r.glyph}
               </View>
@@ -146,7 +175,15 @@ function AwaySheet({ from, to, s }: { from: number; to: number; s: AwaySummary }
   );
 }
 
-type Row = { key: string; badge: 'heather' | 'rain' | 'bark' | 'iris' | null; glyph: ReactNode; title: string; figure: string; detail: ReactNode; spoken: string };
+type Row = {
+  key: string;
+  badge: 'heather' | 'rain' | 'bark' | 'iris' | null;
+  glyph: ReactNode;
+  title: string;
+  figure: string;
+  detail: ReactNode;
+  spoken: string;
+};
 
 function feedRow(s: AwaySummary): Row | null {
   const last = s.lastFeed;
@@ -189,7 +226,11 @@ function sleepRow(s: AwaySummary): Row | null {
   if (s.sleeps === 0) return null;
   const finished = s.sleeps - (s.asleepSince !== null ? 1 : 0);
   const detail = [
-    s.asleepSince !== null ? `Asleep since ${time(s.asleepSince)}` : s.wokeAt !== null ? `Woke at ${time(s.wokeAt)}` : null,
+    s.asleepSince !== null
+      ? `Asleep since ${time(s.asleepSince)}`
+      : s.wokeAt !== null
+        ? `Woke at ${time(s.wokeAt)}`
+        : null,
     finished > 1 ? `${finished} sleeps` : null,
   ]
     .filter(Boolean)
@@ -207,7 +248,11 @@ function sleepRow(s: AwaySummary): Row | null {
 
 function FeedGlyph({ bottle }: { bottle: boolean }) {
   const c = usePalette();
-  return bottle ? <Icon name="bottle" role="lead" text="body" color={c.heather} /> : <Icon name="nursing" role="lead" text="body" />;
+  return bottle ? (
+    <Icon name="bottle" role="lead" text="body" color={c.heather} />
+  ) : (
+    <Icon name="nursing" role="lead" text="body" />
+  );
 }
 
 function SideWord({ side }: { side: 'left' | 'right' }) {

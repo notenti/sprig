@@ -9,8 +9,12 @@ export async function shareBackup() {
     const file = new File(Paths.cache, `sprig-backup-${new Date().toISOString().slice(0, 10)}.jsonl`);
     if (file.exists) file.delete();
     file.create();
-    file.write(makeBackup());
-    await Share.shareAsync(file.uri, { mimeType: 'application/x-ndjson', dialogTitle: 'Sprig backup', UTI: 'public.json' });
+    await file.write(makeBackup());
+    await Share.shareAsync(file.uri, {
+      mimeType: 'application/x-ndjson',
+      dialogTitle: 'Sprig backup',
+      UTI: 'public.json',
+    });
   } catch (error) {
     Alert.alert("Couldn't back up", String(error));
   }

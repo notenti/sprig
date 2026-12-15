@@ -22,22 +22,26 @@ export type Trends = {
 
 /** A day or a range of days: its data and totals, worked out once per log and range (`cache.ts`). */
 export function useTrends(log: readonly Entry[], interval: S.Interval, now: number): Trends {
-  return useMemo(() => remember(log, 'trends', interval, now, () => {
-    // From the day before, for the first feed's gap and sleeps that began the evening before.
-    const data = S.insightData(log, { start: interval.start - DAY, end: interval.end }, now);
-    return {
-      interval,
-      data,
-      sleep: {
-        current: sleepTotals(log, interval.start, Math.min(interval.end, Math.max(now, interval.start)), now),
-        days: sleepDays(log, interval.start, interval.end, now),
-      },
-      totals: new Period(S.rangeDays(interval) > 1, S.totals(interval, data)),
-      days: S.days(interval, data),
-      careDays: S.careDays(interval, data),
-      volumeDays: S.volumeDays(interval, data),
-    };
-  }), [log, interval, now]);
+  return useMemo(
+    () =>
+      remember(log, 'trends', interval, now, () => {
+        // From the day before, for the first feed's gap and sleeps that began the evening before.
+        const data = S.insightData(log, { start: interval.start - DAY, end: interval.end }, now);
+        return {
+          interval,
+          data,
+          sleep: {
+            current: sleepTotals(log, interval.start, Math.min(interval.end, Math.max(now, interval.start)), now),
+            days: sleepDays(log, interval.start, interval.end, now),
+          },
+          totals: new Period(S.rangeDays(interval) > 1, S.totals(interval, data)),
+          days: S.days(interval, data),
+          careDays: S.careDays(interval, data),
+          volumeDays: S.volumeDays(interval, data),
+        };
+      }),
+    [log, interval, now],
+  );
 }
 
 /** A period's totals; a range's figures are a day's average. */

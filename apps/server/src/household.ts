@@ -1,34 +1,34 @@
 import {
-	BABIES,
-	CAREGIVER_WINDOW_MS,
-	CLOSE_NOT_A_MEMBER,
-	entriesTableOf,
-	entryToRow,
-	isInstallId,
-	MAX_TEXT,
-	isUserId,
-	isValidCell,
-	isValidValue,
-	MEDICINES,
-	parseBaby,
-	parseEntry,
-	parseMedicine,
-	parseReminder,
-	REMINDERS,
-	type CaregiverLog,
-	type CaregiverView,
-	type Entry,
-	type HouseholdId,
-	type UserId,
-} from "@sprig/shared";
-import { createMergeableStore, type MergeableStore } from "tinybase";
-import { createDurableObjectSqlStoragePersister } from "tinybase/persisters/persister-durable-object-sql-storage";
-import { WsServerDurableObject } from "tinybase/synchronizers/synchronizer-ws-server-durable-object";
-import { DIRECTORY, type LiveLink } from "./directory.ts";
-import { parsePushConfig, wake } from "./push.ts";
+  BABIES,
+  CAREGIVER_WINDOW_MS,
+  CLOSE_NOT_A_MEMBER,
+  entriesTableOf,
+  entryToRow,
+  isInstallId,
+  MAX_TEXT,
+  isUserId,
+  isValidCell,
+  isValidValue,
+  MEDICINES,
+  parseBaby,
+  parseEntry,
+  parseMedicine,
+  parseReminder,
+  REMINDERS,
+  type CaregiverLog,
+  type CaregiverView,
+  type Entry,
+  type HouseholdId,
+  type UserId,
+} from '@sprig/shared';
+import { createMergeableStore, type MergeableStore } from 'tinybase';
+import { createDurableObjectSqlStoragePersister } from 'tinybase/persisters/persister-durable-object-sql-storage';
+import { WsServerDurableObject } from 'tinybase/synchronizers/synchronizer-ws-server-durable-object';
+import { DIRECTORY, type LiveLink } from './directory.ts';
+import { parsePushConfig, wake } from './push.ts';
 
 /** Set by the Worker on the upgrade request it forwards, after it checks the session. It overwrites any client value. */
-export const USER_HEADER = "X-Sprig-User";
+export const USER_HEADER = 'X-Sprig-User';
 
 /** `install`: the app install on the other end, named in the sync URL, so its own changes don't wake it. */
 type Context = { user: UserId; install?: string };
@@ -43,19 +43,24 @@ export const PUSH_DELAY_MS = 2_000;
  * lets text grow past MAX_TEXT, and the others are out of a family's reach.
  */
 export const LIMITS = {
-	/** Rows across every table: entries (soft-deleted ones too), babies and reminders. */
-	rows: 100_000,
-	/** Tables: one of entries per baby, plus babies and reminders. */
-	tables: 25,
-	/** Characters in one text cell or value: a note, a medicine, a name. */
-	text: MAX_TEXT,
+  /** Rows across every table: entries (soft-deleted ones too), babies and reminders. */
+  rows: 100_000,
+  /** Tables: one of entries per baby, plus babies and reminders. */
+  tables: 25,
+  /** Characters in one text cell or value: a note, a medicine, a name. */
+  text: MAX_TEXT,
 };
 /** What a dropped write returns: a cursor with no rows. */
-const MUTED = { toArray: () => [], [Symbol.iterator]: () => [][Symbol.iterator]() } as unknown as SqlStorageCursor<never>;
+const MUTED = {
+  toArray: () => [],
+  [Symbol.iterator]: () => [][Symbol.iterator](),
+} as unknown as SqlStorageCursor<never>;
 /** How far ahead of the server's clock a caregiver's entry may be: a phone's clock a little fast. */
 const CLOCK_SLACK_MS = 5 * 60_000;
 
-export type CaregiverWrite = { id: string; created: boolean } | { error: "link_not_found" | "conflict" | "bad_request" };
+export type CaregiverWrite =
+  | { id: string; created: boolean }
+  | { error: 'link_not_found' | 'conflict' | 'bad_request' };
 
 const userOf = (socket: WebSocket) => (socket.deserializeAttachment() as Access | null)?.context.user;
 
@@ -65,256 +70,272 @@ const userOf = (socket: WebSocket) => (socket.deserializeAttachment() as Access 
  * corrected on that phone alone, so every phone converges on what the server holds.
  */
 export class Household extends WsServerDurableObject<Env> {
-	// Assigned in createPersister, which the base constructor calls before this class's fields are initialized.
-	private declare store: MergeableStore;
-	/** A deleted household keeps one row in `sprig_deleted`, so no socket can open on it and re-upload a phone's copy. */
-	private deleted: boolean;
-	/** Since the last push: whether anything changed, and which installs changed it. */
-	private changed = false;
-	private changedBy = new Set<string>();
-	/** LIMITS, here so a test can lower them for one household. */
-	limits = { ...LIMITS };
-	/** Rows let in by the message being checked, which the store holds only once it's applied. */
-	private newRows = new Map<string, Set<string>>();
+  // Assigned in createPersister, which the base constructor calls before this class's fields are initialized.
+  declare private store: MergeableStore;
+  /** A deleted household keeps one row in `sprig_deleted`, so no socket can open on it and re-upload a phone's copy. */
+  private deleted: boolean;
+  /** Since the last push: whether anything changed, and which installs changed it. */
+  private changed = false;
+  private changedBy = new Set<string>();
+  /** LIMITS, here so a test can lower them for one household. */
+  limits = { ...LIMITS };
+  /** Rows let in by the message being checked, which the store holds only once it's applied. */
+  private newRows = new Map<string, Set<string>>();
 
-	constructor(ctx: DurableObjectState, env: Env) {
-		super(ctx, env);
-		ctx.storage.sql.exec("CREATE TABLE IF NOT EXISTS sprig_deleted (at INTEGER NOT NULL)");
-		// Which entries each caregiver link logged, so it can undo its own and nothing else. Kept 48 hours.
-		ctx.storage.sql.exec(
-			"CREATE TABLE IF NOT EXISTS sprig_caregiver_entries (link_id TEXT NOT NULL, table_id TEXT NOT NULL, row_id TEXT NOT NULL, at INTEGER NOT NULL, PRIMARY KEY (table_id, row_id))",
-		);
-		this.deleted = ctx.storage.sql.exec("SELECT 1 FROM sprig_deleted").toArray().length > 0;
-	}
+  constructor(ctx: DurableObjectState, env: Env) {
+    super(ctx, env);
+    ctx.storage.sql.exec('CREATE TABLE IF NOT EXISTS sprig_deleted (at INTEGER NOT NULL)');
+    // Which entries each caregiver link logged, so it can undo its own and nothing else. Kept 48 hours.
+    ctx.storage.sql.exec(
+      'CREATE TABLE IF NOT EXISTS sprig_caregiver_entries (link_id TEXT NOT NULL, table_id TEXT NOT NULL, row_id TEXT NOT NULL, at INTEGER NOT NULL, PRIMARY KEY (table_id, row_id))',
+    );
+    this.deleted = ctx.storage.sql.exec('SELECT 1 FROM sprig_deleted').toArray().length > 0;
+  }
 
-	createPersister() {
-		this.store = createMergeableStore();
-		// TinyBase's startAutoSave begins by saving the whole store, which here means deleting and re-inserting every
-		// stored row of the log just after loading it unchanged. The household wakes many times a day (each hibernated
-		// socket's next message), so that full rewrite alone used up the free plan's daily rows_written. Writes are
-		// dropped while it runs; every change after it is saved as before, one changed row at a time.
-		let muted = false;
-		const sql = this.ctx.storage.sql;
-		const storage = {
-			exec: (query: string, ...bindings: unknown[]) => (muted ? MUTED : sql.exec(query, ...bindings)),
-		} as SqlStorage;
-		// No TinyBase schema here: a schema would drop cells it doesn't know when loading old data.
-		const persister = createDurableObjectSqlStoragePersister(this.store, storage, { mode: "fragmented" });
-		return {
-			...persister,
-			startAutoSave: async () => {
-				muted = true;
-				try {
-					return await persister.startAutoSave();
-				} finally {
-					muted = false;
-				}
-			},
-		};
-	}
+  createPersister() {
+    this.store = createMergeableStore();
+    // TinyBase's startAutoSave begins by saving the whole store, which here means deleting and re-inserting every
+    // stored row of the log just after loading it unchanged. The household wakes many times a day (each hibernated
+    // socket's next message), so that full rewrite alone used up the free plan's daily rows_written. Writes are
+    // dropped while it runs; every change after it is saved as before, one changed row at a time.
+    let muted = false;
+    const sql = this.ctx.storage.sql;
+    const storage = {
+      exec: (query: string, ...bindings: unknown[]) => (muted ? MUTED : sql.exec(query, ...bindings)),
+    } as SqlStorage;
+    // No TinyBase schema here: a schema would drop cells it doesn't know when loading old data.
+    const persister = createDurableObjectSqlStoragePersister(this.store, storage, {
+      mode: 'fragmented',
+    });
+    return {
+      ...persister,
+      startAutoSave: async () => {
+        muted = true;
+        try {
+          return await persister.startAutoSave();
+        } finally {
+          muted = false;
+        }
+      },
+    };
+  }
 
-	async authorize(_pathId: string, request: Request): Promise<Access | undefined> {
-		// TinyBase starts the server's own synchronizer on a timer once the store loads, and ignores sync messages
-		// until then, so the first phone on a just-woken household waited out a 1 s request timeout. Yielding once lets
-		// that timer run first.
-		await new Promise((resolve) => setTimeout(resolve, 0));
-		const user = request.headers.get(USER_HEADER);
-		const install = new URL(request.url).searchParams.get("install");
-		if (!isUserId(user) || this.deleted) return undefined;
-		return { context: isInstallId(install) ? { user, install } : { user } };
-	}
+  async authorize(_pathId: string, request: Request): Promise<Access | undefined> {
+    // TinyBase starts the server's own synchronizer on a timer once the store loads, and ignores sync messages
+    // until then, so the first phone on a just-woken household waited out a 1 s request timeout. Yielding once lets
+    // that timer run first.
+    await new Promise((resolve) => setTimeout(resolve, 0));
+    const user = request.headers.get(USER_HEADER);
+    const install = new URL(request.url).searchParams.get('install');
+    if (!isUserId(user) || this.deleted) return undefined;
+    return { context: isInstallId(install) ? { user, install } : { user } };
+  }
 
-	// The Worker checked membership before forwarding the socket, but the user may have left since. Checking again
-	// once the socket is accepted closes that gap: a leave that lands after this check closes the socket (disconnect).
-	onClientId(pathId: string, clientId: string, addedOrRemoved: 1 | -1) {
-		const socket = addedOrRemoved === 1 ? this.ctx.getWebSockets(clientId)[0] : undefined;
-		const user = socket && userOf(socket);
-		if (!socket || !user) return;
-		this.ctx.waitUntil(
-			this.ctx.exports.Directory.getByName(DIRECTORY)
-				.householdOf(user)
-				.then(
-					(household) => household !== (pathId as HouseholdId) && socket.close(CLOSE_NOT_A_MEMBER, "not a member"),
-					() => socket.close(1011, "membership check failed"),
-				),
-		);
-	}
+  // The Worker checked membership before forwarding the socket, but the user may have left since. Checking again
+  // once the socket is accepted closes that gap: a leave that lands after this check closes the socket (disconnect).
+  onClientId(pathId: string, clientId: string, addedOrRemoved: 1 | -1) {
+    const socket = addedOrRemoved === 1 ? this.ctx.getWebSockets(clientId)[0] : undefined;
+    const user = socket && userOf(socket);
+    if (!socket || !user) return;
+    this.ctx.waitUntil(
+      this.ctx.exports.Directory.getByName(DIRECTORY)
+        .householdOf(user)
+        .then(
+          (household) => household !== (pathId as HouseholdId) && socket.close(CLOSE_NOT_A_MEMBER, 'not a member'),
+          () => socket.close(1011, 'membership check failed'),
+        ),
+    );
+  }
 
-	/** Only valid cells of a baby's entries, of `babies` or of `reminders`. No removals, so deletes stay soft, and an entry's kind
-	 * never changes. */
-	canWriteCell(_pathId: string, tableId: string, rowId: string, cellId: string, cell: unknown, context?: Context) {
-		if (this.deleted || !isValidCell(tableId, rowId, cellId, cell) || this.tooLong(cell)) return false;
-		if (!this.roomFor(tableId, rowId)) return false;
-		if (cellId === "kind") {
-			const kind = this.store.getCell(tableId, rowId, "kind");
-			if (kind !== undefined && kind !== cell) return false;
-		}
-		this.changedFrom(context);
-		return true;
-	}
+  /** Only valid cells of a baby's entries, of `babies` or of `reminders`. No removals, so deletes stay soft, and an entry's kind
+   * never changes. */
+  canWriteCell(_pathId: string, tableId: string, rowId: string, cellId: string, cell: unknown, context?: Context) {
+    if (this.deleted || !isValidCell(tableId, rowId, cellId, cell) || this.tooLong(cell)) return false;
+    if (!this.roomFor(tableId, rowId)) return false;
+    if (cellId === 'kind') {
+      const kind = this.store.getCell(tableId, rowId, 'kind');
+      if (kind !== undefined && kind !== cell) return false;
+    }
+    this.changedFrom(context);
+    return true;
+  }
 
-	/** The baby's profile values. Clearing one writes null; removing it is refused. */
-	canWriteValue(_pathId: string, valueId: string, value: unknown, context?: Context) {
-		if (this.deleted || !isValidValue(valueId, value) || this.tooLong(value)) return false;
-		this.changedFrom(context);
-		return true;
-	}
+  /** The baby's profile values. Clearing one writes null; removing it is refused. */
+  canWriteValue(_pathId: string, valueId: string, value: unknown, context?: Context) {
+    if (this.deleted || !isValidValue(valueId, value) || this.tooLong(value)) return false;
+    this.changedFrom(context);
+    return true;
+  }
 
-	private tooLong(cell: unknown) {
-		return typeof cell === "string" && cell.length > this.limits.text;
-	}
+  private tooLong(cell: unknown) {
+    return typeof cell === 'string' && cell.length > this.limits.text;
+  }
 
-	/** Whether a cell of this row fits: the row exists, or a new one stays within the row and table limits. */
-	private roomFor(tableId: string, rowId: string): boolean {
-		if (this.store.hasRow(tableId, rowId) || this.newRows.get(tableId)?.has(rowId)) return true;
-		const tables = new Set([...this.store.getTableIds(), ...this.newRows.keys()]);
-		if (!tables.has(tableId) && tables.size >= this.limits.tables) return false;
-		let rows = 0;
-		for (const table of this.store.getTableIds()) rows += this.store.getRowCount(table);
-		for (const pending of this.newRows.values()) rows += pending.size;
-		if (rows >= this.limits.rows) return false;
-		// The message's checks all run before it's applied; by the next task its rows are in the store.
-		if (this.newRows.size === 0) setTimeout(() => this.newRows.clear(), 0);
-		this.newRows.set(tableId, (this.newRows.get(tableId) ?? new Set()).add(rowId));
-		return true;
-	}
+  /** Whether a cell of this row fits: the row exists, or a new one stays within the row and table limits. */
+  private roomFor(tableId: string, rowId: string): boolean {
+    if (this.store.hasRow(tableId, rowId) || this.newRows.get(tableId)?.has(rowId)) return true;
+    const tables = new Set([...this.store.getTableIds(), ...this.newRows.keys()]);
+    if (!tables.has(tableId) && tables.size >= this.limits.tables) return false;
+    let rows = 0;
+    for (const table of this.store.getTableIds()) rows += this.store.getRowCount(table);
+    for (const pending of this.newRows.values()) rows += pending.size;
+    if (rows >= this.limits.rows) return false;
+    // The message's checks all run before it's applied; by the next task its rows are in the store.
+    if (this.newRows.size === 0) setTimeout(() => this.newRows.clear(), 0);
+    this.newRows.set(tableId, (this.newRows.get(tableId) ?? new Set()).add(rowId));
+    return true;
+  }
 
-	/** A phone's change was accepted: wake the household's other phones shortly (alarm). */
-	private changedFrom(context?: Context) {
-		if (context?.install) this.changedBy.add(context.install);
-		if (this.changed) return;
-		this.changed = true;
-		this.ctx.waitUntil(this.ctx.storage.setAlarm(Date.now() + PUSH_DELAY_MS));
-	}
+  /** A phone's change was accepted: wake the household's other phones shortly (alarm). */
+  private changedFrom(context?: Context) {
+    if (context?.install) this.changedBy.add(context.install);
+    if (this.changed) return;
+    this.changed = true;
+    this.ctx.waitUntil(this.ctx.storage.setAlarm(Date.now() + PUSH_DELAY_MS));
+  }
 
-	/**
-	 * Wakes every member's other phones, so their widgets catch up. A phone that's open gets the change over its socket
-	 * anyway; the push just makes it sync once more.
-	 */
-	async alarm() {
-		const skip = this.changedBy;
-		this.changed = false;
-		this.changedBy = new Set();
-		// Named by its household (getByName). getPathId() is only known while a socket is open.
-		const household = (this.ctx.id.name ?? this.getPathId()) as HouseholdId;
-		if (this.deleted || !household) return;
-		const config = parsePushConfig(this.env as Partial<Record<string, string>>);
-		if (!config.apns && !config.fcm) return;
-		const directory = this.ctx.exports.Directory.getByName(DIRECTORY);
-		const devices = (await directory.devicesOf(household)).filter((device) => !skip.has(device.install));
-		const gone = await wake(devices, config);
-		if (gone.length > 0) await directory.forgetTokens(gone);
-	}
+  /**
+   * Wakes every member's other phones, so their widgets catch up. A phone that's open gets the change over its socket
+   * anyway; the push just makes it sync once more.
+   */
+  async alarm() {
+    const skip = this.changedBy;
+    this.changed = false;
+    this.changedBy = new Set();
+    // Named by its household (getByName). getPathId() is only known while a socket is open.
+    const household = (this.ctx.id.name ?? this.getPathId()) as HouseholdId;
+    if (this.deleted || !household) return;
+    const config = parsePushConfig(this.env);
+    if (!config.apns && !config.fcm) return;
+    const directory = this.ctx.exports.Directory.getByName(DIRECTORY);
+    const devices = (await directory.devicesOf(household)).filter((device) => !skip.has(device.install));
+    const gone = await wake(devices, config);
+    if (gone.length > 0) await directory.forgetTokens(gone);
+  }
 
-	// MARK: Caregiver links. The Worker has checked the link is live; these act on its baby only.
+  // MARK: Caregiver links. The Worker has checked the link is live; these act on its baby only.
 
-	/** The baby's table for a link, or null if that baby was removed. */
-	private tableFor(baby: string | null): string | null {
-		if (this.deleted) return null;
-		if (baby !== null && !parseBaby(baby, this.store.getRow(BABIES, baby))) return null;
-		return entriesTableOf(baby);
-	}
+  /** The baby's table for a link, or null if that baby was removed. */
+  private tableFor(baby: string | null): string | null {
+    if (this.deleted) return null;
+    if (baby !== null && !parseBaby(baby, this.store.getRow(BABIES, baby))) return null;
+    return entriesTableOf(baby);
+  }
 
-	/** What a link's page shows: the baby's last 48 hours, reminders to come in the next 48, its medicines in use. */
-	caregiverView(link: LiveLink, now = Date.now()): CaregiverView | null {
-		const table = this.tableFor(link.baby);
-		if (table === null) return null;
-		const since = now - CAREGIVER_WINDOW_MS;
-		const entries: Entry[] = [];
-		for (const [id, row] of Object.entries(this.store.getTable(table))) {
-			const parsed = parseEntry(id, row);
-			if (parsed.ok && !parsed.entry.deleted && parsed.entry.at >= since && parsed.entry.at <= now + CLOCK_SLACK_MS) entries.push(parsed.entry);
-		}
-		entries.sort((a, b) => a.at - b.at);
-		const reminders = Object.entries(this.store.getTable(REMINDERS))
-			.map(([id, row]) => parseReminder(id, row))
-			.filter((r) => r !== null && r.at >= now - 3600_000 && r.at <= now + CAREGIVER_WINDOW_MS)
-			.sort((a, b) => a!.at - b!.at) as NonNullable<ReturnType<typeof parseReminder>>[];
-		const medicines = Object.entries(this.store.getTable(MEDICINES))
-			.map(([id, row]) => parseMedicine(id, row))
-			.filter((m) => m !== null && (m.babyId ?? null) === link.baby && !m.finished) as NonNullable<ReturnType<typeof parseMedicine>>[];
-		const name = link.baby === null ? this.store.getValue("babyName") : this.store.getCell(BABIES, link.baby, "name");
-		return {
-			caregiver: link.name,
-			baby: { name: typeof name === "string" && name.trim() ? name.trim() : null },
-			now,
-			expiresAt: link.expiresAt,
-			entries,
-			reminders,
-			medicines,
-		};
-	}
+  /** What a link's page shows: the baby's last 48 hours, reminders to come in the next 48, its medicines in use. */
+  caregiverView(link: LiveLink, now = Date.now()): CaregiverView | null {
+    const table = this.tableFor(link.baby);
+    if (table === null) return null;
+    const since = now - CAREGIVER_WINDOW_MS;
+    const entries: Entry[] = [];
+    for (const [id, row] of Object.entries(this.store.getTable(table))) {
+      const parsed = parseEntry(id, row);
+      if (parsed.ok && !parsed.entry.deleted && parsed.entry.at >= since && parsed.entry.at <= now + CLOCK_SLACK_MS)
+        entries.push(parsed.entry);
+    }
+    entries.sort((a, b) => a.at - b.at);
+    const reminders = Object.entries(this.store.getTable(REMINDERS))
+      .map(([id, row]) => parseReminder(id, row))
+      .filter((r) => r !== null && r.at >= now - 3600_000 && r.at <= now + CAREGIVER_WINDOW_MS)
+      .sort((a, b) => a!.at - b!.at) as NonNullable<ReturnType<typeof parseReminder>>[];
+    const medicines = Object.entries(this.store.getTable(MEDICINES))
+      .map(([id, row]) => parseMedicine(id, row))
+      .filter((m) => m !== null && (m.babyId ?? null) === link.baby && !m.finished) as NonNullable<
+      ReturnType<typeof parseMedicine>
+    >[];
+    const name = link.baby === null ? this.store.getValue('babyName') : this.store.getCell(BABIES, link.baby, 'name');
+    return {
+      caregiver: link.name,
+      baby: { name: typeof name === 'string' && name.trim() ? name.trim() : null },
+      now,
+      expiresAt: link.expiresAt,
+      entries,
+      reminders,
+      medicines,
+    };
+  }
 
-	/**
-	 * Logs a caregiver's feed or diaper as a new entry marked with their name. Every cell passes the same checks as a
-	 * phone's write. Logging the same id again is a no-op; an id another entry has is refused.
-	 */
-	caregiverLog(link: LiveLink, log: CaregiverLog, now = Date.now()): CaregiverWrite {
-		const table = this.tableFor(link.baby);
-		if (table === null) return { error: "link_not_found" };
-		const at = log.at ?? now;
-		if (at < now - CAREGIVER_WINDOW_MS || at > now + CLOCK_SLACK_MS) return { error: "bad_request" };
-		if (this.store.hasRow(table, log.id)) {
-			const mine = this.ctx.storage.sql
-				.exec("SELECT 1 FROM sprig_caregiver_entries WHERE link_id = ? AND table_id = ? AND row_id = ?", link.id, table, log.id)
-				.toArray().length;
-			return mine ? { id: log.id, created: false } : { error: "conflict" };
-		}
-		const base = { id: log.id, at, deleted: false, note: "" };
-		const entry: Entry =
-			log.kind === "bottle"
-				? { ...base, kind: "bottle", amountML: log.amountML, contents: log.contents }
-				: { ...base, kind: "diaper", pee: log.pee, poop: log.poop };
-		const row = { ...entryToRow(entry), loggedByName: link.name };
-		for (const [cellId, cell] of Object.entries(row)) {
-			if (!isValidCell(table, log.id, cellId, cell) || this.tooLong(cell)) return { error: "bad_request" };
-		}
-		if (!this.roomFor(table, log.id)) return { error: "bad_request" };
-		this.ctx.storage.sql.exec("DELETE FROM sprig_caregiver_entries WHERE at < ?", now - CAREGIVER_WINDOW_MS);
-		this.ctx.storage.sql.exec("INSERT INTO sprig_caregiver_entries VALUES (?, ?, ?, ?)", link.id, table, log.id, now);
-		this.store.setPartialRow(table, log.id, row);
-		this.changedFrom();
-		return { id: log.id, created: true };
-	}
+  /**
+   * Logs a caregiver's feed or diaper as a new entry marked with their name. Every cell passes the same checks as a
+   * phone's write. Logging the same id again is a no-op; an id another entry has is refused.
+   */
+  caregiverLog(link: LiveLink, log: CaregiverLog, now = Date.now()): CaregiverWrite {
+    const table = this.tableFor(link.baby);
+    if (table === null) return { error: 'link_not_found' };
+    const at = log.at ?? now;
+    if (at < now - CAREGIVER_WINDOW_MS || at > now + CLOCK_SLACK_MS) return { error: 'bad_request' };
+    if (this.store.hasRow(table, log.id)) {
+      const mine = this.ctx.storage.sql
+        .exec(
+          'SELECT 1 FROM sprig_caregiver_entries WHERE link_id = ? AND table_id = ? AND row_id = ?',
+          link.id,
+          table,
+          log.id,
+        )
+        .toArray().length;
+      return mine ? { id: log.id, created: false } : { error: 'conflict' };
+    }
+    const base = { id: log.id, at, deleted: false, note: '' };
+    const entry: Entry =
+      log.kind === 'bottle'
+        ? { ...base, kind: 'bottle', amountML: log.amountML, contents: log.contents }
+        : { ...base, kind: 'diaper', pee: log.pee, poop: log.poop };
+    const row = { ...entryToRow(entry), loggedByName: link.name };
+    for (const [cellId, cell] of Object.entries(row)) {
+      if (!isValidCell(table, log.id, cellId, cell) || this.tooLong(cell)) return { error: 'bad_request' };
+    }
+    if (!this.roomFor(table, log.id)) return { error: 'bad_request' };
+    this.ctx.storage.sql.exec('DELETE FROM sprig_caregiver_entries WHERE at < ?', now - CAREGIVER_WINDOW_MS);
+    this.ctx.storage.sql.exec('INSERT INTO sprig_caregiver_entries VALUES (?, ?, ?, ?)', link.id, table, log.id, now);
+    this.store.setPartialRow(table, log.id, row);
+    this.changedFrom();
+    return { id: log.id, created: true };
+  }
 
-	/** Deletes (softly) an entry this link logged in the last 48 hours: a caregiver's Undo. */
-	caregiverUndo(link: LiveLink, id: string, now = Date.now()): { ok: true } | { error: "link_not_found" | "conflict" } {
-		const table = this.tableFor(link.baby);
-		if (table === null) return { error: "link_not_found" };
-		const mine = this.ctx.storage.sql
-			.exec("SELECT 1 FROM sprig_caregiver_entries WHERE link_id = ? AND table_id = ? AND row_id = ? AND at >= ?", link.id, table, id, now - CAREGIVER_WINDOW_MS)
-			.toArray().length;
-		if (!mine || !this.store.hasRow(table, id)) return { error: "conflict" };
-		if (this.store.getCell(table, id, "deleted") !== true) {
-			this.store.setCell(table, id, "deleted", true);
-			this.changedFrom();
-		}
-		return { ok: true };
-	}
+  /** Deletes (softly) an entry this link logged in the last 48 hours: a caregiver's Undo. */
+  caregiverUndo(link: LiveLink, id: string, now = Date.now()): { ok: true } | { error: 'link_not_found' | 'conflict' } {
+    const table = this.tableFor(link.baby);
+    if (table === null) return { error: 'link_not_found' };
+    const mine = this.ctx.storage.sql
+      .exec(
+        'SELECT 1 FROM sprig_caregiver_entries WHERE link_id = ? AND table_id = ? AND row_id = ? AND at >= ?',
+        link.id,
+        table,
+        id,
+        now - CAREGIVER_WINDOW_MS,
+      )
+      .toArray().length;
+    if (!mine || !this.store.hasRow(table, id)) return { error: 'conflict' };
+    if (this.store.getCell(table, id, 'deleted') !== true) {
+      this.store.setCell(table, id, 'deleted', true);
+      this.changedFrom();
+    }
+    return { ok: true };
+  }
 
-	/** Closes the user's sockets after they leave. */
-	disconnect(user: UserId) {
-		for (const socket of this.ctx.getWebSockets()) {
-			if (userOf(socket) === user) socket.close(CLOSE_NOT_A_MEMBER, "not a member");
-		}
-	}
+  /** Closes the user's sockets after they leave. */
+  disconnect(user: UserId) {
+    for (const socket of this.ctx.getWebSockets()) {
+      if (userOf(socket) === user) socket.close(CLOSE_NOT_A_MEMBER, 'not a member');
+    }
+  }
 
-	/** Deletes the log and leaves the tombstone in one transaction, then closes every socket. Safe to repeat. */
-	wipe() {
-		const sql = this.ctx.storage.sql;
-		this.ctx.storage.transactionSync(() => {
-			// Every table but the tombstone: TinyBase's, whatever their names. `_cf_` and `sqlite_` tables are internal.
-			const tables = sql
-				.exec<{ name: string }>(
-					`SELECT name FROM sqlite_master WHERE type = 'table' AND name != 'sprig_deleted'
+  /** Deletes the log and leaves the tombstone in one transaction, then closes every socket. Safe to repeat. */
+  wipe() {
+    const sql = this.ctx.storage.sql;
+    this.ctx.storage.transactionSync(() => {
+      // Every table but the tombstone: TinyBase's, whatever their names. `_cf_` and `sqlite_` tables are internal.
+      const tables = sql
+        .exec<{ name: string }>(
+          `SELECT name FROM sqlite_master WHERE type = 'table' AND name != 'sprig_deleted'
 					AND name NOT LIKE '\\_%' ESCAPE '\\' AND name NOT LIKE 'sqlite\\_%' ESCAPE '\\'`,
-				)
-				.toArray();
-			for (const { name } of tables) sql.exec(`DELETE FROM "${name}"`);
-			sql.exec("DELETE FROM sprig_deleted");
-			sql.exec("INSERT INTO sprig_deleted VALUES (?)", Date.now());
-		});
-		this.deleted = true;
-		for (const socket of this.ctx.getWebSockets()) socket.close(CLOSE_NOT_A_MEMBER, "household deleted");
-	}
+        )
+        .toArray();
+      for (const { name } of tables) sql.exec(`DELETE FROM "${name}"`);
+      sql.exec('DELETE FROM sprig_deleted');
+      sql.exec('INSERT INTO sprig_deleted VALUES (?)', Date.now());
+    });
+    this.deleted = true;
+    for (const socket of this.ctx.getWebSockets()) socket.close(CLOSE_NOT_A_MEMBER, 'household deleted');
+  }
 }

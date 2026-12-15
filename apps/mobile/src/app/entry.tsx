@@ -48,7 +48,18 @@ export default function EntryDetail() {
   return (
     // An iOS form sheet with a scroll view holds exactly the header and the scroll view.
     <>
-      <View collapsable={false} style={{ flexDirection: 'row', alignItems: 'center', gap: 8, paddingHorizontal: 12, paddingTop: 16, paddingBottom: 8, backgroundColor: c.paper }}>
+      <View
+        collapsable={false}
+        style={{
+          flexDirection: 'row',
+          alignItems: 'center',
+          gap: 8,
+          paddingHorizontal: 12,
+          paddingTop: 16,
+          paddingBottom: 8,
+          backgroundColor: c.paper,
+        }}
+      >
         <Round glyph="close" label="Close" onPress={() => router.back()} />
         <Step target={previous} glyph="previous" label="Previous entry" onPress={setCurrentId} now={now} leading />
         <View style={{ flex: 1 }} />
@@ -60,7 +71,11 @@ export default function EntryDetail() {
         keyboardDismissMode="interactive"
         automaticallyAdjustKeyboardInsets
         style={{ backgroundColor: c.paper }}
-        contentContainerStyle={{ paddingHorizontal: 20, paddingTop: 4, paddingBottom: insets.bottom + 32 }}
+        contentContainerStyle={{
+          paddingHorizontal: 20,
+          paddingTop: 4,
+          paddingBottom: insets.bottom + 32,
+        }}
       >
         {current ? <Body key={current.id} e={current} log={log} now={now} /> : null}
       </ScrollView>
@@ -77,7 +92,13 @@ function Round({ glyph, label, onPress }: { glyph: Glyph; label: string; onPress
       accessibilityLabel={label}
       hitSlop={8}
       fill={{ rest: c.wash, pressed: c.hairline }}
-      style={{ width: 44, height: 44, borderRadius: 22, alignItems: 'center', justifyContent: 'center' }}
+      style={{
+        width: 44,
+        height: 44,
+        borderRadius: 22,
+        alignItems: 'center',
+        justifyContent: 'center',
+      }}
     >
       <Icon name={glyph} role="solo" color={c.ink} />
     </Press>
@@ -85,7 +106,21 @@ function Round({ glyph, label, onPress }: { glyph: Glyph; label: string; onPress
 }
 
 /** Previous and next show the time they go to. */
-function Step({ target, glyph, label, onPress, now, leading }: { target: Entry | null; glyph: Glyph; label: string; onPress: (id: string) => void; now: number; leading?: boolean }) {
+function Step({
+  target,
+  glyph,
+  label,
+  onPress,
+  now,
+  leading,
+}: {
+  target: Entry | null;
+  glyph: Glyph;
+  label: string;
+  onPress: (id: string) => void;
+  now: number;
+  leading?: boolean;
+}) {
   const c = usePalette();
   if (!target) return null;
   return (
@@ -191,7 +226,15 @@ function Note({ e }: { e: Entry }) {
         maxLength={MAX_TEXT}
         multiline
         accessibilityLabel="Note"
-        style={{ ...font(SIZES.body), color: c.ink, backgroundColor: c.wash, borderRadius: CORNER, padding: 12, minHeight: 46, maxHeight: 120 }}
+        style={{
+          ...font(SIZES.body),
+          color: c.ink,
+          backgroundColor: c.wash,
+          borderRadius: CORNER,
+          padding: 12,
+          minHeight: 46,
+          maxHeight: 120,
+        }}
       />
     </View>
   );

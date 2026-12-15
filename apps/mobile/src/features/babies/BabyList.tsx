@@ -27,17 +27,21 @@ export function BabyList() {
   };
 
   const remove = (id: string, title: string) =>
-    Alert.alert(`Remove ${title}?`, `Everything logged for ${title} stays saved but is hidden on every phone in the household.`, [
-      { text: 'Cancel', style: 'cancel' },
-      {
-        text: 'Remove',
-        style: 'destructive',
-        onPress: () => {
-          if (current.id === id && !switchBaby(null)) return;
-          Tracker.removeBaby(id);
+    Alert.alert(
+      `Remove ${title}?`,
+      `Everything logged for ${title} stays saved but is hidden on every phone in the household.`,
+      [
+        { text: 'Cancel', style: 'cancel' },
+        {
+          text: 'Remove',
+          style: 'destructive',
+          onPress: () => {
+            if (current.id === id && !switchBaby(null)) return;
+            Tracker.removeBaby(id);
+          },
         },
-      },
-    ]);
+      ],
+    );
 
   return (
     <View>
@@ -59,7 +63,13 @@ export function BabyList() {
                 accessibilityRole="radio"
                 accessibilityState={{ selected: shown }}
                 accessibilityHint="Shows this baby on this phone"
-                style={{ flex: 1, flexDirection: 'row', alignItems: 'center', gap: 10, paddingVertical: 12 }}
+                style={{
+                  flex: 1,
+                  flexDirection: 'row',
+                  alignItems: 'center',
+                  gap: 10,
+                  paddingVertical: 12,
+                }}
               >
                 <View style={{ width: checkSize }}>{shown && <Icon name="check" role="lead" color={c.ink} />}</View>
                 <View style={{ flex: 1, gap: 2 }}>
@@ -79,7 +89,12 @@ export function BabyList() {
                   onPress={() => remove(b.id!, title)}
                   accessibilityRole="button"
                   accessibilityLabel={`Remove ${title}`}
-                  style={{ width: 44, height: 44, alignItems: 'center', justifyContent: 'center' }}
+                  style={{
+                    width: 44,
+                    height: 44,
+                    alignItems: 'center',
+                    justifyContent: 'center',
+                  }}
                 >
                   <Icon name="trash" role="solo" text="subheadline" color={c.secondary} />
                 </Press>
@@ -91,7 +106,15 @@ export function BabyList() {
       <View style={{ paddingTop: 12 }}>
         {adding ? (
           <View style={{ gap: 10 }}>
-            <TextField value={name} onChangeText={setName} placeholder="Name" autoCapitalize="words" autoFocus accessibilityLabel="New baby's name" onSubmitEditing={add} />
+            <TextField
+              value={name}
+              onChangeText={setName}
+              placeholder="Name"
+              autoCapitalize="words"
+              autoFocus
+              accessibilityLabel="New baby's name"
+              onSubmitEditing={add}
+            />
             <View style={{ flexDirection: 'row', gap: 10 }}>
               <LineButton style={{ flex: 1 }} onPress={() => setAdding(false)}>
                 <ButtonLabel title="Cancel" center />
@@ -101,7 +124,8 @@ export function BabyList() {
               </LineButton>
             </View>
             <Text variant="footnote" tone="secondary">
-              Every phone you share with needs this version of Sprig to see a second baby. An older version only shows the first.
+              Every phone you share with needs this version of Sprig to see a second baby. An older version only shows
+              the first.
             </Text>
           </View>
         ) : (

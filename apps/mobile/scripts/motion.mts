@@ -36,9 +36,20 @@ for (const name of Object.keys(SPRINGS) as SpringName[]) {
   const m = measure(SPRINGS[name]);
   const want = INTENT[name];
   const uses = sources.reduce((n, f) => n + (f.text.match(new RegExp(`SPRINGS\\.${name}\\b`, 'g'))?.length ?? 0), 0);
-  rows.push([name, `${(m.overshoot * 100).toFixed(1)} %`, `${m.settleMs} ms`, m.ratio.toFixed(2), String(uses), want.why]);
-  if (Math.abs(m.overshoot - want.overshoot) > 0.01) problems.push(`SPRINGS.${name} goes ${(m.overshoot * 100).toFixed(1)} % over; its intent is ${(want.overshoot * 100).toFixed(1)} %`);
-  if (Math.abs(m.settleMs - want.settleMs) > want.settleMs * 0.15) problems.push(`SPRINGS.${name} settles in ${m.settleMs} ms; its intent is ${want.settleMs} ms`);
+  rows.push([
+    name,
+    `${(m.overshoot * 100).toFixed(1)} %`,
+    `${m.settleMs} ms`,
+    m.ratio.toFixed(2),
+    String(uses),
+    want.why,
+  ]);
+  if (Math.abs(m.overshoot - want.overshoot) > 0.01)
+    problems.push(
+      `SPRINGS.${name} goes ${(m.overshoot * 100).toFixed(1)} % over; its intent is ${(want.overshoot * 100).toFixed(1)} %`,
+    );
+  if (Math.abs(m.settleMs - want.settleMs) > want.settleMs * 0.15)
+    problems.push(`SPRINGS.${name} settles in ${m.settleMs} ms; its intent is ${want.settleMs} ms`);
 }
 
 // Rules.
@@ -51,13 +62,27 @@ const rule = (re: RegExp, why: string, except: (path: string, text: string) => b
   }
 };
 rule(/from 'expo-haptics'/, 'haptics go through `haptic` (src/ui/haptics.ts)', (p) => p === 'src/ui/haptics.ts');
-rule(/\b(stiffness|damping)\s*:\s*\d/, 'a spring is a named token in src/ui/physics.ts, not written inline', (p) => p === 'src/ui/physics.ts');
-rule(/import\s*\{[^}]*\bAnimated\b[^}]*\}\s*from 'react-native'/, 'motion runs on the UI thread: Reanimated, not React Native Animated');
-rule(/withRepeat\(/, 'something that loops must stop under Reduce Motion', (_p, text) => /useReduceMotion\(\)/.test(text));
-rule(/opacity:\s*pressed\s*\?/, 'answer a press with `Press` (src/ui/press.tsx), which fades back rather than blinking');
+rule(
+  /\b(stiffness|damping)\s*:\s*\d/,
+  'a spring is a named token in src/ui/physics.ts, not written inline',
+  (p) => p === 'src/ui/physics.ts',
+);
+rule(
+  /import\s*\{[^}]*\bAnimated\b[^}]*\}\s*from 'react-native'/,
+  'motion runs on the UI thread: Reanimated, not React Native Animated',
+);
+rule(/withRepeat\(/, 'something that loops must stop under Reduce Motion', (_p, text) =>
+  /useReduceMotion\(\)/.test(text),
+);
+rule(
+  /opacity:\s*pressed\s*\?/,
+  'answer a press with `Press` (src/ui/press.tsx), which fades back rather than blinking',
+);
 
 if (!check) {
-  const w = rows[0].map((_, c) => Math.max(...[['spring', 'over', 'settles', 'ζ', 'uses', 'why'], ...rows].map((r) => r[c].length)));
+  const w = rows[0].map((_, c) =>
+    Math.max(...[['spring', 'over', 'settles', 'ζ', 'uses', 'why'], ...rows].map((r) => r[c].length)),
+  );
   const line = (r: string[]) => r.map((v, c) => (c === r.length - 1 ? v : v.padEnd(w[c]))).join('  ');
   console.log(line(['spring', 'over', 'settles', 'ζ', 'uses', 'why']));
   rows.forEach((r) => console.log(line(r)));

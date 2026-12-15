@@ -30,7 +30,10 @@ function checkNight() {
   const s = getSettings();
   const next = isMidnight(s, now);
   clearTimeout(nightTimer);
-  nightTimer = setTimeout(checkNight, nextNightChange(now, s.midnightFrom, s.midnightTo).getTime() - now.getTime() + 1000);
+  nightTimer = setTimeout(
+    checkNight,
+    nextNightChange(now, s.midnightFrom, s.midnightTo).getTime() - now.getTime() + 1000,
+  );
   if (next === midnightNow) return;
   midnightNow = next;
   nightListeners.forEach((l) => l());
@@ -148,7 +151,7 @@ export function font(size: number, weight: Weight = 400, figures = false): TextS
     fontWeight: String(weight) as TextStyle['fontWeight'],
     fontVariationSettings: `'wght' ${weight}, 'opsz' ${size >= 24 ? 32 : 14}`,
     ...(figures ? { fontVariant: ['tabular-nums'] } : null),
-  } as TextStyle;
+  };
 }
 
 type Props = TextProps & {
@@ -170,7 +173,11 @@ export function Text({ variant = 'body', size, weight = 400, color, figures, ton
     <RNText
       maxFontSizeMultiplier={maxScale(size ?? SIZES[variant])}
       {...rest}
-      style={[font(size ?? SIZES[variant], c.night ? HEAVIER[weight] : weight, figures), { color: color ?? c[tone] }, style]}
+      style={[
+        font(size ?? SIZES[variant], c.night ? HEAVIER[weight] : weight, figures),
+        { color: color ?? c[tone] },
+        style,
+      ]}
     />
   );
 }
@@ -254,7 +261,7 @@ export const kindGlyph = (kind: EventKind): Glyph => kind;
 export function useReduceMotion() {
   const [reduce, setReduce] = useState(false);
   useEffect(() => {
-    AccessibilityInfo.isReduceMotionEnabled().then(setReduce);
+    void AccessibilityInfo.isReduceMotionEnabled().then(setReduce);
     const sub = AccessibilityInfo.addEventListener('reduceMotionChanged', setReduce);
     return () => sub.remove();
   }, []);

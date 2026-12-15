@@ -2,7 +2,7 @@
   "expo": {
     "name": "Sprig",
     "slug": "sprig",
-    "version": "2.9.0",
+    "version": "2.10.0",
     "orientation": "portrait",
     "icon": "./assets/icon.png",
     "userInterfaceStyle": "automatic",
@@ -11,9 +11,7 @@
       "bundleIdentifier": "dev.local.sprig.expo",
       "buildNumber": "3",
       "entitlements": {
-        "com.apple.security.application-groups": [
-          "group.dev.local.sprig.expo"
-        ]
+        "com.apple.security.application-groups": ["group.dev.local.sprig.expo"]
       },
       "usesAppleSignIn": true,
       "infoPlist": {
@@ -25,9 +23,7 @@
         "dark": "./assets/icon-dark.png",
         "tinted": "./assets/icon-tinted.png"
       },
-      "associatedDomains": [
-        "applinks:sprigbaby.app"
-      ]
+      "associatedDomains": ["applinks:sprigbaby.app"]
     },
     "android": {
       "adaptiveIcon": {
@@ -49,10 +45,7 @@
               "pathPrefix": "/join/"
             }
           ],
-          "category": [
-            "BROWSABLE",
-            "DEFAULT"
-          ]
+          "category": ["BROWSABLE", "DEFAULT"]
         }
       ]
     },
@@ -94,9 +87,7 @@
               "resizeMode": "horizontal|vertical"
             }
           ],
-          "fonts": [
-            "./assets/fonts/AlloVariable.ttf"
-          ]
+          "fonts": ["./assets/fonts/AlloVariable.ttf"]
         }
       ],
       "expo-sqlite",
@@ -112,10 +103,7 @@
           }
         }
       ],
-      [
-        "./plugins/withAndroidNdkVersion",
-        "28.2.13676358"
-      ],
+      ["./plugins/withAndroidNdkVersion", "28.2.13676358"],
       "expo-router",
       "expo-sharing",
       "expo-localization",
@@ -136,9 +124,7 @@
         "expo-font",
         {
           "ios": {
-            "fonts": [
-              "./assets/fonts/AlloVariable.ttf"
-            ]
+            "fonts": ["./assets/fonts/AlloVariable.ttf"]
           },
           "android": {
             "fonts": [

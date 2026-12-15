@@ -38,7 +38,12 @@ function Screen() {
   const insets = useSafeAreaInsets();
   const log = useEntries();
   const t = useMemo(
-    () => ({ feed: activeFeed(log), lastFeed: lastFinishedFeed(log), lastBottle: lastEvent(log, 'bottle'), bottle: runningEvent(log, 'bottle') }),
+    () => ({
+      feed: activeFeed(log),
+      lastFeed: lastFinishedFeed(log),
+      lastBottle: lastEvent(log, 'bottle'),
+      bottle: runningEvent(log, 'bottle'),
+    }),
     [log],
   );
   // Opened by a link, nothing is under it: go to Today.
@@ -46,9 +51,22 @@ function Screen() {
   const state = t.feed ? 'feed' : t.bottle ? 'bottle' : 'idle';
 
   return (
-    <View style={{ flex: 1, backgroundColor: c.paper, paddingTop: insets.top + 8, paddingBottom: insets.bottom + 16, paddingHorizontal: 20 }}>
+    <View
+      style={{
+        flex: 1,
+        backgroundColor: c.paper,
+        paddingTop: insets.top + 8,
+        paddingBottom: insets.bottom + 16,
+        paddingHorizontal: 20,
+      }}
+    >
       <View style={{ flexDirection: 'row', justifyContent: 'flex-end' }}>
-        <LineButton onPress={close} style={{ paddingHorizontal: 16 }} accessibilityLabel="Close bedside" accessibilityHint="Back to Today">
+        <LineButton
+          onPress={close}
+          style={{ paddingHorizontal: 16 }}
+          accessibilityLabel="Close bedside"
+          accessibilityHint="Back to Today"
+        >
           <ButtonLabel title="Close" glyph="close" />
         </LineButton>
       </View>
@@ -76,7 +94,17 @@ function Fade({ children }: { children: ReactNode }) {
 }
 
 /** The big figure, with a line over it and one under it. */
-function Figure({ over, overColor, figure, under }: { over: string; overColor?: string; figure: string; under: string }) {
+function Figure({
+  over,
+  overColor,
+  figure,
+  under,
+}: {
+  over: string;
+  overColor?: string;
+  figure: string;
+  under: string;
+}) {
   return (
     <View style={{ flex: 1, alignItems: 'center', justifyContent: 'center', gap: 4 }}>
       <Text variant="title3" weight={600} color={overColor} numberOfLines={1}>
@@ -118,7 +146,19 @@ function Idle({ lastFeed, lastBottle }: { lastFeed: FeedEntry | undefined; lastB
     >
       <Figure over="Since feed" figure={at === undefined ? '—' : sinceFigure(at, now)} under={under} />
       <View style={{ gap: 10 }}>
-        <View style={{ height: 96, borderRadius: TILE, backgroundColor: fill, borderWidth: 1.5, borderColor: color, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 10 }}>
+        <View
+          style={{
+            height: 96,
+            borderRadius: TILE,
+            backgroundColor: fill,
+            borderWidth: 1.5,
+            borderColor: color,
+            flexDirection: 'row',
+            alignItems: 'center',
+            justifyContent: 'center',
+            gap: 10,
+          }}
+        >
           <Icon name="play" role="lead" color={ink} />
           <Text size={22} weight={600} color={ink}>
             Start {sideName(next)}
@@ -148,7 +188,12 @@ function Feeding({ feed }: { feed: FeedEntry }) {
   };
   return (
     <View style={{ flex: 1 }}>
-      <Figure over={feedingLabel(feed)} overColor={running ? sideColor(c, running) : undefined} figure={clock(totalSeconds(feed, now))} under={`Started ${time(feed.at)}`} />
+      <Figure
+        over={feedingLabel(feed)}
+        overColor={running ? sideColor(c, running) : undefined}
+        figure={clock(totalSeconds(feed, now))}
+        under={`Started ${time(feed.at)}`}
+      />
       <View style={{ flexDirection: 'row', gap: 8 }}>
         <Big
           onPress={() => {
@@ -159,9 +204,18 @@ function Feeding({ feed }: { feed: FeedEntry }) {
           label={running ? `Switch to ${sideName(to)}` : `Resume ${sideName(to)}`}
           color={toColor}
           glyph={running ? 'switchSides' : 'play'}
-          hint={running ? `Pauses ${sideName(running).toLowerCase()} and starts ${sideName(to).toLowerCase()}` : undefined}
+          hint={
+            running ? `Pauses ${sideName(running).toLowerCase()} and starts ${sideName(to).toLowerCase()}` : undefined
+          }
         />
-        <Big onPress={done} background={solid(c, c.ink).fill} label="Done" color={solid(c, c.ink).ink} glyph="check" hint={`Saves the feed, started ${time(feed.at)}`} />
+        <Big
+          onPress={done}
+          background={solid(c, c.ink).fill}
+          label="Done"
+          color={solid(c, c.ink).ink}
+          glyph="check"
+          hint={`Saves the feed, started ${time(feed.at)}`}
+        />
       </View>
     </View>
   );
@@ -173,7 +227,12 @@ function Bottle({ bottle }: { bottle: EventEntry }) {
   const now = useNow(1000);
   return (
     <View style={{ flex: 1 }}>
-      <Figure over="Bottle" overColor={c.heather} figure={clock((now - bottle.at) / 1000)} under={`Started ${time(bottle.at)}`} />
+      <Figure
+        over="Bottle"
+        overColor={c.heather}
+        figure={clock((now - bottle.at) / 1000)}
+        under={`Started ${time(bottle.at)}`}
+      />
       <Big
         onPress={() => router.push({ pathname: '/event', params: { id: bottle.id } })}
         background={solid(c, c.ink).fill}
@@ -186,7 +245,14 @@ function Bottle({ bottle }: { bottle: EventEntry }) {
   );
 }
 
-function Big(p: { onPress: () => void; background: string; label: string; color: string; glyph: 'check' | 'play' | 'switchSides'; hint?: string }) {
+function Big(p: {
+  onPress: () => void;
+  background: string;
+  label: string;
+  color: string;
+  glyph: 'check' | 'play' | 'switchSides';
+  hint?: string;
+}) {
   return (
     <Press
       scale={PRESS_SCALE.tile}

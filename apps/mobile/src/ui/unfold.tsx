@@ -5,7 +5,17 @@ import { haptic } from './haptics';
 import { type ComponentProps, createContext, type ReactNode, useContext, useEffect, useState } from 'react';
 import { View, type ViewProps } from 'react-native';
 import Svg, { Path } from 'react-native-svg';
-import Reanimated, { useAnimatedProps, useAnimatedReaction, useAnimatedStyle, useDerivedValue, useSharedValue, withDelay, withSpring, withTiming, type SharedValue } from 'react-native-reanimated';
+import Reanimated, {
+  useAnimatedProps,
+  useAnimatedReaction,
+  useAnimatedStyle,
+  useDerivedValue,
+  useSharedValue,
+  withDelay,
+  withSpring,
+  withTiming,
+  type SharedValue,
+} from 'react-native-reanimated';
 import { MS, SPRINGS } from './physics';
 import { Icon, TILE, useReduceMotion } from './theme';
 
@@ -53,9 +63,16 @@ export function Unfold({ open, pressed = false, children }: { open: boolean; pre
   const h = useGrowth(open, content);
   const style = useAnimatedStyle(() => ({ height: h.value }));
   return (
-    <Reanimated.View style={[{ overflow: 'hidden' }, style]} importantForAccessibility={open ? 'auto' : 'no-hide-descendants'} accessibilityElementsHidden={!open}>
+    <Reanimated.View
+      style={[{ overflow: 'hidden' }, style]}
+      importantForAccessibility={open ? 'auto' : 'no-hide-descendants'}
+      accessibilityElementsHidden={!open}
+    >
       {mounted && (
-        <View style={{ position: 'absolute', top: 0, left: 0, right: 0 }} onLayout={(e) => setContent(e.nativeEvent.layout.height)}>
+        <View
+          style={{ position: 'absolute', top: 0, left: 0, right: 0 }}
+          onLayout={(e) => setContent(e.nativeEvent.layout.height)}
+        >
           {children}
         </View>
       )}
@@ -94,14 +111,41 @@ export function Roll({ index, items }: { index: number; items: ReactNode[] }) {
   );
 }
 
-function RollFace({ i, pos, line, children }: { i: number; pos: SharedValue<number>; line: SharedValue<number>; children: ReactNode }) {
+function RollFace({
+  i,
+  pos,
+  line,
+  children,
+}: {
+  i: number;
+  pos: SharedValue<number>;
+  line: SharedValue<number>;
+  children: ReactNode;
+}) {
   // Until the line is measured (the first frame after a tile mounts) every face would sit on the one showing, the
   // check drawn across the glyph: only the face showing is drawn until then.
   const style = useAnimatedStyle(() => ({
     opacity: line.value > 0 || Math.round(pos.value) === i ? 1 : 0,
     transform: [{ translateY: (i - pos.value) * line.value }],
   }));
-  return <Reanimated.View style={[{ position: 'absolute', top: 0, bottom: 0, left: 0, right: 0, alignItems: 'center', justifyContent: 'center' }, style]}>{children}</Reanimated.View>;
+  return (
+    <Reanimated.View
+      style={[
+        {
+          position: 'absolute',
+          top: 0,
+          bottom: 0,
+          left: 0,
+          right: 0,
+          alignItems: 'center',
+          justifyContent: 'center',
+        },
+        style,
+      ]}
+    >
+      {children}
+    </Reanimated.View>
+  );
 }
 
 /**
@@ -109,7 +153,10 @@ function RollFace({ i, pos, line, children }: { i: number; pos: SharedValue<numb
  * about half a second a firm click lands and `onHold` runs. A scroll (moving before then) cancels it, as any Pressable
  * does. `charging` false: the press isn't reported (a half is already open somewhere, so this press only folds it).
  */
-export function useHold(onHold: () => void, o: { charging?: boolean; onPressIn?: () => void; onPressOut?: () => void } = {}) {
+export function useHold(
+  onHold: () => void,
+  o: { charging?: boolean; onPressIn?: () => void; onPressOut?: () => void } = {},
+) {
   return {
     delayLongPress: HOLD_MS,
     onPressIn: () => {
@@ -220,7 +267,9 @@ export function UnderPanel({
   const r = left + width;
   const w = row;
   const outer = useAnimatedStyle(() => ({ height: h.value }));
-  const shape = useAnimatedProps(() => ({ d: width > 0 && w > 0 ? underShape(l, r, w, h.value) : '' }));
+  const shape = useAnimatedProps(() => ({
+    d: width > 0 && w > 0 ? underShape(l, r, w, h.value) : '',
+  }));
   // The controls, uncovered only where the shape has spread to.
   const clip = useAnimatedStyle(() => {
     const s = spreadAt(h.value);
@@ -232,13 +281,26 @@ export function UnderPanel({
   return (
     <Reanimated.View style={outer}>
       {mounted && w > 0 && (
-        <Svg width={w} height={tall} style={{ position: 'absolute', top: -TILE, left: 0 }} pointerEvents="none" accessible={false}>
+        <Svg
+          width={w}
+          height={tall}
+          style={{ position: 'absolute', top: -TILE, left: 0 }}
+          pointerEvents="none"
+          accessible={false}
+        >
           <AnimatedPath animatedProps={shape} fill={fill} />
         </Svg>
       )}
-      <Reanimated.View style={[{ position: 'absolute', top: 0, overflow: 'hidden' }, clip]} importantForAccessibility={open ? 'auto' : 'no-hide-descendants'} accessibilityElementsHidden={!open}>
+      <Reanimated.View
+        style={[{ position: 'absolute', top: 0, overflow: 'hidden' }, clip]}
+        importantForAccessibility={open ? 'auto' : 'no-hide-descendants'}
+        accessibilityElementsHidden={!open}
+      >
         {mounted && (
-          <Reanimated.View style={[{ position: 'absolute', top: 0, width: w }, hold]} onLayout={(e) => setContent(e.nativeEvent.layout.height)}>
+          <Reanimated.View
+            style={[{ position: 'absolute', top: 0, width: w }, hold]}
+            onLayout={(e) => setContent(e.nativeEvent.layout.height)}
+          >
             <View style={{ marginTop: NECK, padding: 14, gap: 10 }}>{children}</View>
           </Reanimated.View>
         )}
@@ -298,7 +360,13 @@ function underShape(l: number, r: number, w: number, h: number) {
   // overlap by a hair, so no seam shows where the curves meet; once they're square, the edge is straight and they abut.
   const c = cornerAt(h);
   const o = c > 0 ? 0.6 : 0;
-  d.push(`L ${r} ${Y(-c - o)}`, `A ${c} ${c} 0 0 1 ${r - c} ${Y(-o)}`, `L ${l + c} ${Y(-o)}`, `A ${c} ${c} 0 0 1 ${l} ${Y(-c - o)}`, 'Z');
+  d.push(
+    `L ${r} ${Y(-c - o)}`,
+    `A ${c} ${c} 0 0 1 ${r - c} ${Y(-o)}`,
+    `L ${l + c} ${Y(-o)}`,
+    `A ${c} ${c} 0 0 1 ${l} ${Y(-c - o)}`,
+    'Z',
+  );
   return d.join(' ');
 }
 
@@ -323,7 +391,9 @@ export function FoldAway({ gone, children }: { gone: boolean; children: ReactNod
     leaving.set(1);
     height.set(withDelay(ENDED_MS, reduce ? withTiming(0, { duration: 0 }) : withSpring(0, LEAVING)));
   }, [gone, reduce, height, leaving]);
-  const style = useAnimatedStyle(() => (leaving.value ? { height: Math.max(0, height.value), overflow: 'hidden' as const } : {}));
+  const style = useAnimatedStyle(() =>
+    leaving.value ? { height: Math.max(0, height.value), overflow: 'hidden' as const } : {},
+  );
   return (
     <Reanimated.View style={style}>
       <View

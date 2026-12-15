@@ -11,7 +11,7 @@ name: Android app to Play internal testing
 # token for partner pushes).
 on:
   push:
-    tags: ["mobile-v*"]
+    tags: ['mobile-v*']
   workflow_dispatch:
 
 permissions:

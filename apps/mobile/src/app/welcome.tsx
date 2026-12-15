@@ -18,7 +18,10 @@ import { ButtonLabel, LineButton, Segmented } from '../ui/components';
 import { type Glyph } from '../ui/glyphs';
 import { Icon, solid, Text, usePalette } from '../ui/theme';
 
-const MARK = { light: require('../../assets/splash-icon.png'), dark: require('../../assets/splash-icon-dark.png') };
+const MARK = {
+  light: require('../../assets/splash-icon.png'),
+  dark: require('../../assets/splash-icon-dark.png'),
+};
 
 const finish = () => {
   updateSettings({ welcomed: true });
@@ -44,8 +47,18 @@ export default function Welcome() {
   }, [step]);
 
   return (
-    <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : undefined} style={{ flex: 1, backgroundColor: c.paper }}>
-      <View style={{ flex: 1, paddingTop: insets.top + 8, paddingBottom: insets.bottom + 16, paddingHorizontal: 20 }}>
+    <KeyboardAvoidingView
+      behavior={Platform.OS === 'ios' ? 'padding' : undefined}
+      style={{ flex: 1, backgroundColor: c.paper }}
+    >
+      <View
+        style={{
+          flex: 1,
+          paddingTop: insets.top + 8,
+          paddingBottom: insets.bottom + 16,
+          paddingHorizontal: 20,
+        }}
+      >
         {/* The baby step comes in from the right, and Back brings the first one in from the left. */}
         <Turn at={step === 'choose' ? 0 : 1} style={{ flex: 1 }}>
           {step === 'choose' ? <Choose onNew={() => setStep('baby')} /> : <Baby onBack={() => setStep('choose')} />}
@@ -63,7 +76,12 @@ function Choose({ onNew }: { onNew: () => void }) {
   return (
     <>
       <View style={{ flex: 1, justifyContent: 'center', gap: 12 }}>
-        <Image source={scheme === 'dark' ? MARK.dark : MARK.light} style={{ width: 88, height: 88, marginLeft: -12 }} resizeMode="contain" accessibilityIgnoresInvertColors />
+        <Image
+          source={scheme === 'dark' ? MARK.dark : MARK.light}
+          style={{ width: 88, height: 88, marginLeft: -12 }}
+          resizeMode="contain"
+          accessibilityIgnoresInvertColors
+        />
         <Text variant="largeTitle" weight={700} accessibilityRole="header">
           Welcome to Sprig
         </Text>
@@ -75,7 +93,11 @@ function Choose({ onNew }: { onNew: () => void }) {
         <LineButton look={{ kind: 'solid', color: c.ink }} onPress={onNew} style={{ minHeight: 52 }}>
           <Big title="Start fresh" color={solid(c, c.ink).ink} />
         </LineButton>
-        <LineButton onPress={join} style={{ minHeight: 52 }} accessibilityHint="Opens Sharing, to sign in and enter your partner’s code">
+        <LineButton
+          onPress={join}
+          style={{ minHeight: 52 }}
+          accessibilityHint="Opens Sharing, to sign in and enter your partner’s code"
+        >
           <Big title="Join my partner" glyph="sync" />
         </LineButton>
         <Text variant="footnote" tone="secondary" style={{ textAlign: 'center', paddingTop: 4 }}>
@@ -96,7 +118,14 @@ function Baby({ onBack }: { onBack: () => void }) {
   const keep = () => {
     if (!filled) return;
     const id = currentBaby().id;
-    Tracker.setBaby({ ...(name.trim() && { name: name.trim() }), ...(birth != null && { birthDate: birth }), ...(sex && { sex }) }, id);
+    Tracker.setBaby(
+      {
+        ...(name.trim() && { name: name.trim() }),
+        ...(birth != null && { birthDate: birth }),
+        ...(sex && { sex }),
+      },
+      id,
+    );
   };
   const save = () => {
     keep();
@@ -114,14 +143,25 @@ function Baby({ onBack }: { onBack: () => void }) {
       <View style={{ flexDirection: 'row' }}>
         <HeaderIcon glyph="back" label="Back" onPress={onBack} />
       </View>
-      <ScrollView keyboardShouldPersistTaps="handled" style={{ flex: 1 }} contentContainerStyle={{ paddingTop: 16, paddingBottom: 24 }}>
+      <ScrollView
+        keyboardShouldPersistTaps="handled"
+        style={{ flex: 1 }}
+        contentContainerStyle={{ paddingTop: 16, paddingBottom: 24 }}
+      >
         <Text variant="largeTitle" weight={700} accessibilityRole="header">
           Your baby
         </Text>
         <Text variant="body" tone="secondary" style={{ paddingTop: 8, paddingBottom: 20 }}>
           For their age and the growth charts. You can skip this and add it later in Baby › Details.
         </Text>
-        <TextField value={name} onChangeText={setName} placeholder="Name" accessibilityLabel="Baby's name" autoCapitalize="words" returnKeyType="done" />
+        <TextField
+          value={name}
+          onChangeText={setName}
+          placeholder="Name"
+          accessibilityLabel="Baby's name"
+          autoCapitalize="words"
+          returnKeyType="done"
+        />
         <Row label="Born">
           {birth != null ? (
             <DateTimeField value={birth} onChange={setBirth} />
@@ -144,11 +184,19 @@ function Baby({ onBack }: { onBack: () => void }) {
         </View>
       </ScrollView>
       <View style={{ gap: 10 }}>
-        <LineButton onPress={bring} style={{ minHeight: 52 }} accessibilityHint="Opens the apps Sprig can bring entries from">
+        <LineButton
+          onPress={bring}
+          style={{ minHeight: 52 }}
+          accessibilityHint="Opens the apps Sprig can bring entries from"
+        >
           <Big title="Bring your history from another app" glyph="import" />
         </LineButton>
         {/* Quiet until something is filled in: skipping is fine, so it shouldn't look like the main step. */}
-        <LineButton look={filled ? { kind: 'solid', color: c.ink } : undefined} onPress={save} style={{ minHeight: 52 }}>
+        <LineButton
+          look={filled ? { kind: 'solid', color: c.ink } : undefined}
+          onPress={save}
+          style={{ minHeight: 52 }}
+        >
           <Big title={filled ? 'Done' : 'Skip for now'} color={filled ? solid(c, c.ink).ink : undefined} />
         </LineButton>
       </View>

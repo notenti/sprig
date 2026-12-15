@@ -34,7 +34,10 @@ export function CrashScreen({ error, retry }: ErrorBoundaryProps) {
       await Promise.race([whenReady(), new Promise((r) => setTimeout(r, 3000))]);
       const hasEntries = store.getTableIds().some((t) => store.getRowCount(t) > 0);
       if (!hasEntries) {
-        Alert.alert('Nothing to save', 'Sprig couldn’t read any entries right now. Try again, or email us and we’ll help.');
+        Alert.alert(
+          'Nothing to save',
+          'Sprig couldn’t read any entries right now. Try again, or email us and we’ll help.',
+        );
         return;
       }
       await shareBackup();
@@ -67,7 +70,12 @@ export function CrashScreen({ error, retry }: ErrorBoundaryProps) {
       <StatusBar style={scheme === 'dark' ? 'light' : 'dark'} />
       <ScrollView
         style={{ flex: 1 }}
-        contentContainerStyle={{ flexGrow: 1, paddingTop: insets.top + 8, paddingBottom: insets.bottom + 16, paddingHorizontal: 20 }}
+        contentContainerStyle={{
+          flexGrow: 1,
+          paddingTop: insets.top + 8,
+          paddingBottom: insets.bottom + 16,
+          paddingHorizontal: 20,
+        }}
       >
         <View style={{ flex: 1, justifyContent: 'center', gap: 12 }}>
           <Text variant="largeTitle" weight={700} accessibilityRole="header">
@@ -81,13 +89,27 @@ export function CrashScreen({ error, retry }: ErrorBoundaryProps) {
           </Text>
         </View>
         <View style={{ gap: 10, paddingTop: 24 }}>
-          <LineButton look={{ kind: 'solid', color: c.ink }} onPress={tryAgain} accessibilityHint="Goes back to Today" style={{ minHeight: 52 }}>
+          <LineButton
+            look={{ kind: 'solid', color: c.ink }}
+            onPress={tryAgain}
+            accessibilityHint="Goes back to Today"
+            style={{ minHeight: 52 }}
+          >
             <ButtonLabel title="Try again" color={solid(c, c.ink).ink} center />
           </LineButton>
-          <LineButton onPress={keepCopy} disabled={busy} style={{ minHeight: 52 }} accessibilityHint="Shares a Sprig file with every entry, to keep somewhere safe">
+          <LineButton
+            onPress={keepCopy}
+            disabled={busy}
+            style={{ minHeight: 52 }}
+            accessibilityHint="Shares a Sprig file with every entry, to keep somewhere safe"
+          >
             <ButtonLabel title={busy ? 'Saving…' : 'Save a copy of everything'} glyph="share" center />
           </LineButton>
-          <LineButton onPress={tellUs} style={{ minHeight: 52 }} accessibilityHint="Opens an email to Sprig’s support with what went wrong">
+          <LineButton
+            onPress={tellUs}
+            style={{ minHeight: 52 }}
+            accessibilityHint="Opens an email to Sprig’s support with what went wrong"
+          >
             <ButtonLabel title="Email us what happened" glyph="edit" center />
           </LineButton>
         </View>

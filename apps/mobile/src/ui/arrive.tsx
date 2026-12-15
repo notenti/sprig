@@ -6,14 +6,23 @@
 // new row's badge lands a beat later (`Pop`). What's there when the screen opens is simply there.
 import { createContext, type ReactNode, useContext, useEffect, useRef, useState } from 'react';
 import type { ViewStyle } from 'react-native';
-import Reanimated, { LinearTransition, useAnimatedStyle, useSharedValue, withDelay, withSpring } from 'react-native-reanimated';
+import Reanimated, {
+  LinearTransition,
+  useAnimatedStyle,
+  useSharedValue,
+  withDelay,
+  withSpring,
+} from 'react-native-reanimated';
 import { SPRINGS } from './physics';
 import { useReduceMotion } from './theme';
 
 export type Arrival = 'here' | 'arriving' | 'leaving';
 
 /** A row moving to its new place in a list (To do's done items sinking to the end), on the `row` spring. */
-export const ROW_LAYOUT = LinearTransition.springify().stiffness(SPRINGS.row.stiffness).damping(SPRINGS.row.damping).mass(SPRINGS.row.mass);
+export const ROW_LAYOUT = LinearTransition.springify()
+  .stiffness(SPRINGS.row.stiffness)
+  .damping(SPRINGS.row.damping)
+  .mass(SPRINGS.row.mass);
 
 /** How long a row that has gone stays drawn while it folds away. */
 const LEAVE_MS = 420;
@@ -24,7 +33,12 @@ const LEAVE_MS = 420;
  */
 export function useArrivals<T>(items: T[], key: (t: T) => string): { item: T; key: string; arrival: Arrival }[] {
   // The list as it was when its keys last changed, so a row that goes can still be drawn while it folds away.
-  const [state, setState] = useState(() => ({ items, keys: items.map(key).join('\n'), arriving: new Set<string>(), leaving: [] as { item: T; at: number; before: string[] }[] }));
+  const [state, setState] = useState(() => ({
+    items,
+    keys: items.map(key).join('\n'),
+    arriving: new Set<string>(),
+    leaving: [] as { item: T; at: number; before: string[] }[],
+  }));
   const keys = items.map(key).join('\n');
   if (keys !== state.keys) {
     const before = new Set(state.items.map(key));
@@ -43,7 +57,11 @@ export function useArrivals<T>(items: T[], key: (t: T) => string): { item: T; ke
     const t = setTimeout(() => setState((s) => ({ ...s, leaving: [] })), LEAVE_MS);
     return () => clearTimeout(t);
   }, [leavingKeys]);
-  const out: { item: T; key: string; arrival: Arrival }[] = items.map((item) => ({ item, key: key(item), arrival: state.arriving.has(key(item)) ? 'arriving' : 'here' }));
+  const out: { item: T; key: string; arrival: Arrival }[] = items.map((item) => ({
+    item,
+    key: key(item),
+    arrival: state.arriving.has(key(item)) ? 'arriving' : 'here',
+  }));
   // Each row that's going stays just after the row it followed (or first, if none of those are left).
   for (const l of state.leaving) {
     let after = -1;
@@ -72,12 +90,22 @@ export function Arrive({ arrival, children }: { arrival: Arrival; children: Reac
     h.set(content.current);
     h.set(withSpring(0, SPRINGS.fold));
   }, [arrival, reduce, h]);
-  const outer = useAnimatedStyle(() => (h.value < 0 ? { height: 'auto' as const, overflow: 'visible' as const } : { height: Math.max(0, h.value), overflow: 'hidden' as const }));
+  const outer = useAnimatedStyle(() =>
+    h.value < 0
+      ? { height: 'auto' as const, overflow: 'visible' as const }
+      : { height: Math.max(0, h.value), overflow: 'hidden' as const },
+  );
   // While it moves, the content is laid out at its own height and the edge uncovers it (nothing is squeezed).
-  const inner = useAnimatedStyle(() => (h.value < 0 ? { position: 'relative' as const } : { position: 'absolute' as const, top: 0, left: 0, right: 0 }));
+  const inner = useAnimatedStyle(() =>
+    h.value < 0 ? { position: 'relative' as const } : { position: 'absolute' as const, top: 0, left: 0, right: 0 },
+  );
   return (
     <Arriving.Provider value={grown}>
-      <Reanimated.View style={outer} pointerEvents={arrival === 'leaving' ? 'none' : 'auto'} importantForAccessibility={arrival === 'leaving' ? 'no-hide-descendants' : 'auto'}>
+      <Reanimated.View
+        style={outer}
+        pointerEvents={arrival === 'leaving' ? 'none' : 'auto'}
+        importantForAccessibility={arrival === 'leaving' ? 'no-hide-descendants' : 'auto'}
+      >
         <Reanimated.View
           style={inner}
           onLayout={(e) => {
@@ -85,7 +113,8 @@ export function Arrive({ arrival, children }: { arrival: Arrival; children: Reac
             const was = content.current;
             content.current = next;
             // Measured while arriving: grow to it, and on to its own height once there.
-            if (arrival === 'arriving' && next > 0 && next !== was && h.get() >= 0) h.set(withSpring(next, SPRINGS.row, (done) => done && h.set(-1)));
+            if (arrival === 'arriving' && next > 0 && next !== was && h.get() >= 0)
+              h.set(withSpring(next, SPRINGS.row, (done) => done && h.set(-1)));
           }}
         >
           {children}
@@ -117,7 +146,17 @@ export function Pop({ children }: { children: ReactNode }) {
  * the nudge starts on the UI thread in the frame the page is first drawn (nothing flashes in place first). Nothing
  * moves under Reduce Motion.
  */
-export function Turn({ at, distance = 32, style, children }: { at: number; distance?: number; style?: ViewStyle; children: ReactNode }) {
+export function Turn({
+  at,
+  distance = 32,
+  style,
+  children,
+}: {
+  at: number;
+  distance?: number;
+  style?: ViewStyle;
+  children: ReactNode;
+}) {
   const reduce = useReduceMotion();
   // Which way the last change went, worked out while rendering so the new page is born knowing it.
   const [turn, setTurn] = useState({ at, dir: 0 });
@@ -130,7 +169,10 @@ export function Turn({ at, distance = 32, style, children }: { at: number; dista
           'worklet';
           return {
             initialValues: { opacity: 0.3, transform: [{ translateX: dir * distance }] },
-            animations: { opacity: withSpring(1, SPRINGS.row), transform: [{ translateX: withSpring(0, SPRINGS.row) }] },
+            animations: {
+              opacity: withSpring(1, SPRINGS.row),
+              transform: [{ translateX: withSpring(0, SPRINGS.row) }],
+            },
           };
         };
   return (

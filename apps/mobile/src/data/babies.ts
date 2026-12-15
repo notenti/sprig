@@ -24,7 +24,14 @@ function furtherBabies(): Baby[] {
   const out: (Baby & { createdAt: number })[] = [];
   for (const id of store.getRowIds(BABIES)) {
     const b = Shared.parseBaby(id, store.getRow(BABIES, id));
-    if (b) out.push({ id: b.id, name: b.name.trim(), birth: dateFromKey(b.birthDate ?? null), sex: b.sex ?? null, createdAt: b.createdAt });
+    if (b)
+      out.push({
+        id: b.id,
+        name: b.name.trim(),
+        birth: dateFromKey(b.birthDate ?? null),
+        sex: b.sex ?? null,
+        createdAt: b.createdAt,
+      });
   }
   return out.sort((a, b) => a.createdAt - b.createdAt).map(({ createdAt: _c, ...b }) => b);
 }

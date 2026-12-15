@@ -9,7 +9,12 @@ export type Spring = { stiffness: number; damping: number; mass: number; energyT
 /** What a spring should feel like: overshoot as a share of the travel, and the time to rest within half a point in 100. */
 export type Intent = { overshoot: number; settleMs: number; why: string };
 
-const spring = (stiffness: number, damping: number, mass = 1): Spring => ({ stiffness, damping, mass, energyThreshold: 2e-6 });
+const spring = (stiffness: number, damping: number, mass = 1): Spring => ({
+  stiffness,
+  damping,
+  mass,
+  energyThreshold: 2e-6,
+});
 
 /**
  * The springs. Each comes with its intent: `scripts/motion.mts --check` fails if the physics drifts more than a
@@ -36,12 +41,18 @@ export const SPRINGS = {
   arrive: spring(200, 22, 0.9),
   /** A new row in Today so far growing into place, and the rows below making room. */
   row: spring(620, 42),
+  /** Something carried easing after the finger, and gliding into its place when let go. */
+  carry: spring(1800, 85),
 } as const satisfies Record<string, Spring>;
 
 export type SpringName = keyof typeof SPRINGS;
 
 export const INTENT: Record<SpringName, Intent> = {
-  tile: { overshoot: 0.055, settleMs: 240, why: 'The belt and unfolds: the user chose about 6 % over and back, so it feels alive.' },
+  tile: {
+    overshoot: 0.055,
+    settleMs: 240,
+    why: 'The belt and unfolds: the user chose about 6 % over and back, so it feels alive.',
+  },
   fold: { overshoot: 0, settleMs: 270, why: 'Going away never comes back.' },
   press: { overshoot: 0, settleMs: 140, why: 'A press lands in the first frames and holds still.' },
   release: { overshoot: 0.069, settleMs: 250, why: 'Coming back up has a little life in it.' },
@@ -51,6 +62,7 @@ export const INTENT: Record<SpringName, Intent> = {
   sheet: { overshoot: 0.005, settleMs: 385, why: 'A whole surface rising: firm, almost no bounce.' },
   arrive: { overshoot: 0.01, settleMs: 475, why: 'Opening Today: soft, once.' },
   row: { overshoot: 0.006, settleMs: 265, why: 'A row arriving pushes the rest down without bouncing them.' },
+  carry: { overshoot: 0, settleMs: 180, why: 'Close behind the finger, smoothing its jitter, never past it.' },
 };
 
 /** Durations, for what is a fade or a wait rather than a movement. */
@@ -63,6 +75,10 @@ export const MS = {
   hold: 450,
   /** The charts' tween. */
   chart: 600,
+  /** How long something just added says so (its check, its row's wash) before it rests. */
+  added: 1600,
+  /** A just-added row's wash fading back to the page. */
+  unmark: 500,
 } as const;
 
 /** How far something pressed gives: big tiles barely, small buttons a little more. */
@@ -85,7 +101,11 @@ export function measure(s: Spring, { within = 0.005, velocity = 0 } = {}) {
     peak = Math.max(peak, x);
     if (Math.abs(x - 1) > within) settled = i;
   }
-  return { overshoot: Math.max(0, peak - 1), settleMs: settled, ratio: s.damping / (2 * Math.sqrt(s.stiffness * s.mass)) };
+  return {
+    overshoot: Math.max(0, peak - 1),
+    settleMs: settled,
+    ratio: s.damping / (2 * Math.sqrt(s.stiffness * s.mass)),
+  };
 }
 
 /** The curve of a spring from 0 to 1 over `ms`, one value per `step` ms (the motion lab draws it). */

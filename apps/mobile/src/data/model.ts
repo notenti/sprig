@@ -39,7 +39,8 @@ export function sideSeconds(f: FeedEntry, side: Side, now = Date.now()) {
   return f.segments.filter((s) => s.side === side).reduce((t, s) => t + segmentSeconds(s, now), 0);
 }
 
-export const totalSeconds = (f: FeedEntry, now = Date.now()) => sideSeconds(f, 'left', now) + sideSeconds(f, 'right', now);
+export const totalSeconds = (f: FeedEntry, now = Date.now()) =>
+  sideSeconds(f, 'left', now) + sideSeconds(f, 'right', now);
 
 export type SideRun = { side: Side; seconds: number };
 
@@ -63,7 +64,8 @@ export const diaperKind = (d: { pee: boolean; poop: boolean }): DiaperKind =>
   d.pee && d.poop ? 'both' : d.poop ? 'poop' : d.pee ? 'pee' : 'dry';
 export const hasPee = (k: DiaperKind) => k === 'pee' || k === 'both';
 export const hasPoop = (k: DiaperKind) => k === 'poop' || k === 'both';
-export const diaperTitle = (k: DiaperKind) => (k === 'both' ? 'Pee + poop' : k === 'pee' ? 'Pee' : k === 'poop' ? 'Poop' : 'Dry');
+export const diaperTitle = (k: DiaperKind) =>
+  k === 'both' ? 'Pee + poop' : k === 'pee' ? 'Pee' : k === 'poop' ? 'Poop' : 'Dry';
 export const diaperShortTitle = (k: DiaperKind) => (k === 'both' ? 'Both' : diaperTitle(k));
 
 // MARK: Events
@@ -87,7 +89,7 @@ export const isFever = (e: EventEntry) => (e.temperatureC ?? 0) >= 38;
 export const pumpedML = (e: EventEntry) => (e.leftML ?? 0) + (e.rightML ?? 0);
 
 /** A bottle that was fed (not one still being timed) counts as a feed everywhere. */
-export const isFinishedBottle = (e: Entry) => e.kind === 'bottle' && !eventIsRunning(e as EventEntry);
+export const isFinishedBottle = (e: Entry) => e.kind === 'bottle' && !eventIsRunning(e);
 
 /** When an entry ended, for entries with a length. */
 export function endOf(e: Entry): number | null {

@@ -31,7 +31,19 @@ export function useClockSizes() {
 }
 
 /** A round button in a screen header. */
-export function HeaderIcon({ glyph, label, onPress, disabled, selected }: { glyph: Glyph; label: string; onPress: () => void; disabled?: boolean; selected?: boolean }) {
+export function HeaderIcon({
+  glyph,
+  label,
+  onPress,
+  disabled,
+  selected,
+}: {
+  glyph: Glyph;
+  label: string;
+  onPress: () => void;
+  disabled?: boolean;
+  selected?: boolean;
+}) {
   const c = usePalette();
   return (
     <Press
@@ -41,7 +53,11 @@ export function HeaderIcon({ glyph, label, onPress, disabled, selected }: { glyp
       accessibilityLabel={label}
       accessibilityState={selected === undefined ? { disabled } : { disabled, selected }}
       hitSlop={4}
-      fill={selected ? { rest: solid(c, c.ink).fill, pressed: pressedSolid(c, c.ink) } : { rest: c.wash, pressed: c.hairline }}
+      fill={
+        selected
+          ? { rest: solid(c, c.ink).fill, pressed: pressedSolid(c, c.ink) }
+          : { rest: c.wash, pressed: c.hairline }
+      }
       style={{
         width: 44,
         height: 44,
@@ -63,14 +79,20 @@ const pillIn = () => {
   'worklet';
   return {
     initialValues: { opacity: 0, transform: [{ scale: 0.6 }] },
-    animations: { opacity: withTiming(1, { duration: MS.fade }), transform: [{ scale: withSpring(1, SPRINGS.release) }] },
+    animations: {
+      opacity: withTiming(1, { duration: MS.fade }),
+      transform: [{ scale: withSpring(1, SPRINGS.release) }],
+    },
   };
 };
 const pillOut = () => {
   'worklet';
   return {
     initialValues: { opacity: 1, transform: [{ scale: 1 }] },
-    animations: { opacity: withTiming(0, { duration: MS.fade }), transform: [{ scale: withSpring(0.6, SPRINGS.fold) }] },
+    animations: {
+      opacity: withTiming(0, { duration: MS.fade }),
+      transform: [{ scale: withSpring(0.6, SPRINGS.fold) }],
+    },
   };
 };
 
@@ -112,12 +134,35 @@ export function useHeaderDivider() {
   return { divider, scrollProps: { onScroll, scrollEventThrottle: 32 } };
 }
 
-export function ScreenHeader({ title, children, beside, divider, onBack }: { title: string; children?: ReactNode; beside?: ReactNode; divider?: boolean; onBack?: () => void }) {
+export function ScreenHeader({
+  title,
+  children,
+  beside,
+  divider,
+  onBack,
+}: {
+  title: string;
+  children?: ReactNode;
+  beside?: ReactNode;
+  divider?: boolean;
+  onBack?: () => void;
+}) {
   const insets = useSafeAreaInsets();
   const c = usePalette();
   return (
     <View style={{ paddingTop: insets.top + 8, paddingHorizontal: 20, gap: 8 }}>
-      {divider && <View style={{ position: 'absolute', left: 0, right: 0, bottom: 0, height: StyleSheet.hairlineWidth, backgroundColor: c.hairline }} />}
+      {divider && (
+        <View
+          style={{
+            position: 'absolute',
+            left: 0,
+            right: 0,
+            bottom: 0,
+            height: StyleSheet.hairlineWidth,
+            backgroundColor: c.hairline,
+          }}
+        />
+      )}
       <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
         <HeaderIcon glyph="back" label="Back" onPress={onBack ?? (() => router.back())} />
         <View style={{ flex: 1 }} />
@@ -125,7 +170,14 @@ export function ScreenHeader({ title, children, beside, divider, onBack }: { tit
         <LayoutAnimationConfig skipEntering>{children}</LayoutAnimationConfig>
       </View>
       <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
-        <Text variant="largeTitle" weight={700} accessibilityRole="header" numberOfLines={1} adjustsFontSizeToFit style={{ flex: 1 }}>
+        <Text
+          variant="largeTitle"
+          weight={700}
+          accessibilityRole="header"
+          numberOfLines={1}
+          adjustsFontSizeToFit
+          style={{ flex: 1 }}
+        >
           {title}
         </Text>
         {beside}
@@ -135,16 +187,39 @@ export function ScreenHeader({ title, children, beside, divider, onBack }: { tit
 }
 
 /** Night shading and the rail (solid up to `solidTo`, dashed after), as SVG. */
-export function ClockBackdrop({ width, y, gutter, solidTo, dayEnd }: { width: number; y: (hour: number) => number; gutter: number; solidTo: number; dayEnd: number }) {
+export function ClockBackdrop({
+  width,
+  y,
+  gutter,
+  solidTo,
+  dayEnd,
+}: {
+  width: number;
+  y: (hour: number) => number;
+  gutter: number;
+  solidTo: number;
+  dayEnd: number;
+}) {
   const c = usePalette();
   const x = railX(gutter);
   return (
     <>
       {CLOCK.night.map(([a, b]) => (
-        <Rect key={a} x={x - 14} y={y(a)} width={Math.max(0, width - x + 14)} height={y(b) - y(a)} rx={6} fill={c.wash} fillOpacity={0.45} />
+        <Rect
+          key={a}
+          x={x - 14}
+          y={y(a)}
+          width={Math.max(0, width - x + 14)}
+          height={y(b) - y(a)}
+          rx={6}
+          fill={c.wash}
+          fillOpacity={0.45}
+        />
       ))}
       <Rect x={x - 0.75} y={0} width={1.5} height={solidTo} fill={c.hairline} />
-      {solidTo < dayEnd && <Line x1={x} y1={solidTo} x2={x} y2={dayEnd} stroke={c.hairline} strokeWidth={1.5} strokeDasharray="3 4" />}
+      {solidTo < dayEnd && (
+        <Line x1={x} y1={solidTo} x2={x} y2={dayEnd} stroke={c.hairline} strokeWidth={1.5} strokeDasharray="3 4" />
+      )}
     </>
   );
 }
@@ -156,7 +231,19 @@ export function NowLine({ y, gutter }: { y: number; gutter: number }) {
 }
 
 /** "12 am" to "12 am" down the gutter; the one under the now label hides. */
-export function HourLabels({ y, gutter, nowY, now, dimAfterNow }: { y: (hour: number) => number; gutter: number; nowY: number | null; now: number; dimAfterNow?: boolean }) {
+export function HourLabels({
+  y,
+  gutter,
+  nowY,
+  now,
+  dimAfterNow,
+}: {
+  y: (hour: number) => number;
+  gutter: number;
+  nowY: number | null;
+  now: number;
+  dimAfterNow?: boolean;
+}) {
   const c = usePalette();
   return (
     <>
@@ -173,7 +260,13 @@ export function HourLabels({ y, gutter, nowY, now, dimAfterNow }: { y: (hour: nu
             color={future ? c.tertiary : c.secondary}
             importantForAccessibility="no"
             accessibilityElementsHidden
-            style={{ position: 'absolute', left: 0, width: gutter, top: top - 8, textAlign: 'right' }}
+            style={{
+              position: 'absolute',
+              left: 0,
+              width: gutter,
+              top: top - 8,
+              textAlign: 'right',
+            }}
           >
             {hourLabel(h)}
           </Text>
@@ -188,7 +281,14 @@ export function HourLabels({ y, gutter, nowY, now, dimAfterNow }: { y: (hour: nu
           numberOfLines={1}
           adjustsFontSizeToFit
           accessibilityLabel={`Now, ${time(now)}`}
-          style={{ position: 'absolute', left: 0, width: gutter, top: nowY - 8, textAlign: 'right', backgroundColor: c.paper }}
+          style={{
+            position: 'absolute',
+            left: 0,
+            width: gutter,
+            top: nowY - 8,
+            textAlign: 'right',
+            backgroundColor: c.paper,
+          }}
         >
           {time(now).replace(/\s?[AP]M$/i, '')}
         </Text>

@@ -26,12 +26,18 @@ export default function ExportSettings() {
 /** Every entry of the shown baby as a CSV file, through the share sheet. */
 async function exportCSV() {
   try {
-    const name = currentBaby().name.replace(/[^\p{L}\p{N}]+/gu, '-').toLowerCase();
+    const name = currentBaby()
+      .name.replace(/[^\p{L}\p{N}]+/gu, '-')
+      .toLowerCase();
     const file = new File(Paths.cache, name ? `sprig-${name}.csv` : 'sprig-export.csv');
     if (file.exists) file.delete();
     file.create();
-    file.write(toCSV(entries(), tickedList(tickedMilestones()), milkBags()));
-    await Share.shareAsync(file.uri, { mimeType: 'text/csv', dialogTitle: 'Sprig export', UTI: 'public.comma-separated-values-text' });
+    await file.write(toCSV(entries(), tickedList(tickedMilestones()), milkBags()));
+    await Share.shareAsync(file.uri, {
+      mimeType: 'text/csv',
+      dialogTitle: 'Sprig export',
+      UTI: 'public.comma-separated-values-text',
+    });
   } catch (error) {
     Alert.alert("Couldn't export", String(error));
   }

@@ -1,9 +1,26 @@
 // Today's since strip.
 import { useEffect, useState, type ReactNode } from 'react';
 import { View } from 'react-native';
-import Reanimated, { cancelAnimation, Easing, useAnimatedStyle, useSharedValue, withDelay, withRepeat, withSequence, withTiming } from 'react-native-reanimated';
+import Reanimated, {
+  cancelAnimation,
+  Easing,
+  useAnimatedStyle,
+  useSharedValue,
+  withDelay,
+  withRepeat,
+  withSequence,
+  withTiming,
+} from 'react-native-reanimated';
 import { duration, since, sinceFigure, time } from '../../data/format';
-import { elapsed, feedingLabel, nextStartSide, runningSide, sideName, totalSeconds, type DiaperKind } from '../../data/model';
+import {
+  elapsed,
+  feedingLabel,
+  nextStartSide,
+  runningSide,
+  sideName,
+  totalSeconds,
+  type DiaperKind,
+} from '../../data/model';
 import type { DiaperEntry, EventEntry, FeedEntry } from '../../data/schema';
 import { DiaperGlyph, Hairline, useNow } from '../../ui/components';
 import { Icon, sideColor, Text, usePalette, useReduceMotion } from '../../ui/theme';
@@ -36,19 +53,38 @@ export function SinceStrip(p: {
   // The feed or bottle before this one (a running bottle is also the latest bottle, so not that one).
   const bottle = p.lastBottle && p.lastBottle.id !== p.runningBottle?.id ? p.lastBottle.at : 0;
   const prev = Math.max(p.lastFeed?.at ?? 0, bottle);
-  const after = (at: number) => (prev > 0 && prev < at ? `${since(prev, at)} after the last feed` : `Started ${time(at)}`);
+  const after = (at: number) =>
+    prev > 0 && prev < at ? `${since(prev, at)} after the last feed` : `Started ${time(at)}`;
   return (
     <View style={{ flexDirection: 'row' }}>
       {p.activeFeed ? (
         // A paused feed has no mark.
-        <Column value={minutes(totalSeconds(p.activeFeed, now))} n={totalSeconds(p.activeFeed, now)} ticking line={feedingLabel(p.activeFeed)} live={activeColor(c, p.activeFeed)} note={after(p.activeFeed.at)} />
+        <Column
+          value={minutes(totalSeconds(p.activeFeed, now))}
+          n={totalSeconds(p.activeFeed, now)}
+          ticking
+          line={feedingLabel(p.activeFeed)}
+          live={activeColor(c, p.activeFeed)}
+          note={after(p.activeFeed.at)}
+        />
       ) : p.runningBottle ? (
-        <Column value={minutes(elapsed(p.runningBottle, now))} n={elapsed(p.runningBottle, now)} ticking line="Bottle" live={c.heather} note={after(p.runningBottle.at)} />
+        <Column
+          value={minutes(elapsed(p.runningBottle, now))}
+          n={elapsed(p.runningBottle, now)}
+          ticking
+          line="Bottle"
+          live={c.heather}
+          note={after(p.runningBottle.at)}
+        />
       ) : (
         <FeedColumn {...p} now={now} />
       )}
       <Hairline vertical />
-      {p.potty ? <PeeColumn last={p.potty.lastPee} now={now} /> : <DiaperColumn pee={p.lastPee} poop={p.lastPoop} now={now} />}
+      {p.potty ? (
+        <PeeColumn last={p.potty.lastPee} now={now} />
+      ) : (
+        <DiaperColumn pee={p.lastPee} poop={p.lastPoop} now={now} />
+      )}
     </View>
   );
 }
@@ -64,14 +100,25 @@ const activeColor = (c: ReturnType<typeof usePalette>, f: FeedEntry) => {
 
 /** Between feeds: since the last feed or bottle (a bottle counts as a feed but doesn't change which breast is
  * next), when it was or when the next is due, and the side to start on. */
-function FeedColumn(p: { lastFeed: FeedEntry | undefined; lastBottle: EventEntry | undefined; dueAt: number | null; now: number }) {
+function FeedColumn(p: {
+  lastFeed: FeedEntry | undefined;
+  lastBottle: EventEntry | undefined;
+  dueAt: number | null;
+  now: number;
+}) {
   const c = usePalette();
   const bottleIsLatest = !!p.lastBottle && p.lastBottle.at > (p.lastFeed?.at ?? 0);
   const at = bottleIsLatest ? p.lastBottle!.at : p.lastFeed?.at;
   if (at === undefined) return <Column value="—" line="since feed" note="No feed yet" />;
-  const glyph = bottleIsLatest ? <Icon name="bottle" role="lead" text="subheadline" color={c.heather} /> : <Icon name="nursing" role="lead" text="subheadline" />;
+  const glyph = bottleIsLatest ? (
+    <Icon name="bottle" role="lead" text="subheadline" color={c.heather} />
+  ) : (
+    <Icon name="nursing" role="lead" text="subheadline" />
+  );
   const next = nextStartSide(p.lastFeed);
-  const when = p.dueAt ? `${p.dueAt > p.now ? 'Due by' : 'Was due'} ${time(p.dueAt)}` : `${bottleIsLatest ? 'Bottle at' : 'At'} ${time(at)}`;
+  const when = p.dueAt
+    ? `${p.dueAt > p.now ? 'Due by' : 'Was due'} ${time(p.dueAt)}`
+    : `${bottleIsLatest ? 'Bottle at' : 'At'} ${time(at)}`;
   return (
     <Column
       value={sinceFigure(at, p.now)}
@@ -94,7 +141,8 @@ function FeedColumn(p: { lastFeed: FeedEntry | undefined; lastBottle: EventEntry
 
 /** Since the last change, pee or poop: "At 3:10 PM · pee and poop", or the latest kind and how long since the other. */
 function DiaperColumn({ pee, poop, now }: { pee: number | undefined; poop: number | undefined; now: number }) {
-  if (pee === undefined && poop === undefined) return <Column value="—" line="since diaper" note="No diaper yet" divided />;
+  if (pee === undefined && poop === undefined)
+    return <Column value="—" line="since diaper" note="No diaper yet" divided />;
   const latest = Math.max(pee ?? 0, poop ?? 0);
   const kind: DiaperKind = pee === poop ? 'both' : latest === pee ? 'pee' : 'poop';
   const note =
@@ -105,7 +153,17 @@ function DiaperColumn({ pee, poop, now }: { pee: number | undefined; poop: numbe
         : pee > poop
           ? `Pee · poop ${since(poop, now)}`
           : `Poop · pee ${since(pee, now)}`;
-  return <Column value={sinceFigure(latest, now)} n={now - latest} ticking line="since diaper" glyph={<DiaperGlyph kind={kind} role="lead" text="subheadline" />} note={note} divided />;
+  return (
+    <Column
+      value={sinceFigure(latest, now)}
+      n={now - latest}
+      ticking
+      line="since diaper"
+      glyph={<DiaperGlyph kind={kind} role="lead" text="subheadline" />}
+      note={note}
+      divided
+    />
+  );
 }
 
 /** While potty training: since the last pee, in the potty, an accident or a diaper, which is when to offer the
@@ -114,15 +172,49 @@ function PeeColumn({ last, now }: { last: EventEntry | DiaperEntry | undefined; 
   const c = usePalette();
   if (!last) return <Column value="—" line="since pee" note="No pee yet" divided />;
   const where = last.kind === 'diaper' ? 'diaper' : last.outcome === 'accident' ? 'accident' : 'in the potty';
-  return <Column value={sinceFigure(last.at, now)} n={now - last.at} ticking line="since pee" glyph={<Icon name="pee" role="lead" text="subheadline" color={c.rain} />} note={`At ${time(last.at)} · ${where}`} divided />;
+  return (
+    <Column
+      value={sinceFigure(last.at, now)}
+      n={now - last.at}
+      ticking
+      line="since pee"
+      glyph={<Icon name="pee" role="lead" text="subheadline" color={c.rain} />}
+      note={`At ${time(last.at)} · ${where}`}
+      divided
+    />
+  );
 }
 
 /** The figure, then what it is after a small glyph of the last one (nursing or bottle; pee, poop or both), or a
  * running feed's name after its Suckle mark, then one secondary line. Fixed
  * sizes: nothing shrinks to fit, so both columns always match. */
-function Column({ value, n, ticking, line, live, glyph, note, spoken, divided }: { value: string; n?: number; ticking?: boolean; line: string; live?: string | null; glyph?: ReactNode; note: ReactNode; spoken?: string; divided?: boolean }) {
+function Column({
+  value,
+  n,
+  ticking,
+  line,
+  live,
+  glyph,
+  note,
+  spoken,
+  divided,
+}: {
+  value: string;
+  n?: number;
+  ticking?: boolean;
+  line: string;
+  live?: string | null;
+  glyph?: ReactNode;
+  note: ReactNode;
+  spoken?: string;
+  divided?: boolean;
+}) {
   return (
-    <View style={{ flex: 1, minWidth: 0, gap: 2, paddingLeft: divided ? 16 : 0 }} accessible accessibilityLabel={`${value === '—' ? 'Nothing' : value} ${line}. ${spoken ?? note}`}>
+    <View
+      style={{ flex: 1, minWidth: 0, gap: 2, paddingLeft: divided ? 16 : 0 }}
+      accessible
+      accessibilityLabel={`${value === '—' ? 'Nothing' : value} ${line}. ${spoken ?? (typeof note === 'string' ? note : '')}`}
+    >
       {/* The figure rolls to its new value: back to 0m the moment something is logged, up a minute as time passes. */}
       <Rolling value={value} n={n} ticking={ticking} size={34} weight={600} figures fit />
       <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
@@ -181,5 +273,18 @@ function SuckleBar({ height, lag, color }: { height: number; lag: number; color:
     return () => cancelAnimation(scale);
   }, [reduce, scale, lag]);
   const style = useAnimatedStyle(() => ({ transform: [{ scaleY: scale.value }] }));
-  return <Reanimated.View style={[{ width: 3, height, borderRadius: 1.5, backgroundColor: color, transformOrigin: 'bottom' }, style]} />;
+  return (
+    <Reanimated.View
+      style={[
+        {
+          width: 3,
+          height,
+          borderRadius: 1.5,
+          backgroundColor: color,
+          transformOrigin: 'bottom',
+        },
+        style,
+      ]}
+    />
+  );
 }

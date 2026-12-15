@@ -14,16 +14,25 @@ import { haptic } from './haptics';
 export function Hairline({ inset = 0, vertical }: { inset?: number; vertical?: boolean }) {
   const c = usePalette();
   return vertical ? (
-    <View style={{ width: StyleSheet.hairlineWidth, alignSelf: 'stretch', backgroundColor: c.hairline }} />
+    <View
+      style={{
+        width: StyleSheet.hairlineWidth,
+        alignSelf: 'stretch',
+        backgroundColor: c.hairline,
+      }}
+    />
   ) : (
-    <View style={{ height: StyleSheet.hairlineWidth, marginLeft: inset, backgroundColor: c.hairline }} />
+    <View
+      style={{
+        height: StyleSheet.hairlineWidth,
+        marginLeft: inset,
+        backgroundColor: c.hairline,
+      }}
+    />
   );
 }
 
-type ButtonKind =
-  | { kind: 'line' }
-  | { kind: 'tinted'; colors: string[] }
-  | { kind: 'solid'; color: string };
+type ButtonKind = { kind: 'line' } | { kind: 'tinted'; colors: string[] } | { kind: 'solid'; color: string };
 
 /**
  * A flat button: a soft fill (neutral or tinted), or solid (a strong tint at Midnight: `solid`). No shadow. It gives
@@ -36,11 +45,15 @@ export function LineButton({
   children,
   disabled,
   ...rest
-}: Omit<PressableProps, 'style' | 'children'> & { look?: ButtonKind; compact?: boolean; style?: StyleProp<ViewStyle>; children: ReactNode }) {
+}: Omit<PressableProps, 'style' | 'children'> & {
+  look?: ButtonKind;
+  compact?: boolean;
+  style?: StyleProp<ViewStyle>;
+  children: ReactNode;
+}) {
   const c = usePalette();
   let fill: { rest: string; pressed: string } | undefined;
   let experimental_backgroundImage: string | undefined;
-  let backgroundColor: string | undefined;
   if (look.kind === 'solid') fill = { rest: solid(c, look.color).fill, pressed: pressedSolid(c, look.color) };
   else if (look.kind === 'tinted' && look.colors.length > 1) {
     // Two colors (pee and poop): a gradient, which can't fade between fills; the give says it's pressed.
@@ -55,7 +68,6 @@ export function LineButton({
       fill={fill}
       style={[
         {
-          backgroundColor,
           experimental_backgroundImage,
           borderRadius: CORNER,
           paddingVertical: compact ? 8 : 12,
@@ -63,7 +75,7 @@ export function LineButton({
           paddingHorizontal: compact ? 12 : 14,
           opacity: disabled ? 0.4 : 1,
           justifyContent: 'center',
-        } as ViewStyle,
+        },
         style,
       ]}
     >
@@ -73,11 +85,28 @@ export function LineButton({
 }
 
 /** A button's label: glyph and text, in the button's ink. */
-export function ButtonLabel({ title, glyph, color, center }: { title: string; glyph?: Glyph; color?: string; center?: boolean }) {
+export function ButtonLabel({
+  title,
+  glyph,
+  color,
+  center,
+}: {
+  title: string;
+  glyph?: Glyph;
+  color?: string;
+  center?: boolean;
+}) {
   const c = usePalette();
   const ink = color ?? c.ink;
   return (
-    <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6, justifyContent: center ? 'center' : 'flex-start' }}>
+    <View
+      style={{
+        flexDirection: 'row',
+        alignItems: 'center',
+        gap: 6,
+        justifyContent: center ? 'center' : 'flex-start',
+      }}
+    >
       {glyph && <Icon name={glyph} text="subheadline" color={ink} />}
       <Text variant="subheadline" weight={500} color={ink}>
         {title}
@@ -90,12 +119,37 @@ export function ButtonLabel({ title, glyph, color, center }: { title: string; gl
  * A section's heading (the `ui` skill): the title, a one-line status under it, and the section's own
  * controls on the right of the same row.
  */
-export function SectionHead({ title, sub, saved, children }: { title: string; sub?: string; saved?: string | null; children?: ReactNode }) {
+export function SectionHead({
+  title,
+  sub,
+  saved,
+  children,
+}: {
+  title: string;
+  sub?: string;
+  saved?: string | null;
+  children?: ReactNode;
+}) {
   return (
-    <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10, minHeight: 44, marginBottom: 12 }}>
+    <View
+      style={{
+        flexDirection: 'row',
+        alignItems: 'center',
+        gap: 10,
+        minHeight: 44,
+        marginBottom: 12,
+      }}
+    >
       <View style={{ flex: 1, gap: 1 }}>
         {/* A long heading beside its controls wraps in two even lines rather than being cut off. */}
-        <Text variant="title2" weight={700} accessibilityRole="header" numberOfLines={2} textBreakStrategy="balanced" lineBreakStrategyIOS="standard">
+        <Text
+          variant="title2"
+          weight={700}
+          accessibilityRole="header"
+          numberOfLines={2}
+          textBreakStrategy="balanced"
+          lineBreakStrategyIOS="standard"
+        >
           {title}
         </Text>
         {sub && (
@@ -145,7 +199,11 @@ function SavedMark({ saved }: { saved: string | null }) {
   const room = useAnimatedStyle(() => ({ width: 22 * Math.max(0, open.value) }));
   const mark = useAnimatedStyle(() => ({ transform: [{ scale: Math.max(0, pop.value) }] }));
   return (
-    <Reanimated.View style={[{ overflow: 'hidden', height: 18 }, room]} accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
+    <Reanimated.View
+      style={[{ overflow: 'hidden', height: 18 }, room]}
+      accessibilityElementsHidden
+      importantForAccessibility="no-hide-descendants"
+    >
       <Reanimated.View style={[{ width: 16, height: 18, alignItems: 'center', justifyContent: 'center' }, mark]}>
         <Icon name="check" text="subheadline" color={c.ink} />
       </Reanimated.View>
@@ -167,15 +225,24 @@ export function Swap({ value, children }: { value: string; children: (line: stri
     if (faces.k === 0) return;
     pos.set(reduce ? faces.k : withSpring(faces.k, SPRINGS.digit));
   }, [faces.k, reduce, pos]);
-  const prevStyle = useAnimatedStyle(() => ({ opacity: line.value > 0 && pos.value < faces.k ? 1 : 0, transform: [{ translateY: (faces.k - 1 - pos.value) * line.value }] }));
-  const curStyle = useAnimatedStyle(() => ({ transform: [{ translateY: line.value > 0 ? (faces.k - pos.value) * line.value : 0 }] }));
+  const prevStyle = useAnimatedStyle(() => ({
+    opacity: line.value > 0 && pos.value < faces.k ? 1 : 0,
+    transform: [{ translateY: (faces.k - 1 - pos.value) * line.value }],
+  }));
+  const curStyle = useAnimatedStyle(() => ({
+    transform: [{ translateY: line.value > 0 ? (faces.k - pos.value) * line.value : 0 }],
+  }));
   return (
     <View style={{ flex: 1, overflow: 'hidden' }}>
       <Reanimated.View style={curStyle} onLayout={(e) => line.set(e.nativeEvent.layout.height)}>
         {children(faces.cur)}
       </Reanimated.View>
       {faces.prev !== null && (
-        <Reanimated.View style={[{ position: 'absolute', top: 0, left: 0, right: 0 }, prevStyle]} accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
+        <Reanimated.View
+          style={[{ position: 'absolute', top: 0, left: 0, right: 0 }, prevStyle]}
+          accessibilityElementsHidden
+          importantForAccessibility="no-hide-descendants"
+        >
           {children(faces.prev)}
         </Reanimated.View>
       )}
@@ -317,19 +384,38 @@ export function Segmented<T extends string | number>({
   }, [index, reduce, track, at, seen]);
   const n = options.length;
   const segment = track > 0 ? (track - 6 - gap * (n - 1)) / n : 0;
-  const thumb = useAnimatedStyle(() => ({ transform: [{ translateX: at.value * (segment + gap) }] }));
+  const thumb = useAnimatedStyle(() => ({
+    transform: [{ translateX: at.value * (segment + gap) }],
+  }));
   return (
     <View
       accessibilityRole="radiogroup"
       accessibilityLabel={label}
       onLayout={(e) => setTrack(e.nativeEvent.layout.width)}
-      style={{ flexDirection: 'row', backgroundColor: c.wash, borderRadius: CORNER, padding: 3, gap, width: compact ? COMPACT_WIDTH : undefined }}
+      style={{
+        flexDirection: 'row',
+        backgroundColor: c.wash,
+        borderRadius: CORNER,
+        padding: 3,
+        gap,
+        width: compact ? COMPACT_WIDTH : undefined,
+      }}
     >
       {index >= 0 && segment > 0 && (
         <Reanimated.View
           pointerEvents="none"
           style={[
-            { position: 'absolute', top: 3, bottom: 3, left: 3, width: segment, borderRadius: CORNER - 3, backgroundColor: c.paper, borderWidth: StyleSheet.hairlineWidth, borderColor: c.hairline },
+            {
+              position: 'absolute',
+              top: 3,
+              bottom: 3,
+              left: 3,
+              width: segment,
+              borderRadius: CORNER - 3,
+              backgroundColor: c.paper,
+              borderWidth: StyleSheet.hairlineWidth,
+              borderColor: c.hairline,
+            },
             thumb,
           ]}
         />
@@ -356,9 +442,20 @@ export function Segmented<T extends string | number>({
             }}
           >
             {o.glyph ? (
-              <Icon name={o.glyph} role="solo" text="subheadline" filled={selected} color={selected ? (o.color ?? c.ink) : c.secondary} />
+              <Icon
+                name={o.glyph}
+                role="solo"
+                text="subheadline"
+                filled={selected}
+                color={selected ? (o.color ?? c.ink) : c.secondary}
+              />
             ) : (
-              <Text variant="subheadline" weight={selected ? 600 : 400} figures color={selected ? (o.color ?? c.ink) : c.secondary}>
+              <Text
+                variant="subheadline"
+                weight={selected ? 600 : 400}
+                figures
+                color={selected ? (o.color ?? c.ink) : c.secondary}
+              >
                 {o.title}
               </Text>
             )}
@@ -391,16 +488,34 @@ export function Choices<T extends string | number>({
 }) {
   const c = usePalette();
   return (
-    <View accessibilityRole="radiogroup" accessibilityLabel={label} style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
+    <View
+      accessibilityRole="radiogroup"
+      accessibilityLabel={label}
+      style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}
+    >
       {options.map((o) => {
         const selected = o.value === value;
         // A picked chip is solid in the surface's ink; at Midnight that's a tint, so its word stays in the ink.
-        const ink = surface ? (selected && !c.night ? (surface.ink === c.paper ? c.ink : c.paper) : surface.ink) : selected ? solid(c, c.ink).ink : c.ink;
+        const ink = surface
+          ? selected && !c.night
+            ? surface.ink === c.paper
+              ? c.ink
+              : c.paper
+            : surface.ink
+          : selected
+            ? solid(c, c.ink).ink
+            : c.ink;
         return (
           <LineButton
             key={String(o.value)}
             compact
-            look={selected ? { kind: 'solid', color: surface?.ink ?? c.ink } : surface ? { kind: 'tinted', colors: [surface.ink] } : undefined}
+            look={
+              selected
+                ? { kind: 'solid', color: surface?.ink ?? c.ink }
+                : surface
+                  ? { kind: 'tinted', colors: [surface.ink] }
+                  : undefined
+            }
             accessibilityRole="radio"
             accessibilityState={{ selected }}
             accessibilityHint={selected && optional ? 'Tap again to clear' : undefined}
@@ -426,7 +541,6 @@ export function useNow(ms: number) {
   }, [ms]);
   return now;
 }
-
 
 const KNOB = 26;
 
@@ -523,7 +637,12 @@ export function TimeRuler({
       accessible
       accessibilityRole="adjustable"
       accessibilityLabel={label}
-      accessibilityValue={{ min, max, now: back, text: back ? `${back} min earlier, ${timeOf(end - back * 60_000)}` : `as it was, ${timeOf(end)}` }}
+      accessibilityValue={{
+        min,
+        max,
+        now: back,
+        text: back ? `${back} min earlier, ${timeOf(end - back * 60_000)}` : `as it was, ${timeOf(end)}`,
+      }}
       accessibilityActions={[{ name: 'increment' }, { name: 'decrement' }]}
       onAccessibilityAction={(e) => {
         // Swiping up goes back in time, as dragging left does.
@@ -534,8 +653,27 @@ export function TimeRuler({
     >
       {width > 0 && (
         <>
-          <View style={{ position: 'absolute', left: KNOB / 2, right: KNOB / 2, top: 25, height: 1, backgroundColor: faint }} />
-          <View style={{ position: 'absolute', left: x, width: Math.max(0, at(0) - x), top: 24, height: 3, borderRadius: 2, backgroundColor: ink }} />
+          <View
+            style={{
+              position: 'absolute',
+              left: KNOB / 2,
+              right: KNOB / 2,
+              top: 25,
+              height: 1,
+              backgroundColor: faint,
+            }}
+          />
+          <View
+            style={{
+              position: 'absolute',
+              left: x,
+              width: Math.max(0, at(0) - x),
+              top: 24,
+              height: 3,
+              borderRadius: 2,
+              backgroundColor: ink,
+            }}
+          />
           {ticks}
           {labels.map((m, i) => (
             <Text

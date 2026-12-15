@@ -26,7 +26,10 @@ export default function MotionLab() {
   }, []);
   if (!__DEV__) return null;
   return (
-    <SettingsPage title="Motion lab" intro="Every spring, as its physics draws it, and the pieces built on them. Tap to feel each one.">
+    <SettingsPage
+      title="Motion lab"
+      intro="Every spring, as its physics draws it, and the pieces built on them. Tap to feel each one."
+    >
       <Section title="Springs" sub="Overshoot and settle time, measured from the physics">
         {(Object.keys(SPRINGS) as SpringName[]).map((name, i) => (
           <View key={name}>
@@ -76,7 +79,12 @@ function SpringRow({ name }: { name: SpringName }) {
         <Svg width={W} height={H}>
           <Line x1={0} x2={W} y1={y(1)} y2={y(1)} stroke={c.hairline} strokeDasharray="3 3" />
           <Line x1={(m.settleMs / MS) * W} x2={(m.settleMs / MS) * W} y1={0} y2={H} stroke={c.hairline} />
-          <Polyline points={pts.map((v, i) => `${(i / (pts.length - 1)) * W},${y(v)}`).join(' ')} fill="none" stroke={c.ink} strokeWidth={2} />
+          <Polyline
+            points={pts.map((v, i) => `${(i / (pts.length - 1)) * W},${y(v)}`).join(' ')}
+            fill="none"
+            stroke={c.ink}
+            strokeWidth={2}
+          />
         </Svg>
         <View style={{ flex: 1, gap: 2 }}>
           <Text variant="subheadline" weight={600}>
@@ -97,7 +105,13 @@ function SpringRow({ name }: { name: SpringName }) {
         }}
         accessibilityRole="button"
         accessibilityLabel={`Play ${name}`}
-        style={{ height: 44, borderRadius: TILE, backgroundColor: c.wash, justifyContent: 'center', paddingHorizontal: 8 }}
+        style={{
+          height: 44,
+          borderRadius: TILE,
+          backgroundColor: c.wash,
+          justifyContent: 'center',
+          paddingHorizontal: 8,
+        }}
       >
         <Reanimated.View style={[{ width: 28, height: 28, borderRadius: 14, backgroundColor: c.ink }, style]} />
       </Press>
@@ -112,17 +126,43 @@ function Figures() {
   return (
     <View style={{ gap: 12 }}>
       <View style={{ flexDirection: 'row', gap: 8 }}>
-        <View style={{ flex: 1, minHeight: 76, borderRadius: TILE, padding: 12, backgroundColor: c.wash, justifyContent: 'space-between' }}>
+        <View
+          style={{
+            flex: 1,
+            minHeight: 76,
+            borderRadius: TILE,
+            padding: 12,
+            backgroundColor: c.wash,
+            justifyContent: 'space-between',
+          }}
+        >
           <Text variant="footnote" weight={600} tone="secondary">
             Count
           </Text>
           <Rolling value={String(n)} n={n} size={28} weight={600} figures fit />
         </View>
-        <View style={{ flex: 1.5, minHeight: 76, borderRadius: TILE, padding: 12, backgroundColor: c.wash, justifyContent: 'space-between' }}>
+        <View
+          style={{
+            flex: 1.5,
+            minHeight: 76,
+            borderRadius: TILE,
+            padding: 12,
+            backgroundColor: c.wash,
+            justifyContent: 'space-between',
+          }}
+        >
           <Text variant="footnote" weight={600} tone="secondary">
             Clock
           </Text>
-          <Rolling value={`${Math.floor(seconds / 60)}:${String(seconds % 60).padStart(2, '0')}`} n={seconds} ticking size={28} weight={600} figures fit />
+          <Rolling
+            value={`${Math.floor(seconds / 60)}:${String(seconds % 60).padStart(2, '0')}`}
+            n={seconds}
+            ticking
+            size={28}
+            weight={600}
+            figures
+            fit
+          />
         </View>
       </View>
       <View style={{ flexDirection: 'row', gap: 8 }}>
@@ -176,8 +216,22 @@ function Rows() {
       {rows.map(({ item, key, arrival }, i) => (
         <Arrive key={key} arrival={arrival}>
           {i > 0 && <Hairline />}
-          <View style={{ flexDirection: 'row', alignItems: 'center', gap: 14, paddingVertical: 11 }}>
-            <View style={{ width: 44, height: 44, borderRadius: 22, backgroundColor: c.wash }} />
+          <View
+            style={{
+              flexDirection: 'row',
+              alignItems: 'center',
+              gap: 14,
+              paddingVertical: 11,
+            }}
+          >
+            <View
+              style={{
+                width: 44,
+                height: 44,
+                borderRadius: 22,
+                backgroundColor: c.wash,
+              }}
+            />
             <Text variant="subheadline" weight={600}>
               Row {item}
             </Text>

@@ -24,7 +24,11 @@ export default function Away() {
         const ids = [id(), id(), id(), id(), id()];
         Tracker.saveFeed(ids[0], now - 220 * MIN, 'left', 9 * 60, 7 * 60, '');
         Tracker.logDiaper('pee', now - 200 * MIN, ids[1]);
-        Tracker.saveEvent({ ...Tracker.blankEvent('sleep', now - 170 * MIN), id: ids[2], durationSeconds: 85 * 60 });
+        Tracker.saveEvent({
+          ...Tracker.blankEvent('sleep', now - 170 * MIN),
+          id: ids[2],
+          durationSeconds: 85 * 60,
+        });
         Tracker.saveFeed(ids[3], now - 70 * MIN, 'right', 11 * 60, 6 * 60, '');
         Tracker.logDiaper('both', now - 55 * MIN, ids[4]);
         Storage.setItemSync(KEY, JSON.stringify(ids));

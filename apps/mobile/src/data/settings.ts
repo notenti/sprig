@@ -81,7 +81,12 @@ const DEFAULTS: Settings = {
   rhythmOnDay: false,
   logRange: { last: 7 },
   babyId: null,
-  reminders: { feed: { on: false, minutes: 180, lead: 0 }, medicine: { on: false }, windDown: { on: false, minutes: 15 }, custom: [] },
+  reminders: {
+    feed: { on: false, minutes: 180, lead: 0 },
+    medicine: { on: false },
+    windDown: { on: false, minutes: 15 },
+    custom: [],
+  },
   medicineGaps: {},
   sleepTargets: { wakeUp: null, bedtime: null, naps: null },
   babySleepTargets: {},
