@@ -88,7 +88,7 @@ export default function Doctor() {
               }
               accessibilityHint="Opens growth, marked as a well visit, for what was measured"
             >
-              <ButtonLabel title="Log the visit" glyph="growth" center />
+              <ButtonLabel title="Log the visit" glyph="doctor" center />
             </LineButton>
           )}
         </Section>
