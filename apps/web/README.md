@@ -5,7 +5,7 @@ A few static pages: home, privacy policy, support and account deletion. No build
 - **Invite links**: `/join/ABC-234` is `join.html` (a 200 rewrite in `public/_redirects`), which reads the code from
   the address and offers Open in Sprig (`sprig://join/…`). A phone with Sprig opens the app instead:
   `.well-known/apple-app-site-association` (served as JSON by `public/_headers`) names the release app id, and
-  `.well-known/assetlinks.json` the Android signing keys (debug and upload; Play's app signing key still to add).
+  `.well-known/assetlinks.json` the Android signing keys (debug, upload and Play's app signing key, from Play Console › App signing).
   The app's side is `associatedDomains` and `intentFilters` in `apps/mobile/app.json`.
 - **Caregiver links**: `/c/<token>` redirects (302, `public/_redirects`) to the same path on the sync Worker, which
   serves the caregiver's page (`apps/server/src/caregiver-page.ts`).
@@ -46,5 +46,5 @@ inbox.
 
 - The store badges.
 - Read the privacy policy against the app.
-- For invite links: `/.well-known/apple-app-site-association` (Team ID and bundle id) and
-  `/.well-known/assetlinks.json` (the Play app signing key's SHA-256), and a `/join/<code>` page.
+- For invite links: `/.well-known/apple-app-site-association` (Team ID and bundle id) and a `/join/<code>`
+  page.
