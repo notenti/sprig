@@ -10,7 +10,10 @@ import { Alert, Platform, ScrollView, TextInput, View, type TextInputProps } fro
 import { Press } from '../../ui/press';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { ButtonLabel, Hairline, LineButton, useNow } from '../../ui/components';
+import { haptic } from '../../ui/haptics';
+import { light } from '../../ui/palette';
 import { CORNER, font, Icon, SIZES, solid, Text, usePalette } from '../../ui/theme';
+import { Unfold } from '../../ui/unfold';
 
 /** Whether an editor is open inline, in its entry's row, rather than in a sheet of its own. */
 export const InlineEdit = createContext(false);
@@ -168,7 +171,8 @@ export function Row({ label, sub, subColor, children, last }: { label: string; s
   const inline = useInline();
   return (
     <>
-      <View style={{ flexDirection: 'row', alignItems: 'center', minHeight: inline ? 44 : 52, gap: 12, paddingVertical: inline ? 4 : 6 }}>
+      {/* Inline it wraps, so a time's wheel can unfold full width under its row. */}
+      <View style={{ flexDirection: 'row', flexWrap: inline ? 'wrap' : 'nowrap', alignItems: 'center', minHeight: inline ? 44 : 52, columnGap: 12, rowGap: 4, paddingVertical: inline ? 4 : 6 }}>
         <View style={{ flex: 1, gap: 2 }}>
           {inline ? (
             <Text variant="footnote" weight={600} tone="secondary">
@@ -205,10 +209,65 @@ export function DateTimeField({
   timeOnly?: boolean;
 }) {
   const c = usePalette();
+  const inline = useInline();
   const now = useNow(30_000);
   const max = maxTime ?? now;
   const [open, setOpen] = useState<'date' | 'time' | null>(null);
+  // Which wheel the iPhone's inline picker shows, kept while it folds away.
+  const [wheel, setWheel] = useState<'date' | 'time'>('time');
   const clamp = (t: number) => Math.max(min ?? -Infinity, Math.min(max, t));
+
+  if (Platform.OS === 'ios' && inline) {
+    // Under an entry's row the system's compact picker is too loud: chips the size of the fields around them, and a
+    // tap unfolds the wheel in place under the row (which wraps to give it the width), as everything here unfolds.
+    const d = new Date(value);
+    const chip = (label: string, which: 'date' | 'time') => {
+      const on = open === which;
+      return (
+        <Press
+          accessibilityRole="button"
+          accessibilityLabel={which === 'date' ? `Date, ${label}` : `Time, ${label}`}
+          accessibilityState={{ expanded: on }}
+          onPress={() => {
+            haptic.select();
+            setWheel(which);
+            setOpen(on ? null : which);
+          }}
+          fill={{ rest: on ? c.hairline : c.wash, pressed: c.hairline }}
+          style={{ borderRadius: CORNER, paddingHorizontal: 12, paddingVertical: 7 }}
+        >
+          <Text variant="subheadline" weight={on ? 600 : 400} figures>
+            {label}
+          </Text>
+        </Press>
+      );
+    };
+    return (
+      <>
+        <View style={{ flexDirection: 'row', gap: 6 }}>
+          {!timeOnly && chip(d.toLocaleDateString([], { month: 'short', day: 'numeric' }), 'date')}
+          {chip(d.toLocaleTimeString([], clockOptions()), 'time')}
+        </View>
+        <View style={{ width: '100%' }}>
+          <Unfold open={open !== null}>
+            <NativeDateTimePicker
+              key={`${wheel}-${clockLocale() ?? 'phone'}`}
+              value={d}
+              mode={wheel}
+              display="spinner"
+              locale={clockLocale()}
+              themeVariant={c === light ? 'light' : 'dark'}
+              textColor={c.ink}
+              minimumDate={min !== undefined ? new Date(min) : undefined}
+              maximumDate={new Date(max)}
+              onValueChange={(_e, picked) => onChange(clamp(picked.getTime()))}
+              style={{ height: 180 }}
+            />
+          </Unfold>
+        </View>
+      </>
+    );
+  }
 
   if (Platform.OS === 'ios') {
     return (
