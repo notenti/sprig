@@ -1,5 +1,5 @@
 // Today's since strip.
-import { useEffect, type ReactNode } from 'react';
+import { useEffect, useState, type ReactNode } from 'react';
 import { View } from 'react-native';
 import Reanimated, { cancelAnimation, Easing, useAnimatedStyle, useSharedValue, withDelay, withRepeat, withSequence, withTiming } from 'react-native-reanimated';
 import { duration, since, sinceFigure, time } from '../../data/format';
@@ -28,7 +28,11 @@ export function SinceStrip(p: {
 }) {
   const c = usePalette();
   const feeding = !!(p.activeFeed || p.runningBottle);
-  const now = useNow(feeding ? 5000 : 30_000);
+  // Every second through a feed's first minute (it counts seconds then), then every few.
+  const [fast, setFast] = useState(true);
+  const now = useNow(!feeding ? 30_000 : fast ? 1000 : 5000);
+  const running = p.activeFeed ? totalSeconds(p.activeFeed, now) : p.runningBottle ? elapsed(p.runningBottle, now) : 0;
+  if (fast !== running < 60) setFast(running < 60);
   // The feed or bottle before this one (a running bottle is also the latest bottle, so not that one).
   const bottle = p.lastBottle && p.lastBottle.id !== p.runningBottle?.id ? p.lastBottle.at : 0;
   const prev = Math.max(p.lastFeed?.at ?? 0, bottle);
@@ -49,8 +53,9 @@ export function SinceStrip(p: {
   );
 }
 
-/** "0m" for the first minute, then "12m", "1h 5m": never seconds. */
-const minutes = (seconds: number) => (seconds < 60 ? '0m' : duration(seconds));
+/** "12s" through the first minute, so a feed just started is seen to be running (the tile beside it reads the same
+ * then), then "1m", "12m", "1h 5m": from there only the tile ticks seconds. */
+const minutes = (seconds: number) => duration(seconds);
 
 const activeColor = (c: ReturnType<typeof usePalette>, f: FeedEntry) => {
   const side = runningSide(f);

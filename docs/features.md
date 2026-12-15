@@ -10,8 +10,8 @@ The full tour of what Sprig does, screen by screen. The [README](../README.md) h
 - **Today** answers three things: how long since the last feed and the last diaper, each with when it
   was (or, with the feed reminder on, when the next is due), the side to start next, and which kind the
   diaper was (sleep isn't there: it's logged as it happens or not at all, and a running sleep has its timer
-  at the top; while a feed runs, its first column is how long, in whole minutes, so only the side's own clock
-  ticks seconds); what to tap now (Feed and
+  at the top; while a feed runs, its first column is how long: seconds through the first minute, then whole
+  minutes, so from then only the side's own clock ticks seconds); what to tap now (Feed and
   Diaper, one block of big buttons with no headings); and what's coming up. **Feed** holds both kinds of feeding: nursing, where each feed starts
   on the side the last one finished on, or on the other side when the last feed used only one
   (a big Start button for that side, "Where you left off" or "Only left last time",
