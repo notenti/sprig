@@ -23,7 +23,7 @@ import { Summary } from '../features/insights/Summary';
 import { useTrends } from '../features/insights/Topics';
 import { WhoDidWhat } from '../features/insights/WhoDidWhat';
 import { HeaderIcon, HeaderPill, ScreenHeader } from '../features/timeline/Clock';
-import { AddCorner, CORNER_CLEARANCE, Ghost, useAdding } from '../features/timeline/AddTray';
+import { AddButton, AddPanel, Ghost, useAdding } from '../features/timeline/AddTray';
 import { DayList } from '../features/timeline/DayList';
 import { PeriodRhythm } from '../features/timeline/PeriodRhythm';
 import { Hairline, Segmented, useNow } from '../ui/components';
@@ -124,9 +124,14 @@ export default function Log() {
 
   // Each page redraws only when what it shows changes, not on the tap that asks for it (useDeferredValue's first,
   // urgent render): the chip or arrow answers at once, and the page follows with one redraw.
-  // The + in a day's corner: carry what was missed onto it (`AddTray.tsx`).
+  // The + at the top of a day: carry what was missed onto it (`AddTray.tsx`).
   const add = useAdding(shownDay, now);
   const { setBox, setScroll } = add;
+  // Range has nothing to add onto: leaving the day folds the panel away, so it isn't still open on coming back.
+  const { setOpen } = add;
+  useEffect(() => {
+    if (mode !== 'day') setOpen(false);
+  }, [mode, setOpen]);
   const dayPage = useMemo(
     () => <DayList log={log} day={shownDay} now={now} adding={add.adding} />,
     [log, shownDay, now, add.adding],
@@ -184,6 +189,7 @@ export default function Log() {
             onPress={() => (mode === 'day' ? setDayStart(startOfDay(Date.now())) : setBack(0))}
           />
         )}
+        {mode === 'day' && <AddButton s={add} />}
       </ScreenHeader>
       <View style={{ paddingHorizontal: 20, paddingTop: 12, paddingBottom: 4 }}>
         <Segmented label="Show" options={S.MODES} value={mode} onChange={setMode} />
@@ -209,12 +215,12 @@ export default function Log() {
                 onLayout={(e) => add.onFrame(e.nativeEvent.layout.height)}
                 automaticallyAdjustKeyboardInsets
                 keyboardShouldPersistTaps="handled"
-                contentContainerStyle={{ paddingHorizontal: 20, paddingTop: 8, paddingBottom: CORNER_CLEARANCE }}
+                contentContainerStyle={{ paddingHorizontal: 20, paddingTop: 8, paddingBottom: 32 }}
               >
                 {dayPage}
               </ScrollView>
             </Turn>
-            <AddCorner s={add} day={shownDay} now={now} />
+            <AddPanel s={add} day={shownDay} now={now} />
             <Ghost s={add} day={shownDay} />
           </View>
         </Reanimated.View>

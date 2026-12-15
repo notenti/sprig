@@ -1,7 +1,7 @@
 // One day as a plain list, grouped by part of the day (night, morning, afternoon, evening): each entry one row with
 // its time, its badge, what it was and, where it helps, when a sleep ended or how long after the last feed it came. Not to
 // scale and with nothing to measure against: what was logged, in order, readable at a glance. Tap a row to open it in place.
-// With `adding` (the + in the corner, `AddTray.tsx`), the rows part where a carried chip would land, and a sleep being
+// With `adding` (the + at the top, `AddTray.tsx`), the rows part where a carried chip would land, and a sleep being
 // added sits at its start as a card unfolded to what it needs (`DraftCard.tsx`). When last night has no sleep and
 // the baby has a usual night, a card at the top offers it.
 import { memo, useEffect, useMemo } from 'react';
