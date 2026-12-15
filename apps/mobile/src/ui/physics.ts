@@ -36,6 +36,8 @@ export const SPRINGS = {
   arrive: spring(200, 22, 0.9),
   /** A new row in Today so far growing into place, and the rows below making room. */
   row: spring(620, 42),
+  /** Something carried easing after the finger, and gliding into its place when let go. */
+  carry: spring(1800, 85),
 } as const satisfies Record<string, Spring>;
 
 export type SpringName = keyof typeof SPRINGS;
@@ -51,6 +53,7 @@ export const INTENT: Record<SpringName, Intent> = {
   sheet: { overshoot: 0.005, settleMs: 385, why: 'A whole surface rising: firm, almost no bounce.' },
   arrive: { overshoot: 0.01, settleMs: 475, why: 'Opening Today: soft, once.' },
   row: { overshoot: 0.006, settleMs: 265, why: 'A row arriving pushes the rest down without bouncing them.' },
+  carry: { overshoot: 0, settleMs: 180, why: 'Close behind the finger, smoothing its jitter, never past it.' },
 };
 
 /** Durations, for what is a fade or a wait rather than a movement. */
@@ -63,6 +66,10 @@ export const MS = {
   hold: 450,
   /** The charts' tween. */
   chart: 600,
+  /** How long something just added says so (its check, its row's wash) before it rests. */
+  added: 1600,
+  /** A just-added row's wash fading back to the page. */
+  unmark: 500,
 } as const;
 
 /** How far something pressed gives: big tiles barely, small buttons a little more. */

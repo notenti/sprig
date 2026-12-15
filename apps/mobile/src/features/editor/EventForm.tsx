@@ -118,7 +118,8 @@ const mlFrom = (text: string) => {
 };
 
 /** A new potty entry from Today's Potty buttons: `type` pee, poop or both, `outcome` potty or accident. */
-type Params = { id?: string; kind?: string; name?: string; type?: string; outcome?: string; visit?: string };
+// `at` (ms) starts a new entry at that time: one carried onto History's day.
+type Params = { id?: string; kind?: string; name?: string; type?: string; outcome?: string; visit?: string; at?: string };
 
 export function EventEditor() {
   // `name` starts a new medicine dose from the last dose of that medicine (Today's To do).
@@ -152,6 +153,7 @@ export function EventForm({ params, existing, kind }: { params: Params; existing
       }
       // A measurement starts as a well visit from To do's Log visit, or while a checkup is due.
       if (kind === 'growth') fresh.d = { ...fresh.d, wellVisit: params.visit === '1' || checkupDue() };
+      if (Number(params.at) > 0) fresh.d = { ...fresh.d, at: Number(params.at) };
       return fresh;
     }
     // A running timer opens at its length so far; saving stops it.
@@ -182,7 +184,7 @@ export function EventForm({ params, existing, kind }: { params: Params; existing
       left: existing.leftML ?? 0,
       right: existing.rightML ?? 0,
     };
-  }, [existing, kind, running, params.name, params.type, params.outcome, params.visit]);
+  }, [existing, kind, running, params.name, params.type, params.outcome, params.visit, params.at]);
 
   const now = useNow(30_000);
   const [d, setD] = useState<Draft>(initial.d);

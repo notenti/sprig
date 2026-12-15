@@ -1,15 +1,27 @@
 // One day as a plain list, grouped by part of the day (night, morning, afternoon, evening): each entry one row with
 // its time, its badge, what it was and, where it helps, when a sleep ended or how long after the last feed it came. Not to
 // scale and with nothing to measure against: what was logged, in order, readable at a glance. Tap a row to open it in place.
-import { memo, useMemo } from 'react';
+// With `adding` (the + in the corner, `AddTray.tsx`), the rows part where a carried chip would land, and a sleep being
+// added sits at its start as a card unfolded to both its ends (`SleepDraft.tsx`). When last night has no sleep and
+// the baby has a usual night, a card at the top offers it.
+import { memo, useEffect, useMemo } from 'react';
 import { View } from 'react-native';
+import Reanimated from 'react-native-reanimated';
+import { useBabies } from '../../data/babies';
+import { ROW_LAYOUT } from '../../ui/arrive';
+import { pressedSolid } from '../../ui/palette';
+import { Press } from '../../ui/press';
+import { nightMissed, usualNight } from './adding';
+import { kindTitle, type Adding, type AddKind } from './AddTray';
+import { AddedBadge, Flash, useFresh } from './JustAdded';
+import { SleepDraftCard } from './SleepDraft';
 import { entryDetail, entryTitle } from '../../data/describe';
 import { duration, time } from '../../data/format';
 import { endOf, isFeed } from '../../data/model';
 import { addDays } from '../../data/queries';
 import type { Entry } from '../../data/schema';
 import { Hairline } from '../../ui/components';
-import { Text } from '../../ui/theme';
+import { CORNER, Icon, solid, Text, usePalette } from '../../ui/theme';
 import { EntryBadge } from '../EntryRow';
 import { OpenRow, useOpenRows } from '../OpenRow';
 import { dayModel, type Item } from './model';
@@ -27,7 +39,13 @@ const PARTS = [
 const INSET = 126;
 const isFeeding = (e: Entry) => isFeed(e) || e.kind === 'bottle';
 
-export function DayList({ log, day, now }: { log: readonly Entry[]; day: number; now: number }) {
+/** One line of the list as drawn: an entry's row, or a line the tray adds. */
+type Line =
+  | { type: 'row'; key: string; item: Item; part: number }
+  | { type: 'carry'; key: 'carry'; at: number; kind: AddKind; part: number }
+  | { type: 'sleep'; key: 'sleep'; at: number; part: number };
+
+export function DayList({ log, day, now, adding }: { log: readonly Entry[]; day: number; now: number; adding?: Adding }) {
   // A row opens in place (`OpenRow`); a new day (this list is drawn afresh) starts with them all folded.
   const opens = useOpenRows();
   const model = useMemo(() => dayModel(log, day, now), [log, day, now]);
@@ -55,55 +73,232 @@ export function DayList({ log, day, now }: { log: readonly Entry[]; day: number;
     asleep > 0 ? `${duration(asleep)} asleep` : null,
   ].filter(Boolean);
 
-  if (model.items.length === 0) {
+  const partOfTime = (t: number) => {
+    if (t < day) return 0; // From the night before: it opens the night.
+    const h = new Date(t).getHours();
+    return PARTS.reduce((k, p, n) => (h >= p.from ? n : k), 0);
+  };
+  const partOf = (i: Item) => (i.entry.at < day ? 0 : partOfTime(i.start));
+
+  // The rows in order, with the tray's lines put in at their slots; a part never goes back to an earlier one.
+  const lines = useMemo(() => {
+    const out: Line[] = [];
+    const add = adding?.lines;
+    const extra: Line[] = [];
+    const slots: number[] = [];
+    const before = (t: number) => model.items.filter((i) => i.start < t).length;
+    if (adding?.draft) {
+      extra.push({
+        type: 'sleep',
+        key: 'sleep',
+        at: adding.draft.start,
+        part: 0,
+      });
+      slots.push(before(adding.draft.start));
+    }
+    if (add?.carry) {
+      extra.push({
+        type: 'carry',
+        key: 'carry',
+        at: add.carry.at,
+        kind: add.carry.kind,
+        part: 0,
+      });
+      slots.push(add.carry.slot);
+    }
+    let last = 0;
+    const push = (l: Line, part: number) => {
+      last = Math.max(last, part);
+      out.push({ ...l, part: last });
+    };
+    model.items.forEach((item, i) => {
+      extra.forEach((l, k) => slots[k] === i && push(l, partOfTime(l.type === 'row' ? 0 : l.at)));
+      push({ type: 'row', key: item.entry.id, item, part: 0 }, partOf(item));
+    });
+    extra.forEach((l, k) => slots[k] >= model.items.length && push(l, partOfTime(l.type === 'row' ? 0 : l.at)));
+    return out;
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- partOf and partOfTime only read `day`.
+  }, [model.items, adding?.lines, adding?.draft, day]);
+
+  // The tray measures the lines when a carry starts: tell it what they are, in order.
+  useEffect(() => {
+    adding?.setOrder(
+      lines.map((l) => ({
+        key: l.key,
+        at: l.type === 'row' ? l.item.start : l.at,
+        row: l.type === 'row',
+      })),
+    );
+  }, [adding, lines]);
+
+  const fresh = useFresh(
+    model.items.map((i) => i.entry.id),
+    day,
+  );
+
+  const missed = adding && !adding.draft && !adding.busy && nightMissed(log, day, now) ? usualNight(log, day) : null;
+
+  if (lines.length === 0) {
     return (
-      <Text variant="subheadline" tone="secondary" style={{ paddingVertical: 16 }}>
-        {model.isToday ? 'Nothing logged yet today.' : 'Nothing logged this day.'}
-      </Text>
+      <View>
+        {missed && adding && <NightCard night={missed} onAdd={() => adding.begin(missed)} />}
+        <Text variant="subheadline" tone="secondary" style={{ paddingVertical: 16 }}>
+          {model.isToday ? 'Nothing logged yet today.' : 'Nothing logged this day.'}
+        </Text>
+      </View>
     );
   }
 
-  const partOf = (i: Item) => {
-    if (i.entry.at < day) return 0; // From the night before: it opens the night.
-    const h = new Date(i.start).getHours();
-    return PARTS.reduce((k, p, n) => (h >= p.from ? n : k), 0);
-  };
+  // One flat run of siblings, each part's heading before its first line, every one keyed by what it is (a part, an
+  // entry, a line being added). Nothing is wrapped per part: a line carried from Night into Morning only moves among
+  // its siblings, so the view under the finger is never torn down mid-drag, and `ROW_LAYOUT` moves the rest.
+  const flat: {
+    key: string;
+    head?: number;
+    line?: Line;
+    j: number;
+    first: boolean;
+  }[] = [];
+  lines.forEach((l, j) => {
+    const starts = j === 0 || lines[j - 1].part !== l.part;
+    if (starts) flat.push({ key: `part-${l.part}`, head: l.part, j, first: true });
+    flat.push({ key: l.key, line: l, j, first: starts });
+  });
 
   return (
     <View>
-      <Text variant="subheadline" tone="secondary" figures style={{ paddingTop: 12, paddingBottom: 4 }}>
-        {counts.join(' · ')}
-      </Text>
-      {PARTS.map((part, n) => {
-        const items = model.items.filter((i) => partOf(i) === n);
-        if (items.length === 0) return null;
-        return (
-          <View key={part.title}>
+      {model.items.length > 0 && (
+        <Text variant="subheadline" tone="secondary" figures style={{ paddingTop: 12, paddingBottom: 4 }}>
+          {counts.join(' · ')}
+        </Text>
+      )}
+      {missed && adding && <NightCard night={missed} onAdd={() => adding.begin(missed)} />}
+      {flat.map((f) =>
+        f.head !== undefined ? (
+          <Reanimated.View key={f.key} layout={ROW_LAYOUT}>
             <Text variant="footnote" weight={600} tone="secondary" accessibilityRole="header" style={{ paddingTop: 18, paddingBottom: 2 }}>
-              {part.title}
+              {PARTS[f.head].title}
             </Text>
-            {items.map((i, k) => (
-              <View key={i.entry.id}>
-                {/* Inset to the text, so the times and badges read as one column. */}
-                {k > 0 && (
-                  <View style={{ marginLeft: INSET }}>
-                    <Hairline />
-                  </View>
-                )}
+          </Reanimated.View>
+        ) : (
+          <Reanimated.View key={f.key} layout={ROW_LAYOUT}>
+            <View ref={adding?.refFor(f.key)} collapsable={false}>
+              {/* Inset to the text, so the times and badges read as one column. */}
+              {!f.first && (
+                <View style={{ marginLeft: INSET }}>
+                  <Hairline />
+                </View>
+              )}
+              {f.line?.type === 'row' && fresh.includes(f.line.item.entry.id) && <Flash />}
+              {f.line?.type === 'row' ? (
                 <DayRow
-                  item={i}
+                  fresh={fresh.includes(f.line.item.entry.id)}
+                  item={f.line.item}
                   log={log}
                   day={day}
                   now={now}
                   feedStarts={feedStarts}
-                  open={opens.openId === i.entry.id}
+                  open={opens.openId === f.line.item.entry.id}
                   onToggle={opens.toggle}
                 />
-              </View>
-            ))}
-          </View>
-        );
-      })}
+              ) : f.line?.type === 'carry' ? (
+                <CarrySlot kind={f.line.kind} at={f.line.at} day={day} />
+              ) : f.line?.type === 'sleep' && adding?.draft ? (
+                <SleepDraftCard draft={adding.draft} day={day} now={now} onChange={adding.setDraft} onSave={adding.save} onDiscard={adding.discard} onHold={adding.hold} />
+              ) : null}
+            </View>
+          </Reanimated.View>
+        ),
+      )}
+    </View>
+  );
+}
+
+/** Where a carried chip would land: a wash slot saying what and when. */
+function CarrySlot({ kind, at, day }: { kind: AddKind; at: number; day: number }) {
+  const c = usePalette();
+  return (
+    <View
+      style={{
+        flexDirection: 'row',
+        alignItems: 'center',
+        gap: 12,
+        minHeight: 56,
+        marginVertical: 2,
+        paddingHorizontal: 0,
+        borderRadius: CORNER,
+        backgroundColor: c.wash,
+      }}
+    >
+      <View style={{ width: 66, paddingLeft: 8 }}>
+        <Text variant="subheadline" weight={700} figures numberOfLines={1} adjustsFontSizeToFit>
+          {time(at)}
+        </Text>
+      </View>
+      <Text variant="subheadline" weight={600} tone="secondary" style={{ flex: 1 }}>
+        {kindTitle(kind)} {at < day ? 'yesterday ' : ''}at {time(at)}
+      </Text>
+    </View>
+  );
+}
+
+/** Last night has no sleep: what this baby's nights usually are, one tap to put it in and then adjust. */
+function NightCard({ night, onAdd }: { night: { start: number; end: number }; onAdd: () => void }) {
+  const c = usePalette();
+  const { current: baby } = useBabies();
+  const on = solid(c, c.ink);
+  const who = baby?.name ? `${baby.name} is` : 'Most nights the baby is';
+  return (
+    <View
+      style={{
+        marginTop: 14,
+        padding: 14,
+        borderRadius: 16,
+        backgroundColor: c.wash,
+        flexDirection: 'row',
+        gap: 12,
+      }}
+    >
+      <View
+        style={{
+          width: 36,
+          height: 36,
+          borderRadius: 18,
+          backgroundColor: c.paper,
+          alignItems: 'center',
+          justifyContent: 'center',
+        }}
+      >
+        <Icon name="sleep" role="solo" text="subheadline" color={c.ink} filled />
+      </View>
+      <View style={{ flex: 1, gap: 2 }}>
+        <Text variant="subheadline" weight={600}>
+          No sleep logged last night
+        </Text>
+        <Text variant="footnote" tone="secondary" figures>
+          {who} usually asleep by {time(night.start)} and up around {time(night.end)}.
+        </Text>
+        <Press
+          give="scale"
+          onPress={onAdd}
+          accessibilityRole="button"
+          accessibilityLabel={`Add a sleep from ${time(night.start)} to ${time(night.end)}, to adjust before saving`}
+          fill={{ rest: on.fill, pressed: pressedSolid(c, c.ink) }}
+          style={{
+            alignSelf: 'flex-start',
+            marginTop: 10,
+            minHeight: 44,
+            paddingHorizontal: 16,
+            borderRadius: CORNER,
+            justifyContent: 'center',
+            backgroundColor: on.fill,
+          }}
+        >
+          <Text variant="body" weight={600} color={on.ink} figures>
+            Add {time(night.start)} – {time(night.end)}
+          </Text>
+        </Press>
+      </View>
     </View>
   );
 }
@@ -117,7 +312,9 @@ const DayRow = memo(function DayRow({
   feedStarts,
   open,
   onToggle,
+  fresh,
 }: {
+  fresh: boolean;
   item: Item;
   log: readonly Entry[];
   day: number;
@@ -126,6 +323,7 @@ const DayRow = memo(function DayRow({
   open: boolean;
   onToggle: (id: string) => void;
 }) {
+  const c = usePalette();
   const e = item.entry;
   const title = entryTitle(e, now);
   const notes: string[] = [];
@@ -153,7 +351,12 @@ const DayRow = memo(function DayRow({
       inset={78}
       onToggle={() => onToggle(e.id)}
       label={[yesterday ? `${time(e.at)} yesterday` : time(e.at), title, ...notes, gap && `${gap} after the last feed`].filter(Boolean).join(', ')}
-      style={{ flexDirection: 'row', alignItems: 'center', paddingVertical: 10, gap: 12 }}
+      style={{
+        flexDirection: 'row',
+        alignItems: 'center',
+        paddingVertical: 10,
+        gap: 12,
+      }}
       face={
         <>
           <View style={{ width: 66 }}>
@@ -166,7 +369,11 @@ const DayRow = memo(function DayRow({
               </Text>
             )}
           </View>
-          <EntryBadge e={e} size={36} />
+          <View style={{ borderRadius: 18, backgroundColor: c.paper }}>
+            <AddedBadge fresh={fresh} size={36}>
+              <EntryBadge e={e} size={36} />
+            </AddedBadge>
+          </View>
           <View style={{ flex: 1, gap: 2 }}>
             <Text variant="subheadline" weight={600} figures numberOfLines={2}>
               {title}
