@@ -37,5 +37,8 @@ export async function flush() {
 export async function resetLog() {
   await whenReady();
   store.setMergeableContent(createMergeableStore().getMergeableContent());
+  // Replacing the whole content reports no changes, so auto-save would leave the old log on disk to load back
+  // at the next launch. Saving without changes writes the empty log whole, over the snapshot and change log.
+  await persister?.save();
   await flush();
 }
