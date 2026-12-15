@@ -93,8 +93,18 @@ export function WeekBars({
     <View style={{ paddingTop: compact ? 14 : 28, gap: compact ? 6 : 10 }}>
       {/* The day's figure and the average are named beside the title, not in the chart: a label over the day's bar
           ran into taller bars beside it, and the average's sat on the first bars. */}
-      <View style={{ flexDirection: 'row', alignItems: 'baseline', justifyContent: 'space-between', gap: 12 }}>
-        <Text variant={compact ? 'footnote' : 'subheadline'} weight={600} tone="secondary" style={{ flexShrink: 1 }}>
+      {/* Where both don't fit on a line (a feed's open row), the figures go under the title, not the title's last word. */}
+      <View
+        style={{
+          flexDirection: 'row',
+          flexWrap: 'wrap',
+          alignItems: 'baseline',
+          justifyContent: 'space-between',
+          columnGap: 12,
+          rowGap: 2,
+        }}
+      >
+        <Text variant={compact ? 'footnote' : 'subheadline'} weight={600} tone="secondary">
           {chart.title}
         </Text>
         <Text variant="caption" figures tone="secondary" numberOfLines={1}>
