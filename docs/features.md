@@ -4,7 +4,7 @@ The full tour of what Sprig does, screen by screen. The [README](../README.md) h
 
 - **Welcome**, on a fresh install only: **Start fresh** or **Join my partner** (which opens Sharing; Back returns to Welcome until the phone joins), then,
   when starting fresh, the baby's name, birth date and sex, all skippable, and **Bring your history from another
-  app**, which keeps what's filled in and opens Settings › Export and import › From another app (Back returns to Welcome; an import goes on to Today). Asking which first keeps details typed
+  app**, which keeps what's filled in and opens Settings › Import › From another app (Back returns to Welcome; an import goes on to Today). Asking which first keeps details typed
   here from overwriting a partner's when the two phones merge. A phone that already has entries, a baby's details
   or an account never sees it. Afterwards, an empty Today has a one-line hint on how to log the first thing.
 - **Today** answers three things: how long since the last feed and the last diaper, each with when it
@@ -141,8 +141,9 @@ The full tour of what Sprig does, screen by screen. The [README](../README.md) h
 - **Timers left running**: a feed, bottle, tummy time or sleep timer that's gone on much longer than usual (90, 45
   and 30 minutes, 14 hours) gets a question on Today: Still going (asks again in half an hour) or It ended…, which
   stops it at the time picked. Nothing changes until answered.
-- **Menu**: the button at Today's top left slides a menu in from the left with History and Baby, and
-  Settings at the foot. Tap outside it, swipe it left or press Back to close.
+- **Menu**: the button at Today's top left slides a menu in from the left, in three groups split by hairlines:
+  History and Baby; Medicines, Doctor, Reminders and, once the household has a bag, Freezer; and Bedside. Settings
+  is at the foot. Tap outside it, swipe it left or press Back to close.
 - **Bedside** (in the menu): one dark screen for feeding in the night, always in Midnight whatever
   Appearance says, with no status bar, and the phone kept awake while it's open. Between feeds it shows the
   time since the last feed, large, and the side up next (a bottle counts as a feed but doesn't change the
@@ -215,19 +216,24 @@ The full tour of what Sprig does, screen by screen. The [README](../README.md) h
   clear them everywhere. The rest are each phone's own, all off at first: a feed due some time after
   the last feed started (every 2 to 4 h), with an optional heads-up 15 min to 1 h before it and the
   due time under Today's Feed ("Due by 3:40 PM"); each dose due of a medicine on a schedule, and
-  the next allowed dose of one given as needed; and a wind-down
+  the next allowed dose of one given as needed (each medicine listed there opens it; the same switch is on the
+  Medicines page); and a wind-down
   before the next nap and the plan's bedtime. Local notifications worked out again after every change
   to the log (`src/reminders/`), so a partner's logging moves them too.
-- **Doctor report**: Settings › Export › Doctor report shares a PDF of the last 7 to 90 days:
+- **Doctor** (in the menu): what a checkup needs in one place. **Next checkup** is the next well-child checkup by
+  age (the one To do shows, even if it's late, else the next not yet logged), with **Log the visit** (growth, marked
+  as the well visit). **To ask** lists the questions still to ask, each with **Asked**, and the last three asked;
+  **Add** opens Ask the doctor. **Report** is the doctor report, below.
+- **Doctor report**: Doctor › Report shares a PDF of the last 7 to 90 days:
   questions still to ask the doctor (whenever they were noted) and those asked in the period, feeds, diapers,
   sleep, growth with percentiles (well visits marked), the next checkup by age (the one To do shows, even if it's late), the first weeks by day of life
   (under about three weeks old, as on Baby), temperatures, medicine, every milestone ticked so far (with its
   date and checklist age), every vaccine recorded so far (with its day and lot number), notes and a line a day.
   Averages are over the days with that thing logged, and say how many.
-- **Export and import**: Settings › Export and import shares a doctor report (PDF), the baby shown as a CSV file
+- **Export and import**: Settings › Export shares the baby shown as a CSV file
   for a spreadsheet, or **Everything as a Sprig file** (`sprig-backup-<date>.jsonl`, JSON Lines: every entry of
   every baby, deleted ones included, milestone ticks, the freezer stash and the baby's profile), which you keep in iCloud Drive, Drive or your
-  email so a lost phone doesn't lose anything. **Import › From a Sprig file** adds what this phone is missing and never
+  email so a lost phone doesn't lose anything. **Settings › Import › From a Sprig file** adds what this phone is missing and never
   changes or removes a row that's already here (format and rules: `packages/shared/src/backup.ts`).
   **Import › From another app** lists the apps Sprig can read an export from (Huckleberry for now); each picks a
   file and opens its preview. **Huckleberry** reads Huckleberry's CSV export (`packages/shared/src/huckleberry.ts`) and first
@@ -240,17 +246,20 @@ The full tour of what Sprig does, screen by screen. The [README](../README.md) h
   no amount, sleep or tummy time with no length), or a type Sprig doesn't read yet, is left out and counted. Each
   entry's id comes from its row, and an entry of the same kind in the same minute counts as already here, so
   importing the same file twice adds nothing the second time.
-- **Medicines** (Settings › Medicines) are the household's, in the shared log (the `medicines` table):
+- **Medicines** (in the menu) are the household's, in the shared log (the `medicines` table):
   a name, the usual dose, and when it's given, set once for each baby: **as needed**, with the least
   hours between doses, or **on a schedule**, at times of day (8 AM and 8 PM), ongoing or for a
   number of days from the day it's set up ("day 3 of 10"; a course that has run its days moves to
   Finished). The medicine sheet lists them under Give now, one tap to log a dose (it asks first if
   the next dose isn't allowed yet, or if the dose now due was already given); a new name can be added to the list from the same sheet. Finished with it takes one off the
-  list and keeps its doses in History. Doses are matched to a medicine by name, so renaming one
+  list and keeps its doses in History. This phone's medicine reminder (one switch for every medicine, the same as
+  Reminders › Medicine) is on the Medicines page under the list, and the medicine sheet offers it when a medicine is
+  given times or hours between doses while it's off; turning it on asks for notifications first. Doses are matched to a medicine by name, so renaming one
   leaves earlier doses under the old name. Each phone's hours between doses from before moved here
   at the first launch.
-- **Settings**: a short list (Sharing; Display; Medicines; Details when logging; Export; About), each row saying what
-  it is set to and opening a page of its own. About has the version, that Sprig isn't medical advice, the
+- **Settings**: a short list grouped by who a setting reaches: **This phone** (Display; Details when logging; Add
+  widget, on Android), **Shared** (Sharing; Caregivers, once sharing) and **Your data** (Export; Import), then About.
+  Each row says what it is set to and opens a page of its own. What's about the baby is in the menu. About has the version, that Sprig isn't medical advice, the
   credits, and links to the privacy policy and support pages once the website's address is set
   (`expo.extra.siteUrl`).
 - **Units**: Settings › Display › Units, three rows with a small control each. Measurements: Auto (from the region),
@@ -283,7 +292,7 @@ The full tour of what Sprig does, screen by screen. The [README](../README.md) h
   seconds, and Coming up: the household's reminders and scheduled medicine doses in the next 24 hours, a given dose
   checked off. Light and dark follow the phone. What a caregiver logs carries their name. A link that ended says
   so and shows nothing else.
-- **Caregivers** (Settings › Sharing › Caregivers, once sharing): a name (and the baby, with more than one) and
+- **Caregivers** (Settings › Caregivers or Settings › Sharing › Caregivers, once sharing): a name (and the baby, with more than one) and
   **Make a link**, which opens the share sheet with the link and the day it ends. Each link works for 30 days; its
   menu sends it again (from the phone that made it, which keeps the link), renews it for 30 days, or turns it off at
   once. What a caregiver logs stays, with "By Grandma" on its row in History, "logged by Grandma" in the entry

@@ -1,5 +1,6 @@
 // The menu drawer: slides in from the left over Today, from the menu button at its top left.
-// It lists the places beyond Today, with Settings at the foot. Tap the shade, swipe it left or
+// It lists the places beyond Today in three groups split by hairlines (the baby's record; the care you keep up with,
+// Freezer only once the household has a bag; Bedside), with Settings at the foot. Tap the shade, swipe it left or
 // press Back to close it.
 import { router, type Href } from 'expo-router';
 import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from 'react';
@@ -10,6 +11,7 @@ import { SPRINGS } from '../../ui/physics';
 import { Press } from '../../ui/press';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useBabies } from '../../data/babies';
+import { useMilkBags } from '../../data/milkBags';
 import { Hairline } from '../../ui/components';
 import { tint } from '../../ui/palette';
 import { CORNER, Icon, Text, usePalette, useReduceMotion, type Glyph } from '../../ui/theme';
@@ -19,12 +21,19 @@ const DrawerContext = createContext<{ open: () => void }>({ open: () => undefine
 /** Opens the menu drawer. */
 export const useDrawer = () => useContext(DrawerContext);
 
-const PLACES: { title: string; glyph: Glyph; href: Href }[] = [
+type Dest = { title: string; glyph: Glyph; href: Href };
+
+const RECORD: Dest[] = [
   { title: 'History', glyph: 'history', href: '/log' },
   { title: 'Baby', glyph: 'growth', href: '/baby' },
-  { title: 'Reminders', glyph: 'bell', href: '/reminders' },
-  { title: 'Bedside', glyph: 'appearanceMidnight', href: '/bedside' },
 ];
+const CARE: Dest[] = [
+  { title: 'Medicines', glyph: 'medicine', href: '/medicines' },
+  { title: 'Doctor', glyph: 'doctor', href: '/doctor' },
+  { title: 'Reminders', glyph: 'bell', href: '/reminders' },
+];
+const FREEZER: Dest = { title: 'Freezer', glyph: 'freezer', href: '/freezer' };
+const BEDSIDE: Dest = { title: 'Bedside', glyph: 'appearanceMidnight', href: '/bedside' };
 
 export function DrawerProvider({ children }: { children: ReactNode }) {
   const c = usePalette();
@@ -88,6 +97,9 @@ export function DrawerProvider({ children }: { children: ReactNode }) {
   const sheet = useAnimatedStyle(() => ({ transform: [{ translateX: -width * (1 - Math.min(1, progress.value)) }] }));
 
   const { name } = useBabies().current;
+  // Freezer is a place only for a household that freezes milk: it shows once there's a bag, used or not.
+  const care = useMilkBags().length > 0 ? [...CARE, FREEZER] : CARE;
+  const places = (list: Dest[]) => list.map((p) => <Place key={p.title} title={p.title} glyph={p.glyph} onPress={() => go(p.href)} />);
 
   return (
     <DrawerContext.Provider value={{ open }}>
@@ -118,9 +130,15 @@ export function DrawerProvider({ children }: { children: ReactNode }) {
                 {name || 'Sprig'}
               </Text>
               <Place title="Today" glyph="today" selected onPress={() => close()} />
-              {PLACES.map((p) => (
-                <Place key={p.title} title={p.title} glyph={p.glyph} onPress={() => go(p.href)} />
-              ))}
+              {places(RECORD)}
+              <View style={{ paddingVertical: 8, paddingHorizontal: 24 }}>
+                <Hairline />
+              </View>
+              {places(care)}
+              <View style={{ paddingVertical: 8, paddingHorizontal: 24 }}>
+                <Hairline />
+              </View>
+              {places([BEDSIDE])}
               <View style={{ flex: 1 }} />
               <Hairline />
               <View style={{ paddingTop: 8 }}>

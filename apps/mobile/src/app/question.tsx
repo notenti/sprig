@@ -1,19 +1,18 @@
-// Ask the doctor. Opened from the + sheet: a field for something new to ask, then what's still to ask, each with
+// Ask the doctor. Opened from the + sheet and the Doctor page's Add: a field for something new to ask, then what's still to ask, each with
 // Asked, and the last few asked. Opened for one question (from History or the list): change its wording, mark it
 // asked or not, or delete it. Questions are entries of the shown baby (`src/data/questions.ts`), on the doctor report.
 import { router, useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
-import { Switch, View } from 'react-native';
-import { Press } from '../ui/press';
+import { Switch } from 'react-native';
 import { askedOn } from '../data/describe';
 import { entry, useEntries } from '../data/log';
 import { asked, toAsk } from '../data/questions';
 import type { EventEntry } from '../data/schema';
 import * as Tracker from '../data/tracker';
 import { DeleteButton, MissingEntry, Row, Section, Sheet, TextField } from '../features/editor/Form';
-import { Hairline, LineButton } from '../ui/components';
 import { haptic } from '../ui/haptics';
-import { Icon, solid, Text, usePalette } from '../ui/theme';
+import { solid, usePalette } from '../ui/theme';
+import { QuestionRow } from '../features/doctor/QuestionRow';
 
 /** How many asked questions the list keeps showing; the rest are in History. */
 const ASKED_SHOWN = 5;
@@ -65,53 +64,6 @@ function Questions() {
         </Section>
       )}
     </Sheet>
-  );
-}
-
-/** One question: its text and when it was noted, with Asked; once asked, struck through with the day. Tap to edit. */
-function QuestionRow({ q, first }: { q: EventEntry; first: boolean }) {
-  const c = usePalette();
-  const isAsked = q.askedAt !== null;
-  const caption = isAsked ? `Asked ${askedOn(q.askedAt!)}` : `Noted ${askedOn(q.at)}`;
-  return (
-    <View>
-      {!first && <Hairline />}
-      <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12, paddingVertical: 10 }}>
-        <Press
-          give="fade"
-          onPress={() => router.push({ pathname: '/question', params: { id: q.id } })}
-          accessibilityRole="button"
-          accessibilityLabel={`${q.text}, ${caption}`}
-          accessibilityHint="Opens it to change or delete"
-          style={{ flex: 1, flexDirection: 'row', alignItems: 'center', gap: 12 }}
-        >
-          <Icon name={isAsked ? 'check' : 'question'} role="lead" text="body" color={isAsked ? c.tertiary : c.ink} />
-          <View style={{ flex: 1, gap: 2 }}>
-            <Text variant="body" weight={500} tone={isAsked ? 'tertiary' : 'ink'} numberOfLines={3} style={isAsked && { textDecorationLine: 'line-through' }}>
-              {q.text}
-            </Text>
-            <Text variant="footnote" tone="secondary">
-              {caption}
-            </Text>
-          </View>
-        </Press>
-        {!isAsked && (
-          <LineButton
-            style={{ minHeight: 44, paddingHorizontal: 16, borderRadius: 22 }}
-            onPress={() => {
-              Tracker.markAsked(q.id, true);
-              haptic.logged();
-            }}
-            accessibilityLabel={`Asked: ${q.text}`}
-            accessibilityHint="Marks it asked"
-          >
-            <Text variant="subheadline" weight={600} color={c.ink}>
-              Asked
-            </Text>
-          </LineButton>
-        )}
-      </View>
-    </View>
   );
 }
 

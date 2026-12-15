@@ -1,4 +1,4 @@
-// Settings › Export and import › From another app (and Welcome's "Bring your history from another app"): the
+// Settings › Import › From another app (and Welcome's "Bring your history from another app"): the
 // baby trackers Sprig can read an export from. Each opens a preview of what it would add before anything is written.
 import { SettingsPage, SettingsRow } from '../../features/settings/Page';
 import { Section } from '../../ui/components';

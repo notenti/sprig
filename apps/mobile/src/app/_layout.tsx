@@ -84,6 +84,7 @@ export default function RootLayout() {
         <Stack.Screen name="settings/display" />
         <Stack.Screen name="settings/details" />
         <Stack.Screen name="settings/export" />
+        <Stack.Screen name="settings/restore" />
         <Stack.Screen name="settings/import" />
         <Stack.Screen name="settings/bring" />
         <Stack.Screen name="settings/about" />
@@ -102,7 +103,7 @@ export default function RootLayout() {
         <Stack.Screen name="milestone" options={sheet} />
         <Stack.Screen name="freezer" />
         <Stack.Screen name="bag" options={sheet} />
-        <Stack.Screen name="report" />
+        <Stack.Screen name="doctor" />
         {/* Always Midnight, with no status bar to light the room. */}
         <Stack.Screen
           name="bedside"
