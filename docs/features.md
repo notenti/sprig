@@ -18,7 +18,10 @@ The full tour of what Sprig does, screen by screen. The [README](../README.md) h
   and a smaller ▶ for the other, which asks before starting off-turn; each side keeps its place, Left
   always left of Right), and a Bottle button whose
   sheet picks breast milk or formula and the amount. While nursing, each side keeps its own clock
-  (tap a side to switch, the running side to pause) and **Done** saves the feed. Starting and finishing a
+  (tap a side to switch, the running side to pause) and **Done** saves the feed. For 8 seconds after Done, its place
+  shows the side up next (**Next: Right**, a ring unwinding); a tap swaps it, and the pick is saved with the feed
+  (`nextSide`), so Today ("Picked after last feed"), Bedside, the widgets and the other phone start there until the
+  next feed ends. Starting and finishing a
   feed move the row on the same belt as Diaper's: the side clocks come in from the left as the Start row
   leaves to the right, and the other way after Done. Bottles count as a
   feed but don't change which breast is next. A bottle can be logged afterwards or timed with the

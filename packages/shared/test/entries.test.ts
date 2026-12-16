@@ -47,6 +47,7 @@ const FULL: Entry[] = [
       { side: 'left', start: at, end: at + 15 * min },
       { side: 'right', start: at + 16 * min, end: at + 25 * min },
     ],
+    nextSide: 'left',
   },
   {
     id: id(),
@@ -276,6 +277,8 @@ describe('what a phone may write', () => {
       ['poopColor', 'red'],
       ['peeAmount', 0],
       ['sleepQuality', 'fussy'],
+      ['nextSide', 'right'],
+      ['nextSide', null],
       ['segments', JSON.stringify([{ side: 'left', start: at }])],
     ] as const) {
       expect(isValidCell(ENTRIES, rowId, cellId, cell), cellId).toBe(true);
@@ -298,6 +301,7 @@ describe('what a phone may write', () => {
       [ENTRIES, rowId, 'peeAmount', 3],
       [ENTRIES, rowId, 'poopColor', 'blue'],
       [ENTRIES, rowId, 'sleepQuality', 'great'],
+      [ENTRIES, rowId, 'nextSide', 'up'],
       [ENTRIES, rowId, 'segments', 'not json'],
       [ENTRIES, rowId, 'segments', JSON.stringify([{ side: 'left', start: at, extra: 1 }])],
       [ENTRIES, rowId, 'segments', JSON.stringify({ side: 'left', start: at })],

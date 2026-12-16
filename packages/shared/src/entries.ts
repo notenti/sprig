@@ -110,10 +110,11 @@ const ATTRIBUTION_CELLS = { loggedBy: optional('string'), loggedByName: optional
 
 /**
  * Each kind's own cells. A feed's segments are one cell, so its sides never half-merge. `endAt` is absent or
- * null while the feed runs.
+ * null while the feed runs. `nextSide` is the side a parent picked for the next feed to start on, set after Done;
+ * absent, the next feed starts where this one left off.
  */
 const KIND_CELLS = {
-  feed: { endAt: optional('number'), segments: required('segments') },
+  feed: { endAt: optional('number'), segments: required('segments'), nextSide: optional(SIDES) },
   diaper: {
     pee: required('boolean'),
     poop: required('boolean'),
