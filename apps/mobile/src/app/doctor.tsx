@@ -1,4 +1,5 @@
-// Doctor, from the menu: what a checkup needs in one place. The next well-child checkup by age (src/data/wellVisits.ts)
+// Doctor, from the menu: what a checkup needs in one place. The pediatrician, with Call (src/data/doctor.ts); the
+// next well-child checkup by age (src/data/wellVisits.ts)
 // with Log the visit; the questions still to ask, each with Asked, and the last few asked (Add opens Ask the doctor);
 // and the doctor report, a PDF of the shown baby's log for the days picked (src/report/report.ts).
 import { File, Paths } from 'expo-file-system';
@@ -6,9 +7,10 @@ import * as Print from 'expo-print';
 import { router } from 'expo-router';
 import * as Share from 'expo-sharing';
 import { useState } from 'react';
-import { Alert, ScrollView, View } from 'react-native';
+import { Alert, Linking, ScrollView, View } from 'react-native';
 import { currentBaby, useBabies } from '../data/babies';
 import { CDC_AGES } from '../data/cdcMilestones';
+import { telURL, useDoctor } from '../data/doctor';
 import { entries, useEntries } from '../data/log';
 import { tickedList, tickedMilestones } from '../data/milestones';
 import { startOfDay } from '../data/queries';
@@ -39,6 +41,8 @@ export default function Doctor() {
   const log = useEntries();
   const { current } = useBabies();
   const now = useNow(60_000);
+  const doctor = useDoctor();
+  const tel = telURL(doctor.phone);
   const [days, setDays] = useState<(typeof PERIODS)[number]>(14);
   const [busy, setBusy] = useState(false);
 
@@ -77,7 +81,29 @@ export default function Doctor() {
     <View style={{ flex: 1, backgroundColor: c.paper }}>
       <ScreenHeader divider={divider} title="Doctor" />
       <ScrollView {...scrollProps} contentContainerStyle={{ paddingHorizontal: 20, paddingBottom: 40 }}>
-        <Section title="Next checkup" sub={checkupLine(visit, current.birth, now)} top={4}>
+        <Section
+          title="Pediatrician"
+          sub={doctor.name || (doctor.phone ? undefined : 'Their number, to call in a tap')}
+          top={4}
+          action={
+            <PillButton
+              title={doctor.name || doctor.phone ? 'Edit' : 'Add'}
+              onPress={() => router.push('/pediatrician')}
+              hint="Opens the pediatrician’s name and phone number"
+            />
+          }
+        >
+          {tel && (
+            <LineButton
+              onPress={() => Linking.openURL(tel).catch(() => undefined)}
+              accessibilityHint="Phones the pediatrician"
+            >
+              <ButtonLabel title={`Call ${doctor.phone}`} center />
+            </LineButton>
+          )}
+        </Section>
+
+        <Section title="Next checkup" sub={checkupLine(visit, current.birth, now)}>
           {visit && (
             <LineButton
               onPress={() =>

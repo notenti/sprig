@@ -1,5 +1,5 @@
 // A household's log is one TinyBase MergeableStore: every entry of the first baby is a row in the `entries`
-// table, and that baby's profile is three store values. A household with more than one baby keeps each further
+// table, and that baby's profile is three store values (two more hold the household's pediatrician). A household with more than one baby keeps each further
 // baby as a row of `babies` and that baby's entries in a table of their own, `entries:<baby id>`, so a phone on an
 // older build (which reads only `entries`) never mixes two babies' logs. The household's one-off reminders are rows
 // of `reminders`, the medicines it gives are rows of `medicines`, the milestones ticked off are rows of
@@ -238,6 +238,9 @@ const VALUES = {
   babyBirthDate: optional('date'),
   babySex: optional(BABY_SEXES),
   babyName: optional('string'),
+  /** The household's pediatrician, for Doctor's Call button: a name or practice, and a phone number as typed. */
+  doctorName: optional('string'),
+  doctorPhone: optional('string'),
 } as const satisfies Record<string, CellSpec>;
 
 type TypeOf<T extends CellType> = T extends 'string' | 'date'
@@ -589,4 +592,6 @@ export const valuesSchema: Record<keyof typeof VALUES, SchemaCell> = {
   babyBirthDate: toSchema(VALUES.babyBirthDate, false),
   babySex: toSchema(VALUES.babySex, false),
   babyName: toSchema(VALUES.babyName, false),
+  doctorName: toSchema(VALUES.doctorName, false),
+  doctorPhone: toSchema(VALUES.doctorPhone, false),
 };

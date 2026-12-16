@@ -1,7 +1,9 @@
 # Store listing
 
 The words and pictures on the App Store and Google Play. Keep them in step with the website
-(`apps/web/public/index.html`) and the app: plain, sentence case, "log" only as a verb, no medical claims.
+(`apps/web/public/index.html`) and the app: plain, sentence case, "log" only as a verb, no medical claims. Say plainly
+what parents leave other trackers over (reviews of Baby Daybook, Dec 2026): it's free with nothing locked behind a
+subscription, has no ads, works offline and exports everything.
 
 ## Name
 
@@ -12,7 +14,7 @@ The words and pictures on the App Store and Google Play. Keep them in step with 
 
 **Subtitle** (30): Feeds, diapers and sleep
 
-**Promotional text** (170): Log a feed or a diaper in a tap, see how long since the last one, and share the baby with a partner if you like.
+**Promotional text** (170): Log a feed or a diaper in a tap and see how long since the last one. Free with no ads or subscription, works offline, and shares with a partner if you like.
 
 **Keywords** (100): baby,newborn,feeding,breastfeeding,nursing,diaper,sleep,bottle,pumping,growth,infant,tracker,timer
 
@@ -20,7 +22,7 @@ The words and pictures on the App Store and Google Play. Keep them in step with 
 
 ## Google Play
 
-**Short description** (80): A simple baby tracker for feeds, diapers and sleep, alone or with a partner.
+**Short description** (80): A simple baby tracker for feeds, diapers and sleep. Free, no ads, works offline.
 
 **Category**: Parenting. **Tags**: baby tracker, breastfeeding, parenting.
 
@@ -52,10 +54,11 @@ SHARE WITH A PARTNER, IF YOU LIKE
 Sprig works on one phone with no account. To share the baby with a partner, sign in with Apple or Google and send an invite; you both see and add to the same baby, each on your own phone.
 
 YOUR BABY'S DATA STAYS YOURS
-• Everything lives on your phone and works with no account.
+• Free: no ads, no subscription, nothing locked away.
+• Everything lives on your phone and works offline, with no account.
 • Sharing syncs only to your household's own private store.
 • Sign-in keeps an ID from Apple or Google, not your name or email.
-• No ads, no analytics, nothing sold.
+• No analytics, nothing sold.
 • Export everything any time, as a spreadsheet or a backup file.
 
 Sprig is free. It isn't medical advice: ask your pediatrician.
@@ -83,10 +86,11 @@ SHARE WITH A PARTNER, IF YOU LIKE
 Sprig works on one phone with no account. To share the baby with a partner, sign in with Google and send an invite; you both see and add to the same baby, each on your own phone.
 
 YOUR BABY'S DATA STAYS YOURS
-• Everything lives on your phone and works with no account.
+• Free: no ads, no subscription, nothing locked away.
+• Everything lives on your phone and works offline, with no account.
 • Sharing syncs only to your household's own private store.
 • Sign-in keeps an ID from Google, not your name or email.
-• No ads, no analytics, nothing sold.
+• No analytics, nothing sold.
 • Export everything any time, as a spreadsheet or a backup file.
 
 Sprig is free. It isn't medical advice: ask your pediatrician.

@@ -460,6 +460,16 @@ export function setBaby(
   });
 }
 
+/** Sets the household's pediatrician (Doctor's Call button). Empty text clears a detail. */
+export function setDoctor(details: { name: string; phone: string }) {
+  const name = details.name.trim();
+  const phone = details.phone.trim();
+  store.transaction(() => {
+    store.setValue(VALUES.doctorName, name || null);
+    store.setValue(VALUES.doctorPhone, phone || null);
+  });
+}
+
 /** Adds a baby to the household, with its own empty log. Returns its id. */
 export function addBaby(name: string, birthDate: number | null = null) {
   const id = newId();

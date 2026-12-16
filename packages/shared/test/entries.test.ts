@@ -317,13 +317,16 @@ describe('what a phone may write', () => {
     }
   });
 
-  it("accepts the baby's profile values and refuses anything else", () => {
+  it("accepts the baby's profile values and the pediatrician, and refuses anything else", () => {
     for (const [valueId, value] of [
       ['babyName', 'Wren'],
       ['babySex', 'girl'],
       ['babySex', 'boy'],
       ['babyBirthDate', '2026-10-31'],
       ['babySex', null],
+      ['doctorName', 'Dr. Lee'],
+      ['doctorPhone', '(555) 123-4567'],
+      ['doctorPhone', null],
     ] as const) {
       expect(isValidValue(valueId, value), `${valueId} ${value}`).toBe(true);
     }
@@ -333,6 +336,7 @@ describe('what a phone may write', () => {
       ['babyBirthDate', '10/31/2026'],
       ['babyName', undefined],
       ['theme', 'dark'],
+      ['doctorPhone', 5551234567],
     ] as const) {
       expect(isValidValue(valueId, value), `${valueId} ${value}`).toBe(false);
     }
