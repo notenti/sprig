@@ -54,6 +54,7 @@ import {
 import { dueCaption, dueState, medicineGap, nextDoseAt } from '../../reminders/medicine';
 import { askForReminders, syncReminders } from '../../reminders/schedule';
 import { bagFromPump, useMilkBags } from '../../data/milkBags';
+import { otherZone } from '../../data/zone';
 import * as Tracker from '../../data/tracker';
 import * as Units from '../../data/units';
 import {
@@ -431,7 +432,7 @@ export function EventForm({
   const nextDose = kind === 'medicine' && !existing ? nextDoseAt(entries(), d.name) : null;
 
   return (
-    <Sheet title={title} onSave={save} canSave={canSave}>
+    <Sheet zone={existing ? otherZone(existing) : null} title={title} onSave={save} canSave={canSave}>
       {inUse.length > 0 && <GiveNow medicines={inUse} now={now} />}
       <Section
         header={inUse.length > 0 ? 'Something else' : undefined}

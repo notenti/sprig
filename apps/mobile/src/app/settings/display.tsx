@@ -1,4 +1,4 @@
-// Settings › Display: light, dark or midnight, the units numbers are shown in, and 12- or 24-hour times.
+// Settings › Display: light, dark or midnight, the units numbers are shown in, 12- or 24-hour times, and home's time zone.
 import type { ReactNode } from 'react';
 import { Switch, View } from 'react-native';
 import Reanimated, { FadeIn, FadeOut } from 'react-native-reanimated';
@@ -23,8 +23,9 @@ import {
 import { DateTimeField } from '../../features/editor/Form';
 import { SettingsPage } from '../../features/settings/Page';
 import { startOfDay } from '../../data/queries';
-import { Hairline, Segmented, useNow, Section } from '../../ui/components';
+import { ButtonLabel, Hairline, LineButton, Segmented, useNow, Section } from '../../ui/components';
 import { switchColors, Text, usePalette, useReduceMotion, SPACE } from '../../ui/theme';
+import { hereZone, hoursApart, shiftOf, useHereZone, zonePlace } from '../../data/zone';
 
 export default function DisplaySettings() {
   const settings = useSettings();
@@ -121,6 +122,9 @@ export default function DisplaySettings() {
           </UnitRow>
         </Section>
       </Reanimated.View>
+      <Reanimated.View layout={move}>
+        <HomeZone />
+      </Reanimated.View>
     </SettingsPage>
   );
 }
@@ -164,5 +168,45 @@ function MidnightHours({ from, to }: { from: number; to: number }) {
       </Text>
       {field(to, (midnightTo) => updateSettings({ midnightTo }))}
     </View>
+  );
+}
+
+/**
+ * Home time zone: where the family lives. Entries keep the zone they were logged in; ones saved before Sprig kept
+ * zones read in home time, so they stay put on a trip. Set once, to where the phone was; away from it, one tap makes
+ * here home (after a move).
+ */
+function HomeZone() {
+  const home = useSettings().homeZone ?? hereZone();
+  const here = useHereZone();
+  const now = useNow(60_000);
+  const away = here !== null && home !== null && here !== home && shiftOf(home, now) !== 0;
+  const ahead = home ? shiftOf(home, now) : 0;
+  return (
+    <Section
+      title="Time zone"
+      footer="Times show as the clock read where each entry was logged. Older entries, saved before Sprig kept time zones, read in home time."
+    >
+      <UnitRow label="Home" last={!away}>
+        <Text variant="body" tone="secondary">
+          {home ? zonePlace(home) : 'Not set'}
+        </Text>
+      </UnitRow>
+      {away && (
+        <View style={{ gap: SPACE.near, paddingVertical: SPACE.inset }}>
+          <Text variant="footnote" tone="secondary">
+            This phone is on {zonePlace(here)} time, {hoursApart(ahead)} {ahead > 0 ? 'behind' : 'ahead of'} home.
+          </Text>
+          <LineButton
+            compact
+            style={{ alignSelf: 'flex-start' }}
+            onPress={() => updateSettings({ homeZone: here })}
+            accessibilityHint="Makes this time zone home"
+          >
+            <ButtonLabel title={`Set to ${zonePlace(here)}`} />
+          </LineButton>
+        </View>
+      )}
+    </Section>
   );
 }

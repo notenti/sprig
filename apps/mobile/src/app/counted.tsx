@@ -6,6 +6,7 @@ import { useMemo } from 'react';
 import { ScrollView, View } from 'react-native';
 import { duration } from '../data/format';
 import { useEntries } from '../data/log';
+import { useOnClocks } from '../data/zone';
 import { addDays, countsAs, onDay, startOfDay, type CountedView } from '../data/queries';
 import { sleepsOn, sleepTotals } from '../data/sleep';
 import { EntryRow, showEntry } from '../features/EntryRow';
@@ -28,7 +29,8 @@ export default function CountedScreen() {
   const { divider, scrollProps } = useHeaderDivider();
   const params = useLocalSearchParams<{ what?: string }>();
   const what: CountedView = params.what && params.what in TITLES ? (params.what as CountedView) : 'feeds';
-  const log = useEntries();
+  // On the clock each was logged on, so the day's list is the day it was where the baby was.
+  const log = useOnClocks(useEntries());
   const now = useNow(30_000);
   const day = startOfDay(now);
 

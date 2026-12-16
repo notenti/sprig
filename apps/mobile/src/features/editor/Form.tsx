@@ -4,6 +4,7 @@
 import { MAX_TEXT } from '@sprig/shared';
 import NativeDateTimePicker from '@react-native-community/datetimepicker';
 import { router } from 'expo-router';
+import { shiftOf, shortZone } from '../../data/zone';
 import { createContext, useContext, useEffect, useRef, useState, type ReactNode } from 'react';
 import { clockLocale, clockOptions, uses24Hour } from '../../data/format';
 import {
@@ -27,6 +28,11 @@ import { Unfold } from '../../ui/unfold';
 /** Whether an editor is open inline, in its entry's row, rather than in a sheet of its own. */
 export const InlineEdit = createContext(false);
 export const useInline = () => useContext(InlineEdit);
+/**
+ * The time zone of the entry being edited, when it was logged on another clock (data/zone.ts): its times are picked
+ * as the clock read there, with the zone's short name beside them. Null: the phone's own clock.
+ */
+export const EntryZone = createContext<string | null>(null);
 
 /** How long a change waits to be kept inline: a typed amount is kept once the typing stops, not at every digit. */
 const SETTLE_MS = 600;
@@ -59,20 +65,28 @@ export function useAutosave(state: unknown, save: () => void, canSave = true) {
   useEffect(() => () => pending.current?.(), []);
 }
 
-export function Sheet({
-  title,
-  onSave,
-  canSave = true,
-  saveTitle = 'Save',
-  children,
-}: {
+type SheetProps = {
   title: string;
   onSave: () => void;
   canSave?: boolean;
   /** What Save does, for VoiceOver: Save, or Show. */
   saveTitle?: string;
   children: ReactNode;
-}) {
+};
+
+/**
+ * An editor's sheet. `zone`: the time zone of the entry being edited, when it was logged on another clock: every
+ * time in it is picked on that clock (`EntryZone`).
+ */
+export function Sheet({ zone, ...p }: SheetProps & { zone?: string | null }) {
+  return (
+    <EntryZone.Provider value={zone ?? null}>
+      <SheetBody {...p} />
+    </EntryZone.Provider>
+  );
+}
+
+function SheetBody({ title, onSave, canSave = true, saveTitle = 'Save', children }: SheetProps) {
   const c = usePalette();
   const insets = useSafeAreaInsets();
   // Inline, in its entry's row: just the fields.
@@ -256,14 +270,7 @@ export function Row({
 }
 
 /** A date and time, or a time only. Native pickers: inline on iOS, dialogs on Android. */
-export function DateTimeField({
-  value,
-  onChange,
-  min,
-  max: maxTime,
-  timeOnly,
-  dateOnly,
-}: {
+type DateTimeProps = {
   value: number;
   onChange: (t: number) => void;
   min?: number;
@@ -271,7 +278,34 @@ export function DateTimeField({
   timeOnly?: boolean;
   /** A calendar day with no time of day (a due date). */
   dateOnly?: boolean;
-}) {
+};
+
+export function DateTimeField(p: DateTimeProps) {
+  const zone = useContext(EntryZone);
+  const now = useNow(30_000);
+  const d = zone ? shiftOf(zone, p.value) : 0;
+  if (d === 0) return <ClockField {...p} />;
+  return (
+    <ClockField
+      {...p}
+      value={p.value + d}
+      min={p.min !== undefined ? p.min + d : undefined}
+      max={(p.max ?? now) + d}
+      onChange={(t) => p.onChange(t - d)}
+      zoneName={shortZone(zone!, p.value)}
+    />
+  );
+}
+
+function ClockField({
+  value,
+  onChange,
+  min,
+  max: maxTime,
+  timeOnly,
+  dateOnly,
+  zoneName,
+}: DateTimeProps & { zoneName?: string }) {
   const c = usePalette();
   const inline = useInline();
   const now = useNow(30_000);
@@ -311,6 +345,7 @@ export function DateTimeField({
         <View style={{ flexDirection: 'row', gap: SPACE.near }}>
           {!timeOnly && chip(d.toLocaleDateString([], { month: 'short', day: 'numeric' }), 'date')}
           {!dateOnly && chip(d.toLocaleTimeString([], clockOptions()), 'time')}
+          {zoneName && <ZoneName name={zoneName} />}
         </View>
         <View style={{ width: '100%' }}>
           <Unfold open={open !== null}>
@@ -334,7 +369,7 @@ export function DateTimeField({
   }
 
   if (Platform.OS === 'ios') {
-    return (
+    const picker = (
       <NativeDateTimePicker
         // A new picker when the 12/24-hour choice changes: one that loses its locale keeps the old one.
         key={clockLocale() ?? 'phone'}
@@ -347,6 +382,13 @@ export function DateTimeField({
         maximumDate={new Date(max)}
         onValueChange={(_e, d) => onChange(clamp(d.getTime()))}
       />
+    );
+    if (!zoneName) return picker;
+    return (
+      <View style={{ flexDirection: 'row', alignItems: 'center', gap: SPACE.near }}>
+        {picker}
+        <ZoneName name={zoneName} />
+      </View>
     );
   }
 
@@ -367,6 +409,7 @@ export function DateTimeField({
     <View style={{ flexDirection: 'row', gap: SPACE.near }}>
       {!timeOnly && chip(d.toLocaleDateString([], { month: 'short', day: 'numeric' }), 'date')}
       {!dateOnly && chip(d.toLocaleTimeString([], clockOptions()), 'time')}
+      {zoneName && <ZoneName name={zoneName} />}
       {open && (
         <NativeDateTimePicker
           value={d}
@@ -388,6 +431,15 @@ export function DateTimeField({
         />
       )}
     </View>
+  );
+}
+
+/** The short name of the clock a time is picked on ("EST"), beside it, when it isn't the phone's. */
+function ZoneName({ name }: { name: string }) {
+  return (
+    <Text variant="footnote" tone="secondary" style={{ alignSelf: 'center' }}>
+      {name}
+    </Text>
   );
 }
 

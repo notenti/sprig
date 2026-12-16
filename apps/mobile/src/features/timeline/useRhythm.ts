@@ -3,12 +3,13 @@
 import { useMemo } from 'react';
 import { time } from '../../data/format';
 import { useEntries } from '../../data/log';
+import { useOnClocks } from '../../data/zone';
 import { sleepTargetsOf, useSettings } from '../../data/settings';
 import { typicalDay } from '../../data/sleep';
 import { RHYTHM_BEDTIME, RHYTHM_NOTES, shiftRhythm } from './rhythm';
 
 export function useRhythm() {
-  const log = useEntries();
+  const log = useOnClocks(useEntries());
   const sleepTargets = sleepTargetsOf(useSettings());
   return useMemo(() => {
     const bedtime = sleepTargets.bedtime ?? typicalDay(log).bedtime;

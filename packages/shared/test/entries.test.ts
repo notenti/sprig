@@ -246,6 +246,21 @@ describe('an entry and its row', () => {
     });
   });
 
+  it('reads the zone an entry was logged in, which an edit never rewrites', () => {
+    const diaper = FULL[1] as Extract<Entry, { kind: 'diaper' }>;
+    const store = phoneStore();
+    store.setPartialRow(ENTRIES, diaper.id, { ...entryToRow(diaper), zone: 'America/New_York' });
+    expect(isValidCell(ENTRIES, diaper.id, 'zone', 'America/New_York')).toBe(true);
+    expect(isValidCell(ENTRIES, diaper.id, 'zone', null)).toBe(true);
+    expect(isValidCell(ENTRIES, diaper.id, 'zone', 5)).toBe(false);
+    expect(entryToRow({ ...diaper, zone: 'Europe/London' })).not.toHaveProperty('zone');
+    store.setPartialRow(ENTRIES, diaper.id, entryToRow({ ...diaper, at: diaper.at + 60_000 }));
+    expect(parseEntry(diaper.id, store.getRow(ENTRIES, diaper.id))).toEqual({
+      ok: true,
+      entry: { ...diaper, at: diaper.at + 60_000, zone: 'America/New_York' },
+    });
+  });
+
   it('ignores cells of other kinds when reading', () => {
     const bath = FULL[8];
     expect(parseEntry(bath.id, { ...entryToRow(bath), pee: true })).toEqual({

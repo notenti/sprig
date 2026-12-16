@@ -8,6 +8,7 @@ import { memo, useEffect, useMemo } from 'react';
 import { View } from 'react-native';
 import Reanimated from 'react-native-reanimated';
 import { useBabies } from '../../data/babies';
+import { useEntries } from '../../data/log';
 import { ROW_LAYOUT } from '../../ui/arrive';
 import { pressedSolid } from '../../ui/palette';
 import { Press } from '../../ui/press';
@@ -26,6 +27,18 @@ import { CORNER, Icon, solid, Text, usePalette, SPACE } from '../../ui/theme';
 import { EntryBadge } from '../EntryRow';
 import { OpenRow, useOpenRows } from '../OpenRow';
 import { dayModel, type Item } from './model';
+import {
+  clockChange,
+  hoursApart,
+  instantOf,
+  offsetIn,
+  original,
+  otherZone,
+  shiftOf,
+  shortZone,
+  zoneOf,
+  zonePlace,
+} from '../../data/zone';
 
 const HOUR = 3600_000;
 /** A longer gap between feeds is more likely a feed not logged than a long stretch: it isn't shown. */
@@ -59,13 +72,15 @@ export function DayList({
 }) {
   // A row opens in place (`OpenRow`); a new day (this list is drawn afresh) starts with them all folded.
   const opens = useOpenRows();
+  const stored = useEntries();
   const model = useMemo(() => dayModel(log, day, now), [log, day, now]);
   // Feed starts from the day before too, for the first feed's gap.
   const feedStarts = useMemo(
     () =>
       log
         .filter((e) => isFeeding(e) && e.at >= addDays(day, -1) && e.at < addDays(day, 1))
-        .map((e) => e.at)
+        // When they happened, not what the clock read: a gap across a flight is still the time that passed.
+        .map(instantOf)
         .sort((a, b) => a - b),
     [log, day],
   );
@@ -77,6 +92,7 @@ export function DayList({
   const sits = potty.length - accidents;
 
   const counts = [
+    dayLength(model.items),
     `${model.feeds} ${model.feeds === 1 ? 'feed' : 'feeds'}`,
     `${diapers} ${diapers === 1 ? 'diaper' : 'diapers'}`,
     sits > 0 ? `${sits} on the potty` : null,
@@ -142,6 +158,16 @@ export function DayList({
     );
   }, [adding, lines]);
 
+  // Where the clocks changed between one entry and the next (a flight, or a partner somewhere else): a line says so.
+  const changes = useMemo(() => {
+    const out = new Map<string, { zone: string; ms: number }>();
+    model.items.forEach((item, i) => {
+      const change = i > 0 ? clockChange(model.items[i - 1].entry, item.entry) : null;
+      if (change) out.set(item.entry.id, change);
+    });
+    return out;
+  }, [model.items]);
+
   const fresh = useFresh(
     model.items.map((i) => i.entry.id),
     day,
@@ -197,8 +223,11 @@ export function DayList({
         ) : (
           <Reanimated.View key={f.key} layout={ROW_LAYOUT}>
             <View ref={adding?.refFor(f.key)} collapsable={false}>
+              {f.line?.type === 'row' && changes.has(f.line.item.entry.id) && (
+                <ClockLine change={changes.get(f.line.item.entry.id)!} top={!f.first} />
+              )}
               {/* Inset to the text, so the times and badges read as one column. */}
-              {!f.first && (
+              {!f.first && !(f.line?.type === 'row' && changes.has(f.line.item.entry.id)) && (
                 <View style={{ marginLeft: INSET }}>
                   <Hairline />
                 </View>
@@ -208,7 +237,7 @@ export function DayList({
                 <DayRow
                   fresh={fresh.includes(f.line.item.entry.id)}
                   item={f.line.item}
-                  log={log}
+                  stored={stored}
                   day={day}
                   now={now}
                   feedStarts={feedStarts}
@@ -328,7 +357,7 @@ function NightCard({ night, onAdd }: { night: { start: number; end: number }; on
 // Memoized: a day can hold a hundred rows, and opening one should redraw only the rows that change.
 const DayRow = memo(function DayRow({
   item,
-  log,
+  stored,
   day,
   now,
   feedStarts,
@@ -338,7 +367,7 @@ const DayRow = memo(function DayRow({
 }: {
   fresh: boolean;
   item: Item;
-  log: readonly Entry[];
+  stored: readonly Entry[];
   day: number;
   now: number;
   feedStarts: number[];
@@ -357,22 +386,36 @@ const DayRow = memo(function DayRow({
     else if (endOf(e) !== null) notes.push(`Until ${time(endOf(e)!)}`);
   }
   if (isFeeding(e)) {
-    const before = feedStarts.filter((t) => t < e.at).pop();
-    if (before !== undefined && e.at - before <= LONGEST_GAP) gap = duration((e.at - before) / 1000); // Since the last feed started.
+    const at = instantOf(e);
+    const before = feedStarts.filter((t) => t < at).pop();
+    if (before !== undefined && at - before <= LONGEST_GAP) gap = duration((at - before) / 1000); // Since the last feed started.
   }
   const yesterday = e.at < day;
+  // Logged on another clock: its short name under the time, so 2:24 AM reads as 2:24 AM there.
+  const zone = otherZone(e);
+  const zoneName = zone ? shortZone(zone, instantOf(e)) : null;
+  // A timer still going isn't moved onto its clock (it runs against now): its start is, for showing.
+  const clockAt = zone && e === original(e) ? e.at + shiftOf(zone, e.at) : e.at;
+  const under = [yesterday ? 'Yesterday' : null, zoneName].filter(Boolean).join(' · ');
   // No-break spaces: "after 2h 25m" moves to the next line whole rather than splitting.
   const shown = gap ? [...notes, `after ${gap}`.replace(/ /g, '\u00a0')] : notes;
   return (
     <OpenRow
-      e={e}
-      log={log}
+      // What opens is the stored entry among the stored log: its gaps and figures are measured in real time.
+      e={original(e)}
+      log={stored}
       now={now}
       open={open}
       // Under the badge: the words' column (INSET) is too narrow for the fields.
       inset={78}
       onToggle={() => onToggle(e.id)}
-      label={[yesterday ? `${time(e.at)} yesterday` : time(e.at), title, ...notes, gap && `${gap} after the last feed`]
+      label={[
+        yesterday ? `${time(clockAt)} yesterday` : time(clockAt),
+        zone ? `${zonePlace(zone)} time` : null,
+        title,
+        ...notes,
+        gap && `${gap} after the last feed`,
+      ]
         .filter(Boolean)
         .join(', ')}
       style={{
@@ -385,11 +428,11 @@ const DayRow = memo(function DayRow({
         <>
           <View style={{ width: 66 }}>
             <Text variant="subheadline" weight={600} figures numberOfLines={1} adjustsFontSizeToFit>
-              {time(e.at)}
+              {time(clockAt)}
             </Text>
-            {yesterday && (
-              <Text variant="caption" tone="secondary">
-                Yesterday
+            {under !== '' && (
+              <Text variant="caption" tone="secondary" numberOfLines={1}>
+                {under}
               </Text>
             )}
           </View>
@@ -413,3 +456,47 @@ const DayRow = memo(function DayRow({
     />
   );
 });
+
+/**
+ * "27-hour day" on a day the clocks went back 3 hours on the way (and "21-hour day" going the other way), so its
+ * totals aren't compared with an ordinary day's as if they were. Null on an ordinary day, and on a day only daylight
+ * saving moved.
+ */
+function dayLength(items: Item[]): string | null {
+  if (items.length < 2) return null;
+  const first = items[0].entry;
+  const last = items[items.length - 1].entry;
+  const za = zoneOf(first);
+  const zb = zoneOf(last);
+  if (!za || !zb || za === zb) return null;
+  const at = instantOf(last);
+  const a = offsetIn(za, at);
+  const b = offsetIn(zb, at);
+  if (a === null || b === null || a === b) return null;
+  const hours = Math.round((24 * 60 + a - b) / 6) / 10;
+  return `${hours}-hour day`;
+}
+
+/** Where the clocks changed: "Now on Los Angeles time. Clocks went back 3 hours." A line, not a row: nothing to open. */
+function ClockLine({ change, top }: { change: { zone: string; ms: number }; top: boolean }) {
+  const c = usePalette();
+  const words = `Now on ${zonePlace(change.zone)} time. Clocks went ${change.ms > 0 ? 'forward' : 'back'} ${hoursApart(change.ms)}.`;
+  return (
+    <View accessible accessibilityLabel={words}>
+      {top && (
+        <View style={{ marginLeft: INSET }}>
+          <Hairline />
+        </View>
+      )}
+      <View style={{ flexDirection: 'row', alignItems: 'center', gap: SPACE.near, paddingVertical: SPACE.inset }}>
+        <Icon name="globe" role="inline" text="footnote" color={c.secondary} />
+        <Text variant="footnote" tone="secondary" style={{ flex: 1 }}>
+          {words}
+        </Text>
+      </View>
+      <View style={{ marginLeft: INSET }}>
+        <Hairline />
+      </View>
+    </View>
+  );
+}

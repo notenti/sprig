@@ -25,6 +25,7 @@ import { Press } from '../ui/press';
 import { useBabies } from '../data/babies';
 import type { Group } from '../data/groups';
 import { useEntries } from '../data/log';
+import { useOnClocks } from '../data/zone';
 import { startOfDay } from '../data/queries';
 import { updateSettings, useSettings } from '../data/settings';
 import * as S from '../features/insights/stats';
@@ -41,7 +42,8 @@ import { Icon, solid, Text, usePalette, useReduceMotion, SPACE } from '../ui/the
 
 export default function Log() {
   const c = usePalette();
-  const log = useEntries();
+  // Every entry on the clock it was logged on, so a day stays the day it was where the baby was (data/zone.ts).
+  const log = useOnClocks(useEntries());
   const now = useNow(60_000);
   const { current: baby } = useBabies();
   const { logRange, whoDidWhat } = useSettings();

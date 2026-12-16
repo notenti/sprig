@@ -7,6 +7,7 @@ import { ScrollView, View } from 'react-native';
 import { useBabies } from '../data/babies';
 import { duration, time } from '../data/format';
 import { useEntries } from '../data/log';
+import { onClocks } from '../data/zone';
 import { startOfDay } from '../data/queries';
 import { setSleepTargets, sleepTargetsOf, useSettings } from '../data/settings';
 import {
@@ -39,7 +40,8 @@ export default function SleepPlanScreen() {
   const who = current.name || 'the baby';
 
   const { typical, plan, nap, windows } = useMemo(() => {
-    const typical = typicalDay(log, now);
+    // The usual times as the clock read where each sleep was: after a flight, the plan keeps the baby's hours.
+    const typical = typicalDay(onClocks(log), now);
     return {
       typical,
       plan: sleepPlan(targets, typical),

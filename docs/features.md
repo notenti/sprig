@@ -314,6 +314,18 @@ The full tour of what Sprig does, screen by screen. The [README](../README.md) h
 - **Units**: Settings › Display › Units, three rows with a small control each. Measurements: Auto (from the region),
   Metric or US. Temperature: Auto (goes with measurements), °C or °F. Time: Auto (the phone's 24-hour switch), 12h or
   24h; Today, History, the editor, the charts' hour labels and the widgets all follow it.
+- **Time zones**: every time is kept as the moment it happened, so durations, "2h 10m ago", timers, the gaps between
+  feeds and medicine spacing stay true anywhere. Each new entry also keeps the time zone it was logged in, and shows
+  as the clock read there: last night's 2:24 AM feed in New York is still 2:24 AM on Dec 20 after landing in Los
+  Angeles. An entry from another clock has that clock's short name under its time (EST); History puts a line where the
+  clocks changed ("Now on Los Angeles time. Clocks went back 3 hours.") and calls the day a "27-hour day", so its
+  totals aren't read as an ordinary day's. The rhythm, trends and usual bedtime count by each entry's own clock, so
+  after a flight the plan keeps the baby's hours. Today says once, after the phone lands in a new zone, "You're on
+  Los Angeles time now · 3 hours behind home" (Got it); when parents are apart, the phone at home says the baby's
+  clock ("Mia's on London time · 8:40 AM there"). **Home time zone** (Settings › Display › Time zone) is where the
+  phone first ran this; away from home it offers "Set to …" after a move. Entries saved before zones were kept read in
+  home time. The editor picks an entry's times on its own clock. Export writes each time with its own offset and a
+  `zone` column. Widgets show the phone's own clock.
 - **Appearance**: Settings › Display › Appearance, System (follows the phone), Light, Dark or Midnight, on
   each phone.
 - **Midnight**: for a dark nursery at night. A black background (OLED pixels off), warm parchment text

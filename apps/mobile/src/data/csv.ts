@@ -1,31 +1,34 @@
 // Every entry as CSV, in the original Swift app's column order, so
-// imports of the first nine columns keep working. Times are ISO 8601 in local time with offset.
+// imports of the first nine columns keep working. Times are ISO 8601 with their offset, as the clock read where each
+// entry was logged (its `zone`, named in the last column; home's for one saved before zones were kept).
 import { firstSide, sideSeconds } from './model';
 import type { MilkBag } from './milkBags';
 import type { Entry } from './schema';
+import { offsetIn, shiftOf, zoneOf } from './zone';
 
 const HEADER =
   'type,start,end,left_minutes,right_minutes,first_side,pee,poop,note,' +
   'amount_ml,left_ml,right_ml,contents,medicine,dose,temperature_c,method,weight_kg,length_cm,head_cm,' +
   'poop_color,poop_consistency,sleep_place,foods,solids_amount,reaction,possible_allergy,potty_outcome,prompted,' +
-  'question,asked_at,vaccine,lot,well_visit,sleep_quality,logged_by,bag,activity';
+  'question,asked_at,vaccine,lot,well_visit,sleep_quality,logged_by,bag,activity,zone';
 const COLUMNS = HEADER.split(',').length;
 /**
- * A row with every column, empty past the cells given, then who logged it (logged_by), a freezer bag's state (bag)
- * and what something else was (activity).
+ * A row with every column, empty past the cells given, then who logged it (logged_by), a freezer bag's state (bag),
+ * what something else was (activity) and the time zone its times are in (zone).
  */
-const full = (cells: string[], by = '', bag = '', activity = '') =>
-  [...cells, ...Array<string>(Math.max(0, COLUMNS - 3 - cells.length)).fill(''), by, bag, activity].join(',');
+const full = (cells: string[], by = '', bag = '', activity = '', zone = '') =>
+  [...cells, ...Array<string>(Math.max(0, COLUMNS - 4 - cells.length)).fill(''), by, bag, activity, zone].join(',');
 
 /** The `bag` column of a freezer bag's row: where it is now. */
 const BAG_STATE = { in: 'in_freezer', used: 'used', thrownOut: 'thrown_out' } as const;
 
 const pad = (n: number, w = 2) => String(Math.abs(Math.trunc(n))).padStart(w, '0');
 
-/** "2026-12-10T14:05:03-05:00" */
-export function iso(ms: number) {
-  const d = new Date(ms);
-  const off = -d.getTimezoneOffset();
+/** "2026-12-10T14:05:03-05:00": in `zone` when given (and known), else on the phone's clock. */
+export function iso(ms: number, zone?: string | null) {
+  const there = zone ? offsetIn(zone, ms) : null;
+  const d = new Date(there === null ? ms : ms + shiftOf(zone, ms));
+  const off = there ?? -d.getTimezoneOffset();
   const sign = off >= 0 ? '+' : '-';
   return (
     `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}T${pad(d.getHours())}:${pad(d.getMinutes())}:${pad(d.getSeconds())}` +
@@ -60,8 +63,8 @@ export function toCSV(
       full(
         [
           'feed',
-          iso(f.at),
-          iso(f.endAt),
+          iso(f.at, zoneOf(f)),
+          iso(f.endAt, zoneOf(f)),
           (sideSeconds(f, 'left') / 60).toFixed(1),
           (sideSeconds(f, 'right') / 60).toFixed(1),
           firstSide(f) ?? '',
@@ -70,6 +73,9 @@ export function toCSV(
           esc(f.note),
         ],
         by(f),
+        '',
+        '',
+        zoneOf(f) ?? '',
       ),
     );
   }
@@ -79,7 +85,7 @@ export function toCSV(
       full(
         [
           'diaper',
-          iso(d.at),
+          iso(d.at, zoneOf(d)),
           '',
           '',
           '',
@@ -102,19 +108,23 @@ export function toCSV(
           d.poopConsistency ?? '',
         ],
         by(d),
+        '',
+        '',
+        zoneOf(d) ?? '',
       ),
     );
   }
   for (const e of asc) {
     if (e.kind === 'feed' || e.kind === 'diaper') continue;
-    const end = e.durationSeconds !== null ? iso(e.at + e.durationSeconds * 1000) : '';
+    const zone = zoneOf(e);
+    const end = e.durationSeconds !== null ? iso(e.at + e.durationSeconds * 1000, zone) : '';
     const potty = e.kind === 'potty';
     const flag = (b: boolean | null) => (b === null ? '' : b ? '1' : '0');
     rows.push(
       full(
         [
           e.kind,
-          iso(e.at),
+          iso(e.at, zone),
           end,
           '',
           '',
@@ -143,7 +153,7 @@ export function toCSV(
           e.outcome ?? '',
           flag(e.prompted),
           e.kind === 'question' ? esc(e.text) : '',
-          e.askedAt !== null ? iso(e.askedAt) : '',
+          e.askedAt !== null ? iso(e.askedAt, zone) : '',
           e.kind === 'vaccine' ? esc(e.name) : '',
           e.lot !== null ? esc(e.lot) : '',
           flag(e.wellVisit),
@@ -152,6 +162,7 @@ export function toCSV(
         by(e),
         '',
         e.kind === 'other' ? esc(e.name) : '',
+        zone ?? '',
       ),
     );
   }
