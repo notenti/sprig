@@ -243,9 +243,12 @@ The full tour of what Sprig does, screen by screen. The [README](../README.md) h
   Medicines page); and a wind-down
   before the next nap and the plan's bedtime. Local notifications worked out again after every change
   to the log (`src/reminders/`), so a partner's logging moves them too.
-- **Doctor** (in the menu): what a checkup needs in one place. **Pediatrician** is the household's doctor (a name or
-  practice and a phone number, two store values both phones share and the Sprig file keeps), with **Call** and Edit,
-  or Add while it's empty. **Next checkup** is the next well-child checkup by
+- **Doctor** (in the menu): what a checkup needs in one place. **Pediatrician** is the household's doctor as a contact card:
+  the doctor and the practice by a stethoscope badge, **Call** (the office, or the after-hours line when that's the
+  only number) and **Directions** (the address in Maps), then a row for each detail that's set: Office and After hours
+  dial, Address opens Maps, Website opens, Notes (a patient number, the insurance) can be copied. Add or Edit on the
+  heading opens a sheet with every field, and Delete pediatrician there clears them. They're store values both phones
+  share and the Sprig file keeps. **Next checkup** is the next well-child checkup by
   age (the one To do shows, even if it's late, else the next not yet logged), with **Log the visit** (growth, marked
   as the well visit). **To ask** lists the questions still to ask, each with **Asked**, and the last three asked;
   **Add** opens Ask the doctor. **Report** is the doctor report, below.

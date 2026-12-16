@@ -186,6 +186,21 @@ export const GLYPH_PATHS = {
     { d: 'M9.5 13.5v2.5a4.25 4.25 0 0 0 8.5 0v-.75' },
     { d: 'M18 10.75a2.25 2.25 0 1 1 0 4.5 2.25 2.25 0 0 1 0-4.5Z', fill: 'state' },
   ],
+  // A phone handset, earpiece up left (Lucide's phone, ISC, scaled to the 18 square): calling the pediatrician.
+  phone: [
+    {
+      d: 'M21 16.43v2.7a1.8 1.8 0 0 1-1.96 1.8 17.81 17.81 0 0 1-7.77-2.76 17.55 17.55 0 0 1-5.4-5.4 17.81 17.81 0 0 1-2.76-7.8A1.8 1.8 0 0 1 4.9 3h2.7a1.8 1.8 0 0 1 1.8 1.55 11.56 11.56 0 0 0 .63 2.53 1.8 1.8 0 0 1-.41 1.9L8.48 10.12a14.4 14.4 0 0 0 5.4 5.4l1.14-1.14a1.8 1.8 0 0 1 1.9-.41 11.56 11.56 0 0 0 2.53.63A1.8 1.8 0 0 1 21 16.43Z',
+      fill: 'state',
+    },
+  ],
+  // A map pin with a hole (Lucide's map-pin, ISC): an address, and directions to it.
+  pin: [
+    {
+      d: 'M20 10c0 4.99-5.54 10.19-7.4 11.8a1 1 0 0 1-1.2 0C9.54 20.19 4 14.99 4 10a8 8 0 0 1 16 0Z',
+      fill: 'state',
+    },
+    { d: 'M12 7a3 3 0 1 1 0 6 3 3 0 0 1 0-6Z' },
+  ],
   // A vaccine: a syringe on the diagonal, its plunger up and to the right.
   vaccine: [
     {

@@ -1,10 +1,23 @@
-// The household's pediatrician: a name (or practice) and a phone number, two store values shared by both phones and
-// kept in the Sprig file. Doctor shows them with a Call button; `src/app/pediatrician.tsx` sets them.
+// The household's pediatrician: who they are, how to reach them and where, as store values both phones share and the
+// Sprig file keeps. Doctor shows them as a contact card (Call, Directions); `src/app/pediatrician.tsx` sets them.
+import { Linking, Platform } from 'react-native';
 import { useSyncExternalStore } from 'react';
 import { VALUES } from './schema';
 import { store } from './store';
 
-export type DoctorDetails = { name: string; phone: string };
+export const DOCTOR_FIELDS = ['name', 'practice', 'phone', 'afterHours', 'address', 'website', 'notes'] as const;
+export type DoctorField = (typeof DOCTOR_FIELDS)[number];
+export type DoctorDetails = Record<DoctorField, string>;
+
+export const DOCTOR_VALUES: Record<DoctorField, string> = {
+  name: VALUES.doctorName,
+  practice: VALUES.doctorPractice,
+  phone: VALUES.doctorPhone,
+  afterHours: VALUES.doctorAfterHours,
+  address: VALUES.doctorAddress,
+  website: VALUES.doctorWebsite,
+  notes: VALUES.doctorNotes,
+};
 
 const text = (id: string) => {
   const v = store.getValue(id);
@@ -12,11 +25,11 @@ const text = (id: string) => {
 };
 
 let cache: DoctorDetails | undefined;
-const read = () => {
-  const next = { name: text(VALUES.doctorName), phone: text(VALUES.doctorPhone) };
-  if (!cache || cache.name !== next.name || cache.phone !== next.phone) cache = next;
+function read(): DoctorDetails {
+  const next = Object.fromEntries(DOCTOR_FIELDS.map((k) => [k, text(DOCTOR_VALUES[k])])) as DoctorDetails;
+  if (!cache || DOCTOR_FIELDS.some((k) => cache![k] !== next[k])) cache = next;
   return cache;
-};
+}
 
 const subscribe = (listener: () => void) => {
   const id = store.addValuesListener(listener);
@@ -25,9 +38,28 @@ const subscribe = (listener: () => void) => {
 
 export const doctorDetails = read;
 export const useDoctor = () => useSyncExternalStore(subscribe, read);
+export const hasDoctor = (d: DoctorDetails) => DOCTOR_FIELDS.some((k) => d[k] !== '');
 
-/** The number as a `tel:` link: digits and a leading +, so "(555) 123-4567 ext 2" still dials. Null without digits. */
+/** A number as a `tel:` link: its digits and a leading +, so "(555) 123-4567 ext 2" still dials. Null without digits. */
 export function telURL(phone: string): string | null {
-  const digits = phone.replace(/(ext|x).*$/i, '').replace(/[^\d+]/g, '');
+  const digits = phone.replace(/\s*(ext|x)\.?\s*\d*$/i, '').replace(/[^\d+]/g, '');
   return /\d{3,}/.test(digits) ? `tel:${digits}` : null;
 }
+
+/** The address in the phone's maps app: Apple Maps on iPhone, the default maps app on Android. */
+export function mapsURL(address: string): string | null {
+  const q = encodeURIComponent(address.replace(/\s*\n\s*/g, ', ').trim());
+  if (!q) return null;
+  return Platform.OS === 'ios' ? `maps://?q=${q}` : `geo:0,0?q=${q}`;
+}
+
+/** A website as typed ("riversidepeds.com") as a link. */
+export function webURL(site: string): string | null {
+  const s = site.trim();
+  if (!s || /\s/.test(s) || !s.includes('.')) return null;
+  return /^https?:\/\//i.test(s) ? s : `https://${s}`;
+}
+
+export const open = (url: string | null) => {
+  if (url) Linking.openURL(url).catch(() => undefined);
+};

@@ -1,52 +1,103 @@
-// The pediatrician, from Doctor: a name or practice and a phone number, for Doctor's Call button. They're the
-// household's (both phones see them) and go in the Sprig file. Clearing both and saving removes them.
+// The pediatrician, from Doctor's Add or Edit: who they are, the office and after-hours numbers, the address, a
+// website and notes (a patient number, the insurance). They're the household's (both phones see them) and go in the
+// Sprig file. Doctor shows them as a contact card.
 import { router } from 'expo-router';
 import { useState } from 'react';
-import { doctorDetails } from '../data/doctor';
+import { DOCTOR_FIELDS, doctorDetails, hasDoctor, type DoctorDetails } from '../data/doctor';
 import * as Tracker from '../data/tracker';
-import { Section, Sheet, TextField } from '../features/editor/Form';
+import { DeleteButton, Section, Sheet, TextField } from '../features/editor/Form';
 import { haptic } from '../ui/haptics';
 
 export default function PediatricianSheet() {
   const [was] = useState(doctorDetails);
-  const [name, setName] = useState(was.name);
-  const [phone, setPhone] = useState(was.phone);
-  const changed = name.trim() !== was.name || phone.trim() !== was.phone;
+  const [d, setD] = useState<DoctorDetails>(was);
+  const set = (key: keyof DoctorDetails) => (v: string) => setD((x) => ({ ...x, [key]: v }));
+  const changed = DOCTOR_FIELDS.some((k) => d[k].trim() !== was[k]);
+  const empty = !hasDoctor(was);
 
   function save() {
-    Tracker.setDoctor({ name, phone });
+    Tracker.setDoctor(d);
     haptic.logged();
     router.back();
   }
 
+  const clear = () => Tracker.setDoctor(Object.fromEntries(DOCTOR_FIELDS.map((k) => [k, ''])) as DoctorDetails);
+
   return (
     <Sheet title="Pediatrician" onSave={save} canSave={changed}>
-      <Section header="Name">
+      <Section header="Doctor">
         <TextField
-          value={name}
-          onChangeText={setName}
-          placeholder="Dr. Lee, or the practice"
-          autoFocus={!was.name && !was.phone}
+          value={d.name}
+          onChangeText={set('name')}
+          placeholder="Dr. Maya Lee"
+          autoFocus={empty}
           autoCapitalize="words"
           textContentType="name"
-          returnKeyType="next"
-          accessibilityLabel="Pediatrician’s name"
+          accessibilityLabel="Doctor’s name"
+        />
+        <TextField
+          value={d.practice}
+          onChangeText={set('practice')}
+          placeholder="Practice, like Riverside Pediatrics"
+          autoCapitalize="words"
+          textContentType="organizationName"
+          accessibilityLabel="Practice"
         />
       </Section>
-      <Section
-        header="Phone"
-        footer="Doctor shows a Call button with this number. Your partner sees it too when you share."
-      >
+      <Section header="Phone" footer="After hours is the nurse line or answering service, for nights and weekends.">
         <TextField
-          value={phone}
-          onChangeText={setPhone}
-          placeholder="Phone number"
+          value={d.phone}
+          onChangeText={set('phone')}
+          placeholder="Office"
           keyboardType="phone-pad"
           textContentType="telephoneNumber"
           autoComplete="tel"
-          accessibilityLabel="Pediatrician’s phone number"
+          accessibilityLabel="Office phone number"
+        />
+        <TextField
+          value={d.afterHours}
+          onChangeText={set('afterHours')}
+          placeholder="After hours"
+          keyboardType="phone-pad"
+          textContentType="telephoneNumber"
+          accessibilityLabel="After-hours phone number"
         />
       </Section>
+      <Section header="Address">
+        <TextField
+          value={d.address}
+          onChangeText={set('address')}
+          placeholder="Street, city"
+          multiline
+          textContentType="fullStreetAddress"
+          autoComplete="street-address"
+          accessibilityLabel="Address"
+          style={{ minHeight: 48 }}
+        />
+      </Section>
+      <Section header="Website">
+        <TextField
+          value={d.website}
+          onChangeText={set('website')}
+          placeholder="Patient portal or website"
+          keyboardType="url"
+          autoCapitalize="none"
+          autoCorrect={false}
+          textContentType="URL"
+          accessibilityLabel="Website"
+        />
+      </Section>
+      <Section header="Notes" footer="Your partner sees these too when you share.">
+        <TextField
+          value={d.notes}
+          onChangeText={set('notes')}
+          placeholder="Patient number, insurance, anything the office asks for"
+          multiline
+          accessibilityLabel="Notes"
+          style={{ minHeight: 48 }}
+        />
+      </Section>
+      {!empty && <DeleteButton what="pediatrician" onDelete={clear} />}
     </Sheet>
   );
 }
