@@ -30,7 +30,7 @@ export function PediatricianCard() {
         hint: 'Calls the after-hours line',
       },
       { label: 'Address', value: d.address, glyph: 'pin', url: mapsURL(d.address), hint: 'Opens it in Maps' },
-      { label: 'Website', value: d.website, url: webURL(d.website), hint: 'Opens the website' },
+      { label: 'Website', value: d.website, glyph: 'globe', url: webURL(d.website), hint: 'Opens the website' },
       { label: 'Notes', value: d.notes, url: null },
     ] satisfies Detail[] as Detail[]
   ).filter((r) => r.value !== '');
@@ -140,7 +140,7 @@ function DetailRow({
           {value}
         </Text>
       </View>
-      {url && <Icon name={glyph ?? 'chevron'} role={glyph ? 'lead' : 'inline'} text="body" color={c.tertiary} />}
+      {url && glyph && <Icon name={glyph} role="lead" text="body" color={c.tertiary} />}
     </View>
   );
   if (!url) return body;
