@@ -112,7 +112,8 @@ struct FeedComplicationView: View {
                 if let n = s.nursing {
                     let side = n.runningSide ?? n.lastSide ?? .left
                     Text(side.name).font(.allo(11)).foregroundStyle(.secondary)
-                    Text(Fmt.duration(n.seconds(side, at: entry.date), seconds: false)).font(.allo(13, .semibold)).monospacedDigit()
+                    // Ticks like the rectangular one, so a side just started doesn't read "0m" for its first minute.
+                    ticking(n, side).font(.allo(13, .semibold)).monospacedDigit().lineLimit(1).minimumScaleFactor(0.6)
                 } else {
                     Text("Start").font(.allo(10)).foregroundStyle(.secondary)
                     Text(s.nextSide == .left ? "L" : "R").font(.allo(20, .bold)).foregroundStyle(Theme.color(s.nextSide))
