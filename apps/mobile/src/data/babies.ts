@@ -23,12 +23,18 @@ type Stored = Omit<Baby, 'color'> & { color: BabyColor | null };
 
 const isColor = (v: unknown): v is BabyColor => (BABY_COLORS as readonly unknown[]).includes(v);
 
-/** Gives every baby without a color of their own the first color nobody else has, in household order. */
+/**
+ * Gives every baby without a color of their own the one for their place in the household (the first baby lilac, the
+ * second rose…), so a twin's mark never changes because the other picked one. Only when another baby picked that very
+ * color does a baby take the next one nobody has.
+ */
 function withMarks(list: Stored[]): Baby[] {
-  const used = new Set(list.map((b) => b.color).filter(Boolean));
-  return list.map((b) => {
+  const picked = new Set(list.map((b) => b.color).filter(Boolean));
+  const used = new Set(picked);
+  return list.map((b, i) => {
     if (b.color) return { ...b, color: b.color };
-    const color = BABY_COLORS.find((x) => !used.has(x)) ?? BABY_COLORS[0];
+    const own = BABY_COLORS[i % BABY_COLORS.length];
+    const color = !picked.has(own) ? own : (BABY_COLORS.find((x) => !used.has(x)) ?? own);
     used.add(color);
     return { ...b, color };
   });

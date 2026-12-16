@@ -5,7 +5,16 @@
 // it at launch on any phone that already has a log, a baby's details or an account, so nobody updating sees it.
 import { router, useFocusEffect } from 'expo-router';
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { BackHandler, Image, KeyboardAvoidingView, Platform, ScrollView, useColorScheme, View } from 'react-native';
+import {
+  BackHandler,
+  Image,
+  Keyboard,
+  KeyboardAvoidingView,
+  Platform,
+  ScrollView,
+  useColorScheme,
+  View,
+} from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { currentBaby } from '../data/babies';
 import { type BabySex } from '../data/schema';
@@ -118,6 +127,20 @@ function Baby({ onBack }: { onBack: () => void }) {
   const [due, setDue] = useState<number | null>(null);
   // The further babies already added (Bring, then Back, then Done keeps twice): changed, never added again.
   const added = useRef<string[]>([]);
+  // While typing a name, the buttons step aside so they never cover the field.
+  const [typing, setTyping] = useState(false);
+  useEffect(() => {
+    const show = Keyboard.addListener(Platform.OS === 'ios' ? 'keyboardWillShow' : 'keyboardDidShow', () =>
+      setTyping(true),
+    );
+    const hide = Keyboard.addListener(Platform.OS === 'ios' ? 'keyboardWillHide' : 'keyboardDidHide', () =>
+      setTyping(false),
+    );
+    return () => {
+      show.remove();
+      hide.remove();
+    };
+  }, []);
   const filled = count > 1 || names[0].trim() !== '' || birth != null || sexes[0] != null || due != null;
   const setAt = <T,>(list: T[], i: number, v: T) => list.map((x, j) => (j === i ? v : x));
 
@@ -259,7 +282,7 @@ function Baby({ onBack }: { onBack: () => void }) {
           )}
         </View>
       </ScrollView>
-      <View style={{ gap: SPACE.near }}>
+      <View style={{ gap: SPACE.near, display: typing ? 'none' : 'flex' }}>
         <LineButton
           onPress={bring}
           style={{ minHeight: 52 }}

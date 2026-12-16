@@ -160,8 +160,8 @@ export function pressedSolid(c: Palette, color: string): string {
  */
 const BABY_HUES = {
   light: { lilac: '#8A6FCC', rose: '#D9789C', slate: '#5D6B78', sand: '#A8855C' },
-  dark: { lilac: '#B9A2F0', rose: '#F4A9C4', slate: '#A9B6C2', sand: '#D9B88E' },
-  midnight: { lilac: '#A493CC', rose: '#C98FA6', slate: '#8E98A0', sand: '#B59A78' },
+  dark: { lilac: '#B9A2F0', rose: '#F4A9C4', slate: '#C3CEDA', sand: '#D9B88E' },
+  midnight: { lilac: '#A493CC', rose: '#C98FA6', slate: '#A8A49A', sand: '#B59A78' },
 } as const;
 
 export type BabyHue = keyof (typeof BABY_HUES)['light'];
