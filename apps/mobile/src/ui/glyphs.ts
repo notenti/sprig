@@ -347,6 +347,13 @@ export const GLYPH_PATHS = {
       fill: 'state',
     },
   ],
+  // Today's greeting in the morning (features/today/Sky.tsx): the top half of the sun on the horizon, three rays over
+  // it, and a shorter line of ground under it. The evening's sunset is the same drawing, the sun sinking.
+  sunrise: [
+    { d: 'M7 15a5 5 0 0 1 10 0' },
+    { d: 'M2.5 15h19M7 18.5h10' },
+    { d: 'M12 5.5v2M5.28 8.28l1.42 1.42M18.72 8.28l-1.42 1.42' },
+  ],
   // Settings › Display › Appearance. System is a half-filled circle (light and dark both); Dark is a moon facing
   // the other way from sleep's, so the two don't read as one; Midnight is that moon with a star in its hollow.
   appearanceSystem: [{ d: 'M12 3a9 9 0 1 1 0 18 9 9 0 0 1 0-18Z' }, { d: 'M12 3a9 9 0 0 0 0 18Z', fill: 'always' }],

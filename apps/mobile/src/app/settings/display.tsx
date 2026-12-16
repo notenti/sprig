@@ -1,4 +1,5 @@
-// Settings › Display: light, dark or midnight, the units numbers are shown in, 12- or 24-hour times, and home's time zone.
+// Settings › Display: light, dark or midnight, Today's hello, the units numbers are shown in, 12- or 24-hour times,
+// and home's time zone.
 import type { ReactNode } from 'react';
 import { Switch, View } from 'react-native';
 import Reanimated, { FadeIn, FadeOut } from 'react-native-reanimated';
@@ -79,6 +80,21 @@ export default function DisplaySettings() {
           </Reanimated.View>
         )}
       </Section>
+      <Reanimated.View layout={move}>
+        <Section
+          title="Today"
+          footer="When you open Sprig in a new part of the day, the title says hello with a little sky, then goes back to Today."
+        >
+          <UnitRow label="Say hello" last>
+            <Switch
+              accessibilityLabel="Say hello"
+              value={settings.greeting}
+              onValueChange={(greeting) => updateSettings({ greeting })}
+              {...switchColors(c, settings.greeting)}
+            />
+          </UnitRow>
+        </Section>
+      </Reanimated.View>
       <Reanimated.View layout={move}>
         <Section
           title="Units"

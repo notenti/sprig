@@ -213,18 +213,31 @@ function SavedMark({ saved }: { saved: string | null }) {
 
 /**
  * A line of words that rolls to its new words when they change: the old line rolls up and out as the new one rolls up
- * from below, clipped to the line. Used for status lines, so a change made elsewhere ("Last fed at 7:23 PM") is seen.
+ * from below, clipped to the line. Used for status lines, so a change made elsewhere ("Last fed at 7:23 PM") is seen,
+ * and for Today's greeting.
  */
-export function Swap({ value, children }: { value: string; children: (line: string) => ReactNode }) {
-  const reduce = useReduceMotion();
+export function Swap({
+  value,
+  still,
+  spring = SPRINGS.digit,
+  children,
+}: {
+  value: string;
+  /** Change in place, without the roll (Midnight's quiet, as under Reduce Motion). */
+  still?: boolean;
+  /** The roll's spring: `digit` unless something calmer is wanted (Today's greeting rolls on `arrive`). */
+  spring?: (typeof SPRINGS)[keyof typeof SPRINGS];
+  children: (line: string) => ReactNode;
+}) {
+  const reduce = useReduceMotion() || !!still;
   const [faces, setFaces] = useState({ cur: value, prev: null as string | null, k: 0 });
   if (value !== faces.cur) setFaces({ cur: value, prev: faces.cur, k: faces.k + 1 });
   const pos = useSharedValue(0);
   const line = useSharedValue(0);
   useEffect(() => {
     if (faces.k === 0) return;
-    pos.set(reduce ? faces.k : withSpring(faces.k, SPRINGS.digit));
-  }, [faces.k, reduce, pos]);
+    pos.set(reduce ? faces.k : withSpring(faces.k, spring));
+  }, [faces.k, reduce, pos, spring]);
   const prevStyle = useAnimatedStyle(() => ({
     opacity: line.value > 0 && pos.value < faces.k ? 1 : 0,
     transform: [{ translateY: (faces.k - 1 - pos.value) * line.value }],
