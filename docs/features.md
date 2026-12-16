@@ -381,6 +381,15 @@ The full tour of what Sprig does, screen by screen. The [README](../README.md) h
   button shows what it does: ▶ starts a side, ⏸ pauses, ⇄ switches, ✓ Done saves the feed.
 - **During a feed**: on iPhone, a Live Activity on the Lock Screen and in the Dynamic Island (the
   side in use and its own time, even when another app's activity shares the island); on Android, an ongoing notification (a Live Update on Android 16). Both have side and Done buttons.
+- **Apple Watch**: three pages, one job each, moved between with the crown. **Feed** says how long since the baby
+  ate and starts the side up next with one tap (the other side and **Bottle** sit under it; Bottle takes its amount
+  from the crown, starting at the last bottle's, and breast milk or formula). During a feed it shows both sides as on
+  Today: the running one outlined and ticking, tap it to pause, tap the other to switch, Done saves. **Diaper** says how
+  long since a diaper, with Pee, Poop and Both (a trip to the potty while the potty is Today's big tile). **Sleep** says
+  how long the baby has been awake (Fell asleep) or asleep (Woke up). Each tap buzzes and shows at once. On the watch
+  face: Feed (the side up next, or the side running and its time; every size), Since a diaper and Sleep. The watch
+  works through the iPhone, with no account: taps made while the phone is out of reach are sent when it's back, each
+  with the time it was tapped.
 - **Siri and Shortcuts** (iPhone; Settings › Siri lists them): "Log pee in Sprig", "Start nursing on the left in Sprig",
   "Start nursing in Sprig" (the side up next), "Stop nursing in Sprig", Pause or Resume Nursing,
   "Baby fell asleep in Sprig" and "Baby woke up in Sprig".
