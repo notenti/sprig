@@ -219,11 +219,14 @@ function SavedMark({ saved }: { saved: string | null }) {
 export function Swap({
   value,
   still,
+  spring = SPRINGS.digit,
   children,
 }: {
   value: string;
   /** Change in place, without the roll (Midnight's quiet, as under Reduce Motion). */
   still?: boolean;
+  /** The roll's spring: `digit` unless something calmer is wanted (Today's greeting rolls on `arrive`). */
+  spring?: (typeof SPRINGS)[keyof typeof SPRINGS];
   children: (line: string) => ReactNode;
 }) {
   const reduce = useReduceMotion() || !!still;
@@ -233,8 +236,8 @@ export function Swap({
   const line = useSharedValue(0);
   useEffect(() => {
     if (faces.k === 0) return;
-    pos.set(reduce ? faces.k : withSpring(faces.k, SPRINGS.digit));
-  }, [faces.k, reduce, pos]);
+    pos.set(reduce ? faces.k : withSpring(faces.k, spring));
+  }, [faces.k, reduce, pos, spring]);
   const prevStyle = useAnimatedStyle(() => ({
     opacity: line.value > 0 && pos.value < faces.k ? 1 : 0,
     transform: [{ translateY: (faces.k - 1 - pos.value) * line.value }],

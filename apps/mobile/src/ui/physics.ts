@@ -39,6 +39,8 @@ export const SPRINGS = {
   sheet: spring(260, 26, 0.9),
   /** Today's parts settling in as it opens, and a note arriving. */
   arrive: spring(200, 22, 0.9),
+  /** Today's greeting: the sun coming up or going down, the moon turning in. Slow, like the real thing, and once. */
+  dawn: spring(38, 9.6, 0.9),
   /** A new row in Today so far growing into place, and the rows below making room. */
   row: spring(620, 42),
   /** Something carried easing after the finger, and gliding into its place when let go. */
@@ -61,6 +63,7 @@ export const INTENT: Record<SpringName, Intent> = {
   slide: { overshoot: 0, settleMs: 300, why: 'A big surface: no wobble, carried on from the finger.' },
   sheet: { overshoot: 0.005, settleMs: 385, why: 'A whole surface rising: firm, almost no bounce.' },
   arrive: { overshoot: 0.01, settleMs: 475, why: 'Opening Today: soft, once.' },
+  dawn: { overshoot: 0.01, settleMs: 1090, why: "The greeting's sky: unhurried, a sun rising, once." },
   row: { overshoot: 0.006, settleMs: 265, why: 'A row arriving pushes the rest down without bouncing them.' },
   carry: { overshoot: 0, settleMs: 180, why: 'Close behind the finger, smoothing its jitter, never past it.' },
 };

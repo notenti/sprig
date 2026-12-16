@@ -142,11 +142,11 @@ function Lines({ size, layer, line, drawn }: Part & { drawn: SharedValue<number>
 }
 
 function Sunrise(p: Part) {
-  const drawn = useOnce(p.play, 0, SPRINGS.fold);
-  const up = useOnce(p.play, 120, SPRINGS.arrive);
-  const r0 = useOnce(p.play, 520, SPRINGS.release);
-  const r1 = useOnce(p.play, 590, SPRINGS.release);
-  const r2 = useOnce(p.play, 660, SPRINGS.release);
+  const drawn = useOnce(p.play, 0, SPRINGS.arrive);
+  const up = useOnce(p.play, 250, SPRINGS.dawn);
+  const r0 = useOnce(p.play, 1100, SPRINGS.release);
+  const r1 = useOnce(p.play, 1250, SPRINGS.release);
+  const r2 = useOnce(p.play, 1400, SPRINGS.release);
   const sunY = useDerived(up, (v) => {
     'worklet';
     return (1 - v) * 7;
@@ -160,10 +160,10 @@ function Sunrise(p: Part) {
 }
 
 function Sunset(p: Part) {
-  const down = useOnce(p.play, 150, SPRINGS.arrive);
-  const out0 = useOnce(p.play, 200, SPRINGS.fold);
-  const out1 = useOnce(p.play, 260, SPRINGS.fold);
-  const out2 = useOnce(p.play, 320, SPRINGS.fold);
+  const down = useOnce(p.play, 400, SPRINGS.dawn);
+  const out0 = useOnce(p.play, 250, SPRINGS.arrive);
+  const out1 = useOnce(p.play, 400, SPRINGS.arrive);
+  const out2 = useOnce(p.play, 550, SPRINGS.arrive);
   const sunY = useDerived(down, (v) => {
     'worklet';
     return v * 2.2;
@@ -185,8 +185,8 @@ function Sunset(p: Part) {
 const [DISC, SUN_RAYS] = GLYPH_PATHS.appearanceLight.map((x) => x.d);
 
 function Sun(p: Part) {
-  const open = useOnce(p.play, 0, SPRINGS.release);
-  const turn = useOnce(p.play, 150, SPRINGS.arrive);
+  const open = useOnce(p.play, 0, SPRINGS.arrive);
+  const turn = useOnce(p.play, 300, SPRINGS.dawn);
   const disc = useAnimatedStyle(() => ({
     opacity: Math.min(1, open.value * 3),
     transform: [{ scale: 0.4 + 0.6 * open.value }],
@@ -207,8 +207,8 @@ function Sun(p: Part) {
 const [MOON, STAR] = GLYPH_PATHS.appearanceMidnight.map((x) => x.d);
 
 function Moon(p: Part) {
-  const rise = useOnce(p.play, 0, SPRINGS.arrive);
-  const star = useOnce(p.play, 450, SPRINGS.release);
+  const rise = useOnce(p.play, 0, SPRINGS.dawn);
+  const star = useOnce(p.play, 900, SPRINGS.release);
   const moon = useAnimatedStyle(() => ({
     opacity: rise.value,
     transform: [{ rotate: `${-25 * (1 - rise.value)}deg` }],

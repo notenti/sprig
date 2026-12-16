@@ -23,12 +23,13 @@ import {
 } from '../../data/greeting';
 import { useSettings } from '../../data/settings';
 import { Swap } from '../../ui/components';
+import { SPRINGS } from '../../ui/physics';
 import { Text, usePalette, useGlyphSize, useReduceMotion, SPACE } from '../../ui/theme';
 import { Sky } from './Sky';
 
 /** How long each working word shows before the next, and how long the greeting stays before "Today" comes back. */
-const WORD_MS = 480;
-const GREETING_MS = 3200;
+const WORD_MS = 900;
+const GREETING_MS = 4000;
 /** The title's line: as tall as the buttons beside it, so it sits on their middle. */
 export const TITLE_LINE = 44;
 
@@ -117,7 +118,7 @@ export function GreetingTitle({
     <View style={{ flexDirection: 'row', alignItems: 'center', gap: SPACE.near, minHeight: 44 }}>
       <Sky key={show?.key ?? 0} part={part} size={sky} play={!!show && !reduce} quiet={quiet} />
       <View style={{ flex: 1 }} onLayout={(e) => setBox(e.nativeEvent.layout.width)}>
-        <Swap value={face} still={quiet}>
+        <Swap value={face} still={quiet} spring={SPRINGS.arrive}>
           {(line) => (
             <Text
               variant="title"
