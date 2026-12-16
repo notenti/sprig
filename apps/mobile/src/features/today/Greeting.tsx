@@ -11,10 +11,10 @@ import { AppState, View } from 'react-native';
 import { useBabies } from '../../data/babies';
 import {
   dayLine,
-  dayNumber,
   dayPart,
   debugGreeting,
   greeting,
+  greetings,
   lastGreeted,
   momentKey,
   setGreeted,
@@ -29,6 +29,8 @@ import { Sky } from './Sky';
 /** How long each working word shows before the next, and how long the greeting stays before "Today" comes back. */
 const WORD_MS = 480;
 const GREETING_MS = 3200;
+/** The title's line: as tall as the buttons beside it, so it sits on their middle. */
+export const TITLE_LINE = 44;
 
 type Show = { faces: string[]; at: number[]; key: number; moment: string };
 
@@ -63,14 +65,12 @@ export function useGreeting() {
 }
 
 export function GreetingTitle({
-  now,
   part,
   moment,
   name,
   birthday,
   focused,
 }: {
-  now: Date;
   part: DayPart;
   moment: string;
   name: string | null;
@@ -87,7 +87,9 @@ export function GreetingTitle({
   const [box, setBox] = useState(0);
   const [widths, setWidths] = useState<Record<string, number>>({});
 
-  const candidates = useMemo(() => greeting(part, dayNumber(now), name, birthday), [part, now, name, birthday]);
+  // The turn is read when a greeting is due; it moves on once the greeting is stored.
+  const turn = show?.moment === moment ? -1 : greetings();
+  const candidates = useMemo(() => greeting(part, Math.max(0, turn), name, birthday), [part, turn, name, birthday]);
   // The longest candidate that fits on the line, once they're measured; the shortest (shrunk to fit) if none does.
   const fits = candidates.find((t) => widths[t] !== undefined && widths[t] <= box);
   const measured = box > 0 && candidates.every((t) => widths[t] !== undefined);
@@ -96,7 +98,7 @@ export function GreetingTitle({
   // Greet once per part of the day, when Today is in front and the words are measured (set while rendering, as
   // Swap does, so the first word is in the first frame).
   if (focused && measured && moment !== show?.moment && moment !== lastGreeted()) {
-    const words = quiet ? [] : workingWords(part, dayNumber(now));
+    const words = quiet ? [] : workingWords(part, turn);
     const faces = [...words, hello, 'Today'];
     const at = [...words.map((_, i) => i * WORD_MS), words.length * WORD_MS, words.length * WORD_MS + GREETING_MS];
     setShow({ faces, at, key: (show?.key ?? 0) + 1, moment });
@@ -124,6 +126,7 @@ export function GreetingTitle({
               numberOfLines={1}
               adjustsFontSizeToFit
               minimumFontScale={0.8}
+              style={{ lineHeight: TITLE_LINE }}
             >
               {line}
             </Text>
@@ -137,6 +140,7 @@ export function GreetingTitle({
                 variant="title"
                 weight={700}
                 numberOfLines={1}
+                style={{ lineHeight: TITLE_LINE }}
                 onLayout={(e) => {
                   const w = e.nativeEvent.layout.width;
                   setWidths((m) => (m[t] === w ? m : { ...m, [t]: w }));

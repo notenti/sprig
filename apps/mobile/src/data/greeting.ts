@@ -1,7 +1,7 @@
 // Today's greeting: what the title says for a moment when Today opens at a new part of the day ("Good morning, Mia"),
 // the two sleepy working words it rolls through first ("Yawning…", "Stretching…"), and the line under the title on a
 // day worth saying something about ("Mia is 16 weeks old today"). Plain functions of the clock and the baby, so the
-// same moment always says the same thing; the words rotate from day to day, so they stay fresh.
+// words go round in turn with each greeting, so they stay fresh.
 // features/today/Greeting.tsx draws it, and keeps which moment it last greeted (one greeting per part of the day).
 import Storage from 'expo-sqlite/kv-store';
 import { isNightHour } from '../ui/midnight';
@@ -40,19 +40,23 @@ const GREETINGS: Record<DayPart, string[][]> = {
     ['Rise and shine, {n}', 'Rise and shine'],
     ['Hello, sunshine'],
     ['Morning, {n}', 'Good morning'],
+    ['Hi, {n}', 'Hi there'],
     ['Coffee first'],
+    ['Hello, {n}', 'Hello there'],
   ],
   afternoon: [
     ['Good afternoon, {n}', 'Afternoon, {n}', 'Good afternoon'],
     ['Hey there, {n}', 'Hey there'],
     ['Afternoon, {n}', 'Good afternoon'],
     ['Hi, {n}', 'Hi there'],
+    ['Hello, {n}', 'Hello there'],
   ],
   evening: [
     ['Good evening, {n}', 'Evening, {n}', 'Good evening'],
     ['Hello again, {n}', 'Hello again'],
     ['Evening, {n}', 'Good evening'],
-    ['Hi, {n}', 'Hi there'],
+    ['Hey, {n}', 'Hey there'],
+    ['Welcome back, {n}', 'Welcome back'],
   ],
   night: [['Night shift'], ['Hello, night owl'], ['Small hours'], ['Quiet hours']],
 };
@@ -69,11 +73,14 @@ const PARTS: DayPart[] = ['morning', 'afternoon', 'evening', 'night'];
 const fill = (options: string[], name: string | null) =>
   options.filter((o) => name || !o.includes('{n}')).map((o) => o.replace('{n}', name ?? ''));
 
-/** A greeting's candidates, longest first, for this part of this day: the next one in turn each day. */
-export function greeting(part: DayPart, day: number, name: string | null, birthday = false): string[] {
+/**
+ * A greeting's candidates, longest first: the next one in turn each time it greets (`turn` counts the greetings this
+ * phone has shown), so it's never the same twice running.
+ */
+export function greeting(part: DayPart, turn: number, name: string | null, birthday = false): string[] {
   if (birthday) return fill(['Happy birthday, {n}', 'Happy birthday'], name);
   const pool = GREETINGS[part];
-  const from = day + PARTS.indexOf(part);
+  const from = turn + PARTS.indexOf(part);
   for (let i = 0; i < pool.length; i++) {
     const got = fill(pool[(from + i) % pool.length], name);
     if (got.length) return got;
@@ -81,12 +88,11 @@ export function greeting(part: DayPart, day: number, name: string | null, birthd
   return ['Today'];
 }
 
-/** The two working words for this part of this day, each with its ellipsis; none at night. */
-export function workingWords(part: DayPart, day: number): string[] {
+/** The two working words for a greeting, each with its ellipsis; none at night. The next pair in turn each time. */
+export function workingWords(part: DayPart, turn: number): string[] {
   const pool = WORKING[part];
   if (pool.length < 2) return [];
-  // A different pair each day, never a word twice in a row within it.
-  const a = (day * 2 + PARTS.indexOf(part)) % pool.length;
+  const a = (turn * 2 + PARTS.indexOf(part)) % pool.length;
   return [pool[a], pool[(a + 1) % pool.length]].map((w) => `${w}…`);
 }
 
@@ -122,7 +128,12 @@ export function dayLine(
 // The moment this phone last greeted, so each part of the day greets once (expo-sqlite's key-value store).
 const KEY = 'sprig.greeted';
 export const lastGreeted = (): string | null => Storage.getItemSync(KEY);
-export const setGreeted = (moment: string) => Storage.setItemSync(KEY, moment);
+/** How many greetings this phone has shown: the next words in turn come from it. */
+export const greetings = (): number => Number(Storage.getItemSync(`${KEY}.count`) ?? 0) || 0;
+export function setGreeted(moment: string) {
+  Storage.setItemSync(KEY, moment);
+  Storage.setItemSync(`${KEY}.count`, String(greetings() + 1));
+}
 
 // Debug builds (sprig://dev?do=greet): greet again now, as a given part of the day if one is named.
 let debug: { part: DayPart | null; n: number } = { part: null, n: 0 };

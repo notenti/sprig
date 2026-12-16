@@ -15,7 +15,7 @@ import { SPRINGS } from '../../ui/physics';
 import { BabySwitcher } from '../babies/BabySwitcher';
 import { HeaderIcon } from '../timeline/Clock';
 import { Icon, Text, usePalette, SPACE } from '../../ui/theme';
-import { DayLine, GreetingTitle, useGreeting } from './Greeting';
+import { DayLine, GreetingTitle, TITLE_LINE, useGreeting } from './Greeting';
 
 const SMALL = 0.8; // the 28 pt title → about 22 pt
 
@@ -65,7 +65,6 @@ export function TodayHeader({
           >
             {g.on ? (
               <GreetingTitle
-                now={g.now}
                 part={g.part}
                 moment={g.moment}
                 name={g.name}
@@ -73,7 +72,7 @@ export function TodayHeader({
                 focused={g.focused}
               />
             ) : (
-              <Text variant="title" weight={700} numberOfLines={1} style={{ lineHeight: 44 }}>
+              <Text variant="title" weight={700} numberOfLines={1} style={{ lineHeight: TITLE_LINE }}>
                 Today
               </Text>
             )}

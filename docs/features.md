@@ -318,7 +318,7 @@ The full tour of what Sprig does, screen by screen. The [README](../README.md) h
   its title rolls through two sleepy working words in grey ("Yawning…", "Stretching…"), lands on a greeting ("Good
   morning, Mia", "Hey there", "Night shift"), and rolls back to Today after a few seconds. A small sky in front of
   the title acts it out (the sun rising, turning out its rays, setting; the moon and its star) and stays beside
-  Today. The words rotate from day to day and the longest that fits beside the buttons is used. On a day worth a
+  Today. The words go round in turn with each greeting, so it is never the same twice running, and the longest that fits beside the buttons is used. On a day worth a
   word, a line under the title says so all day: a week birthday up to 12 weeks, a month birthday up to two years,
   100 days, a birthday ("Happy birthday, Mia"), the day they were born. At Midnight there are no working words and
   nothing travels; under Reduce Motion the words change in place. Settings › Display › Today › Say hello turns it
