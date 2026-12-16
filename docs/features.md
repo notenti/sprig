@@ -329,7 +329,7 @@ The full tour of what Sprig does, screen by screen. The [README](../README.md) h
   Angeles. An entry from another clock has that clock's short name under its time (EST); History puts a line where the
   clocks changed ("Now on Los Angeles time. Clocks went back 3 hours.") and calls the day a "27-hour day", so its
   totals aren't read as an ordinary day's. The rhythm, trends and usual bedtime count by each entry's own clock, so
-  after a flight the plan keeps the baby's hours. Today says once, after the phone lands in a new zone, "You're on
+  after a flight the plan keeps the baby's hours. Today says once, under its title, after the phone lands in a new zone, "You're on
   Los Angeles time now · 3 hours behind home" (Got it); when parents are apart, the phone at home says the baby's
   clock ("Mia's on London time · 8:40 AM there"). **Home time zone** (Settings › Display › Time zone) is where the
   phone first ran this; away from home it offers "Set to …" after a move. Entries saved before zones were kept read in

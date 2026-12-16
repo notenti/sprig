@@ -40,7 +40,6 @@ import { RunningTimer, SoFar, ToDo, WOKE_UNDO_MS } from '../features/today/Upcom
 import * as Tracker from '../data/tracker';
 import { TodayHeader } from '../features/today/TodayHeader';
 import { WelcomeNote } from '../features/today/WelcomeNote';
-import { ZoneNote } from '../features/today/ZoneNote';
 import { feedDue } from '../reminders/schedule';
 import { Hairline, useNow } from '../ui/components';
 import { useKeyboardRoom } from '../ui/keyboard';
@@ -280,7 +279,6 @@ export default function Today() {
           </View>,
         )}
         <WelcomeNote />
-        <ZoneNote />
         <SyncNote />
         <StaleTimerNote />
         {/* Each section under its heading, with a hairline above it. */}

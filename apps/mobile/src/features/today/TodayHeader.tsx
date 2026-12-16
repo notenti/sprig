@@ -1,5 +1,6 @@
 // Today's header: menu, title and +, pinned above the scrolling page so they never leave the screen. The title says
-// hello at each new part of the day, with its sky in front (Greeting.tsx), and on a day worth a word a line under it.
+// hello at each new part of the day, with its sky in front (Greeting.tsx), and on a day worth a word a line under it;
+// a note about clocks (a new time zone, the baby on another clock) takes that line while it's there (ZoneNote.tsx).
 // Once the page scrolls under it, the title eases small and a hairline fades in.
 import { View } from 'react-native';
 import { Press } from '../../ui/press';
@@ -15,6 +16,9 @@ import { SPRINGS } from '../../ui/physics';
 import { BabySwitcher } from '../babies/BabySwitcher';
 import { HeaderIcon } from '../timeline/Clock';
 import { Icon, Text, usePalette, SPACE } from '../../ui/theme';
+import { useBabies } from '../../data/babies';
+import { useZoneNote } from '../../data/zone';
+import { ZoneLine } from './ZoneNote';
 import { DayLine, GreetingTitle, TITLE_LINE, useGreeting } from './Greeting';
 
 const SMALL = 0.8; // the 28 pt title → about 22 pt
@@ -30,6 +34,9 @@ export function TodayHeader({
 }) {
   const c = usePalette();
   const g = useGreeting();
+  const { current: baby } = useBabies();
+  // A note about clocks takes the line under the title while it's there (data/zone.ts).
+  const zone = useZoneNote(baby?.name || null);
 
   // 0 = page at the top, 1 = page scrolled under the header. A spring, so it settles rather than snaps
   // (Reanimated skips it under Reduce Motion).
@@ -78,7 +85,7 @@ export function TodayHeader({
             )}
           </Reanimated.View>
           <Reanimated.View style={switcher}>
-            {g.day && <DayLine line={g.day.line} />}
+            {zone ? <ZoneLine note={zone} /> : g.day && <DayLine line={g.day.line} />}
             <BabySwitcher />
           </Reanimated.View>
         </View>
