@@ -74,7 +74,7 @@ The full tour of what Sprig does, screen by screen. The [README](../README.md) h
   once it has ended (tap its row). **Today so far**
   counts feeds, pee, poop (in a diaper or the potty) and sleep since midnight, and while potty training
   (or on a day with a potty entry) the trips that came to something in the potty and the accidents; it
-  lists the latest three entries, with the whole day one tap away in History. Each count tile opens what it counted (a chevron after its label says so): today's feeds, pee, poop, sleep, trips in the potty or accidents, newest first, counted by the same rule as the tile so the figures always match (a pee-and-poop diaper is in both Pee and Poop; Sleep lists every sleep that touched today, and says when last night's counts only from midnight). Tap a row to open it in full. A potty pee or poop counts
+  lists the latest three entries, each with its time and how long ago it was ("8:46 PM" over "10m ago"), with the whole day one tap away in History. Each count tile opens what it counted (a chevron after its label says so): today's feeds, pee, poop, sleep, trips in the potty or accidents, newest first, counted by the same rule as the tile so the figures always match (a pee-and-poop diaper is in both Pee and Poop; Sleep lists every sleep that touched today, and says when last night's counts only from midnight). Tap a row to open it in full. A potty pee or poop counts
   for "since pee" and "since poop".
   **While you were away**: opening the app after 3 hours or more out of it (on this phone), a system sheet rises over
   Today with what was logged meanwhile, usually by a partner: the feeds with the last one's time and the side it
