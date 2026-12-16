@@ -929,7 +929,12 @@ export function EventForm({
       )}
 
       <NoteField value={d.note} onChange={(note) => set({ note })} />
-      {existing && <DeleteButton what={KIND_TITLES[kind].toLowerCase()} onDelete={() => Tracker.remove(existing.id)} />}
+      {existing && (
+        <DeleteButton
+          what={kind === 'other' ? 'entry' : KIND_TITLES[kind].toLowerCase()}
+          onDelete={() => Tracker.remove(existing.id)}
+        />
+      )}
     </Sheet>
   );
 }
