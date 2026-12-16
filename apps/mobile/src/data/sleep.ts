@@ -112,6 +112,23 @@ export type SleepTotals = {
   longestSec: number;
 };
 
+/** The longest sleep that started in [start, end) (a running one so far), with when it started; null if none. */
+export function longestSleep(
+  log: readonly Entry[],
+  start: number,
+  end: number,
+  now = Date.now(),
+): { at: number; sec: number } | null {
+  let best: { at: number; sec: number } | null = null;
+  for (const e of log) {
+    if (e.at < start) break;
+    if (!isSleep(e) || e.at >= end) continue;
+    const sec = elapsed(e, now);
+    if (!best || sec > best.sec) best = { at: e.at, sec };
+  }
+  return best;
+}
+
 export function sleepTotals(log: readonly Entry[], start: number, end: number, now = Date.now()): SleepTotals {
   const days = sleepDays(log, start, end, now);
   let sleeps = 0;
@@ -146,11 +163,16 @@ const median = (xs: number[]) =>
     : null;
 
 /** Daytime wake windows (minutes awake between a sleep ending by day and the next one starting), last 7 days. */
-export function wakeWindows(log: readonly Entry[], now = Date.now()): number[] {
-  const sleeps = finishedSleeps(log, now - LOOK_BACK_DAYS * DAY);
+export const wakeWindows = (log: readonly Entry[], now = Date.now()): number[] =>
+  wakeWindowsIn(log, now - LOOK_BACK_DAYS * DAY, now);
+
+/** Daytime wake windows, in minutes, that began (the baby woke) in [from, to). History's Sleep averages these. */
+export function wakeWindowsIn(log: readonly Entry[], from: number, to: number): number[] {
+  const sleeps = finishedSleeps(log, from);
   const out: number[] = [];
   for (let i = 1; i < sleeps.length; i++) {
     const woke = sleeps[i - 1].end;
+    if (woke >= to) break;
     const gap = sleeps[i].start - woke;
     // Only the day's windows: a night waking isn't a wake window, and a gap of hours is a missing entry.
     // Nor is the evening before bedtime: that one ends in night sleep, not a nap.

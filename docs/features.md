@@ -176,14 +176,19 @@ The full tour of what Sprig does, screen by screen. The [README](../README.md) h
   whole range at a time. Nothing is compared with the days before: days not logged would read as a
   baby who fed or slept less. A range has
   everything on one page, with no separate charts screen. It opens on Today's sections as count tiles, each a day's average
-  over the days so far: **Feed** (feeds, left and right nursing time, the
-  gap between feeds and the longest stretch, and bottles, volume in bottles, pumped, solids and foods
+  over the days so far: **Feed** (feeds, left and right nursing time with each side's share, the
+  gap between feeds (split by day and night), how long a nursing feed lasts, the longest stretch and when it began,
+  night feeds, and bottles, volume in bottles, pumped, solids and foods
   when there were any), **Diaper** (pee and poop, counted wherever they happened as on Today, diapers, the longest without
   poop, and, headed **Diaper and potty** while there's potty training, sits that came to something in the
-  potty and accidents), **Sleep** (asleep, naps, the longest sleep), and **Care** (tummy time,
-  baths) and **Health** when there were any. Each section has small charts by day (by week past 60 days, as a day's average) (nursing time by
+  potty and accidents), **Sleep** (asleep, split into night sleep and naps, the longest sleep and when it began, time awake between naps
+  (wake windows, by day) with the longest, and naps), and **Care** (tummy time,
+  baths) and **Health** when there were any. Under a day's average, a tile gives its spread: the fewest and the most on a whole day with that thing
+  logged ("8 to 10"), once there are three. Each section has small charts by day (by week past 60 days, as a day's average) (feeds, by
+  the side they started on and bottles; nursing time by
   side, bottle volume, pumped, pee and poop, in the potty and accidents, night sleep and naps, tummy time), each naming its
-  busiest day; tap a day's bar to open that day. Health's **See all** lists its entries.
+  busiest day, the days named under the bars (today in ink) and, where a tile gives the figure, a dashed line at
+  that average; tap a day's bar to open that day. Health's **See all** lists its entries.
   **A range** is added up rather than
   drawn day by day. **A typical day** lays all its days over one: how often the baby was asleep at
   each time of day (taller where asleep on more of the days, counting only days with sleep logged and

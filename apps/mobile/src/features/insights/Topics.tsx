@@ -2,7 +2,7 @@
 // before: a day or days not logged would read as a baby who fed less.
 import { useMemo } from 'react';
 import type { Entry } from '../../data/schema';
-import { sleepDays, sleepTotals, type SleepDay, type SleepTotals } from '../../data/sleep';
+import { longestSleep, sleepDays, sleepTotals, wakeWindowsIn, type SleepDay, type SleepTotals } from '../../data/sleep';
 import { remember } from './cache';
 import * as S from './stats';
 
@@ -12,8 +12,8 @@ export type Trends = {
   interval: S.Interval;
   data: S.InsightData;
   totals: Period;
-  /** Sleep in the period, and by day. */
-  sleep: { current: SleepTotals; days: SleepDay[] };
+  /** Sleep in the period, and by day; its longest sleep with when it began, and the daytime wake windows (minutes). */
+  sleep: { current: SleepTotals; days: SleepDay[]; longest: { at: number; sec: number } | null; wake: number[] };
   /** The small charts' days. */
   days: S.DayBucket[];
   careDays: S.CareDay[];
@@ -33,6 +33,8 @@ export function useTrends(log: readonly Entry[], interval: S.Interval, now: numb
           sleep: {
             current: sleepTotals(log, interval.start, Math.min(interval.end, Math.max(now, interval.start)), now),
             days: sleepDays(log, interval.start, interval.end, now),
+            longest: longestSleep(log, interval.start, interval.end, now),
+            wake: wakeWindowsIn(log, interval.start, Math.min(interval.end, now)),
           },
           totals: new Period(S.rangeDays(interval) > 1, S.totals(interval, data)),
           days: S.days(interval, data),

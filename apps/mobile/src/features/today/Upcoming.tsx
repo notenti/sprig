@@ -658,6 +658,7 @@ export function Stat({
   wide,
   onPress,
   hint,
+  sub,
 }: {
   value: string;
   n?: number;
@@ -666,6 +667,8 @@ export function Stat({
   wide?: boolean;
   onPress?: () => void;
   hint?: string;
+  /** A line under the figure that qualifies it (History's spread, a share, when): secondary, one line. */
+  sub?: string;
 }) {
   const c = usePalette();
   const fill = color ? tint(color) : c.wash;
@@ -679,7 +682,21 @@ export function Stat({
         {onPress && <Icon name="chevron" text="caption" color={color ?? c.secondary} />}
       </View>
       {/* A count rolls up when something is logged, and down if it's taken back. */}
-      <Rolling value={value} n={n} size={28} weight={600} color={color ?? c.ink} figures fit />
+      <View>
+        <Rolling value={value} n={n} size={28} weight={600} color={color ?? c.ink} figures fit />
+        {sub ? (
+          <Text
+            variant="footnote"
+            tone="secondary"
+            figures
+            numberOfLines={1}
+            adjustsFontSizeToFit
+            minimumFontScale={0.8}
+          >
+            {sub}
+          </Text>
+        ) : null}
+      </View>
     </>
   );
   const style = {
@@ -694,7 +711,7 @@ export function Stat({
       <View
         style={[style, { backgroundColor: fill }]}
         accessible
-        accessibilityLabel={`${value} ${label.toLowerCase()}`}
+        accessibilityLabel={`${value} ${label.toLowerCase()}${sub ? `, ${sub}` : ''}`}
       >
         {inner}
       </View>

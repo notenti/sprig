@@ -3,6 +3,7 @@
 import { elapsed, isDiaper, isEvent, isFeed, pumpedML } from '../../data/model';
 import { addDays, splitFoods, startOfDay } from '../../data/queries';
 import type { BottleContents, Entry, Side } from '../../data/schema';
+import { isNight } from '../../data/sleep';
 
 export type Interval = { start: number; end: number };
 /** The Log shows a day, or a range of days. */
@@ -207,7 +208,12 @@ export type Summary = {
   poop: number;
   avgFeedSec: number | null;
   avgIntervalSec: number | null;
+  /** The gaps between feeds split by when the earlier feed started: by day, or at night (7 pm to 6 am). */
+  dayIntervalSec: number | null;
+  nightIntervalSec: number | null;
   longestStretchSec: number | null;
+  /** When the longest stretch began: the end of the feed before it. */
+  longestStretchAt: number | null;
   /** Longest run without a poop (in a diaper, the potty or an accident) that ends in the period (the current run counts too). */
   longestPoopGapSec: number | null;
 };
@@ -230,7 +236,10 @@ export function summary(i: Interval, d: InsightData): Summary {
     poop: 0,
     avgFeedSec: null,
     avgIntervalSec: null,
+    dayIntervalSec: null,
+    nightIntervalSec: null,
     longestStretchSec: null,
+    longestStretchAt: null,
     longestPoopGapSec: null,
   };
   for (const f of d.feeds)
@@ -253,12 +262,24 @@ export function summary(i: Interval, d: InsightData): Summary {
   if (spans.length > 1) {
     let gaps = 0;
     let longest = 0;
+    let longestAt = spans[0][1];
+    const by = { day: [0, 0], night: [0, 0] };
     for (let k = 1; k < spans.length; k++) {
-      gaps += spans[k][0] - spans[k - 1][0];
-      longest = Math.max(longest, spans[k][0] - spans[k - 1][1]);
+      const gap = spans[k][0] - spans[k - 1][0];
+      gaps += gap;
+      const part = by[isNight(spans[k - 1][0]) ? 'night' : 'day'];
+      part[0] += gap;
+      part[1]++;
+      if (spans[k][0] - spans[k - 1][1] > longest) {
+        longest = spans[k][0] - spans[k - 1][1];
+        longestAt = spans[k - 1][1];
+      }
     }
     s.avgIntervalSec = gaps / (spans.length - 1) / 1000;
+    s.dayIntervalSec = by.day[1] ? by.day[0] / by.day[1] / 1000 : null;
+    s.nightIntervalSec = by.night[1] ? by.night[0] / by.night[1] / 1000 : null;
     s.longestStretchSec = longest / 1000;
+    s.longestStretchAt = longestAt;
   }
   // Gaps that end in the period, starting from the last poop before it, plus the one still open.
   const poops = wetsAndDirties(d)
@@ -286,7 +307,11 @@ export type DayBucket = {
   leftMin: number;
   rightMin: number;
   feeds: number;
+  /** Nursing feeds by the side they started on. */
+  feedsLeft: number;
+  feedsRight: number;
   bottles: number;
+  diapers: number;
   pee: number;
   poop: number;
   inPotty: number;
@@ -308,7 +333,10 @@ export function days(i: Interval, d: InsightData): DayBucket[] {
         leftMin: 0,
         rightMin: 0,
         feeds: 0,
+        feedsLeft: 0,
+        feedsRight: 0,
         bottles: 0,
+        diapers: 0,
         pee: 0,
         poop: 0,
         inPotty: 0,
@@ -317,7 +345,12 @@ export function days(i: Interval, d: InsightData): DayBucket[] {
     ]),
   );
   for (const f of d.feeds) {
-    if (contains(i, f.start)) map.get(startOfDay(f.start))!.feeds++;
+    if (contains(i, f.start)) {
+      const b = map.get(startOfDay(f.start))!;
+      b.feeds++;
+      if (f.firstSide === 'right') b.feedsRight++;
+      else b.feedsLeft++;
+    }
     for (const seg of f.segments)
       for (const { hour, minutes } of hourChunks(seg)) {
         if (!contains(i, hour)) continue;
@@ -333,6 +366,7 @@ export function days(i: Interval, d: InsightData): DayBucket[] {
       if (x.pee) b.pee++;
       if (x.poop) b.poop++;
     }
+  for (const x of d.diapers) if (contains(i, x.at)) map.get(startOfDay(x.at))!.diapers++;
   for (const r of d.potty)
     if (contains(i, r.at)) {
       const b = map.get(startOfDay(r.at))!;
