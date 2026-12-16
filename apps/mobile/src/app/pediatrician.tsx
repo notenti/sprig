@@ -29,7 +29,7 @@ export default function PediatricianSheet() {
         <TextField
           value={d.name}
           onChangeText={set('name')}
-          placeholder="Dr. Maya Lee"
+          placeholder="Name"
           autoFocus={empty}
           autoCapitalize="words"
           textContentType="name"
@@ -40,7 +40,7 @@ export default function PediatricianSheet() {
         <TextField
           value={d.practice}
           onChangeText={set('practice')}
-          placeholder="Riverside Pediatrics"
+          placeholder="Practice name"
           autoCapitalize="words"
           textContentType="organizationName"
           accessibilityLabel="Practice"

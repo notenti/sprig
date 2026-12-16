@@ -40,6 +40,12 @@ export const doctorDetails = read;
 export const useDoctor = () => useSyncExternalStore(subscribe, read);
 export const hasDoctor = (d: DoctorDetails) => DOCTOR_FIELDS.some((k) => d[k] !== '');
 
+/** A number to show: as typed, except bare US digits ("5551234567") read as (555) 123-4567. */
+export function shownPhone(phone: string): string {
+  const m = phone.trim().match(/^\+?1?(\d{3})(\d{3})(\d{4})$/);
+  return m ? `(${m[1]}) ${m[2]}-${m[3]}` : phone;
+}
+
 /** A number as a `tel:` link: its digits and a leading +, so "(555) 123-4567 ext 2" still dials. Null without digits. */
 export function telURL(phone: string): string | null {
   const digits = phone.replace(/\s*(ext|x)\.?\s*\d*$/i, '').replace(/[^\d+]/g, '');

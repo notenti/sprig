@@ -3,7 +3,7 @@
 // tapped: a number dials, the address opens Maps, the website opens. Empty, it's Add and one line on why.
 import { router } from 'expo-router';
 import { View } from 'react-native';
-import { hasDoctor, mapsURL, open, telURL, useDoctor, webURL } from '../../data/doctor';
+import { hasDoctor, mapsURL, open, shownPhone, telURL, useDoctor, webURL } from '../../data/doctor';
 import { ButtonLabel, Hairline, LineButton, PillButton, Section } from '../../ui/components';
 import { type Glyph } from '../../ui/glyphs';
 import { Press } from '../../ui/press';
@@ -21,10 +21,10 @@ export function PediatricianCard() {
   type Detail = { label: string; value: string; glyph?: Glyph; url: string | null; hint?: string };
   const rows = (
     [
-      { label: 'Office', value: d.phone, glyph: 'phone', url: telURL(d.phone), hint: 'Calls the office' },
+      { label: 'Office', value: shownPhone(d.phone), glyph: 'phone', url: telURL(d.phone), hint: 'Calls the office' },
       {
         label: 'After hours',
-        value: d.afterHours,
+        value: shownPhone(d.afterHours),
         glyph: 'phone',
         url: telURL(d.afterHours),
         hint: 'Calls the after-hours line',
