@@ -1,10 +1,11 @@
-// One entry in Today so far: its glyph in a round badge, what it was, and the time on the right. A nursing feed
+// One entry in Today so far: its glyph in a round badge, what it was, and the time on the right with how long ago
+// under it ("10m ago", moving on with Today's minute clock), so nobody has to do the sum at 3 a.m. A nursing feed
 // shows its sides as a pine/amber bar in the order they were fed, with each side's total under it. Tap to open it
 // here, with what can be done to it (`OpenRow`).
 import { View } from 'react-native';
 import { OpenRow } from '../OpenRow';
 import { entryDetail, entryTitle, feedSidesDetail } from '../../data/describe';
-import { time } from '../../data/format';
+import { ago, time } from '../../data/format';
 import { isPaused, runs } from '../../data/model';
 import type { Entry, FeedEntry } from '../../data/schema';
 import { useNow } from '../../ui/components';
@@ -70,7 +71,7 @@ function Row({ e, log, now, open, onToggle }: RowProps) {
       open={open}
       inset={58}
       onToggle={onToggle}
-      label={[time(e.at), title, detail].filter(Boolean).join(', ')}
+      label={[`${time(e.at)}, ${ago(e.at, now)}`, title, detail].filter(Boolean).join(', ')}
       style={{ flexDirection: 'row', alignItems: 'center', paddingVertical: 11, gap: 14 }}
       face={
         <>
@@ -100,9 +101,14 @@ function Row({ e, log, now, open, onToggle }: RowProps) {
               </Text>
             )}
           </View>
-          <Text variant="body" weight={600} figures>
-            {time(e.at)}
-          </Text>
+          <View style={{ alignItems: 'flex-end', gap: 2 }}>
+            <Text variant="body" weight={600} figures>
+              {time(e.at)}
+            </Text>
+            <Text variant="footnote" tone="secondary" figures numberOfLines={1}>
+              {ago(e.at, now)}
+            </Text>
+          </View>
         </>
       }
     />
