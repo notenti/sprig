@@ -9,8 +9,8 @@ Today is the reference screen: its Feed block, Diaper buttons and Today so far t
 patterns below. When a rule here and an older screen disagree, the screen is wrong.
 
 Everything comes from `src/ui/palette.ts` and `src/ui/theme.tsx` (the iPhone widget's copy is
-`targets/widget/Theme.swift`, which must keep the same hex values). Never write a hex value, a
-font family or an `rgba()` in a screen. Glyphs: follow the `icons` skill.
+`targets/widget/Theme.swift`, which must keep the same hex values), and space from `src/ui/space.ts`
+(§4). Never write a hex value, a font family, an `rgba()` or a number for space in a screen. Glyphs: follow the `icons` skill.
 
 ## 1. Color says what a thing is, by family
 
@@ -68,7 +68,8 @@ returns a strong tint instead, so no block of color lights a dark room.
 ## 3. Screens are sections, separated by hairlines, not cards
 
 A section is `<Hairline />`, `SPACE.section` (20) of space, then `SectionHead` (exported from
-`src/features/today/Upcoming.tsx`), then its content, then `SPACE.section` again before the next hairline.
+`src/features/today/Upcoming.tsx`, `SPACE.inset` above its content), then its content, then `SPACE.section` again
+before the next hairline (§4).
 
 - `SectionHead`: the title in `title2` weight 700, with an optional one-line sub in `subheadline`
   secondary that says the section's state in words ("Last fed at 7:23 PM", "Not logged yet",
@@ -94,10 +95,10 @@ is chosen by how closely the two things it separates belong together.
 | `part`    | 4   | pieces of one thing: a title and its sub line, a glyph and its word, a label and its field                  |
 | `near`    | 8   | things that belong together: tiles, chips and buttons side by side, a note under what it's about            |
 | `inset`   | 12  | inside a control or row: a button's or field's padding, a row's top and bottom, a badge and its row's words |
-| `group`   | 16  | groups inside one section, and a tile's or pill's sides                                                     |
+| `group`   | 16  | groups inside one section, a tile's or pill's sides, and a sheet header's top                               |
 | `section` | 20  | each side of a section's hairline                                                                           |
 | `screen`  | 20  | the screen's left and right edge                                                                            |
-| `apart`   | 24  | a new part of a page with no hairline, and a sheet's title from its top                                     |
+| `apart`   | 24  | a new part of a page or sheet with no hairline to mark it                                                   |
 | `end`     | 32  | under the last thing on a page                                                                              |
 
 **Picking one.** Name the relationship first, then take its token:
@@ -113,12 +114,18 @@ is chosen by how closely the two things it separates belong together.
 
 **The rules.**
 
-- **Nesting steps outwards.** The space inside a thing is always smaller than the space around it, at every level:
-  a tile's glyph and word (`part`) sit closer than the tile's edge (`group`), the tiles in a row closer than the row
-  is to the next group, and that group closer than the next section. If something reads as belonging to the wrong
-  neighbour, the space is wrong; fix it by stepping the scale, not with an in-between number.
-- **A hairline doubles the space.** A section is `section` on each side of its hairline, 40 in all, more than twice
-  anything inside a section. Without a hairline, `apart` (24) still outweighs anything inside a group.
+- **Nesting steps outwards.** The space inside a group is always smaller than the space around it, at every level:
+  a title and its sub (`part`) sit closer than a heading sits to its content (`inset`), the tiles in a row closer
+  than the row is to the next group, and that group closer than the next section. If something reads as belonging
+  to the wrong neighbour, the space is wrong; fix it by stepping the scale, not with an in-between number.
+- **A filled shape's edge groups by itself.** A tile, button, field or pill has a visible edge, so its own padding
+  may be more than the gap to its siblings: tiles in a row are `near` apart with `group` sides, buttons `near`
+  apart with `inset` top and bottom. That isn't a break in the rule above; inside the shape it holds again (a
+  tile's glyph and word are `part`, less than its padding).
+- **A section's hairline doubles the space.** A section is `section` on each side of its hairline, 40 in all, more
+  than twice anything inside a section. Without a hairline, `apart` (24) still outweighs anything inside a group.
+  A hairline that isn't a section break (between entry rows, between the menu's groups of places) doesn't get
+  `section`: it sits in the rows' own `inset`, or has `near` either side.
 - **One token per relationship, everywhere.** The same kind of thing gets the same space on every screen: every
   entry row is `inset` top and bottom with its badge `inset` from its words, every pill of a kind has the same
   padding. When two disagree, one is wrong.
@@ -287,14 +294,14 @@ words and Midnight:
   clock reads as a time of day. The Live Activity and island tick by the second; Home and Lock Screen widgets
   can't, so they show minutes, moved on by their minute-by-minute timeline. Today keeps the stopwatch, since its
   tile says what the number is.
-- Android widgets are drawn with the pieces in `src/widgets/android/parts.tsx`; iPhone's in
-  `targets/widget/`.
+- Android widgets are drawn with the pieces in `src/widgets/android/parts.tsx`, on the app's `SPACE` tokens;
+  iPhone's in `targets/widget/`, which keep their own spacing for now (§4).
 
 ## Checklist for a new or changed piece of UI
 
 1. Does each color stand for its family, and only where that thing is shown?
 2. Is there at most one solid per thing, and is it the tap people make most?
-3. Sections: hairline, `SectionHead` with a status sub, controls on the heading row?
+3. Sections: hairline with `section` either side, `SectionHead` with a status sub, controls on the heading row?
 4. Every space a `SPACE` token, chosen by how closely the two things belong together, smaller inside than around?
 5. Targets 44 pt or more; main tiles 96 pt; corners `TILE`/`CORNER`?
 6. Rows: badge, title, detail, time on the right, hairlines between?
