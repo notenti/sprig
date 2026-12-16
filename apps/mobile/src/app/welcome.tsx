@@ -75,23 +75,23 @@ function Choose({ onNew }: { onNew: () => void }) {
   const join = () => router.push({ pathname: '/settings/sharing', params: { join: '1' } });
   return (
     <>
-      <View style={{ flex: 1, justifyContent: 'center', gap: 12 }}>
+      <View style={{ flex: 1, justifyContent: 'center', alignItems: 'center', gap: 12 }}>
         <Image
           source={scheme === 'dark' ? MARK.dark : MARK.light}
-          style={{ width: 88, height: 88, marginLeft: -12 }}
+          style={{ width: 112, height: 112 }}
           resizeMode="contain"
           accessibilityIgnoresInvertColors
         />
-        <Text variant="largeTitle" weight={700} accessibilityRole="header">
+        <Text variant="largeTitle" weight={700} accessibilityRole="header" style={{ textAlign: 'center' }}>
           Welcome to Sprig
         </Text>
-        <Text variant="body" tone="secondary">
+        <Text variant="body" tone="secondary" style={{ textAlign: 'center' }}>
           A simple baby tracker. Everything stays on this phone, and you don’t need an account.
         </Text>
       </View>
       <View style={{ gap: 10 }}>
         <LineButton look={{ kind: 'solid', color: c.ink }} onPress={onNew} style={{ minHeight: 52 }}>
-          <Big title="Start fresh" color={solid(c, c.ink).ink} />
+          <Big title="Get started" color={solid(c, c.ink).ink} />
         </LineButton>
         <LineButton
           onPress={join}

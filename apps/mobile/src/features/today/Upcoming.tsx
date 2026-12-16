@@ -455,11 +455,13 @@ export function ToDo({ log, now }: { log: Entry[]; now: number }) {
   items.sort((a, b) => Number(!!a.done) - Number(!!b.done) || a.at - b.at);
 
   if (!items.length) return null;
+  // The status line says what's left, as Feed's and Diaper's say where they stand.
+  const left = items.filter((it) => !it.done).length;
   return (
     <View>
       <Hairline />
       <View style={{ height: 18 }} />
-      <SectionHead title="To do" />
+      <SectionHead title="To do" sub={left ? `${left} left` : 'All done'} />
       {items.map((it, i) => {
         const body = (
           <>

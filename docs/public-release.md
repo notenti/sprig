@@ -50,7 +50,7 @@ The cost that grows fastest is SQLite rows read: each time a `Household` wakes, 
 ## 2. First run and sharing
 
 - [x] **Welcome**, two or three screens on a fresh install: the baby's name and birth date (age and percentiles need
-      them; both skippable), then **Start fresh** or **Join my partner**. Nothing more: no tour.
+      them; both skippable), then **Get started** or **Join my partner**. Nothing more: no tour.
 - [x] **Share with a partner** replaces the bare sign-in: say why to sign in first, then the sign-in buttons as one
       step of it. The two buttons look like one set: Apple's native button on iPhone, Google's branded button
       (its "G" mark, per Google's guidelines) on Android.
