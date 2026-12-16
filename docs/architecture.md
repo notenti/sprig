@@ -23,6 +23,13 @@
   they queue the tap in the App Group and the app writes it through the Tracker
   (`src/widgets/pending.ts`), keeping the app awake until it has (a suspended app's JavaScript
   wouldn't otherwise run before iOS suspends it again). The Live Activity is a local module (`modules/live-activity`).
+- **Apple Watch**: a SwiftUI watch app (`targets/watch/`) and its complications (`targets/watch-widget/`, sharing
+  `WatchShared.swift` by a symlink), both `@bacons/apple-targets` targets. The watch never touches the log or the
+  household: the phone sends it the widget snapshot over WatchConnectivity whenever it writes one
+  (`modules/live-activity/ios/WatchLink.swift`, as application context, and as a complication update while one is
+  on the face), and the watch sends its taps back, each with an id and the time it was tapped. The phone queues them
+  like a Live Activity's (`LiveActivities.fromWatch`), keeping the ids it has seen so a tap sent twice is written once.
+  The watch draws its own taps on top of the last snapshot until the phone's `seen` list includes them.
 - **Android native parts**: the widgets are drawn in JS (`src/widgets/android/`) and their taps
   run as a headless task through the Tracker; the feed notification is a local module
   (`modules/feed-notification`).

@@ -11,6 +11,8 @@ type Native = {
   /** Missing from builds before it was added. */
   beginBackgroundTask?(): number;
   endBackgroundTask?(id: number): void;
+  /** Missing from builds before the Apple Watch app. */
+  sendToWatch?(): void;
 };
 
 const native = Platform.OS === 'ios' ? requireOptionalNativeModule<Native>('SprigLiveActivity') : null;
@@ -38,4 +40,9 @@ export function stayAwake(): () => void {
   return () => {
     if (id != null) native?.endBackgroundTask?.(id);
   };
+}
+
+/** Sends the widget snapshot the app just wrote to the Apple Watch app, if one is paired and installed. */
+export function sendToWatch() {
+  native?.sendToWatch?.();
 }

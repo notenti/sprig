@@ -156,20 +156,58 @@ public enum LiveActivities {
     /// the widget's queue (targets/widget/PendingActions.swift). Returns the tap's id.
     @discardableResult
     private static func queue(_ type: String, _ fields: [String: Any], at now: Date) -> String? {
-        guard let defaults = UserDefaults(suiteName: appGroup) else { return nil }
+        let id = UUID().uuidString.lowercased()
+        var action: [String: Any] = ["id": id, "type": type, "at": (now.timeIntervalSince1970 * 1000).rounded()]
+        action.merge(fields) { _, new in new }
+        return append(action) ? id : nil
+    }
+
+    /// Adds one action, as given, to the end of the queue.
+    private static func append(_ action: [String: Any]) -> Bool {
+        guard let defaults = UserDefaults(suiteName: appGroup) else { return false }
         var list: [[String: Any]] = []
         if let json = defaults.string(forKey: pendingKey),
            let old = try? JSONSerialization.jsonObject(with: Data(json.utf8)) as? [[String: Any]] {
             list = old
         }
-        let id = UUID().uuidString.lowercased()
-        var action: [String: Any] = ["id": id, "type": type, "at": (now.timeIntervalSince1970 * 1000).rounded()]
-        action.merge(fields) { _, new in new }
         list.append(action)
-        if let data = try? JSONSerialization.data(withJSONObject: list), let json = String(data: data, encoding: .utf8) {
-            defaults.set(json, forKey: pendingKey)
+        guard let data = try? JSONSerialization.data(withJSONObject: list), let json = String(data: data, encoding: .utf8) else { return false }
+        defaults.set(json, forKey: pendingKey)
+        return true
+    }
+
+    // MARK: Taps from the Apple Watch
+
+    /// The Apple Watch app's taps (WatchLink), each with the id and time the watch gave it, in the queue's own shape:
+    /// queued as they are (the JS checks each one), shown on the Live Activity and the widgets at once, then handed
+    /// to the JS. Returns once the JS has written them, or after `handOffTimeout`.
+    static func fromWatch(_ actions: [[String: Any]]) async {
+        var last: String?
+        for action in actions {
+            guard let id = action["id"] as? String, let type = action["type"] as? String,
+                  let ms = action["at"] as? Double, append(action) else { continue }
+            last = id
+            let at = Date(timeIntervalSince1970: ms / 1000)
+            switch type {
+            case "tap", "start":
+                guard let raw = action["side"] as? String, let side = NursingSide(rawValue: raw) else { break }
+                if let feed = running() {
+                    await show(feed.state.after(side, pausing: type == "tap", at: at), startedAt: feed.startedAt)
+                } else {
+                    await show(.starting(side, at: at), startedAt: at)
+                }
+            case "finish":
+                var state = running()?.state
+                for activity in Activity<NursingActivityAttributes>.activities {
+                    await activity.end(nil, dismissalPolicy: .immediate)
+                }
+                state?.close(at: at)
+                updateSnapshot(finished: state)
+            default:
+                break
+            }
         }
-        return id
+        await handOff(last)
     }
 
     // MARK: Handing the tap to the JS

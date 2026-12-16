@@ -66,6 +66,10 @@ npm workspaces:
   `plugins/app-intents`; `NursingActivityAttributes` exists in the module and the widget and must
   stay identical. After a native change, `npx expo prebuild` then `pod install` in `ios/` (keep
   build products out of `ios/`, or `pod install` fails).
+- Apple Watch: `targets/watch/` (app) and `targets/watch-widget/` (complications) get their data only from the phone,
+  over WatchConnectivity (`modules/live-activity/ios/WatchLink.swift`); their taps come back into the same pending
+  queue as the widgets'. Their colors are palette.ts's dark ones and their space `SPACE`, in `WatchShared.swift`
+  (`npm test` checks both). A new snapshot field the watch reads must be optional there.
 - The iOS simulator only gets the App Group when the build is signed: build with
   `CODE_SIGN_IDENTITY=- CODE_SIGN_STYLE=Manual`, not `CODE_SIGNING_ALLOWED=NO`.
 - An iOS form sheet with a scroll view must hold exactly the header (`collapsable={false}`) and

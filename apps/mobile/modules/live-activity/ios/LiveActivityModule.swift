@@ -44,6 +44,11 @@ public class LiveActivityModule: Module {
             if task != .invalid { UIApplication.shared.endBackgroundTask(task) }
         }
 
+        /// The app wrote a new widget snapshot: the Apple Watch app gets it too (WatchLink).
+        Function("sendToWatch") {
+            WatchLink.shared.send()
+        }
+
         /// The running feed as the ContentState JSON (Swift dates: seconds since 2001) and its
         /// start, or nil to end the activity.
         AsyncFunction("sync") { (json: String?, startedAt: Double?) in

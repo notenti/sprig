@@ -9,6 +9,7 @@ import {
   lastPee,
   lastPoop,
   onDay,
+  runningEvent,
   startOfDay,
   toiletRow,
 } from '../data/queries';
@@ -31,6 +32,8 @@ export type WidgetState = {
   lastFeedRuns: SideRun[] | null;
   lastBottle: number | null;
   lastBottleML: number | null;
+  /** What the last bottle held, so the watch's Bottle starts from it. */
+  lastBottleContents: 'breastMilk' | 'formula' | null;
   lastPee: number | null;
   lastPoop: number | null;
   /** The last pumping session, for the Lock Screen (shown only while it's recent). */
@@ -45,6 +48,9 @@ export type WidgetState = {
   potty: boolean;
   /** Where the last pee was, for "At 3:10 PM · in the potty". */
   lastPeeWhere: 'potty' | 'accident' | 'diaper' | null;
+  /** When the running sleep began, or when the last one ended (`sleepEnd`), for the watch's Sleep page. */
+  sleepStart: number | null;
+  sleepEnd: number | null;
 };
 
 export function makeWidgetState(log: Entry[], now = Date.now()): WidgetState {
@@ -57,6 +63,8 @@ export function makeWidgetState(log: Entry[], now = Date.now()): WidgetState {
   const counts = dayCounts(onDay(log, day));
   const active = activeFeed(log);
   const pee = lastPee(log);
+  const sleep = runningEvent(log, 'sleep');
+  const slept = sleep ? null : lastEvent(log, 'sleep');
   let nursing: Nursing | null = null;
   if (active) {
     const running = runningSegment(active);
@@ -83,6 +91,7 @@ export function makeWidgetState(log: Entry[], now = Date.now()): WidgetState {
     lastFeedRuns: feed ? runs(feed) : null,
     lastBottle: bottle?.at ?? null,
     lastBottleML: bottle?.amountML ?? null,
+    lastBottleContents: bottle?.contents ?? null,
     lastPee: pee?.at ?? null,
     lastPoop: lastPoop(log)?.at ?? null,
     lastPump: lastEvent(log, 'pump')?.at ?? null,
@@ -93,6 +102,8 @@ export function makeWidgetState(log: Entry[], now = Date.now()): WidgetState {
     nursingStart: active?.at ?? null,
     potty: toilet === 'potty',
     lastPeeWhere: !pee ? null : pee.kind === 'diaper' ? 'diaper' : pee.outcome === 'accident' ? 'accident' : 'potty',
+    sleepStart: sleep?.at ?? null,
+    sleepEnd: slept && slept.durationSeconds !== null ? slept.at + slept.durationSeconds * 1000 : null,
   };
 }
 

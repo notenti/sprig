@@ -270,6 +270,19 @@ export function startBottle(contents: BottleContents, now = Date.now()) {
   });
 }
 
+/**
+ * A finished bottle logged in one go, from the Apple Watch: its amount and what was in it, at `at`. Like `logDiaper`,
+ * with the id the watch gave it, so a tap sent twice is written once. A running sleep ends then: the baby is awake.
+ */
+export function logBottle(amountML: number, contents: BottleContents | null, at = Date.now(), id?: string) {
+  if (id && (!isEntryId(id) || store.hasRow(entriesTable(), id))) return;
+  if (!(amountML > 0)) return;
+  store.transaction(() => {
+    write({ ...blankEvent('bottle', at), ...(id ? { id } : {}), amountML, contents });
+    wake(at);
+  });
+}
+
 export function discardBottle() {
   const running = runningEvent(entries(), 'bottle');
   if (running) remove(running.id);
