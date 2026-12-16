@@ -34,4 +34,3 @@ The plan, with each step's detail and what's done: [docs/public-release.md](docs
 - [ ] Sick-day view: wet diapers in 24 hours, a temperature curve, medicine doses in 24 hours against a limit the parent sets
 - [ ] Siri and Shortcuts: log a bottle and a medicine dose
 - [ ] Twins: tandem feeds, and widgets that show both babies
-- [ ] Apple Watch quick log: start the next nursing side and log pee, poop or both from the wrist
