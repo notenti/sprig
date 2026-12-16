@@ -27,9 +27,15 @@ export const FEEDING_PAUSED = 'Feeding · paused';
 export const feedingTitle = (running: Side | null) => (running ? `Feeding · ${sideName(running)}` : FEEDING_PAUSED);
 export const feedingLabel = (f: FeedEntry) => feedingTitle(runningSide(f));
 
-/** Where the next feed should start: the side this one finished on, since that side usually got
- * the shorter turn. A feed on one side only hands the next feed to the other side. */
+/** Where the next feed should start: the side picked after Done, if one was; otherwise the side this one finished
+ * on, since that side usually got the shorter turn. A feed on one side only hands the next feed to the other side. */
 export function nextStartSide(f: FeedEntry | undefined): Side {
+  if (f?.nextSide) return f.nextSide;
+  return leftOffSide(f);
+}
+
+/** The side the next feed starts on by the rule alone, without a pick: where this one left off. */
+export function leftOffSide(f: FeedEntry | undefined): Side {
   const last = f && lastSide(f);
   if (!last) return 'left';
   return f.segments.every((s) => s.side === last) ? other(last) : last;

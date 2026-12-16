@@ -68,7 +68,9 @@ type Base = {
   loggedByName?: string | null;
 };
 
-export type FeedEntry = Base & { kind: 'feed'; endAt: number | null; segments: Segment[] };
+/** `nextSide`: the side picked after Done for the next feed to start on; null, the next feed starts where this
+ * one left off. */
+export type FeedEntry = Base & { kind: 'feed'; endAt: number | null; segments: Segment[]; nextSide: Side | null };
 
 export type DiaperEntry = Base & {
   kind: 'diaper';
@@ -158,6 +160,7 @@ export function parseEntry(id: string, row: Row): Entry | null {
         segments: e.segments
           .map((s) => ({ side: s.side, start: s.start, end: orNull(s.end) }))
           .sort((x, y) => x.start - y.start),
+        nextSide: orNull(e.nextSide),
       };
     case 'diaper':
       return {
@@ -225,6 +228,7 @@ export function entryToRow(entry: Entry): Row {
         kind: 'feed',
         endAt: orUndefined(entry.endAt),
         segments: entry.segments.map(({ side, start, end }) => (end == null ? { side, start } : { side, start, end })),
+        nextSide: orUndefined(entry.nextSide),
       };
       break;
     case 'diaper':
@@ -246,7 +250,11 @@ export function entryToRow(entry: Entry): Row {
       shared = { ...common, ...fields, kind, name, dose, foods, pee, poop } as Shared.Entry;
     }
   }
-  return Shared.entryToRow(shared);
+  const row = Shared.entryToRow(shared);
+  // A feed's picked side is written only once it's picked: never as null, so writing a feed doesn't need a Worker
+  // that knows the cell, and clearing it is never needed (a pick is replaced by the other side or by the next feed).
+  if (entry.kind === 'feed' && row.nextSide === null) delete row.nextSide;
+  return row;
 }
 
 /** Values: the baby, shared by the household. */

@@ -18,12 +18,22 @@ import Reanimated, {
 import { contentsTitle } from '../../data/describe';
 import { clock, duration, time } from '../../data/format';
 import { bottleUseBy } from '../../data/milk';
-import { elapsed, lastSide, other, runningSide, sideName, sideSeconds } from '../../data/model';
+import {
+  elapsed,
+  lastSide,
+  leftOffSide,
+  nextStartSide,
+  other,
+  runningSide,
+  sideName,
+  sideSeconds,
+} from '../../data/model';
 import type { EventEntry, FeedEntry, Side } from '../../data/schema';
 import { useTip } from '../../data/tips';
 import * as Tracker from '../../data/tracker';
 import { BELT_GAP, type BeltSpec, beltWidths, Moving, useBelt } from '../../ui/belt';
 import { ButtonLabel, LineButton, SectionHead, useNow } from '../../ui/components';
+import { CountdownRing } from '../../ui/countdown';
 import { haptic } from '../../ui/haptics';
 import { tint } from '../../ui/palette';
 import { Icon, sideColor, solid, Text, TILE, usePalette, useReduceMotion, type Glyph } from '../../ui/theme';
@@ -43,6 +53,9 @@ type Props = {
 export function FeedSection(p: Props) {
   // Once, after a feed's start was moved back in the editor: how holding does it.
   const tip = useTip('feed');
+  // The feed just finished here with Done: for a few seconds Done's place holds the side up next, to swap.
+  const [picking, setPicking] = useState<string | null>(null);
+  if (picking && (p.feed || p.lastFeed?.id !== picking)) setPicking(null);
   if (!p.feed && p.runningBottle) {
     const bottle = p.runningBottle;
     const discardBottle = () =>
@@ -87,14 +100,17 @@ export function FeedSection(p: Props) {
         {p.feed && (
           <RunningActions
             onDone={() => {
+              const id = p.feed?.id ?? null;
               Tracker.finish();
               haptic.logged();
+              setPicking(id);
             }}
             doneHint={`Saves the feed, started ${time(p.feed.at)}`}
             onDiscard={discard}
             discardLabel="Discard feed"
           />
         )}
+        {!p.feed && picking && p.lastFeed && <NextSide lastFeed={p.lastFeed} onGone={() => setPicking(null)} />}
       </SectionHead>
       <FeedBlock feed={p.feed} lastFeed={p.lastFeed} onHeld={tip.hide} />
     </View>
@@ -122,6 +138,49 @@ function RunningActions(p: { onDone: () => void; doneHint: string; onDiscard: ()
         <Icon name="trash" role="solo" color={c.ink} />
       </LineButton>
     </View>
+  );
+}
+
+/** How long the side up next stays on the Feed heading after Done, from the last tap on it. */
+const PICK_MS = 8000;
+
+/**
+ * After Done, in Done's place: the side the next feed starts on. A tap swaps it (saved with the feed, so Today, Bedside,
+ * the widgets and the other phone follow); a small ring unwinds and it goes a few seconds after the last tap.
+ */
+function NextSide({ lastFeed, onGone }: { lastFeed: FeedEntry; onGone: () => void }) {
+  const c = usePalette();
+  const reduce = useReduceMotion();
+  const side = nextStartSide(lastFeed);
+  // Bumped by each tap, to start the wait again.
+  const [taps, setTaps] = useState(0);
+  const left = useSharedValue(1);
+  useEffect(() => {
+    left.set(1);
+    if (!reduce) left.set(withTiming(0, { duration: PICK_MS, easing: Easing.linear }));
+    const t = setTimeout(onGone, PICK_MS);
+    return () => clearTimeout(t);
+    // oxlint-disable-next-line react/exhaustive-deps
+  }, [taps]);
+  const swap = () => {
+    Tracker.pickNextSide(other(side));
+    haptic.select();
+    setTaps((n) => n + 1);
+  };
+  const label = (s: Side) => <ButtonLabel title={`Next: ${sideName(s)}`} glyph="switchSides" />;
+  return (
+    <LineButton
+      look={{ kind: 'tinted', colors: [sideColor(c, side)] }}
+      style={{ minHeight: 44, paddingHorizontal: 14, borderRadius: 10 }}
+      onPress={swap}
+      accessibilityLabel={`Next feed starts on ${sideName(side).toLowerCase()}`}
+      accessibilityHint={`Switches the next feed to ${sideName(other(side)).toLowerCase()}`}
+    >
+      <View style={{ flexDirection: 'row', alignItems: 'center', gap: 7 }}>
+        {!reduce && <CountdownRing left={left} ink={c.ink} track={c.hairline} />}
+        <Roll index={side === 'left' ? 0 : 1} items={[label('left'), label('right')]} />
+      </View>
+    </LineButton>
   );
 }
 
@@ -190,11 +249,15 @@ function FeedBlock({
   const [next, setNext] = useState(suggested);
   if (!feed && next !== suggested) setNext(suggested);
   const leftOff = !!lastFeed && lastSide(lastFeed) === next;
+  // Picked after the last feed, against where it left off.
+  const picked = !!lastFeed?.nextSide && lastFeed.nextSide !== leftOffSide(lastFeed);
   const line = !lastFeed
     ? 'First feed'
-    : leftOff
-      ? 'Where you left off'
-      : `Only ${sideName(other(next)).toLowerCase()} last time`;
+    : picked
+      ? 'Picked after last feed'
+      : leftOff
+        ? 'Where you left off'
+        : `Only ${sideName(other(next)).toLowerCase()} last time`;
 
   const [width, setWidth] = useState(0);
   // The tile that's been held open, with its half unfolded under the row. Starting or finishing a feed folds it.
@@ -264,7 +327,9 @@ function FeedBlock({
     // Starting off the suggested side is allowed, but asked about, since the sides take turns leading.
     Alert.alert(
       `Start on ${sideName(other(next))}?`,
-      `The last feed finished on ${sideName(next)}, so ${sideName(next)} is up next.`,
+      picked
+        ? `${sideName(next)} was picked after the last feed.`
+        : `The last feed finished on ${sideName(next)}, so ${sideName(next)} is up next.`,
       [
         {
           text: `Start ${sideName(other(next))}`,

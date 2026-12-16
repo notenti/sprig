@@ -5,8 +5,8 @@
 // Writes use setPartialRow and never remove a row or cell: deletes are soft, "not set" is null.
 import { randomUUID as uuid } from 'expo-crypto';
 import { entries, entriesTable, entry } from './log';
-import { other, runningSegment, totalSeconds, type DiaperKind, hasPee, hasPoop } from './model';
-import { activeFeed, lastEvent, runningEvent, suggestedSide } from './queries';
+import { other, nextStartSide, runningSegment, totalSeconds, type DiaperKind, hasPee, hasPoop } from './model';
+import { activeFeed, lastEvent, lastFinishedFeed, runningEvent, suggestedSide } from './queries';
 import {
   MEDICINES,
   medicineToRow,
@@ -253,7 +253,15 @@ const closed = (feed: FeedEntry, now: number): Segment[] =>
 /** A new feed: the baby is awake, so a running sleep ends. */
 function begin(side: Side, now: number) {
   store.transaction(() => {
-    write({ id: newId(), kind: 'feed', at: now, note: '', endAt: null, segments: [{ side, start: now, end: null }] });
+    write({
+      id: newId(),
+      kind: 'feed',
+      at: now,
+      note: '',
+      endAt: null,
+      segments: [{ side, start: now, end: null }],
+      nextSide: null,
+    });
     wake(now);
   });
 }
@@ -283,6 +291,14 @@ export function finish(now = Date.now()) {
   const done = { ...feed, segments };
   if (totalSeconds(done, now) < 1) return remove(feed.id);
   setSegments(feed, segments, segments.at(-1)?.end ?? now);
+}
+
+/** After Done: the side the next feed starts on, picked by the parent. Kept on the last finished feed, so it syncs and
+ * the widgets, Bedside and the other phone follow it until the next feed ends. */
+export function pickNextSide(side: Side) {
+  const feed = lastFinishedFeed(entries());
+  if (!feed || feed.nextSide === side || (!feed.nextSide && nextStartSide(feed) === side)) return;
+  write({ ...feed, nextSide: side });
 }
 
 /** The running feed's start set to `at` (earlier, or back again): its first turn starts then. Never after that turn
@@ -359,7 +375,7 @@ export function saveFeed(id: string | null, at: number, firstSide: Side, left: n
     segments.push({ side, start: t, end: t + secs * 1000 });
     t += secs * 1000;
   }
-  write({ id: id ?? newId(), kind: 'feed', at, note, endAt: t, segments });
+  write({ id: id ?? newId(), kind: 'feed', at, note, endAt: t, segments, nextSide: null });
 }
 
 // MARK: Ask the doctor
