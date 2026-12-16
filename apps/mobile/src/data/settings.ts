@@ -66,6 +66,8 @@ export type Settings = {
   welcomed: boolean;
   /** History's Range shows night feeds and diaper changes by who logged them (data/who.ts). Off unless turned on. */
   whoDidWhat: boolean;
+  /** Today's title says hello at each new part of the day, with its sky (features/today/Greeting.tsx). On unless turned off. */
+  greeting: boolean;
   /** One-time tips (data/tips.ts): due once something was done the long way, shown until it's been seen. */
   tips: Record<string, 'due' | 'done'>;
 };
@@ -94,6 +96,7 @@ const DEFAULTS: Settings = {
   askDetails: { peeAmount: false, poopAmount: false, poopColor: false },
   welcomed: false,
   whoDidWhat: false,
+  greeting: true,
   tips: {},
 };
 

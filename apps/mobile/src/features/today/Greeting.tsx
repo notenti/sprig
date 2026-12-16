@@ -59,7 +59,7 @@ export function useGreeting() {
   const part = debug.part ?? dayPart(now, settings.midnightFrom, settings.midnightTo);
   const moment = momentKey(now, part) + (debug.n ? `#${debug.n}` : '');
   const day = dayLine(baby.birth, now, name);
-  return { now, part, moment, name, day, focused };
+  return { now, part, moment, name, day, focused, on: settings.greeting };
 }
 
 export function GreetingTitle({

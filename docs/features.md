@@ -314,6 +314,15 @@ The full tour of what Sprig does, screen by screen. The [README](../README.md) h
 - **Units**: Settings › Display › Units, three rows with a small control each. Measurements: Auto (from the region),
   Metric or US. Temperature: Auto (goes with measurements), °C or °F. Time: Auto (the phone's 24-hour switch), 12h or
   24h; Today, History, the editor, the charts' hour labels and the widgets all follow it.
+- **Hello**: the first time Today shows in a new part of the day (morning, afternoon, evening, or Midnight's hours),
+  its title rolls through two sleepy working words in grey ("Yawning…", "Stretching…"), lands on a greeting ("Good
+  morning, Mia", "Hey there", "Night shift"), and rolls back to Today after a few seconds. A small sky in front of
+  the title acts it out (the sun rising, turning out its rays, setting; the moon and its star) and stays beside
+  Today. The words rotate from day to day and the longest that fits beside the buttons is used. On a day worth a
+  word, a line under the title says so all day: a week birthday up to 12 weeks, a month birthday up to two years,
+  100 days, a birthday ("Happy birthday, Mia"), the day they were born. At Midnight there are no working words and
+  nothing travels; under Reduce Motion the words change in place. Settings › Display › Today › Say hello turns it
+  off (`src/data/greeting.ts`, `src/features/today/Greeting.tsx`, `Sky.tsx`).
 - **Appearance**: Settings › Display › Appearance, System (follows the phone), Light, Dark or Midnight, on
   each phone.
 - **Midnight**: for a dark nursery at night. A black background (OLED pixels off), warm parchment text

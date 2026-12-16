@@ -14,7 +14,7 @@ import Reanimated, {
 import { SPRINGS } from '../../ui/physics';
 import { BabySwitcher } from '../babies/BabySwitcher';
 import { HeaderIcon } from '../timeline/Clock';
-import { Icon, usePalette, SPACE } from '../../ui/theme';
+import { Icon, Text, usePalette, SPACE } from '../../ui/theme';
 import { DayLine, GreetingTitle, useGreeting } from './Greeting';
 
 const SMALL = 0.8; // the 28 pt title → about 22 pt
@@ -63,14 +63,20 @@ export function TodayHeader({
             accessibilityRole="header"
             accessibilityLabel="Today"
           >
-            <GreetingTitle
-              now={g.now}
-              part={g.part}
-              moment={g.moment}
-              name={g.name}
-              birthday={!!g.day?.birthday}
-              focused={g.focused}
-            />
+            {g.on ? (
+              <GreetingTitle
+                now={g.now}
+                part={g.part}
+                moment={g.moment}
+                name={g.name}
+                birthday={!!g.day?.birthday}
+                focused={g.focused}
+              />
+            ) : (
+              <Text variant="title" weight={700} numberOfLines={1} style={{ lineHeight: 44 }}>
+                Today
+              </Text>
+            )}
           </Reanimated.View>
           <Reanimated.View style={switcher}>
             {g.day && <DayLine line={g.day.line} />}
