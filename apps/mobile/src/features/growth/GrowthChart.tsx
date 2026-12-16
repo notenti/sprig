@@ -13,7 +13,7 @@ import { inches, length, lengthChange, pounds, usesMetric, weight, weightChange 
 import { Card } from '../insights/charts';
 import { haptic } from '../../ui/haptics';
 import { Rolling } from '../../ui/rolling';
-import { font, SIZES, Text, usePalette, useReduceMotion } from '../../ui/theme';
+import { font, SIZES, Text, usePalette, useReduceMotion, SPACE } from '../../ui/theme';
 import {
   dateAtMonths,
   describePercentile,
@@ -228,7 +228,7 @@ export function GrowthChart({
       title={title}
       subtitle={subtitle}
       accessory={
-        <View style={{ alignItems: 'flex-end', gap: 2 }}>
+        <View style={{ alignItems: 'flex-end', gap: SPACE.part }}>
           {/* A new measurement rolls the figure to its value, up or down, where the parent is already looking. */}
           <Rolling value={format(metric, shownPoint.value)} n={shownPoint.value} size={22} weight={600} figures />
           {p !== null && (

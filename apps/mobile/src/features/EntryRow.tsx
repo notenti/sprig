@@ -7,7 +7,7 @@ import { diaperKind } from '../data/model';
 import type { Entry } from '../data/schema';
 import { DiaperGlyph } from '../ui/components';
 import { badge } from '../ui/palette';
-import { Icon, kindColor, Text, usePalette, type GlyphFit } from '../ui/theme';
+import { Icon, kindColor, Text, usePalette, type GlyphFit, SPACE } from '../ui/theme';
 
 /** Opens an entry's editor, over the detail sheet when it comes from there, so Cancel and Save go back to it. */
 export function editEntry(e: Entry) {
@@ -92,10 +92,10 @@ export function EntryRow({
       accessibilityRole={open ? 'button' : 'text'}
       accessibilityLabel={[stamp(e.at), title, detail].filter(Boolean).join(', ')}
       accessibilityHint={!open ? undefined : open === editEntry ? 'Opens it to edit' : 'Opens it in full'}
-      style={{ flexDirection: 'row', alignItems: 'center', paddingVertical: 11, gap: 14 }}
+      style={{ flexDirection: 'row', alignItems: 'center', paddingVertical: SPACE.inset, gap: SPACE.inset }}
     >
       <EntryBadge e={e} />
-      <View style={{ flex: 1, gap: 2 }}>
+      <View style={{ flex: 1, gap: SPACE.part }}>
         <Text variant="subheadline" weight={600} figures numberOfLines={1}>
           {title}
         </Text>

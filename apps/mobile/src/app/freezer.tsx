@@ -13,7 +13,7 @@ import * as Units from '../data/units';
 import { SettingsPage } from '../features/settings/Page';
 import { ButtonLabel, Hairline, LineButton, SectionHead, useNow } from '../ui/components';
 import { haptic } from '../ui/haptics';
-import { Icon, Text, usePalette } from '../ui/theme';
+import { Icon, Text, usePalette, SPACE } from '../ui/theme';
 
 /** How many bags taken out stay listed, to put one back. */
 const RECENT_OUT = 5;
@@ -33,22 +33,22 @@ export default function Freezer() {
 
   return (
     <SettingsPage title="Freezer stash" intro="Bags of pumped milk, oldest first. On both phones when you share.">
-      <View style={{ paddingTop: 20 }}>
+      <View style={{ paddingTop: SPACE.section }}>
         <SectionHead title="In the freezer" sub={sub} />
         {stash.map((b, i) => (
           <BagRow key={b.id} bag={b} first={i === 0} next={i === 0} now={now} />
         ))}
-        <LineButton style={{ marginTop: 12 }} onPress={() => router.push('/bag')}>
+        <LineButton style={{ marginTop: SPACE.inset }} onPress={() => router.push('/bag')}>
           <ButtonLabel title="Add a bag" glyph="plus" center />
         </LineButton>
-        <Text variant="footnote" tone="secondary" style={{ marginTop: 10 }}>
+        <Text variant="footnote" tone="secondary" style={{ marginTop: SPACE.near }}>
           The CDC says frozen breast milk is best within about {FREEZER_BEST_MONTHS} months, and fine up to{' '}
           {FREEZER_LIMIT_MONTHS}. Use the oldest first. Or turn on Into the freezer when you log pumping.
         </Text>
       </View>
 
       {out.length > 0 && (
-        <View style={{ paddingTop: 28 }}>
+        <View style={{ paddingTop: SPACE.apart }}>
           <SectionHead title="Taken out" sub="Tap one to put it back." />
           {out.map((b, i) => (
             <BagRow key={b.id} bag={b} first={i === 0} next={false} now={now} />
@@ -132,9 +132,9 @@ function BagRow({ bag: b, first, next, now }: { bag: MilkBag; first: boolean; ne
         style={{
           flexDirection: 'row',
           alignItems: 'center',
-          gap: 14,
+          gap: SPACE.inset,
           minHeight: 56,
-          paddingVertical: 11,
+          paddingVertical: SPACE.inset,
         }}
       >
         {/* Ink, like pumping: a bag of milk isn't a bottle until it's fed. */}
@@ -150,7 +150,7 @@ function BagRow({ bag: b, first, next, now }: { bag: MilkBag; first: boolean; ne
         >
           <Icon name="freezer" role="lead" text="subheadline" color={b.out ? c.secondary : c.ink} />
         </View>
-        <View style={{ flex: 1, gap: 2 }}>
+        <View style={{ flex: 1, gap: SPACE.part }}>
           <Text variant="subheadline" weight={600} color={b.out ? c.secondary : c.ink}>
             {amount}
           </Text>
@@ -158,7 +158,7 @@ function BagRow({ bag: b, first, next, now }: { bag: MilkBag; first: boolean; ne
             {detail}
           </Text>
           {warn && (
-            <View style={{ flexDirection: 'row', alignItems: 'center', gap: 4 }}>
+            <View style={{ flexDirection: 'row', alignItems: 'center', gap: SPACE.part }}>
               <Icon name="warning" text="footnote" color={c.ink} />
               <Text variant="footnote" weight={600} numberOfLines={2} style={{ flexShrink: 1 }}>
                 {warn}
@@ -169,8 +169,8 @@ function BagRow({ bag: b, first, next, now }: { bag: MilkBag; first: boolean; ne
         {next && (
           <View
             style={{
-              paddingHorizontal: 10,
-              paddingVertical: 4,
+              paddingHorizontal: SPACE.inset,
+              paddingVertical: SPACE.part,
               borderRadius: 999,
               borderWidth: 1.5,
               borderColor: c.ink,

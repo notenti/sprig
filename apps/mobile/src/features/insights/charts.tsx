@@ -5,7 +5,7 @@ import { View } from 'react-native';
 import { Press } from '../../ui/press';
 import { uses24Hour } from '../../data/format';
 import { Hairline, SectionHead } from '../../ui/components';
-import { Icon, Text, usePalette } from '../../ui/theme';
+import { Icon, Text, usePalette, SPACE } from '../../ui/theme';
 
 /** "12a", "6a", "12p", "6p" (or "00", "06", "12", "18"): short enough to sit under narrow hourly bars. */
 export function shortHour(hour: number) {
@@ -50,9 +50,9 @@ export function Card({
 }) {
   return (
     <View>
-      <View style={{ paddingVertical: 24, gap: 4 }}>
+      <View style={{ paddingVertical: SPACE.apart, gap: SPACE.part }}>
         {nested ? (
-          <View style={{ gap: 1, marginBottom: 8 }}>
+          <View style={{ gap: SPACE.part, marginBottom: SPACE.near }}>
             <Text variant="title3" weight={600} accessibilityRole="header">
               {title}
             </Text>
@@ -66,7 +66,7 @@ export function Card({
           <SectionHead title={title} sub={subtitle} />
         )}
         {/* Under the heading, not beside it, so a long title is never cut off. */}
-        {accessory && <View style={{ paddingBottom: 8 }}>{accessory}</View>}
+        {accessory && <View style={{ paddingBottom: SPACE.near }}>{accessory}</View>}
         {children}
       </View>
       <Hairline />
@@ -85,13 +85,13 @@ export function LinkRow({ title, subtitle, onPress }: { title: string; subtitle:
       accessibilityLabel={`${title}, ${subtitle}`}
       style={{
         minHeight: 56,
-        paddingVertical: 8,
+        paddingVertical: SPACE.near,
         flexDirection: 'row',
         alignItems: 'center',
-        gap: 12,
+        gap: SPACE.inset,
       }}
     >
-      <View style={{ flex: 1, gap: 2 }}>
+      <View style={{ flex: 1, gap: SPACE.part }}>
         <Text variant="body" weight={600}>
           {title}
         </Text>

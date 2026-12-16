@@ -9,7 +9,7 @@ import { useEntries } from '../../data/log';
 import { staleTimer, type TimerKind } from '../../data/staleTimer';
 import * as Tracker from '../../data/tracker';
 import { ButtonLabel, LineButton, useNow } from '../../ui/components';
-import { Text } from '../../ui/theme';
+import { Text, SPACE } from '../../ui/theme';
 
 const SNOOZE = 30 * 60_000;
 /** Timers the person said are still going, until when. Lasts as long as the app is open. */
@@ -38,14 +38,14 @@ export function StaleTimerNote() {
   }
 
   return (
-    <View accessible={false} style={{ gap: 10, paddingBottom: 16 }}>
+    <View accessible={false} style={{ gap: SPACE.near, paddingBottom: SPACE.group }}>
       <Text variant="subheadline" weight={600}>
         {s.question}
       </Text>
       <Text variant="footnote" tone="secondary">
         {s.label} started at {time(t.startedAt)}, {ago} ago.
       </Text>
-      <View style={{ flexDirection: 'row', gap: 10 }}>
+      <View style={{ flexDirection: 'row', gap: SPACE.near }}>
         <LineButton
           compact
           onPress={() => {

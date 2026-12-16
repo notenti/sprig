@@ -14,6 +14,7 @@ import { nextWellVisit } from '../data/wellVisits';
 import { describePercentile, lms, months, percentile, zScore } from '../features/growth/standards';
 import { light } from '../ui/palette';
 import { firstWeeksSection } from './firstWeeks';
+import { SPACE } from '../ui/space';
 
 /** A milestone ticked off: the CDC's words, the checklist age it's from ("6 months"), and when it was seen. */
 export type ReportMilestone = { text: string; age: string; at: number };
@@ -425,17 +426,17 @@ export function reportHTML(log: readonly Entry[], baby: ReportBaby, days: number
 
   return `<!DOCTYPE html>
 <html><head><meta charset="utf-8"><style>
-  body { font-family: -apple-system, 'Helvetica Neue', Roboto, sans-serif; color: ${light.ink}; font-size: 11pt; margin: 32px; }
-  h1 { font-size: 20pt; margin: 0 0 4px; }
-  h2 { font-size: 13pt; margin: 22px 0 6px; padding-top: 10px; border-top: 1px solid ${light.hairline}; }
+  body { font-family: -apple-system, 'Helvetica Neue', Roboto, sans-serif; color: ${light.ink}; font-size: 11pt; margin: ${SPACE.end}px; }
+  h1 { font-size: 20pt; margin: 0 0 ${SPACE.part}px; }
+  h2 { font-size: 13pt; margin: ${SPACE.apart}px 0 ${SPACE.near}px; padding-top: ${SPACE.inset}px; border-top: 1px solid ${light.hairline}; }
   .muted { color: ${light.secondary}; font-size: 9.5pt; }
-  .fact { display: flex; gap: 12px; padding: 3px 0; }
+  .fact { display: flex; gap: ${SPACE.inset}px; padding: ${SPACE.part}px 0; }
   .fact .label { width: 170px; color: ${light.secondary}; flex-shrink: 0; }
   .fact .value { font-weight: 600; }
   .fact.alert .value { color: ${light.berry}; }
   .fact .note { color: ${light.secondary}; font-weight: 400; }
   table { border-collapse: collapse; width: 100%; font-size: 10pt; }
-  th, td { text-align: left; padding: 4px 6px; border-bottom: 1px solid ${light.hairline}; font-variant-numeric: tabular-nums; }
+  th, td { text-align: left; padding: ${SPACE.part}px ${SPACE.near}px; border-bottom: 1px solid ${light.hairline}; font-variant-numeric: tabular-nums; }
   th { color: ${light.secondary}; font-weight: 500; }
 </style></head><body>
   <h1>${esc(who)}</h1>

@@ -6,7 +6,7 @@ import { Press } from '../../ui/press';
 import { ScreenHeader, useHeaderDivider } from '../timeline/Clock';
 import { Hairline } from '../../ui/components';
 import { type Glyph } from '../../ui/glyphs';
-import { Icon, Text, usePalette } from '../../ui/theme';
+import { Icon, Text, usePalette, SPACE, GLYPH_ROW_TEXT } from '../../ui/theme';
 
 export function SettingsPage({
   title,
@@ -28,10 +28,10 @@ export function SettingsPage({
         {...scrollProps}
         contentInsetAdjustmentBehavior="automatic"
         style={{ flex: 1, backgroundColor: c.paper }}
-        contentContainerStyle={{ paddingHorizontal: 20, paddingBottom: 40 }}
+        contentContainerStyle={{ paddingHorizontal: SPACE.screen, paddingBottom: SPACE.end }}
       >
         {intro && (
-          <Text variant="subheadline" tone="secondary" style={{ paddingTop: 4 }}>
+          <Text variant="subheadline" tone="secondary" style={{ paddingTop: SPACE.part }}>
             {intro}
           </Text>
         )}
@@ -70,14 +70,14 @@ export function SettingsRow({
         style={{
           flexDirection: 'row',
           alignItems: 'center',
-          gap: 14,
+          gap: SPACE.inset,
           minHeight: 56,
-          paddingVertical: stacked ? 12 : 8,
+          paddingVertical: stacked ? SPACE.inset : SPACE.near,
         }}
       >
         <Icon name={glyph} role="lead" color={c.ink} />
         {stacked ? (
-          <View style={{ flex: 1, gap: 2 }}>
+          <View style={{ flex: 1, gap: SPACE.part }}>
             <Text variant="body" weight={500} color={c.ink}>
               {title}
             </Text>
@@ -106,7 +106,7 @@ export function SettingsRow({
         )}
         {!action && <Icon name="chevron" color={c.tertiary} />}
       </Press>
-      {!last && <Hairline inset={38} />}
+      {!last && <Hairline inset={GLYPH_ROW_TEXT} />}
     </>
   );
 }

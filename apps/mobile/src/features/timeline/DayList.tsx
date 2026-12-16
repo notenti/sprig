@@ -21,7 +21,7 @@ import { endOf, isFeed } from '../../data/model';
 import { addDays } from '../../data/queries';
 import type { Entry } from '../../data/schema';
 import { Hairline } from '../../ui/components';
-import { CORNER, Icon, solid, Text, usePalette } from '../../ui/theme';
+import { CORNER, Icon, solid, Text, usePalette, SPACE } from '../../ui/theme';
 import { EntryBadge } from '../EntryRow';
 import { OpenRow, useOpenRows } from '../OpenRow';
 import { dayModel, type Item } from './model';
@@ -152,7 +152,7 @@ export function DayList({
     return (
       <View>
         {missed && adding && <NightCard night={missed} onAdd={() => adding.begin({ kind: 'sleep', ...missed })} />}
-        <Text variant="subheadline" tone="secondary" style={{ paddingVertical: 16 }}>
+        <Text variant="subheadline" tone="secondary" style={{ paddingVertical: SPACE.group }}>
           {model.isToday ? 'Nothing logged yet today.' : 'Nothing logged this day.'}
         </Text>
       </View>
@@ -178,7 +178,12 @@ export function DayList({
   return (
     <View>
       {model.items.length > 0 && (
-        <Text variant="subheadline" tone="secondary" figures style={{ paddingTop: 12, paddingBottom: 4 }}>
+        <Text
+          variant="subheadline"
+          tone="secondary"
+          figures
+          style={{ paddingTop: SPACE.inset, paddingBottom: SPACE.part }}
+        >
           {counts.join(' · ')}
         </Text>
       )}
@@ -191,7 +196,7 @@ export function DayList({
               weight={600}
               tone="secondary"
               accessibilityRole="header"
-              style={{ paddingTop: 18, paddingBottom: 2 }}
+              style={{ paddingTop: SPACE.section, paddingBottom: SPACE.part }}
             >
               {PARTS[f.head].title}
             </Text>
@@ -246,15 +251,15 @@ function CarrySlot({ kind, at, day }: { kind: AddKind; at: number; day: number }
       style={{
         flexDirection: 'row',
         alignItems: 'center',
-        gap: 12,
+        gap: SPACE.inset,
         minHeight: 56,
-        marginVertical: 2,
+        marginVertical: SPACE.part,
         paddingHorizontal: 0,
         borderRadius: CORNER,
         backgroundColor: c.wash,
       }}
     >
-      <View style={{ width: 66, paddingLeft: 8 }}>
+      <View style={{ width: 66, paddingLeft: SPACE.near }}>
         <Text variant="subheadline" weight={700} figures numberOfLines={1} adjustsFontSizeToFit>
           {time(at)}
         </Text>
@@ -275,12 +280,12 @@ function NightCard({ night, onAdd }: { night: { start: number; end: number }; on
   return (
     <View
       style={{
-        marginTop: 14,
-        padding: 14,
+        marginTop: SPACE.group,
+        padding: SPACE.group,
         borderRadius: 16,
         backgroundColor: c.wash,
         flexDirection: 'row',
-        gap: 12,
+        gap: SPACE.inset,
       }}
     >
       <View
@@ -295,7 +300,7 @@ function NightCard({ night, onAdd }: { night: { start: number; end: number }; on
       >
         <Icon name="sleep" role="solo" text="subheadline" color={c.ink} filled />
       </View>
-      <View style={{ flex: 1, gap: 2 }}>
+      <View style={{ flex: 1, gap: SPACE.part }}>
         <Text variant="subheadline" weight={600}>
           No sleep logged last night
         </Text>
@@ -310,9 +315,9 @@ function NightCard({ night, onAdd }: { night: { start: number; end: number }; on
           fill={{ rest: on.fill, pressed: pressedSolid(c, c.ink) }}
           style={{
             alignSelf: 'flex-start',
-            marginTop: 10,
+            marginTop: SPACE.inset,
             minHeight: 44,
-            paddingHorizontal: 16,
+            paddingHorizontal: SPACE.group,
             borderRadius: CORNER,
             justifyContent: 'center',
             backgroundColor: on.fill,
@@ -380,8 +385,8 @@ const DayRow = memo(function DayRow({
       style={{
         flexDirection: 'row',
         alignItems: 'center',
-        paddingVertical: 10,
-        gap: 12,
+        paddingVertical: SPACE.inset,
+        gap: SPACE.inset,
       }}
       face={
         <>
@@ -400,7 +405,7 @@ const DayRow = memo(function DayRow({
               <EntryBadge e={e} size={36} />
             </AddedBadge>
           </View>
-          <View style={{ flex: 1, gap: 2 }}>
+          <View style={{ flex: 1, gap: SPACE.part }}>
             <Text variant="subheadline" weight={600} figures numberOfLines={2}>
               {title}
             </Text>

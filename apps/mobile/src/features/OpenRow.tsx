@@ -1,4 +1,4 @@
-// Entry rows that open in place (ui skill §8), in Today so far and History: the one way into an entry. A tap grows the
+// Entry rows that open in place (ui skill §9), in Today so far and History: the one way into an entry. A tap grows the
 // row's own lower half on the paper, under its words, holding the whole entry: how it sits among the others and its
 // week, then its fields, kept as they change (the editor, inline), so the week moves as the entry does. Tap the row
 // again, or another, and it folds back up. Each list keeps its own row (`face`); this adds the rest.
@@ -9,7 +9,7 @@ import { isEventKind, type Entry } from '../data/schema';
 import { haptic } from '../ui/haptics';
 import { Press } from '../ui/press';
 import { ButtonLabel, LineButton } from '../ui/components';
-import { Text } from '../ui/theme';
+import { Text, SPACE } from '../ui/theme';
 import { Unfold, useHold } from '../ui/unfold';
 import * as D from './detail/context';
 import { WeekBars } from './detail/parts';
@@ -124,12 +124,12 @@ function Whole({
   const footnote = D.footnote(e);
   const chart = D.weekChart(e, log as Entry[], now);
   return (
-    <View style={{ paddingLeft: inset, paddingBottom: 18, gap: 8 }}>
+    <View style={{ paddingLeft: inset, paddingBottom: SPACE.section, gap: SPACE.near }}>
       {/* What holding the row does, in reach once it's open, so it needs no knowing. */}
       {hold && (
         <LineButton
           compact
-          style={{ alignSelf: 'flex-start', marginBottom: 4 }}
+          style={{ alignSelf: 'flex-start', marginBottom: SPACE.part }}
           onPress={() => {
             haptic.act();
             hold.onHold();

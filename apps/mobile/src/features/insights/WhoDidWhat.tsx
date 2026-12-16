@@ -6,7 +6,7 @@ import { author } from '../../data/author';
 import type { Entry } from '../../data/schema';
 import { whoDidWhat, type WhoRow } from '../../data/who';
 import { Hairline, SectionHead } from '../../ui/components';
-import { Text } from '../../ui/theme';
+import { Text, SPACE } from '../../ui/theme';
 import type * as S from './stats';
 
 const COL = 96;
@@ -24,11 +24,11 @@ export function WhoDidWhat({ log, interval }: { log: readonly Entry[]; interval:
   return (
     <View>
       <Hairline />
-      <View style={{ height: 18 }} />
+      <View style={{ height: SPACE.section }} />
       <SectionHead title="Who did what" sub={sub} />
       {all.length > 0 && (
         <>
-          <View style={{ flexDirection: 'row', alignItems: 'flex-end', paddingBottom: 6 }}>
+          <View style={{ flexDirection: 'row', alignItems: 'flex-end', paddingBottom: SPACE.near }}>
             <View style={{ flex: 1 }} />
             <Text variant="footnote" weight={600} tone="secondary" style={{ width: COL, textAlign: 'right' }}>
               Night feeds
@@ -45,7 +45,7 @@ export function WhoDidWhat({ log, interval }: { log: readonly Entry[]; interval:
                   flexDirection: 'row',
                   alignItems: 'center',
                   minHeight: 44,
-                  paddingVertical: 8,
+                  paddingVertical: SPACE.near,
                 }}
                 accessible
                 accessibilityLabel={`${r.who}: ${plural(r.nightFeeds, 'night feed')}, ${plural(r.diapers, 'diaper change')}`}
@@ -70,7 +70,7 @@ export function WhoDidWhat({ log, interval }: { log: readonly Entry[]; interval:
           ))}
         </>
       )}
-      <Text variant="footnote" tone="secondary" style={{ paddingTop: 8, paddingBottom: 18 }}>
+      <Text variant="footnote" tone="secondary" style={{ paddingTop: SPACE.near, paddingBottom: SPACE.section }}>
         A night feed starts between 7 pm and 6 am, as in The nights; bottles count. Not recorded is what was logged
         before sharing, or on a phone that wasn’t signed in.
       </Text>

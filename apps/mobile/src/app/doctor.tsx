@@ -20,7 +20,7 @@ import { QuestionRow } from '../features/doctor/QuestionRow';
 import { ScreenHeader, useHeaderDivider } from '../features/timeline/Clock';
 import { reportHTML } from '../report/report';
 import { ButtonLabel, LineButton, PillButton, Section, Segmented, useNow } from '../ui/components';
-import { solid, Text, usePalette } from '../ui/theme';
+import { solid, Text, usePalette, SPACE } from '../ui/theme';
 
 const PERIODS = [7, 14, 30, 90] as const;
 
@@ -78,7 +78,10 @@ export default function Doctor() {
   return (
     <View style={{ flex: 1, backgroundColor: c.paper }}>
       <ScreenHeader divider={divider} title="Doctor" />
-      <ScrollView {...scrollProps} contentContainerStyle={{ paddingHorizontal: 20, paddingBottom: 40 }}>
+      <ScrollView
+        {...scrollProps}
+        contentContainerStyle={{ paddingHorizontal: SPACE.screen, paddingBottom: SPACE.end }}
+      >
         <PediatricianCard />
 
         <Section title="Next checkup" sub={checkupLine(visit, current.birth, now)}>
@@ -125,8 +128,8 @@ export default function Doctor() {
             <QuestionRow key={q.id} q={q} first={i === 0} />
           ))}
           {done.length > 0 && (
-            <View style={{ paddingTop: open.length ? 16 : 0 }}>
-              <Text variant="subheadline" weight={600} tone="secondary" style={{ paddingBottom: 2 }}>
+            <View style={{ paddingTop: open.length ? SPACE.group : 0 }}>
+              <Text variant="subheadline" weight={600} tone="secondary" style={{ paddingBottom: SPACE.part }}>
                 Asked
               </Text>
               {done.map((q, i) => (
@@ -141,7 +144,7 @@ export default function Doctor() {
           sub={`${current.name || 'The baby'}’s days, as a PDF for the pediatrician`}
           footer="Your questions to ask come first, then feeds, diapers, sleep, growth, vaccines, medicine, milestones and notes, with a line for each day. Only what was logged; averages are over the days that had it, and say how many."
         >
-          <View style={{ gap: 16 }}>
+          <View style={{ gap: SPACE.group }}>
             <Segmented<number>
               label="Days"
               value={days}

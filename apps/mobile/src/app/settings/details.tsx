@@ -3,7 +3,7 @@ import { Switch, View } from 'react-native';
 import { updateSettings, useSettings, type AskDetails } from '../../data/settings';
 import { SettingsPage } from '../../features/settings/Page';
 import { Hairline, Section } from '../../ui/components';
-import { switchColors, Text, usePalette } from '../../ui/theme';
+import { switchColors, Text, usePalette, SPACE } from '../../ui/theme';
 
 const ROWS: { key: keyof AskDetails; title: string; sub: string }[] = [
   { key: 'peeAmount', title: 'Pee amount', sub: 'Small, medium or large' },
@@ -27,8 +27,8 @@ export default function DetailsSettings() {
               style={{
                 flexDirection: 'row',
                 alignItems: 'center',
-                gap: 12,
-                paddingVertical: 12,
+                gap: SPACE.inset,
+                paddingVertical: SPACE.inset,
               }}
             >
               <View style={{ flex: 1 }}>

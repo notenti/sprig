@@ -4,7 +4,7 @@
 import { View } from 'react-native';
 import { SettingsPage } from '../../features/settings/Page';
 import { Section } from '../../ui/components';
-import { Text } from '../../ui/theme';
+import { Text, SPACE } from '../../ui/theme';
 
 const GROUPS: { title: string; phrases: string[]; footer?: string }[] = [
   {
@@ -32,7 +32,7 @@ export default function SiriSettings() {
     <SettingsPage title="Siri" intro="Say “Hey Siri”, then one of these. Siri logs for the baby shown here.">
       {GROUPS.map((g) => (
         <Section key={g.title} title={g.title} footer={g.footer}>
-          <View style={{ gap: 10 }}>
+          <View style={{ gap: SPACE.near }}>
             {g.phrases.map((p) => (
               <Text key={p} variant="body">
                 “{p}”

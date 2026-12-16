@@ -41,7 +41,7 @@ import { isTimerKind, logNow, ROW_KINDS, TIMER_KINDS, type ShortcutKind, type Ti
 import { HOLD_MS, SHORTCUTS_TITLE, TileFace } from '../today/Shortcuts';
 import { kindCaption } from '../today/Upcoming';
 import { Hairline, useNow } from '../../ui/components';
-import { CORNER, Icon, kindColor, Text, TILE, usePalette } from '../../ui/theme';
+import { CORNER, Icon, kindColor, Text, TILE, usePalette, SPACE } from '../../ui/theme';
 import { badge } from '../../ui/palette';
 
 export type Rect = { x: number; y: number; width: number; height: number };
@@ -377,7 +377,7 @@ export function LogNowSheet(props: {
           onLayout={(e) => setContentH(Math.round(e.nativeEvent.layout.height))}
         >
           <View {...pan.panHandlers}>
-            <View style={{ alignItems: 'center', paddingTop: 8 }}>
+            <View style={{ alignItems: 'center', paddingTop: SPACE.near }}>
               <View
                 style={{
                   width: 36,
@@ -392,9 +392,9 @@ export function LogNowSheet(props: {
               style={{
                 flexDirection: 'row',
                 alignItems: 'center',
-                paddingHorizontal: 20,
-                paddingTop: 10,
-                paddingBottom: 4,
+                paddingHorizontal: SPACE.screen,
+                paddingTop: SPACE.inset,
+                paddingBottom: SPACE.part,
               }}
             >
               <Text variant="title2" weight={700} accessibilityRole="header" style={{ flex: 1 }}>
@@ -420,13 +420,13 @@ export function LogNowSheet(props: {
           <ScrollView
             style={{ maxHeight: maxScroll }}
             contentContainerStyle={{
-              paddingHorizontal: 20,
-              paddingTop: 12,
-              paddingBottom: insets.bottom + 20,
+              paddingHorizontal: SPACE.screen,
+              paddingTop: SPACE.inset,
+              paddingBottom: insets.bottom + SPACE.section,
             }}
             scrollEnabled={!pinning}
           >
-            <View style={{ flexDirection: 'row', gap: 8 }}>
+            <View style={{ flexDirection: 'row', gap: SPACE.near }}>
               {TIMER_KINDS.map((kind) => (
                 <TimerTile
                   key={kind}
@@ -442,7 +442,7 @@ export function LogNowSheet(props: {
                 />
               ))}
             </View>
-            <View style={{ height: 12 }} />
+            <View style={{ height: SPACE.inset }} />
             {ROW_KINDS.map((kind) => (
               <View key={kind}>
                 <Rest hold={hold}>
@@ -464,9 +464,9 @@ export function LogNowSheet(props: {
               <Hairline />
               <FreezerRow onOpen={() => leave(() => router.push('/freezer'))} />
               <Hairline />
-              <View style={{ height: 16 }} />
+              <View style={{ height: SPACE.group }} />
               <FromEarlier width={root.width - 40} onPick={leave} />
-              <Text variant="footnote" tone="secondary" style={{ textAlign: 'center', marginTop: 14 }}>
+              <Text variant="footnote" tone="secondary" style={{ textAlign: 'center', marginTop: SPACE.group }}>
                 Hold any one to add it to {SHORTCUTS_TITLE}.
               </Text>
             </Rest>
@@ -505,7 +505,7 @@ export function LogNowSheet(props: {
                 <TimerFace kind={flight.kind} detail={<Saying />} />
               </View>
             ) : (
-              <View style={[rowStyle, { flex: 1, paddingHorizontal: 10 }]}>
+              <View style={[rowStyle, { flex: 1, paddingHorizontal: SPACE.inset }]}>
                 <RowFace kind={flight.kind} detail={<Saying />} />
               </View>
             )}
@@ -761,7 +761,7 @@ function KindRow({
     const on = hold.kind.value === kind ? hold.p.value : 0;
     return {
       backgroundColor: interpolateColor(on, [0, 0.2], ['transparent', c.wash]),
-      paddingHorizontal: 10 * Math.min(1, on * 5),
+      paddingHorizontal: SPACE.inset * Math.min(1, on * 5),
       shadowOpacity: 0.16 * on,
       elevation: 10 * on,
     };
@@ -798,17 +798,17 @@ function KindRow({
 
 const timerTileStyle = {
   minHeight: 96,
-  padding: 14,
+  padding: SPACE.group,
   borderRadius: TILE,
   justifyContent: 'space-between',
-  gap: 8,
+  gap: SPACE.near,
 } as const;
 const rowStyle = {
   flexDirection: 'row',
   alignItems: 'center',
-  gap: 14,
+  gap: SPACE.inset,
   minHeight: 56,
-  paddingVertical: 6,
+  paddingVertical: SPACE.near,
   borderRadius: CORNER + 4,
 } as const;
 
@@ -827,7 +827,7 @@ function TimerFace({ kind, badge, detail }: { kind: TimerKind; badge?: React.Rea
         <Icon name={kind} role="solo" text="title3" color={c.ink} />
         {badge}
       </View>
-      <View style={{ gap: 2 }}>
+      <View style={{ gap: SPACE.part }}>
         <Text variant="title3" weight={600} numberOfLines={1} adjustsFontSizeToFit>
           {KIND_TITLES[kind]}
         </Text>
@@ -854,7 +854,7 @@ function RowFace({ kind, detail, right }: { kind: ShortcutKind; detail: React.Re
       >
         <Icon name={kind} role="lead" text="subheadline" color={c.ink} />
       </View>
-      <View style={{ flex: 1, gap: 1 }}>
+      <View style={{ flex: 1, gap: SPACE.part }}>
         <Text variant="subheadline" weight={600}>
           {KIND_TITLES[kind]}
         </Text>
@@ -895,7 +895,7 @@ function FreezerRow({ onOpen }: { onOpen: () => void }) {
       >
         <Icon name="freezer" role="lead" text="subheadline" color={c.ink} />
       </View>
-      <View style={{ flex: 1, gap: 1 }}>
+      <View style={{ flex: 1, gap: SPACE.part }}>
         <Text variant="subheadline" weight={600}>
           Freezer stash
         </Text>
@@ -923,8 +923,8 @@ function OnToday() {
   return (
     <View
       style={{
-        paddingHorizontal: 8,
-        paddingVertical: 3,
+        paddingHorizontal: SPACE.near,
+        paddingVertical: SPACE.part,
         borderRadius: 999,
         backgroundColor: c.paper,
         borderWidth: 1,
@@ -990,11 +990,11 @@ function FromEarlier({ width, onPick }: { width: number; onPick: (go: () => void
           minHeight: 52,
           borderRadius: CORNER,
           backgroundColor: c.wash,
-          paddingHorizontal: 14,
+          paddingHorizontal: SPACE.group,
           justifyContent: 'center',
         }}
       >
-        <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
+        <View style={{ flexDirection: 'row', alignItems: 'center', gap: SPACE.near }}>
           <Icon name="history" text="body" color={c.ink} />
           <Text variant="body" weight={500} style={{ flex: 1 }}>
             Add something from earlier

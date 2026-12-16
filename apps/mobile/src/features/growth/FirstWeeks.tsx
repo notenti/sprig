@@ -4,7 +4,7 @@ import { View } from 'react-native';
 import { percentChange, type FirstDay, type FirstWeeks as Weeks } from '../../data/firstWeeks';
 import { weight } from '../../data/units';
 import { Hairline, Section } from '../../ui/components';
-import { Text, usePalette } from '../../ui/theme';
+import { Text, usePalette, SPACE } from '../../ui/theme';
 
 const COL = 64;
 const WEIGHT_COL = 96;
@@ -23,8 +23,8 @@ export function FirstWeeks({ weeks }: { weeks: Weeks }) {
         style={{
           flexDirection: 'row',
           alignItems: 'center',
-          gap: 8,
-          paddingBottom: 4,
+          gap: SPACE.near,
+          paddingBottom: SPACE.part,
         }}
         importantForAccessibility="no-hide-descendants"
         accessibilityElementsHidden
@@ -40,7 +40,7 @@ export function FirstWeeks({ weeks }: { weeks: Weeks }) {
           <Row d={d} />
         </View>
       ))}
-      <Text variant="footnote" tone="secondary" style={{ paddingTop: 10 }}>
+      <Text variant="footnote" tone="secondary" style={{ paddingTop: SPACE.near }}>
         {[
           'Day 1 is the day of birth; today counts so far.',
           'Feeds are nursing and bottles; wet is diapers with pee.',
@@ -88,8 +88,8 @@ function Row({ d }: { d: FirstDay }) {
       style={{
         flexDirection: 'row',
         alignItems: 'center',
-        gap: 8,
-        paddingVertical: 10,
+        gap: SPACE.near,
+        paddingVertical: SPACE.inset,
         minHeight: 44,
       }}
     >

@@ -20,7 +20,7 @@ import { LinkRow } from '../features/insights/charts';
 import { MilestonesSection } from '../features/milestones/Milestones';
 import { HeaderPill, ScreenHeader, useHeaderDivider } from '../features/timeline/Clock';
 import { ButtonLabel, Hairline, LineButton, Section } from '../ui/components';
-import { Icon, solid, Text, usePalette } from '../ui/theme';
+import { Icon, solid, Text, usePalette, SPACE, ROW_TEXT } from '../ui/theme';
 
 type Measurement = {
   id: string;
@@ -133,8 +133,11 @@ export default function Baby() {
       <ScreenHeader divider={divider} title={name || 'Baby'}>
         {!isPreview && measurements.length > 0 && <HeaderPill title="Measure" glyph="plus" onPress={add} />}
       </ScreenHeader>
-      <ScrollView {...scrollProps} contentContainerStyle={{ paddingHorizontal: 20, paddingBottom: 40 }}>
-        <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8, paddingTop: 2 }}>
+      <ScrollView
+        {...scrollProps}
+        contentContainerStyle={{ paddingHorizontal: SPACE.screen, paddingBottom: SPACE.end }}
+      >
+        <View style={{ flexDirection: 'row', alignItems: 'center', gap: SPACE.near, paddingTop: SPACE.part }}>
           <Text variant="body" tone="secondary" style={{ flex: 1 }}>
             {years ?? 'Birth date not set'}
           </Text>
@@ -152,7 +155,7 @@ export default function Baby() {
           sub={measurements.length ? `Last measured ${shortDay(measurements.at(-1)!.at)}` : 'Not measured yet'}
         />
         {measurements.length === 0 ? (
-          <View style={{ gap: 12, paddingBottom: 8 }}>
+          <View style={{ gap: SPACE.inset, paddingBottom: SPACE.near }}>
             <Text variant="subheadline" tone="secondary">
               Add weight, length or head size after a checkup or a weigh-in.
             </Text>
@@ -172,7 +175,7 @@ export default function Baby() {
                 )
               );
             })}
-            <Text variant="footnote" tone="secondary" style={{ paddingTop: 16 }}>
+            <Text variant="footnote" tone="secondary" style={{ paddingTop: SPACE.group }}>
               {profile
                 ? 'Shaded: WHO Child Growth Standards, 15th–85th and 3rd–97th percentiles; the dashed line is the median. Curves run from birth to 24 months by age since birth. For a baby born early, ask your pediatrician about using corrected age.'
                 : 'Add the birth date and sex in Details to compare with the WHO growth curves.'}
@@ -187,7 +190,7 @@ export default function Baby() {
         />
         <Vaccines vaccines={isPreview ? [] : vaccines} />
         <Section title="Sleep" />
-        <View style={{ gap: 14 }}>
+        <View style={{ gap: SPACE.inset }}>
           <LinkRow
             title="Sleep plan"
             subtitle="Wake-up, naps and bedtime from your targets and the baby’s own sleep"
@@ -214,7 +217,7 @@ export default function Baby() {
 function Measurements({ measurements, disabled }: { measurements: Measurement[]; disabled: boolean }) {
   const c = usePalette();
   return (
-    <View style={{ paddingTop: 24 }}>
+    <View style={{ paddingTop: SPACE.apart }}>
       <SubHead title="Measurements" trailing={String(measurements.length)} />
       {[...measurements].reverse().map((m, i) => {
         const lines = [
@@ -227,7 +230,7 @@ function Measurements({ measurements, disabled }: { measurements: Measurement[];
         const date = shortDay(m.at);
         return (
           <View key={m.id}>
-            {i > 0 && <Hairline inset={58} />}
+            {i > 0 && <Hairline inset={ROW_TEXT} />}
             <Press
               give="fade"
               disabled={disabled}
@@ -237,8 +240,8 @@ function Measurements({ measurements, disabled }: { measurements: Measurement[];
               style={{
                 flexDirection: 'row',
                 alignItems: 'center',
-                gap: 14,
-                paddingVertical: 11,
+                gap: SPACE.inset,
+                paddingVertical: SPACE.inset,
               }}
             >
               <View
@@ -253,7 +256,7 @@ function Measurements({ measurements, disabled }: { measurements: Measurement[];
               >
                 <Icon name="growth" role="lead" text="body" color={c.ink} />
               </View>
-              <View style={{ flex: 1, gap: 2 }}>
+              <View style={{ flex: 1, gap: SPACE.part }}>
                 <Text variant="subheadline" weight={600} figures>
                   {lines[0] ?? 'Measurement'}
                 </Text>
@@ -286,7 +289,7 @@ function Vaccines({ vaccines }: { vaccines: EventEntry[] }) {
           .join(' · ');
         return (
           <View key={v.id}>
-            {i > 0 && <Hairline inset={58} />}
+            {i > 0 && <Hairline inset={ROW_TEXT} />}
             <Press
               give="fade"
               onPress={() => router.push({ pathname: '/entry', params: { id: v.id } })}
@@ -295,8 +298,8 @@ function Vaccines({ vaccines }: { vaccines: EventEntry[] }) {
               style={{
                 flexDirection: 'row',
                 alignItems: 'center',
-                gap: 14,
-                paddingVertical: 11,
+                gap: SPACE.inset,
+                paddingVertical: SPACE.inset,
               }}
             >
               <View
@@ -311,7 +314,7 @@ function Vaccines({ vaccines }: { vaccines: EventEntry[] }) {
               >
                 <Icon name="vaccine" role="lead" text="body" color={c.ink} />
               </View>
-              <View style={{ flex: 1, gap: 2 }}>
+              <View style={{ flex: 1, gap: SPACE.part }}>
                 <Text variant="subheadline" weight={600}>
                   {v.name || 'Vaccine'}
                 </Text>
@@ -330,7 +333,7 @@ function Vaccines({ vaccines }: { vaccines: EventEntry[] }) {
       })}
       <LineButton
         compact
-        style={{ alignSelf: 'flex-start', marginTop: vaccines.length ? 8 : 0 }}
+        style={{ alignSelf: 'flex-start', marginTop: vaccines.length ? SPACE.near : 0 }}
         onPress={() => router.push({ pathname: '/event', params: { kind: 'vaccine' } })}
       >
         <ButtonLabel title="Add vaccine" glyph="plus" />
@@ -355,12 +358,12 @@ function Foods({ foods }: { foods: ReturnType<typeof foodsTried> }) {
             style={{
               flexDirection: 'row',
               alignItems: 'baseline',
-              paddingVertical: 10,
-              gap: 8,
+              paddingVertical: SPACE.inset,
+              gap: SPACE.near,
             }}
             accessible
           >
-            <View style={{ flex: 1, gap: 2 }}>
+            <View style={{ flex: 1, gap: SPACE.part }}>
               <Text variant="body">{f.food}</Text>
               <Text variant="footnote" color={f.possibleAllergy ? c.ink : c.secondary}>
                 {[
@@ -380,11 +383,11 @@ function Foods({ foods }: { foods: ReturnType<typeof foodsTried> }) {
         </View>
       ))}
       {foods.length > 8 && (
-        <LineButton compact style={{ alignSelf: 'flex-start', marginTop: 8 }} onPress={() => setAll(!all)}>
+        <LineButton compact style={{ alignSelf: 'flex-start', marginTop: SPACE.near }} onPress={() => setAll(!all)}>
           <ButtonLabel title={all ? 'Show fewer' : `Show all ${foods.length}`} />
         </LineButton>
       )}
-      <View style={{ paddingTop: 24 }}>
+      <View style={{ paddingTop: SPACE.apart }}>
         <SubHead
           title="Common allergens"
           trailing={`${allergens.filter((a) => a.food).length} of ${allergens.length}`}
@@ -397,8 +400,8 @@ function Foods({ foods }: { foods: ReturnType<typeof foodsTried> }) {
             style={{
               flexDirection: 'row',
               alignItems: 'center',
-              paddingVertical: 10,
-              gap: 10,
+              paddingVertical: SPACE.inset,
+              gap: SPACE.near,
             }}
             accessible
           >
@@ -412,7 +415,7 @@ function Foods({ foods }: { foods: ReturnType<typeof foodsTried> }) {
           </View>
         </View>
       ))}
-      <Text variant="footnote" tone="secondary" style={{ paddingTop: 10 }}>
+      <Text variant="footnote" tone="secondary" style={{ paddingTop: SPACE.near }}>
         The nine major food allergens the US FDA lists, matched by the names of the foods you’ve logged. Ask your
         pediatrician how and when to introduce them.
       </Text>
@@ -433,7 +436,7 @@ function shortDay(t: number) {
 /** A heading inside a section, as in a sheet: small, with a count on the right. */
 function SubHead({ title, trailing }: { title: string; trailing?: string }) {
   return (
-    <View style={{ flexDirection: 'row', alignItems: 'center', paddingBottom: 4 }}>
+    <View style={{ flexDirection: 'row', alignItems: 'center', paddingBottom: SPACE.part }}>
       <Text variant="footnote" weight={600} tone="secondary" accessibilityRole="header" style={{ flex: 1 }}>
         {title}
       </Text>

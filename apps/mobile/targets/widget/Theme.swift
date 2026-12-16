@@ -95,6 +95,24 @@ enum Theme {
 
 /// Sprig's Midnight, for a dark room: the same rule as the app's (src/ui/midnight.ts), from the
 /// settings the app writes to the App Group (src/widgets/ios.ts).
+/// Spacing: the app's scale (apps/mobile/src/ui/space.ts, ui skill §4), multiples of 4 named for how closely two
+/// things belong together. Every stack spacing and padding here is one of these (or 0); `npm test` checks both
+/// that and that the values match the app's.
+enum Space {
+    /// Pieces of one thing: a glyph and its word, a figure and its line.
+    static let part: CGFloat = 4
+    /// Things that belong together: tiles side by side, blocks of a small widget.
+    static let near: CGFloat = 8
+    /// Inside a control: a tile's sides, a widget's padding, either side of the since strip's rule.
+    static let inset: CGFloat = 12
+    /// Groups apart; the Live Activity's padding.
+    static let group: CGFloat = 16
+    static let section: CGFloat = 20
+    static let screen: CGFloat = 20
+    static let apart: CGFloat = 24
+    static let end: CGFloat = 32
+}
+
 enum Midnight {
     static func isOn(at date: Date = .now) -> Bool {
         let d = SprigSettings.defaults

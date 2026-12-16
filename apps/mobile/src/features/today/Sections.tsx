@@ -23,7 +23,7 @@ import {
 } from '../../data/model';
 import type { DiaperEntry, EventEntry, FeedEntry } from '../../data/schema';
 import { DiaperGlyph, Hairline, useNow } from '../../ui/components';
-import { Icon, sideColor, Text, usePalette, useReduceMotion } from '../../ui/theme';
+import { Icon, sideColor, Text, usePalette, useReduceMotion, SPACE } from '../../ui/theme';
 import { Rolling } from '../../ui/rolling';
 
 /** Two columns that read as sentences: "3h 26m / since feed / At 2:26 PM · left next", and the same for the
@@ -211,13 +211,13 @@ function Column({
 }) {
   return (
     <View
-      style={{ flex: 1, minWidth: 0, gap: 2, paddingLeft: divided ? 16 : 0 }}
+      style={{ flex: 1, minWidth: 0, gap: SPACE.part, paddingLeft: divided ? SPACE.group : 0 }}
       accessible
       accessibilityLabel={`${value === '—' ? 'Nothing' : value} ${line}. ${spoken ?? (typeof note === 'string' ? note : '')}`}
     >
       {/* The figure rolls to its new value: back to 0m the moment something is logged, up a minute as time passes. */}
       <Rolling value={value} n={n} ticking={ticking} size={34} weight={600} figures fit />
-      <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
+      <View style={{ flexDirection: 'row', alignItems: 'center', gap: SPACE.part }}>
         {live ? <Suckle color={live} /> : glyph}
         <Text variant="subheadline" weight={600} numberOfLines={1} style={{ flexShrink: 1 }}>
           {line}
@@ -246,7 +246,9 @@ const BARS = [
 
 function Suckle({ color }: { color: string }) {
   return (
-    <View style={{ flexDirection: 'row', alignItems: 'flex-end', gap: 2.5, height: 13 }}>
+    <View
+      style={{ flexDirection: 'row', alignItems: 'flex-end', gap: 2.5, height: 13 /* drawn: a little bar chart */ }}
+    >
       {BARS.map((bar, i) => (
         <SuckleBar key={i} height={bar.height} lag={bar.lag} color={color} />
       ))}

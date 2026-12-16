@@ -16,6 +16,7 @@ import { glyphParts, strokeFor, type Glyph } from './glyphs';
 import { getSettings, subscribeSettings } from '../data/settings';
 import { isMidnight, nextNightChange } from './midnight';
 import { dark, light, midnight, solid as solidOf, type Palette } from './palette';
+import { SPACE } from './space';
 
 // MARK: Midnight
 
@@ -128,6 +129,13 @@ export const POOP_SWATCH_INK: Record<PoopColor, string> = {
 export const CORNER = 10;
 /** Today's big tiles (Feed, Diaper): rounder than controls. */
 export const TILE = 16;
+
+export { SPACE };
+export type { Space } from './space';
+/** Where an entry row's words start (its 44 pt badge, then `SPACE.inset`): hairlines between such rows start here. */
+export const ROW_TEXT = 44 + SPACE.inset;
+/** Where a settings-like row's words start (its lead glyph, about 24 pt, then `SPACE.inset`). */
+export const GLYPH_ROW_TEXT = 24 + SPACE.inset;
 
 // MARK: Type
 

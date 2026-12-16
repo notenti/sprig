@@ -3,14 +3,14 @@
 import { View } from 'react-native';
 import { useEntries } from '../../data/log';
 import { useSharing } from '../../sync/session';
-import { Text } from '../../ui/theme';
+import { Text, SPACE } from '../../ui/theme';
 
 export function WelcomeNote() {
   const log = useEntries();
   const sharing = useSharing();
   if (log.length > 0 || sharing.user) return null;
   return (
-    <View style={{ paddingBottom: 16 }}>
+    <View style={{ paddingBottom: SPACE.group }}>
       <Text variant="subheadline" tone="secondary">
         Tap a side to start a feed, or a diaper to log it.
       </Text>

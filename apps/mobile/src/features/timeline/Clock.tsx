@@ -10,7 +10,18 @@ import { MS, SPRINGS } from '../../ui/physics';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Line, Rect } from 'react-native-svg';
 import { time } from '../../data/format';
-import { glyphSize, Icon, scaleFor, SIZES, solid, Text, usePalette, useReduceMotion, type Glyph } from '../../ui/theme';
+import {
+  glyphSize,
+  Icon,
+  scaleFor,
+  SIZES,
+  solid,
+  Text,
+  usePalette,
+  useReduceMotion,
+  type Glyph,
+  SPACE,
+} from '../../ui/theme';
 import { CLOCK, hourLabel, railX } from './model';
 
 /** The clock's sizes, grown with the text size like @ScaledMetric. */
@@ -107,11 +118,11 @@ export function HeaderPill({ title, glyph, onPress }: { title: string; glyph: Gl
         fill={{ rest: c.wash, pressed: c.hairline }}
         style={{
           height: 44,
-          paddingHorizontal: 16,
+          paddingHorizontal: SPACE.group,
           borderRadius: 22,
           flexDirection: 'row',
           alignItems: 'center',
-          gap: 6,
+          gap: SPACE.near,
         }}
       >
         <Icon name={glyph} text="subheadline" color={c.ink} />
@@ -150,7 +161,7 @@ export function ScreenHeader({
   const insets = useSafeAreaInsets();
   const c = usePalette();
   return (
-    <View style={{ paddingTop: insets.top + 8, paddingHorizontal: 20, gap: 8 }}>
+    <View style={{ paddingTop: insets.top + SPACE.near, paddingHorizontal: SPACE.screen, gap: SPACE.near }}>
       {divider && (
         <View
           style={{
@@ -163,13 +174,13 @@ export function ScreenHeader({
           }}
         />
       )}
-      <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
+      <View style={{ flexDirection: 'row', alignItems: 'center', gap: SPACE.near }}>
         <HeaderIcon glyph="back" label="Back" onPress={onBack ?? (() => router.back())} />
         <View style={{ flex: 1 }} />
         {/* What's there when the screen opens is simply there; a pill that comes later pops in. */}
         <LayoutAnimationConfig skipEntering>{children}</LayoutAnimationConfig>
       </View>
-      <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
+      <View style={{ flexDirection: 'row', alignItems: 'center', gap: SPACE.near }}>
         <Text
           variant="largeTitle"
           weight={700}

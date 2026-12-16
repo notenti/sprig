@@ -7,7 +7,7 @@ import { hasDoctor, mapsURL, open, shownPhone, telURL, useDoctor, webURL } from 
 import { ButtonLabel, Hairline, LineButton, PillButton, Section } from '../../ui/components';
 import { type Glyph } from '../../ui/glyphs';
 import { Press } from '../../ui/press';
-import { Icon, solid, Text, usePalette, useGlyphSize } from '../../ui/theme';
+import { Icon, solid, Text, usePalette, useGlyphSize, SPACE } from '../../ui/theme';
 
 export function PediatricianCard() {
   const c = usePalette();
@@ -50,9 +50,9 @@ export function PediatricianCard() {
       footer={has ? undefined : 'Their numbers and address in one place, to call or get directions in a tap.'}
     >
       {has && (
-        <View style={{ gap: 16 }}>
+        <View style={{ gap: SPACE.group }}>
           {who !== '' && (
-            <View style={{ flexDirection: 'row', alignItems: 'center', gap: 14 }}>
+            <View style={{ flexDirection: 'row', alignItems: 'center', gap: SPACE.inset }}>
               <View
                 style={{
                   width: badge,
@@ -65,7 +65,7 @@ export function PediatricianCard() {
               >
                 <Icon name="doctor" role="lead" text="title3" color={c.ink} />
               </View>
-              <View style={{ flex: 1, gap: 2 }}>
+              <View style={{ flex: 1, gap: SPACE.part }}>
                 <Text variant="title3" weight={600}>
                   {who}
                 </Text>
@@ -79,7 +79,7 @@ export function PediatricianCard() {
           )}
 
           {(call || directions) && (
-            <View style={{ flexDirection: 'row', gap: 8 }}>
+            <View style={{ flexDirection: 'row', gap: SPACE.near }}>
               {call && (
                 <LineButton
                   style={{ flex: 1 }}
@@ -131,8 +131,16 @@ function DetailRow({
 }) {
   const c = usePalette();
   const body = (
-    <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12, minHeight: 56, paddingVertical: 10 }}>
-      <View style={{ flex: 1, gap: 2 }}>
+    <View
+      style={{
+        flexDirection: 'row',
+        alignItems: 'center',
+        gap: SPACE.inset,
+        minHeight: 56,
+        paddingVertical: SPACE.inset,
+      }}
+    >
+      <View style={{ flex: 1, gap: SPACE.part }}>
         <Text variant="footnote" weight={600} tone="secondary">
           {label}
         </Text>

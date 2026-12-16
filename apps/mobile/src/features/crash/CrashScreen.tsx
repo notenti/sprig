@@ -12,7 +12,7 @@ import { Alert, ScrollView, useColorScheme, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { store, whenReady } from '../../data/store';
 import { ButtonLabel, LineButton } from '../../ui/components';
-import { solid, Text, usePalette } from '../../ui/theme';
+import { solid, Text, usePalette, SPACE } from '../../ui/theme';
 import { emailSupport } from '../settings/feedback';
 import { shareBackup } from '../settings/shareBackup';
 
@@ -72,12 +72,12 @@ export function CrashScreen({ error, retry }: ErrorBoundaryProps) {
         style={{ flex: 1 }}
         contentContainerStyle={{
           flexGrow: 1,
-          paddingTop: insets.top + 8,
-          paddingBottom: insets.bottom + 16,
-          paddingHorizontal: 20,
+          paddingTop: insets.top + SPACE.near,
+          paddingBottom: insets.bottom + SPACE.group,
+          paddingHorizontal: SPACE.screen,
         }}
       >
-        <View style={{ flex: 1, justifyContent: 'center', gap: 12 }}>
+        <View style={{ flex: 1, justifyContent: 'center', gap: SPACE.inset }}>
           <Text variant="largeTitle" weight={700} accessibilityRole="header">
             Something went wrong
           </Text>
@@ -88,7 +88,7 @@ export function CrashScreen({ error, retry }: ErrorBoundaryProps) {
             {error.message}
           </Text>
         </View>
-        <View style={{ gap: 10, paddingTop: 24 }}>
+        <View style={{ gap: SPACE.near, paddingTop: SPACE.apart }}>
           <LineButton
             look={{ kind: 'solid', color: c.ink }}
             onPress={tryAgain}

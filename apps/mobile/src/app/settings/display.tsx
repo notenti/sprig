@@ -24,7 +24,7 @@ import { DateTimeField } from '../../features/editor/Form';
 import { SettingsPage } from '../../features/settings/Page';
 import { startOfDay } from '../../data/queries';
 import { Hairline, Segmented, useNow, Section } from '../../ui/components';
-import { switchColors, Text, usePalette, useReduceMotion } from '../../ui/theme';
+import { switchColors, Text, usePalette, useReduceMotion, SPACE } from '../../ui/theme';
 
 export default function DisplaySettings() {
   const settings = useSettings();
@@ -54,7 +54,7 @@ export default function DisplaySettings() {
           />
         </UnitRow>
         <Reanimated.View layout={move}>
-          <Text variant="footnote" tone="secondary" style={{ marginTop: 2, marginBottom: 12 }}>
+          <Text variant="footnote" tone="secondary" style={{ marginTop: SPACE.part, marginBottom: SPACE.inset }}>
             {APPEARANCE_NOTES[settings.appearance]}
           </Text>
         </Reanimated.View>
@@ -129,7 +129,7 @@ export default function DisplaySettings() {
 function UnitRow({ label, last, children }: { label: string; last?: boolean; children: ReactNode }) {
   return (
     <>
-      <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12, minHeight: 52 }}>
+      <View style={{ flexDirection: 'row', alignItems: 'center', gap: SPACE.inset, minHeight: 52 }}>
         <Text variant="body" weight={500} style={{ flex: 1 }}>
           {label}
         </Text>
@@ -154,7 +154,7 @@ function MidnightHours({ from, to }: { from: number; to: number }) {
     />
   );
   return (
-    <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8, minHeight: 52 }}>
+    <View style={{ flexDirection: 'row', alignItems: 'center', gap: SPACE.near, minHeight: 52 }}>
       <Text variant="body" weight={500} style={{ flex: 1 }}>
         Between
       </Text>

@@ -114,13 +114,17 @@ npm workspaces:
 
 ## Design rules
 
-- All colors, type and glyphs come from `src/ui/palette.ts` and `src/ui/theme.tsx`; the iPhone
-  widgets keep a matching copy in `targets/widget/Theme.swift`. Don't hard-code colors or fonts.
+- All colors, type, space and glyphs come from `src/ui/palette.ts`, `src/ui/space.ts` and `src/ui/theme.tsx`; the
+  iPhone widgets keep a matching copy of the colors and space in `targets/widget/Theme.swift`, and the website's
+  `site.css` one of the space (`npm test` checks both). Don't hard-code colors, fonts or spacing.
 - Building or restyling any UI: follow the `ui` skill (`.claude/skills/ui/SKILL.md`). In short, color goes by
   family (pine left, amber right, heather bottle, pumping and solids, rain pee, bark poop, iris diaper and potty,
   dusk sleep, tide tummy time and bath); glyphs are ink on a badge of that color; actions, a running timer and
   health are ink. Fill strength goes solid (the main tap, through
   `solid()`), tinted, wash, outline (live state only).
+- Space comes from `SPACE` (`src/ui/space.ts`): multiples of 4, picked by how closely two things belong together
+  and closer inside a group than around it (ui skill §4); `npm test` fails on a bare number in a padding, margin
+  or gap.
 - Hairlines between sections, not cards. Sprig's own glyphs (`Icon`, drawn from
   `src/ui/glyphs.ts`), not emoji or system icons, in the UI. Allo for all text. After changing a
   glyph run `node apps/mobile/scripts/glyphs.mts`: it writes the iPhone widget's asset catalog (Control Center's
@@ -132,7 +136,7 @@ npm workspaces:
   makes the app's icon files and the kit in `docs/brand/icon` (its README says what each is for). Never
   edit a generated icon by hand.
 - Motion stays small and must respect Reduce Motion (`docs/motion.md`: `Press`, `Rolling`, named springs and haptic words, checked by `npm test`). Something with more to show unfolds in place (its own
-  surface grows down, its button rolls to its new word), not a sheet from the bottom: ui skill §8.
+  surface grows down, its button rolls to its new word), not a sheet from the bottom: ui skill §9.
 - UI copy is short, plain and sentence case.
 - Sprig is a simple baby tracker, not "a log". In UI copy, website and store text, "log" is only a verb
   ("Log pee", "nothing logged yet"); the screen of past entries is **History**; what two parents share is

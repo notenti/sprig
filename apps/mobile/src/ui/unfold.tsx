@@ -1,4 +1,4 @@
-// Things that unfold in place (ui skill §8): what's held grows its own lower half, and its button rolls to its new
+// Things that unfold in place (ui skill §9): what's held grows its own lower half, and its button rolls to its new
 // word. `Unfold` is a card's half, `UnderPanel` a tile's, `Roll` the word, `useHold` the touch. Everything rides the
 // tiles' spring (src/ui/belt.tsx), a little over and back, and starts to grow under the finger before it opens.
 import { haptic } from './haptics';
@@ -17,7 +17,7 @@ import Reanimated, {
   type SharedValue,
 } from 'react-native-reanimated';
 import { MS, SPRINGS } from './physics';
-import { Icon, TILE, useReduceMotion } from './theme';
+import { Icon, TILE, useReduceMotion, SPACE } from './theme';
 
 /** The tiles' spring: about 6% over, settled in about 420 ms. */
 export const SPRING = SPRINGS.tile;
@@ -301,7 +301,7 @@ export function UnderPanel({
             style={[{ position: 'absolute', top: 0, width: w }, hold]}
             onLayout={(e) => setContent(e.nativeEvent.layout.height)}
           >
-            <View style={{ marginTop: NECK, padding: 14, gap: 10 }}>{children}</View>
+            <View style={{ marginTop: NECK, padding: SPACE.group, gap: SPACE.near }}>{children}</View>
           </Reanimated.View>
         )}
       </Reanimated.View>

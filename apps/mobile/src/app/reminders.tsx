@@ -19,7 +19,7 @@ import { useMedicineReminder } from '../reminders/MedicineReminderSwitch';
 import { allowReminders, useNotificationsDenied } from '../reminders/permission';
 import { plannedReminders } from '../reminders/schedule';
 import { ButtonLabel, Choices, Hairline, LineButton, Section, SectionHead, useNow } from '../ui/components';
-import { Icon, switchColors, Text, usePalette } from '../ui/theme';
+import { Icon, switchColors, Text, usePalette, SPACE, ROW_TEXT } from '../ui/theme';
 
 export default function RemindersScreen() {
   const { divider, scrollProps } = useHeaderDivider();
@@ -68,9 +68,12 @@ export default function RemindersScreen() {
   return (
     <View style={{ flex: 1, backgroundColor: c.paper }}>
       <ScreenHeader divider={divider} title="Reminders" />
-      <ScrollView {...scrollProps} contentContainerStyle={{ paddingHorizontal: 20, paddingBottom: 40 }}>
+      <ScrollView
+        {...scrollProps}
+        contentContainerStyle={{ paddingHorizontal: SPACE.screen, paddingBottom: SPACE.end }}
+      >
         {denied && (
-          <View style={{ paddingTop: 12, gap: 10 }}>
+          <View style={{ paddingTop: SPACE.inset, gap: SPACE.near }}>
             <SectionHead
               title="Notifications are off"
               sub="Reminders here won’t go off until notifications for Sprig are allowed."
@@ -132,7 +135,7 @@ export default function RemindersScreen() {
                 style={{
                   flexDirection: 'row',
                   alignItems: 'center',
-                  gap: 8,
+                  gap: SPACE.near,
                   minHeight: 44,
                 }}
               >
@@ -164,9 +167,9 @@ export default function RemindersScreen() {
           />
         </Group>
 
-        <View style={{ paddingTop: 24 }}>
+        <View style={{ paddingTop: SPACE.apart }}>
           <Hairline />
-          <View style={{ height: 18 }} />
+          <View style={{ height: SPACE.section }} />
           <SectionHead title="Coming up" />
           {upcoming.length === 0 ? (
             <Text variant="subheadline" tone="secondary">
@@ -180,8 +183,8 @@ export default function RemindersScreen() {
                   style={{
                     flexDirection: 'row',
                     alignItems: 'center',
-                    gap: 10,
-                    paddingVertical: 10,
+                    gap: SPACE.near,
+                    paddingVertical: SPACE.inset,
                   }}
                   accessible
                 >
@@ -210,7 +213,7 @@ export default function RemindersScreen() {
 /** What a row of choices sets, above it. */
 function Caption({ children }: { children: string }) {
   return (
-    <Text variant="footnote" tone="secondary" style={{ marginBottom: -4 }}>
+    <Text variant="footnote" tone="secondary" style={{ marginBottom: -SPACE.part }}>
       {children}
     </Text>
   );
@@ -239,7 +242,7 @@ function Group({
         <Switch accessibilityLabel={`${title} reminder`} value={on} onValueChange={onToggle} {...switchColors(c, on)} />
       }
     >
-      {on && <View style={{ gap: 10 }}>{children}</View>}
+      {on && <View style={{ gap: SPACE.near }}>{children}</View>}
     </Section>
   );
 }
@@ -251,17 +254,17 @@ function OneOff({ reminders, now }: { reminders: readonly Reminder[]; now: numbe
   const sharing = useSharing();
   const soon = reminders.filter((x) => x.at > now);
   return (
-    <View style={{ paddingTop: 8 }}>
+    <View style={{ paddingTop: SPACE.near }}>
       <SectionHead title="One-off" sub={soon.length ? undefined : 'None set'} />
       {soon.map((x, i) => (
         <View key={x.id}>
-          {i > 0 && <Hairline inset={58} />}
+          {i > 0 && <Hairline inset={ROW_TEXT} />}
           <View
             style={{
               flexDirection: 'row',
               alignItems: 'center',
-              gap: 14,
-              paddingVertical: 10,
+              gap: SPACE.inset,
+              paddingVertical: SPACE.inset,
             }}
           >
             <View
@@ -276,7 +279,7 @@ function OneOff({ reminders, now }: { reminders: readonly Reminder[]; now: numbe
             >
               <Icon name="bell" role="lead" text="body" color={c.ink} />
             </View>
-            <View style={{ flex: 1, gap: 2 }}>
+            <View style={{ flex: 1, gap: SPACE.part }}>
               <Text variant="subheadline" weight={600} numberOfLines={1}>
                 {x.title || 'Reminder'}
               </Text>
@@ -314,10 +317,10 @@ function OneOff({ reminders, now }: { reminders: readonly Reminder[]; now: numbe
           </View>
         </View>
       ))}
-      <LineButton style={{ marginTop: 12 }} onPress={() => router.push('/reminder')}>
+      <LineButton style={{ marginTop: SPACE.inset }} onPress={() => router.push('/reminder')}>
         <ButtonLabel title="Add a reminder" glyph="plus" center />
       </LineButton>
-      <Text variant="footnote" tone="secondary" style={{ paddingTop: 10 }}>
+      <Text variant="footnote" tone="secondary" style={{ paddingTop: SPACE.near }}>
         {sharing.household
           ? 'Shared: they show and go off on every phone in the household.'
           : 'Once you share with a partner, they show and go off on every phone in the household.'}{' '}

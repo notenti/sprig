@@ -19,7 +19,7 @@ import {
 } from '../../sync/caregivers';
 import { SharingError, useSharing } from '../../sync/session';
 import { ButtonLabel, Hairline, LineButton, Section, Segmented, useNow } from '../../ui/components';
-import { Icon, solid, Text, usePalette } from '../../ui/theme';
+import { Icon, solid, Text, usePalette, SPACE } from '../../ui/theme';
 
 const day = (t: number) => new Date(t).toLocaleDateString([], { month: 'short', day: 'numeric' });
 
@@ -112,7 +112,7 @@ export default function Caregivers() {
       intro="A link for someone who looks after the baby, like a grandparent or a sitter. They see the last two days and log feeds and diapers, with no app or account. Each link works for 30 days."
     >
       <Section title="New link">
-        <View style={{ gap: 8 }}>
+        <View style={{ gap: SPACE.near }}>
           <TextField
             value={name}
             onChangeText={setName}
@@ -161,7 +161,7 @@ export default function Caregivers() {
         </Section>
       )}
       {failed && (
-        <Text variant="footnote" tone="secondary" style={{ paddingTop: 12 }}>
+        <Text variant="footnote" tone="secondary" style={{ paddingTop: SPACE.inset }}>
           Couldn’t load the links. Check the connection.
         </Text>
       )}
@@ -204,12 +204,12 @@ function LinkRow({
         style={{
           flexDirection: 'row',
           alignItems: 'center',
-          gap: 14,
+          gap: SPACE.inset,
           minHeight: 56,
-          paddingVertical: 11,
+          paddingVertical: SPACE.inset,
         }}
       >
-        <View style={{ flex: 1, gap: 2 }}>
+        <View style={{ flex: 1, gap: SPACE.part }}>
           <Text variant="subheadline" weight={600}>
             {link.name}
           </Text>

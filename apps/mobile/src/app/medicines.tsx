@@ -8,7 +8,7 @@ import { isInUse, medicineSummary, useMedicines, type Medicine } from '../data/m
 import { SettingsPage } from '../features/settings/Page';
 import { MedicineReminderSwitch } from '../reminders/MedicineReminderSwitch';
 import { ButtonLabel, Hairline, LineButton, Section, SectionHead } from '../ui/components';
-import { Icon, Text, usePalette } from '../ui/theme';
+import { Icon, Text, usePalette, SPACE, GLYPH_ROW_TEXT } from '../ui/theme';
 
 export default function Medicines() {
   const all = useMedicines();
@@ -23,17 +23,17 @@ export default function Medicines() {
       title="Medicines"
       intro="Set a medicine up once and it's one tap to give, on both phones when you share."
     >
-      <View style={{ paddingTop: 20 }}>
+      <View style={{ paddingTop: SPACE.section }}>
         <SectionHead title={whose} />
         {inUse.length === 0 && (
-          <Text variant="subheadline" tone="secondary" style={{ paddingBottom: 12 }}>
+          <Text variant="subheadline" tone="secondary" style={{ paddingBottom: SPACE.inset }}>
             None yet.
           </Text>
         )}
         {inUse.map((m, i) => (
           <MedicineRow key={m.id} m={m} first={i === 0} />
         ))}
-        <LineButton style={{ marginTop: 12 }} onPress={() => router.push('/medicine')}>
+        <LineButton style={{ marginTop: SPACE.inset }} onPress={() => router.push('/medicine')}>
           <ButtonLabel title="Add a medicine" glyph="plus" center />
         </LineButton>
       </View>
@@ -43,12 +43,12 @@ export default function Medicines() {
           title="Remind me"
           sub="On this phone, when a dose is due"
           action={<MedicineReminderSwitch label="Remind me when a dose is due" />}
-          top={28}
+          top={SPACE.apart}
         />
       )}
 
       {finished.length > 0 && (
-        <View style={{ paddingTop: 28 }}>
+        <View style={{ paddingTop: SPACE.apart }}>
           <SectionHead title="Finished" sub="Off the list. Their doses are still in History." />
           {finished.map((m, i) => (
             <MedicineRow key={m.id} m={m} first={i === 0} />
@@ -65,7 +65,7 @@ function MedicineRow({ m, first }: { m: Medicine; first: boolean }) {
   const done = !isInUse(m);
   return (
     <>
-      {!first && <Hairline inset={38} />}
+      {!first && <Hairline inset={GLYPH_ROW_TEXT} />}
       <Press
         give="fade"
         onPress={() => router.push({ pathname: '/medicine', params: { id: m.id } })}
@@ -75,13 +75,13 @@ function MedicineRow({ m, first }: { m: Medicine; first: boolean }) {
         style={{
           flexDirection: 'row',
           alignItems: 'center',
-          gap: 14,
+          gap: SPACE.inset,
           minHeight: 56,
-          paddingVertical: 8,
+          paddingVertical: SPACE.near,
         }}
       >
         <Icon name="medicine" role="lead" color={done ? c.tertiary : c.ink} />
-        <View style={{ flex: 1, gap: 2 }}>
+        <View style={{ flex: 1, gap: SPACE.part }}>
           <Text variant="body" weight={500} color={done ? c.secondary : c.ink} numberOfLines={1}>
             {m.name}
           </Text>

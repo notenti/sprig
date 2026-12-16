@@ -1,4 +1,4 @@
-// What Today's running things show when they unfold in place (ui skill §8): when it started, on the ruler, and for a
+// What Today's running things show when they unfold in place (ui skill §9): when it started, on the ruler, and for a
 // sleep how it's going and where. Everything here saves the moment it's changed.
 import { useState } from 'react';
 import { View } from 'react-native';
@@ -9,7 +9,7 @@ import { SLEEP_PLACES, SLEEP_QUALITIES, type EventEntry } from '../../data/schem
 import * as Tracker from '../../data/tracker';
 import { Choices, TimeRuler } from '../../ui/components';
 import { haptic } from '../../ui/haptics';
-import { solid, Text, usePalette } from '../../ui/theme';
+import { solid, Text, usePalette, SPACE } from '../../ui/theme';
 import type { Surface } from '../../ui/unfold';
 
 const MINUTE = 60_000;
@@ -63,7 +63,7 @@ export function Line({ left, right, surface }: { left: string; right?: string; s
         flexDirection: 'row',
         justifyContent: 'space-between',
         alignItems: 'baseline',
-        gap: 8,
+        gap: SPACE.near,
       }}
     >
       <Text
@@ -89,7 +89,9 @@ export function Line({ left, right, surface }: { left: string; right?: string; s
 export function TimerUnfold({ running, surface }: { running: EventEntry; surface: Surface }) {
   const sleep = running.kind === 'sleep';
   return (
-    <View style={{ paddingHorizontal: 14, paddingTop: 4, paddingBottom: 14, gap: 12 }}>
+    <View
+      style={{ paddingHorizontal: SPACE.group, paddingTop: SPACE.part, paddingBottom: SPACE.group, gap: SPACE.inset }}
+    >
       <StartedRuler
         at={running.at}
         earlier={sleep ? 'Fell asleep earlier' : 'Started earlier'}
@@ -98,7 +100,7 @@ export function TimerUnfold({ running, surface }: { running: EventEntry; surface
       />
       {sleep && (
         <>
-          <View style={{ gap: 6 }}>
+          <View style={{ gap: SPACE.near }}>
             <Line left="How it’s going" surface={surface} />
             <Choices
               surface={surface}
@@ -115,7 +117,7 @@ export function TimerUnfold({ running, surface }: { running: EventEntry; surface
               }))}
             />
           </View>
-          <View style={{ gap: 6 }}>
+          <View style={{ gap: SPACE.near }}>
             <Line left="Where" surface={surface} />
             <Choices
               surface={surface}

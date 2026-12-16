@@ -36,7 +36,7 @@ import { ButtonLabel, LineButton, SectionHead, useNow } from '../../ui/component
 import { CountdownRing } from '../../ui/countdown';
 import { haptic } from '../../ui/haptics';
 import { tint } from '../../ui/palette';
-import { Icon, sideColor, solid, Text, TILE, usePalette, useReduceMotion, type Glyph } from '../../ui/theme';
+import { Icon, sideColor, solid, Text, TILE, usePalette, useReduceMotion, type Glyph, SPACE } from '../../ui/theme';
 import type { Palette } from '../../ui/palette';
 import { TimerFace } from './TimerFace';
 import { EarlierPanel, StartedRuler, type Pick } from './Unfolds';
@@ -121,10 +121,10 @@ export function FeedSection(p: Props) {
 function RunningActions(p: { onDone: () => void; doneHint: string; onDiscard: () => void; discardLabel: string }) {
   const c = usePalette();
   return (
-    <View style={{ flexDirection: 'row', gap: 8 }}>
+    <View style={{ flexDirection: 'row', gap: SPACE.near }}>
       <LineButton
         look={{ kind: 'solid', color: c.ink }}
-        style={{ minHeight: 44, paddingHorizontal: 16, borderRadius: 10 }}
+        style={{ minHeight: 44, paddingHorizontal: SPACE.group, borderRadius: 10 }}
         onPress={p.onDone}
         accessibilityHint={p.doneHint}
       >
@@ -171,12 +171,12 @@ function NextSide({ lastFeed, onGone }: { lastFeed: FeedEntry; onGone: () => voi
   return (
     <LineButton
       look={{ kind: 'tinted', colors: [sideColor(c, side)] }}
-      style={{ minHeight: 44, paddingHorizontal: 14, borderRadius: 10 }}
+      style={{ minHeight: 44, paddingHorizontal: SPACE.group, borderRadius: 10 }}
       onPress={swap}
       accessibilityLabel={`Next feed starts on ${sideName(side).toLowerCase()}`}
       accessibilityHint={`Switches the next feed to ${sideName(other(side)).toLowerCase()}`}
     >
-      <View style={{ flexDirection: 'row', alignItems: 'center', gap: 7 }}>
+      <View style={{ flexDirection: 'row', alignItems: 'center', gap: SPACE.part }}>
         {!reduce && <CountdownRing left={left} ink={c.ink} track={c.hairline} />}
         <Roll index={side === 'left' ? 0 : 1} items={[label('left'), label('right')]} />
       </View>
@@ -565,7 +565,7 @@ function FeedFace({
     borderRadius: TILE,
     alignItems: 'center' as const,
     justifyContent: 'center' as const,
-    gap: 4,
+    gap: SPACE.part,
   };
   if (t.kind === 'bottle')
     return (
@@ -594,8 +594,8 @@ function FeedFace({
           {
             flexDirection: 'row',
             justifyContent: 'flex-start',
-            gap: 10,
-            paddingHorizontal: 16,
+            gap: SPACE.near,
+            paddingHorizontal: SPACE.group,
           },
         ]}
       >
@@ -647,8 +647,8 @@ function TileFace({
         flex: 1,
         flexDirection: 'row',
         alignItems: 'center',
-        paddingHorizontal: 14,
-        paddingVertical: 12,
+        paddingHorizontal: SPACE.group,
+        paddingVertical: SPACE.inset,
       }}
     >
       <TimerFace glyph="nursing" title={sideName(side)} seconds={seconds} ink={ink} />
@@ -728,8 +728,8 @@ function BottleTile({ bottle }: { bottle: EventEntry }) {
               minHeight: TILE_H,
               flexDirection: 'row',
               alignItems: 'center',
-              paddingHorizontal: 14,
-              paddingVertical: 12,
+              paddingHorizontal: SPACE.group,
+              paddingVertical: SPACE.inset,
             }}
           >
             <View style={{ flex: 1 }}>

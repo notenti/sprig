@@ -9,7 +9,7 @@ import { age } from '../../data/format';
 import * as Tracker from '../../data/tracker';
 import { TextField } from '../editor/Form';
 import { ButtonLabel, Hairline, LineButton } from '../../ui/components';
-import { Icon, solid, Text, useGlyphSize, usePalette } from '../../ui/theme';
+import { Icon, solid, Text, useGlyphSize, usePalette, SPACE } from '../../ui/theme';
 import { babyTitle } from './BabySwitcher';
 
 export function BabyList() {
@@ -46,7 +46,7 @@ export function BabyList() {
   return (
     <View>
       {babies.length > 1 && (
-        <Text variant="subheadline" tone="secondary" style={{ paddingBottom: 4 }}>
+        <Text variant="subheadline" tone="secondary" style={{ paddingBottom: SPACE.part }}>
           Each baby has its own log. This phone shows the one with the check; Today’s title switches between them.
         </Text>
       )}
@@ -56,7 +56,7 @@ export function BabyList() {
         return (
           <View key={b.id ?? 'first'}>
             {i > 0 && <Hairline />}
-            <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
+            <View style={{ flexDirection: 'row', alignItems: 'center', gap: SPACE.near }}>
               <Press
                 give="fade"
                 onPress={() => switchBaby(b.id)}
@@ -67,12 +67,12 @@ export function BabyList() {
                   flex: 1,
                   flexDirection: 'row',
                   alignItems: 'center',
-                  gap: 10,
-                  paddingVertical: 12,
+                  gap: SPACE.near,
+                  paddingVertical: SPACE.inset,
                 }}
               >
                 <View style={{ width: checkSize }}>{shown && <Icon name="check" role="lead" color={c.ink} />}</View>
-                <View style={{ flex: 1, gap: 2 }}>
+                <View style={{ flex: 1, gap: SPACE.part }}>
                   <Text variant="body" weight={shown ? 600 : 400}>
                     {title}
                   </Text>
@@ -103,9 +103,9 @@ export function BabyList() {
           </View>
         );
       })}
-      <View style={{ paddingTop: 12 }}>
+      <View style={{ paddingTop: SPACE.inset }}>
         {adding ? (
-          <View style={{ gap: 10 }}>
+          <View style={{ gap: SPACE.near }}>
             <TextField
               value={name}
               onChangeText={setName}
@@ -115,7 +115,7 @@ export function BabyList() {
               accessibilityLabel="New baby's name"
               onSubmitEditing={add}
             />
-            <View style={{ flexDirection: 'row', gap: 10 }}>
+            <View style={{ flexDirection: 'row', gap: SPACE.near }}>
               <LineButton style={{ flex: 1 }} onPress={() => setAdding(false)}>
                 <ButtonLabel title="Cancel" center />
               </LineButton>

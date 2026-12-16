@@ -24,7 +24,7 @@ import {
 } from '../features/editor/Form';
 import { ButtonLabel, LineButton, Segmented, useNow } from '../ui/components';
 import { haptic } from '../ui/haptics';
-import { Icon, Text, usePalette } from '../ui/theme';
+import { Icon, Text, usePalette, SPACE } from '../ui/theme';
 
 type When = 'asNeeded' | 'scheduled';
 type Length = 'ongoing' | 'days';
@@ -154,14 +154,14 @@ export default function MedicineSheet() {
                     accessibilityRole="button"
                     accessibilityLabel={`Remove ${timeOfDay(m)}`}
                     hitSlop={8}
-                    style={{ padding: 6 }}
+                    style={{ padding: SPACE.near }}
                   >
                     <Icon name="close" text="subheadline" color={c.secondary} />
                   </Press>
                 )}
               </Row>
             ))}
-            <LineButton style={{ marginTop: 12 }} onPress={() => setTimes([...times, nextTime(times)])}>
+            <LineButton style={{ marginTop: SPACE.inset }} onPress={() => setTimes([...times, nextTime(times)])}>
               <ButtonLabel title="Add a time" glyph="plus" center />
             </LineButton>
           </Section>
@@ -204,7 +204,7 @@ export default function MedicineSheet() {
       )}
 
       {existing && (
-        <View style={{ paddingTop: 28, gap: 8 }}>
+        <View style={{ paddingTop: SPACE.apart, gap: SPACE.near }}>
           <LineButton
             onPress={() => {
               Tracker.updateMedicine(existing.id, {

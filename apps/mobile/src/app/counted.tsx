@@ -12,7 +12,7 @@ import { EntryRow, showEntry } from '../features/EntryRow';
 import { ScreenHeader, useHeaderDivider } from '../features/timeline/Clock';
 import { Hairline, useNow } from '../ui/components';
 import { Press } from '../ui/press';
-import { Icon, Text, usePalette } from '../ui/theme';
+import { Icon, Text, usePalette, SPACE, ROW_TEXT } from '../ui/theme';
 
 const TITLES: Record<CountedView, { title: string; none: string }> = {
   feeds: { title: 'Feeds', none: 'No feeds yet today.' },
@@ -54,28 +54,36 @@ export default function CountedScreen() {
   return (
     <View style={{ flex: 1, backgroundColor: c.paper }}>
       <ScreenHeader divider={divider} title={title} />
-      <Text variant="subheadline" tone="secondary" figures style={{ paddingHorizontal: 20, paddingBottom: 12 }}>
+      <Text
+        variant="subheadline"
+        tone="secondary"
+        figures
+        style={{ paddingHorizontal: SPACE.screen, paddingBottom: SPACE.inset }}
+      >
         {figure ? `${figure} since midnight` : 'Since midnight'}
       </Text>
-      <ScrollView {...scrollProps} contentContainerStyle={{ paddingHorizontal: 20, paddingBottom: 32 }}>
+      <ScrollView
+        {...scrollProps}
+        contentContainerStyle={{ paddingHorizontal: SPACE.screen, paddingBottom: SPACE.end }}
+      >
         {entries.length === 0 ? (
-          <Text variant="subheadline" tone="secondary" style={{ paddingVertical: 24 }}>
+          <Text variant="subheadline" tone="secondary" style={{ paddingVertical: SPACE.apart }}>
             {none}
           </Text>
         ) : (
           entries.map((e, i) => (
             <View key={e.id}>
-              {i > 0 && <Hairline inset={58} />}
+              {i > 0 && <Hairline inset={ROW_TEXT} />}
               <EntryRow e={e} now={now} open={showEntry} />
             </View>
           ))
         )}
         {overnight && (
-          <Text variant="footnote" tone="secondary" style={{ paddingTop: 8 }}>
+          <Text variant="footnote" tone="secondary" style={{ paddingTop: SPACE.near }}>
             The sleep from last night counts from midnight.
           </Text>
         )}
-        <View style={{ paddingTop: 16 }}>
+        <View style={{ paddingTop: SPACE.group }}>
           <Hairline />
           <Press
             give="fade"
@@ -85,9 +93,9 @@ export default function CountedScreen() {
             style={{
               flexDirection: 'row',
               alignItems: 'center',
-              gap: 4,
+              gap: SPACE.part,
               minHeight: 44,
-              marginTop: 8,
+              marginTop: SPACE.near,
             }}
           >
             <Text variant="subheadline" weight={600} color={c.ink}>

@@ -16,7 +16,7 @@ import { haptic } from '../../ui/haptics';
 import { pressedSolid, tint, type Palette } from '../../ui/palette';
 import { Press } from '../../ui/press';
 import { DiaperGlyph } from '../../ui/components';
-import { Icon, solid, Text, TILE, usePalette } from '../../ui/theme';
+import { Icon, solid, Text, TILE, usePalette, SPACE } from '../../ui/theme';
 import { Unfold, type Surface } from '../../ui/unfold';
 import { draftLength, SHORTEST_SLEEP, type AddKind, type Draft } from './adding';
 
@@ -129,8 +129,8 @@ export function DraftCard({
   const span = spanOf(live);
   const canSave = live.kind !== 'feed' || live.left + live.right > 0;
   return (
-    <View style={{ marginVertical: 4, borderRadius: TILE, backgroundColor: card.fill, overflow: 'hidden' }}>
-      <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12, padding: 10 }}>
+    <View style={{ marginVertical: SPACE.part, borderRadius: TILE, backgroundColor: card.fill, overflow: 'hidden' }}>
+      <View style={{ flexDirection: 'row', alignItems: 'center', gap: SPACE.inset, padding: SPACE.inset }}>
         <View style={{ width: 56 }}>
           <Text variant="subheadline" weight={700} figures numberOfLines={1} adjustsFontSizeToFit color={card.ink}>
             {time(live.start)}
@@ -158,7 +158,7 @@ export function DraftCard({
             <Icon name={look.glyph} role="solo" text="subheadline" color={c.ink} filled={look.filled} />
           )}
         </View>
-        <View style={{ flex: 1, gap: 2 }} accessible accessibilityLabel={`${what}, ${when}, not saved yet`}>
+        <View style={{ flex: 1, gap: SPACE.part }} accessible accessibilityLabel={`${what}, ${when}, not saved yet`}>
           <Text variant="subheadline" weight={600} figures color={card.ink}>
             {what}
           </Text>
@@ -179,7 +179,7 @@ export function DraftCard({
           }}
           style={{
             minHeight: 44,
-            paddingHorizontal: 18,
+            paddingHorizontal: SPACE.screen,
             borderRadius: 22,
             justifyContent: 'center',
             backgroundColor: c.night ? 'transparent' : c.paper,
@@ -193,7 +193,14 @@ export function DraftCard({
         </Press>
       </View>
       <Unfold open>
-        <View style={{ paddingHorizontal: 14, paddingTop: 2, paddingBottom: 14, gap: 10 }}>
+        <View
+          style={{
+            paddingHorizontal: SPACE.group,
+            paddingTop: SPACE.part,
+            paddingBottom: SPACE.group,
+            gap: SPACE.near,
+          }}
+        >
           {live.kind === 'sleep' ? (
             <View style={{ flexDirection: 'row', justifyContent: 'space-between' }}>
               <Stepper
@@ -225,7 +232,7 @@ export function DraftCard({
                 more={() => step('start', 5 * MIN)}
               />
               {live.kind === 'feed' && len > 0 && (
-                <Text variant="footnote" figures color={card.ink} style={{ opacity: 0.75, paddingBottom: 8 }}>
+                <Text variant="footnote" figures color={card.ink} style={{ opacity: 0.75, paddingBottom: SPACE.near }}>
                   Done by {time(span.start + len)}
                 </Text>
               )}
@@ -278,7 +285,7 @@ export function DraftCard({
               onChange={(type) => set({ ...draft, type })}
             />
           )}
-          <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8, marginTop: 4 }}>
+          <View style={{ flexDirection: 'row', alignItems: 'center', gap: SPACE.near, marginTop: SPACE.part }}>
             <Text variant="footnote" color={card.ink} style={{ flex: 1, opacity: 0.75 }}>
               {live.kind === 'sleep'
                 ? 'Drag an end or the bar. Slow down for single minutes.'
@@ -292,7 +299,7 @@ export function DraftCard({
               fill={{ rest: tint(card.ink), pressed: tint(card.ink, true) }}
               style={{
                 minHeight: 40,
-                paddingHorizontal: 14,
+                paddingHorizontal: SPACE.group,
                 borderRadius: 20,
                 justifyContent: 'center',
                 backgroundColor: tint(card.ink),
@@ -388,12 +395,12 @@ function Choices<T extends string>({
 }) {
   const c = usePalette();
   return (
-    <View style={{ gap: 6, marginTop: 4 }}>
+    <View style={{ gap: SPACE.near, marginTop: SPACE.part }}>
       <Text variant="footnote" weight={600} color={surface.ink} style={{ opacity: 0.75 }}>
         {label}
       </Text>
       <View
-        style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}
+        style={{ flexDirection: 'row', flexWrap: 'wrap', gap: SPACE.near }}
         accessibilityRole="radiogroup"
         accessibilityLabel={label}
       >
@@ -413,7 +420,7 @@ function Choices<T extends string>({
               fill={{ rest: fill, pressed: on ? fill : tint(surface.ink, true) }}
               style={{
                 minHeight: 40,
-                paddingHorizontal: 14,
+                paddingHorizontal: SPACE.group,
                 borderRadius: 20,
                 justifyContent: 'center',
                 backgroundColor: fill,
@@ -455,11 +462,11 @@ function Stepper({
 }) {
   const [l, m] = arrows === 'time' ? ['earlier', 'later'] : ['less', 'more'];
   return (
-    <View style={{ gap: 4, alignItems: right ? 'flex-end' : 'flex-start' }}>
+    <View style={{ gap: SPACE.part, alignItems: right ? 'flex-end' : 'flex-start' }}>
       <Text variant="footnote" weight={600} color={surface.ink} style={{ opacity: 0.75 }}>
         {title}
       </Text>
-      <View style={{ flexDirection: 'row', alignItems: 'center', gap: 4 }}>
+      <View style={{ flexDirection: 'row', alignItems: 'center', gap: SPACE.part }}>
         <Arrow glyph="previous" label={`${title} ${unit} ${l}`} onPress={less} surface={surface} />
         <Text variant="callout" weight={700} figures color={surface.ink} style={{ minWidth: 76, textAlign: 'center' }}>
           {value}
@@ -696,7 +703,7 @@ function TimeRuler({
       // The arrows above are the way in without dragging.
       accessibilityElementsHidden
       importantForAccessibility="no-hide-descendants"
-      style={{ height: 64, marginTop: 14 }}
+      style={{ height: 64, marginTop: SPACE.group }}
     >
       {width > 0 && (
         <>
@@ -736,7 +743,7 @@ function TimeRuler({
                 alignItems: 'center',
               }}
             >
-              <View style={{ paddingHorizontal: 8, borderRadius: 9, backgroundColor: ink }}>
+              <View style={{ paddingHorizontal: SPACE.near, borderRadius: 9, backgroundColor: ink }}>
                 <Text variant="caption" weight={700} figures color={c.night ? c.paper : surface.fill}>
                   {held.step} min
                 </Text>

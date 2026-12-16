@@ -14,7 +14,7 @@ import { addDays, startOfDay } from '../../data/queries';
 import { mixed, type SharedTween, useSharedTween } from '../../ui/motion';
 import { volume } from '../../data/units';
 import { PillButton, Section } from '../../ui/components';
-import { Text, usePalette } from '../../ui/theme';
+import { Text, usePalette, SPACE } from '../../ui/theme';
 import { Stat } from '../today/Upcoming';
 import { lighter, number } from './charts';
 import { over } from '../../ui/palette';
@@ -583,14 +583,14 @@ function MiniBars({
   const today = startOfDay(now);
   const slot = bw + gap;
   return (
-    <View style={{ paddingBottom: 12 }}>
+    <View style={{ paddingBottom: SPACE.inset }}>
       <View
         style={{
           flexDirection: 'row',
           justifyContent: 'space-between',
           alignItems: 'baseline',
-          paddingBottom: 6,
-          gap: 8,
+          paddingBottom: SPACE.near,
+          gap: SPACE.near,
         }}
       >
         <Text variant="footnote" tone="secondary" style={{ flexShrink: 1 }}>
@@ -674,9 +674,9 @@ function MiniBars({
           })}
       </View>
       {keys && (
-        <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 14, paddingTop: 2 }}>
+        <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: SPACE.inset, paddingTop: SPACE.part }}>
           {keys.map((k) => (
-            <View key={k.title} style={{ flexDirection: 'row', alignItems: 'center', gap: 5 }}>
+            <View key={k.title} style={{ flexDirection: 'row', alignItems: 'center', gap: SPACE.part }}>
               <View style={{ width: 10, height: 10, borderRadius: 3, backgroundColor: k.color }} />
               <Text variant="caption" tone="secondary">
                 {k.title}
@@ -751,7 +751,7 @@ function Compare({ title, rows }: { title: string; rows: { value: number; color:
   const max = Math.max(...rows.map((r) => r.value));
   return (
     <View
-      style={{ paddingBottom: 16, gap: 6 }}
+      style={{ paddingBottom: SPACE.group, gap: SPACE.near }}
       accessible
       accessibilityLabel={`${title}: ${rows.map((r) => r.label).join(', ')}`}
     >
@@ -759,7 +759,7 @@ function Compare({ title, rows }: { title: string; rows: { value: number; color:
         {title}
       </Text>
       {rows.map((r) => (
-        <View key={r.label} style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
+        <View key={r.label} style={{ flexDirection: 'row', alignItems: 'center', gap: SPACE.near }}>
           <View style={{ flex: 1, flexDirection: 'row' }}>
             <View style={{ flex: r.value / max, height: 16, borderRadius: 4, backgroundColor: r.color }} />
             <View style={{ flex: 1 - r.value / max }} />
@@ -795,11 +795,13 @@ function ShareBar({
   const pct = (n: number) => `${Math.round((n / total) * 100)}%`;
   return (
     <View
-      style={{ paddingBottom: 16 }}
+      style={{ paddingBottom: SPACE.group }}
       accessible
       accessibilityLabel={`${title}, ${of.toLowerCase()}: ${shown.map((x) => `${pct(x.count)} ${x.label}`).join(', ')}`}
     >
-      <View style={{ flexDirection: 'row', justifyContent: 'space-between', paddingBottom: 6, gap: 8 }}>
+      <View
+        style={{ flexDirection: 'row', justifyContent: 'space-between', paddingBottom: SPACE.near, gap: SPACE.near }}
+      >
         <Text variant="footnote" tone="secondary">
           {title}
         </Text>
@@ -807,12 +809,20 @@ function ShareBar({
           {of}
         </Text>
       </View>
-      <View style={{ flexDirection: 'row', height: 16, gap: 2, borderRadius: 4, overflow: 'hidden' }}>
+      <View style={{ flexDirection: 'row', height: 16, gap: SPACE.part, borderRadius: 4, overflow: 'hidden' }}>
         {shown.map((x, k) => (
           <View key={x.label} style={{ flex: x.count, backgroundColor: lighter(color, steps[k], c.paper) }} />
         ))}
       </View>
-      <View style={{ flexDirection: 'row', flexWrap: 'wrap', columnGap: 14, rowGap: 2, paddingTop: 6 }}>
+      <View
+        style={{
+          flexDirection: 'row',
+          flexWrap: 'wrap',
+          columnGap: SPACE.inset,
+          rowGap: SPACE.part,
+          paddingTop: SPACE.near,
+        }}
+      >
         {shown.map((x) => (
           <Text key={x.label} variant="footnote" tone="secondary" figures>
             <Text variant="footnote" weight={600} figures>
@@ -850,7 +860,7 @@ function WeekByWeek({ weeks, now, open }: { weeks: B.Week[]; now: number; open: 
   return (
     <>
       <Section top={0} title="Week by week" sub="A day, on average, over the days logged" />
-      <View style={{ flexDirection: 'row', alignItems: 'flex-end', paddingBottom: 8 }}>
+      <View style={{ flexDirection: 'row', alignItems: 'flex-end', paddingBottom: SPACE.near }}>
         <Text variant="caption" weight={600} tone="secondary" style={{ flex: flex[0] }}>
           {weeks[0].age !== null ? 'Age' : 'From'}
         </Text>
@@ -883,7 +893,7 @@ function WeekByWeek({ weeks, now, open }: { weeks: B.Week[]; now: number; open: 
               flexDirection: 'row',
               alignItems: 'center',
               minHeight: 48,
-              paddingVertical: 6,
+              paddingVertical: SPACE.near,
               borderTopWidth: StyleSheet.hairlineWidth,
               borderTopColor: c.hairline,
             }}
@@ -916,11 +926,11 @@ function WeekByWeek({ weeks, now, open }: { weeks: B.Week[]; now: number; open: 
           </Press>
         );
       })}
-      <View style={{ height: 16 }} />
+      <View style={{ height: SPACE.group }} />
     </>
   );
 }
 
 function Tiles({ children }: { children: React.ReactNode }) {
-  return <View style={{ flexDirection: 'row', gap: 8, paddingBottom: 16 }}>{children}</View>;
+  return <View style={{ flexDirection: 'row', gap: SPACE.near, paddingBottom: SPACE.group }}>{children}</View>;
 }

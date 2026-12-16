@@ -14,7 +14,7 @@ import { useBabies } from '../../data/babies';
 import { useMilkBags } from '../../data/milkBags';
 import { Hairline } from '../../ui/components';
 import { tint } from '../../ui/palette';
-import { CORNER, Icon, Text, usePalette, useReduceMotion, type Glyph } from '../../ui/theme';
+import { CORNER, Icon, Text, usePalette, useReduceMotion, type Glyph, SPACE } from '../../ui/theme';
 
 const DrawerContext = createContext<{ open: () => void }>({ open: () => undefined });
 
@@ -131,8 +131,8 @@ export function DrawerProvider({ children }: { children: ReactNode }) {
                   left: 0,
                   width,
                   backgroundColor: c.paper,
-                  paddingTop: insets.top + 16,
-                  paddingBottom: insets.bottom + 8,
+                  paddingTop: insets.top + SPACE.group,
+                  paddingBottom: insets.bottom + SPACE.near,
                 },
                 sheet,
               ]}
@@ -142,23 +142,23 @@ export function DrawerProvider({ children }: { children: ReactNode }) {
                 weight={700}
                 accessibilityRole="header"
                 numberOfLines={1}
-                style={{ paddingHorizontal: 24, marginBottom: 16 }}
+                style={{ paddingHorizontal: SPACE.apart, marginBottom: SPACE.group }}
               >
                 {name || 'Sprig'}
               </Text>
               <Place title="Today" glyph="today" selected onPress={() => close()} />
               {places(RECORD)}
-              <View style={{ paddingVertical: 8, paddingHorizontal: 24 }}>
+              <View style={{ paddingVertical: SPACE.near, paddingHorizontal: SPACE.apart }}>
                 <Hairline />
               </View>
               {places(care)}
-              <View style={{ paddingVertical: 8, paddingHorizontal: 24 }}>
+              <View style={{ paddingVertical: SPACE.near, paddingHorizontal: SPACE.apart }}>
                 <Hairline />
               </View>
               {places([BEDSIDE])}
               <View style={{ flex: 1 }} />
               <Hairline />
-              <View style={{ paddingTop: 8 }}>
+              <View style={{ paddingTop: SPACE.near }}>
                 <Place title="Settings" glyph="gear" onPress={() => go('/settings')} />
               </View>
             </Reanimated.View>
@@ -191,10 +191,10 @@ function Place({
       style={{
         flexDirection: 'row',
         alignItems: 'center',
-        gap: 16,
+        gap: SPACE.group,
         height: 52,
-        marginHorizontal: 12,
-        paddingHorizontal: 12,
+        marginHorizontal: SPACE.inset,
+        paddingHorizontal: SPACE.inset,
         borderRadius: CORNER,
         backgroundColor: selected ? tint(c.ink) : 'transparent',
       }}

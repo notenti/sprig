@@ -13,7 +13,7 @@ struct NursingLiveActivity: Widget {
             // Midnight as of each update (a tap, a pause): the activity isn't redrawn on the hour.
             let midnight = Midnight.isOn()
             NursingLockScreenView(state: context.state)
-                .padding(16)
+                .padding(Space.group)
                 .font(.allo(.body))
                 .midnight(midnight)
                 .activityBackgroundTint(midnight ? Theme.midnightPaper : nil)
@@ -36,11 +36,11 @@ struct NursingLiveActivity: Widget {
                     }
                 }
                 DynamicIslandExpandedRegion(.bottom) {
-                    DoneTileButton().frame(height: 44).padding(.top, 6).midnight(midnight)
+                    DoneTileButton().frame(height: 44).padding(.top, Space.near).midnight(midnight)
                 }
             } compactLeading: {
                 // The side in use, by name and color; its own time sits across the island.
-                HStack(spacing: 4) {
+                HStack(spacing: Space.part) {
                     SideDot(side: current, size: 20)
                     Text(current.name).font(.allo(.caption, .semibold))
                 }
@@ -75,9 +75,11 @@ struct NursingLockScreenView: View {
     let state: NursingActivityAttributes.ContentState
 
     var body: some View {
-        VStack(spacing: 12) {
+        VStack(spacing: Space.inset) {
             HStack(alignment: .center) {
-                VStack(alignment: .leading, spacing: 2) {
+                // 0, a step under the app's `part`: the Lock Screen gives a Live Activity at most 160 pt, and with
+                // `part` the banner came to 162, so iOS would cut its tiles.
+                VStack(alignment: .leading, spacing: 0) {
                     FeedingHeading(state: state)
                     TotalTimerText(state: state)
                         .font(Theme.figure(34))
@@ -86,7 +88,7 @@ struct NursingLockScreenView: View {
                 }
                 Spacer()
             }
-            HStack(spacing: 6) {
+            HStack(spacing: Space.near) {
                 NursingSideButton(side: .left, state: state)
                 NursingSideButton(side: .right, state: state)
                 DoneTileButton()

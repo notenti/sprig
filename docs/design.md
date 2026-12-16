@@ -25,6 +25,14 @@ beside a title, 1.5 × alone in a button, and it grows with the phone's text siz
 solid only for state, like a running timer or the selected place in the menu. Motion is small and respects
 Reduce Motion.
 
+Space says what goes together. Every gap, padding and margin is one of eight tokens in
+`apps/mobile/src/ui/space.ts`, all multiples of 4 and named for a relationship rather than a size: the pieces of
+one thing are 4 apart, things side by side 8, a control's insides 12, groups within a section 16, and a section 20
+on each side of its hairline. So things that belong together always sit closer than things that don't (Gestalt's
+proximity), the space inside a group is smaller than the space around it, and the same relationship looks the
+same on every screen. A tile or button has an edge of its own, so its padding can be more than the gap to the next
+one. `npm test` keeps it that way, and the `ui` skill (§4) has the whole scale.
+
 The app icon follows the same rules: a flat sprig on white, the stem and leaves in pine, with
 rounded ends and no gradients, gloss or shadows. Its red berries are the one color used only on the
 icon, never in the app. The master is `apps/mobile/assets/source/icon.svg`, and
@@ -32,8 +40,9 @@ icon, never in the app. The master is `apps/mobile/assets/source/icon.svg`, and
 Android's adaptive and themed layers, the splash images and the kit in `docs/brand/icon`, whose
 README says what each file is for).
 
-The palette and type live in `apps/mobile/src/ui/palette.ts` and `theme.tsx`. The iPhone widgets
-are SwiftUI and keep their own copy in `apps/mobile/targets/widget/Theme.swift`. Allo is bundled as
+The palette, type and space live in `apps/mobile/src/ui/palette.ts`, `space.ts` and `theme.tsx`. The iPhone
+widgets are SwiftUI and keep their own copy of the palette and the spacing scale in `apps/mobile/targets/widget/Theme.swift`; the website's
+`site.css` keeps the spacing scale as `--space-*` variables, with three larger steps for a page's big blocks. Allo is bundled as
 one variable font under the SIL Open Font License, with its roundness axis pinned at 50 (the only
 value Sprig uses), which takes the file from 2.4 MB to under 1 MB. To bundle a newer Allo, pin it
 the same way with fontTools (`pip install fonttools`) and copy the result over the three copies

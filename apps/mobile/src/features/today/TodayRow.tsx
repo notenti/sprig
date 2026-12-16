@@ -12,7 +12,7 @@ import { canResumeSleep } from '../../data/queries';
 import * as Tracker from '../../data/tracker';
 import type { Entry, FeedEntry } from '../../data/schema';
 import { useNow } from '../../ui/components';
-import { Text, usePalette } from '../../ui/theme';
+import { Text, usePalette, SPACE, ROW_TEXT } from '../../ui/theme';
 import { EntryBadge } from '../EntryRow';
 import { Pop } from '../../ui/arrive';
 
@@ -23,7 +23,7 @@ function SidesBar({ f, now }: { f: FeedEntry; now: number }) {
   if (!turns.length) return null;
   return (
     <View
-      style={{ flexDirection: 'row', height: 6, gap: 2, marginTop: 5, marginBottom: 1 }}
+      style={{ /* drawn: the sides bar */ flexDirection: 'row', height: 6, gap: 2, marginTop: 5, marginBottom: 1 }}
       importantForAccessibility="no-hide-descendants"
     >
       {turns.map((r, i) => (
@@ -74,18 +74,18 @@ function Row({ e, log, now, open, onToggle }: RowProps) {
       log={log}
       now={now}
       open={open}
-      inset={58}
+      inset={ROW_TEXT}
       onToggle={onToggle}
       hold={resumable ? { onHold: () => Tracker.resumeSleep(e.id), label: 'Keep sleeping' } : undefined}
       label={[`${time(e.at)}, ${ago(e.at, now)}`, title, detail].filter(Boolean).join(', ')}
-      style={{ flexDirection: 'row', alignItems: 'center', paddingVertical: 11, gap: 14 }}
+      style={{ flexDirection: 'row', alignItems: 'center', paddingVertical: SPACE.inset, gap: SPACE.inset }}
       face={
         <>
           <Pop>
             <EntryBadge e={e} />
           </Pop>
-          <View style={{ flex: 1, gap: 2 }}>
-            <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
+          <View style={{ flex: 1, gap: SPACE.part }}>
+            <View style={{ flexDirection: 'row', alignItems: 'center', gap: SPACE.part }}>
               {running && (
                 <View
                   style={{
@@ -107,7 +107,7 @@ function Row({ e, log, now, open, onToggle }: RowProps) {
               </Text>
             )}
           </View>
-          <View style={{ alignItems: 'flex-end', gap: 2 }}>
+          <View style={{ alignItems: 'flex-end', gap: SPACE.part }}>
             <Text variant="body" weight={600} figures>
               {time(e.at)}
             </Text>

@@ -21,7 +21,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { ButtonLabel, Hairline, LineButton, useNow } from '../../ui/components';
 import { haptic } from '../../ui/haptics';
 import { light } from '../../ui/palette';
-import { CORNER, font, Icon, SIZES, solid, Text, usePalette } from '../../ui/theme';
+import { CORNER, font, Icon, SIZES, solid, Text, usePalette, SPACE } from '../../ui/theme';
 import { Unfold } from '../../ui/unfold';
 
 /** Whether an editor is open inline, in its entry's row, rather than in a sheet of its own. */
@@ -87,9 +87,9 @@ export function Sheet({
         style={{
           flexDirection: 'row',
           alignItems: 'center',
-          paddingHorizontal: 12,
-          paddingTop: 16,
-          paddingBottom: 8,
+          paddingHorizontal: SPACE.inset,
+          paddingTop: SPACE.group,
+          paddingBottom: SPACE.near,
           backgroundColor: c.paper,
         }}
       >
@@ -109,7 +109,7 @@ export function Sheet({
         keyboardShouldPersistTaps="handled"
         automaticallyAdjustKeyboardInsets
         style={{ backgroundColor: c.paper }}
-        contentContainerStyle={{ paddingHorizontal: 20, paddingBottom: insets.bottom + 32 }}
+        contentContainerStyle={{ paddingHorizontal: SPACE.screen, paddingBottom: insets.bottom + SPACE.end }}
       >
         {children}
       </ScrollView>
@@ -127,14 +127,14 @@ export function MissingEntry() {
         style={{
           flexDirection: 'row',
           alignItems: 'center',
-          paddingHorizontal: 12,
-          paddingTop: 16,
-          paddingBottom: 8,
+          paddingHorizontal: SPACE.inset,
+          paddingTop: SPACE.group,
+          paddingBottom: SPACE.near,
         }}
       >
         <HeaderButton title="Close" glyph="close" onPress={() => router.back()} />
       </View>
-      <View style={{ paddingHorizontal: 20, paddingTop: 24, gap: 6 }}>
+      <View style={{ paddingHorizontal: SPACE.screen, paddingTop: SPACE.apart, gap: SPACE.near }}>
         <Text variant="title3" weight={600} accessibilityRole="header">
           This entry is gone
         </Text>
@@ -182,15 +182,15 @@ export function Section({ header, footer, children }: { header?: string; footer?
   // Inline, under its entry's row, everything sits closer: the row is the heading (as on Today's sleep card).
   const inline = useInline();
   return (
-    <View style={{ paddingTop: inline ? 12 : 20 }}>
+    <View style={{ paddingTop: inline ? SPACE.inset : SPACE.section }}>
       {header && (
-        <Text variant="footnote" weight={600} tone="secondary" style={{ marginBottom: 4 }}>
+        <Text variant="footnote" weight={600} tone="secondary" style={{ marginBottom: SPACE.part }}>
           {header}
         </Text>
       )}
       <View>{children}</View>
       {footer && (
-        <View style={{ marginTop: 8 }}>
+        <View style={{ marginTop: SPACE.near }}>
           {typeof footer === 'string' ? (
             <Text variant="footnote" tone="secondary">
               {footer}
@@ -229,12 +229,12 @@ export function Row({
           flexWrap: inline ? 'wrap' : 'nowrap',
           alignItems: 'center',
           minHeight: inline ? 44 : 52,
-          columnGap: 12,
-          rowGap: 4,
-          paddingVertical: inline ? 4 : 6,
+          columnGap: SPACE.inset,
+          rowGap: SPACE.part,
+          paddingVertical: inline ? SPACE.part : SPACE.near,
         }}
       >
-        <View style={{ flex: 1, gap: 2 }}>
+        <View style={{ flex: 1, gap: SPACE.part }}>
           {inline ? (
             <Text variant="footnote" weight={600} tone="secondary">
               {label}
@@ -295,7 +295,7 @@ export function DateTimeField({
             setOpen(on ? null : which);
           }}
           fill={{ rest: on ? c.hairline : c.wash, pressed: c.hairline }}
-          style={{ borderRadius: CORNER, paddingHorizontal: 12, paddingVertical: 7 }}
+          style={{ borderRadius: CORNER, paddingHorizontal: SPACE.inset, paddingVertical: SPACE.near }}
         >
           <Text variant="subheadline" weight={on ? 600 : 400} figures>
             {label}
@@ -305,7 +305,7 @@ export function DateTimeField({
     };
     return (
       <>
-        <View style={{ flexDirection: 'row', gap: 6 }}>
+        <View style={{ flexDirection: 'row', gap: SPACE.near }}>
           {!timeOnly && chip(d.toLocaleDateString([], { month: 'short', day: 'numeric' }), 'date')}
           {chip(d.toLocaleTimeString([], clockOptions()), 'time')}
         </View>
@@ -352,7 +352,7 @@ export function DateTimeField({
       accessibilityRole="button"
       onPress={() => setOpen(which)}
       fill={{ rest: c.wash, pressed: c.hairline }}
-      style={{ borderRadius: CORNER, paddingHorizontal: 12, paddingVertical: 8 }}
+      style={{ borderRadius: CORNER, paddingHorizontal: SPACE.inset, paddingVertical: SPACE.near }}
     >
       <Text variant="subheadline" figures>
         {label}
@@ -361,7 +361,7 @@ export function DateTimeField({
   );
   const d = new Date(value);
   return (
-    <View style={{ flexDirection: 'row', gap: 8 }}>
+    <View style={{ flexDirection: 'row', gap: SPACE.near }}>
       {!timeOnly && chip(d.toLocaleDateString([], { month: 'short', day: 'numeric' }), 'date')}
       {chip(d.toLocaleTimeString([], clockOptions()), 'time')}
       {open && (
@@ -399,7 +399,7 @@ export function NumberInput({
   const c = usePalette();
   const size = useInline() ? SIZES.subheadline : SIZES.body;
   return (
-    <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
+    <View style={{ flexDirection: 'row', alignItems: 'center', gap: SPACE.part }}>
       <TextInput
         maxFontSizeMultiplier={1.6}
         value={value}
@@ -414,8 +414,8 @@ export function NumberInput({
             color: c.ink,
             textAlign: 'right',
             minWidth: width,
-            paddingVertical: 8,
-            paddingHorizontal: 10,
+            paddingVertical: SPACE.near,
+            paddingHorizontal: SPACE.inset,
             backgroundColor: c.wash,
             borderRadius: CORNER,
           },
@@ -443,11 +443,11 @@ export function TextField(props: TextInputProps) {
         font(inline ? SIZES.subheadline : SIZES.body),
         {
           color: c.ink,
-          paddingVertical: inline ? 10 : 12,
-          paddingHorizontal: 12,
+          paddingVertical: SPACE.inset,
+          paddingHorizontal: SPACE.inset,
           backgroundColor: c.wash,
           borderRadius: CORNER,
-          marginVertical: 4,
+          marginVertical: SPACE.part,
         },
         props.style,
       ]}
@@ -484,7 +484,7 @@ export function DeleteButton({ what, onDelete }: { what: string; onDelete: () =>
   const c = usePalette();
   const inline = useInline();
   return (
-    <View style={{ paddingTop: inline ? 16 : 28, alignItems: inline ? 'flex-start' : 'stretch' }}>
+    <View style={{ paddingTop: inline ? SPACE.group : SPACE.apart, alignItems: inline ? 'flex-start' : 'stretch' }}>
       <LineButton
         compact={inline}
         onPress={() =>
@@ -526,5 +526,16 @@ export const numberText = (v: number) => String(Math.round(v * 100) / 100);
 /** A form's on/off: inline, under an entry's row, a size smaller, like the fields around it. */
 export function Toggle(props: SwitchProps) {
   const inline = useInline();
-  return <Switch {...props} style={[inline && { transform: [{ scale: 0.8 }], marginRight: -6 }, props.style]} />;
+  return (
+    <Switch
+      {...props}
+      style={[
+        inline && {
+          transform: [{ scale: 0.8 }],
+          /* drawn: takes back the scaled switch's empty edge */ marginRight: -6,
+        },
+        props.style,
+      ]}
+    />
+  );
 }

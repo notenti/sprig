@@ -11,7 +11,7 @@ import * as S from '../features/insights/stats';
 import { useTrends, type Trends } from '../features/insights/Topics';
 import { ScreenHeader, useHeaderDivider } from '../features/timeline/Clock';
 import { Hairline, useNow } from '../ui/components';
-import { Text, usePalette } from '../ui/theme';
+import { Text, usePalette, SPACE, ROW_TEXT } from '../ui/theme';
 
 export default function TopicScreen() {
   const { divider, scrollProps } = useHeaderDivider();
@@ -28,10 +28,17 @@ export default function TopicScreen() {
   return (
     <View style={{ flex: 1, backgroundColor: c.paper }}>
       <ScreenHeader divider={divider} title={GROUPS.find((g) => g.id === 'health')!.title} />
-      <Text variant="subheadline" tone="secondary" style={{ paddingHorizontal: 20, paddingBottom: 12 }}>
+      <Text
+        variant="subheadline"
+        tone="secondary"
+        style={{ paddingHorizontal: SPACE.screen, paddingBottom: SPACE.inset }}
+      >
         {day ? S.dayTitle(interval, now) : S.rangeTitle(interval, now)}
       </Text>
-      <ScrollView {...scrollProps} contentContainerStyle={{ paddingHorizontal: 20, paddingBottom: 32 }}>
+      <ScrollView
+        {...scrollProps}
+        contentContainerStyle={{ paddingHorizontal: SPACE.screen, paddingBottom: SPACE.end }}
+      >
         <Health log={log} trends={trends} day={day} now={now} />
       </ScrollView>
     </View>
@@ -44,20 +51,20 @@ function Health({ log, trends, day, now }: { log: readonly Entry[]; trends: Tren
   return (
     <View>
       {entries.length === 0 ? (
-        <Text variant="subheadline" tone="secondary" style={{ paddingVertical: 24 }}>
+        <Text variant="subheadline" tone="secondary" style={{ paddingVertical: SPACE.apart }}>
           No medicine, temperatures or measurements {day ? 'this day' : 'in these days'}.
         </Text>
       ) : (
         entries.map((e, i) => (
           <View key={e.id}>
-            {i > 0 && <Hairline inset={58} />}
+            {i > 0 && <Hairline inset={ROW_TEXT} />}
             <EntryRow e={e} now={now} open={showEntry} />
           </View>
         ))
       )}
-      <View style={{ paddingTop: 16 }}>
+      <View style={{ paddingTop: SPACE.group }}>
         <Hairline />
-        <View style={{ paddingTop: 16 }}>
+        <View style={{ paddingTop: SPACE.group }}>
           <LinkRow
             title="Growth charts"
             subtitle="Weight, length and head against the WHO curves"

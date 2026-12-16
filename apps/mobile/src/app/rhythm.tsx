@@ -6,7 +6,7 @@ import Svg, { Path, Rect } from 'react-native-svg';
 import { time } from '../data/format';
 import { startOfDay } from '../data/queries';
 import { Hairline, useNow } from '../ui/components';
-import { Icon, Text, usePalette, type Glyph } from '../ui/theme';
+import { Icon, Text, usePalette, type Glyph, SPACE } from '../ui/theme';
 import { ClockBackdrop, HourLabels, NowLine, ScreenHeader, useClockSizes } from '../features/timeline/Clock';
 import { CLOCK, railX, textX } from '../features/timeline/model';
 import { type RhythmBlock, type RhythmKind } from '../features/timeline/rhythm';
@@ -25,12 +25,12 @@ export default function Rhythm() {
       <ScreenHeader title="A newborn’s day" />
       <ScrollView
         ref={scroll}
-        style={{ marginTop: 12 }}
+        style={{ marginTop: SPACE.inset }}
         contentContainerStyle={{
-          paddingHorizontal: 20,
-          paddingTop: 16,
-          paddingBottom: 32,
-          gap: 20,
+          paddingHorizontal: SPACE.screen,
+          paddingTop: SPACE.group,
+          paddingBottom: SPACE.end,
+          gap: SPACE.section,
         }}
         onContentSizeChange={() => {
           if (scrolled.current) return;
@@ -40,9 +40,9 @@ export default function Rhythm() {
         }}
       >
         <RhythmCanvas now={now} blocks={blocks} />
-        <View style={{ gap: 8 }}>
+        <View style={{ gap: SPACE.near }}>
           <Hairline />
-          <Text variant="body" weight={600} style={{ marginTop: 12 }} accessibilityRole="header">
+          <Text variant="body" weight={600} style={{ marginTop: SPACE.inset }} accessibilityRole="header">
             Good to know
           </Text>
           {notes.map((line) => (
@@ -153,9 +153,9 @@ function RhythmCanvas({ now, blocks }: { now: number; blocks: RhythmBlock[] }) {
             minHeight: sizes.tallRow,
             flexDirection: 'row',
             alignItems: 'flex-start',
-            gap: 8,
-            paddingHorizontal: 4,
-            paddingVertical: 5,
+            gap: SPACE.near,
+            paddingHorizontal: SPACE.part,
+            paddingVertical: SPACE.near,
           }}
         >
           <View
@@ -168,7 +168,7 @@ function RhythmCanvas({ now, blocks }: { now: number; blocks: RhythmBlock[] }) {
           >
             <BlockIcon kind={block.kind} />
           </View>
-          <View style={{ flex: 1, gap: 1 }}>
+          <View style={{ flex: 1, gap: SPACE.part }}>
             <Text variant="body" weight={600}>
               {block.title}
             </Text>

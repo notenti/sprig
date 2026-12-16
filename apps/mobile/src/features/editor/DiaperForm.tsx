@@ -40,6 +40,7 @@ import {
   Text,
   TILE,
   usePalette,
+  SPACE,
 } from '../../ui/theme';
 
 /** Worth a call to the pediatrician (black is normal only in the first few days). */
@@ -98,8 +99,8 @@ export function DiaperForm({ params, existing }: { params: Params; existing: Dia
         <View
           style={{
             flexDirection: 'row',
-            gap: inline ? 6 : 8,
-            paddingVertical: inline ? 4 : 10,
+            gap: SPACE.near,
+            paddingVertical: inline ? SPACE.part : SPACE.inset,
           }}
           accessibilityRole="radiogroup"
           accessibilityLabel="Type"
@@ -124,7 +125,7 @@ export function DiaperForm({ params, existing }: { params: Params; existing: Dia
           header="Poop"
           footer={
             isWarning(color) ? (
-              <View style={{ flexDirection: 'row', gap: 6 }}>
+              <View style={{ flexDirection: 'row', gap: SPACE.near }}>
                 <Icon name="warning" text="footnote" color={c.ink} />
                 <Text variant="footnote" color={c.ink} style={{ flex: 1 }}>
                   Red, white or pale poop is worth a call to your pediatrician. So is black poop after the first few
@@ -139,8 +140,8 @@ export function DiaperForm({ params, existing }: { params: Params; existing: Dia
             style={{
               flexDirection: 'row',
               justifyContent: 'space-between',
-              paddingTop: 16,
-              paddingBottom: 4,
+              paddingTop: SPACE.group,
+              paddingBottom: SPACE.part,
             }}
           >
             <Text variant="footnote" weight={600} tone="secondary">
@@ -183,7 +184,12 @@ export function DiaperForm({ params, existing }: { params: Params; existing: Dia
               </Pressable>
             ))}
           </View>
-          <Text variant="footnote" weight={600} tone="secondary" style={{ paddingTop: 12, paddingBottom: 6 }}>
+          <Text
+            variant="footnote"
+            weight={600}
+            tone="secondary"
+            style={{ paddingTop: SPACE.inset, paddingBottom: SPACE.near }}
+          >
             Consistency
           </Text>
           <Choices
@@ -227,7 +233,7 @@ function TypeTile({ kind, selected, onPress }: { kind: DiaperKind; selected: boo
         backgroundColor: fill,
         alignItems: 'center',
         justifyContent: 'center',
-        gap: 4,
+        gap: SPACE.part,
         flexDirection: inline ? 'row' : 'column',
       }}
     >

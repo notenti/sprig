@@ -7,7 +7,7 @@ import * as Tracker from '../../data/tracker';
 import { Hairline, LineButton } from '../../ui/components';
 import { haptic } from '../../ui/haptics';
 import { Press } from '../../ui/press';
-import { Icon, Text, usePalette } from '../../ui/theme';
+import { Icon, Text, usePalette, SPACE } from '../../ui/theme';
 
 /** One question: its text and when it was noted, with Asked; once asked, struck through with the day. Tap to edit. */
 export function QuestionRow({ q, first }: { q: EventEntry; first: boolean }) {
@@ -17,17 +17,17 @@ export function QuestionRow({ q, first }: { q: EventEntry; first: boolean }) {
   return (
     <View>
       {!first && <Hairline />}
-      <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12, paddingVertical: 10 }}>
+      <View style={{ flexDirection: 'row', alignItems: 'center', gap: SPACE.inset, paddingVertical: SPACE.inset }}>
         <Press
           give="fade"
           onPress={() => router.push({ pathname: '/question', params: { id: q.id } })}
           accessibilityRole="button"
           accessibilityLabel={`${q.text}, ${caption}`}
           accessibilityHint="Opens it to change or delete"
-          style={{ flex: 1, flexDirection: 'row', alignItems: 'center', gap: 12 }}
+          style={{ flex: 1, flexDirection: 'row', alignItems: 'center', gap: SPACE.inset }}
         >
           <Icon name={isAsked ? 'check' : 'question'} role="lead" text="body" color={isAsked ? c.tertiary : c.ink} />
-          <View style={{ flex: 1, gap: 2 }}>
+          <View style={{ flex: 1, gap: SPACE.part }}>
             <Text
               variant="body"
               weight={500}
@@ -44,7 +44,7 @@ export function QuestionRow({ q, first }: { q: EventEntry; first: boolean }) {
         </Press>
         {!isAsked && (
           <LineButton
-            style={{ minHeight: 44, paddingHorizontal: 16, borderRadius: 22 }}
+            style={{ minHeight: 44, paddingHorizontal: SPACE.group, borderRadius: 22 }}
             onPress={() => {
               Tracker.markAsked(q.id, true);
               haptic.logged();

@@ -13,7 +13,7 @@ import Reanimated, {
 import { SPRINGS } from '../../ui/physics';
 import { BabySwitcher } from '../babies/BabySwitcher';
 import { HeaderIcon } from '../timeline/Clock';
-import { Icon, Text, usePalette } from '../../ui/theme';
+import { Icon, Text, usePalette, SPACE } from '../../ui/theme';
 
 const SMALL = 0.68; // 34 pt large title → about 23 pt
 
@@ -46,10 +46,10 @@ export function TodayHeader({
         style={{
           flexDirection: 'row',
           alignItems: 'center',
-          gap: 12,
-          paddingHorizontal: 20,
-          paddingTop: 8,
-          paddingBottom: 10,
+          gap: SPACE.inset,
+          paddingHorizontal: SPACE.screen,
+          paddingTop: SPACE.near,
+          paddingBottom: SPACE.inset,
         }}
       >
         <HeaderIcon glyph="menu" label="Menu" onPress={onOpenMenu} />

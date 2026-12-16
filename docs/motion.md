@@ -1,6 +1,6 @@
 # Motion
 
-How Sprig moves, and how we know it moves well. The ui skill (`.claude/skills/ui/SKILL.md` §7–8) has the rules for
+How Sprig moves, and how we know it moves well. The ui skill (`.claude/skills/ui/SKILL.md` §8–9) has the rules for
 tiles and reveals. This page covers everything else, and the tools that hold motion to it.
 
 ## What motion is for
@@ -69,7 +69,7 @@ Every buzz is one word from `apps/mobile/src/ui/haptics.ts`, so the same thing a
 
 - **`Press`** (`src/ui/press.tsx`). Every tappable thing answers through it. `give="scale"` is for buttons and tiles:
   they give 5 % (3 % for big tiles) and their fill deepens, then they spring back. `give="fade"` is for rows and links:
-  they dim at once and fade back over 220 ms. `give="none"` is for things that open when held (§8: a tap is only a tap).
+  they dim at once and fade back over 220 ms. `give="none"` is for things that open when held (§9: a tap is only a tap).
   `LineButton` and `PillButton` are built on it.
 - **`Rolling`** (`src/ui/rolling.tsx`). Figures that roll a character at a time: up when the value grows, down when it
   shrinks. Only the characters that changed move. `ticking` marks a figure that changes by itself as time passes (a

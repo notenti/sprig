@@ -23,6 +23,7 @@ import {
   tintedLook,
   type Size,
 } from './parts';
+import { SPACE } from '../../ui/space';
 
 export const WIDGET_NAME = 'SinceLastFeed';
 
@@ -39,7 +40,7 @@ function SinceLastFeed({ s, now, c, size }: { s: WidgetState; now: number; c: Pa
   const tall = size.height >= 150;
   const wide = size.width >= 240;
   // Tiles as tall as the widget allows under the strip, up to Today's 96, at least a 48 tap.
-  const tileHeight = Math.max(48, Math.min(96, size.height - 2 * PAD - (tall ? 64 : 48) - 12));
+  const tileHeight = Math.max(48, Math.min(96, size.height - 2 * PAD - (tall ? 64 : 48) - SPACE.inset));
   const diaper = lastDiaper(s);
   const running = n?.runningSide ?? null;
   const side = n ? (n.runningSide ?? n.lastSide ?? s.nextSide) : s.nextSide;
@@ -203,7 +204,7 @@ function Column({
       />
       <FlexWidget style={{ flexDirection: 'row', alignItems: 'center' }}>
         <G name={glyph} color={glyphColor} second={second} size={14} c={c} />
-        <Space w={5} />
+        <Space w={SPACE.part} />
         <Label text={line} color={lineColor ?? c.ink} size={13} weight="600" />
       </FlexWidget>
       {note !== null ? <Label text={note} color={c.secondary} size={12} /> : null}
@@ -213,7 +214,9 @@ function Column({
 
 /** The hairline between columns, as on Today. */
 function Rule({ c }: { c: Palette }) {
-  return <FlexWidget style={{ width: 1, height: 44, backgroundColor: hex(c.hairline), marginHorizontal: 12 }} />;
+  return (
+    <FlexWidget style={{ width: 1, height: 44, backgroundColor: hex(c.hairline), marginHorizontal: SPACE.inset }} />
+  );
 }
 
 const DEFAULT: Size = { width: 260, height: 180 };
