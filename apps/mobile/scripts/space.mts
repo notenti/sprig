@@ -4,7 +4,7 @@
 //   node apps/mobile/scripts/space.mts --check   # fail on a spacing written as a bare number
 //
 // Every padding, margin and gap in src/ is a token from src/ui/space.ts (multiples of 4, named for how closely the
-// two things belong together; the ui skill §3 says which to use), or 0. A few drawings lay out their own marks (the
+// two things belong together; the ui skill §4 says which to use), or 0. A few drawings lay out their own marks (the
 // sides bar, a tiny bar chart): such a line has a `/* drawn: … */` comment and is left alone.
 import { readdirSync, readFileSync, statSync } from 'node:fs';
 import { join, relative } from 'node:path';

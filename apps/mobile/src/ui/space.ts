@@ -2,7 +2,7 @@
 // closely the two things it separates belong together (Gestalt's proximity). Things that belong together sit
 // closer than things that don't, so the space alone shows what goes with what. Nesting steps outwards: the
 // space inside a thing is always smaller than the space around it, so a group never reads as part of its
-// neighbour. `scripts/space.mts` (run by `npm test`) keeps every style on these tokens; the ui skill (§3) says
+// neighbour. `scripts/space.mts` (run by `npm test`) keeps every style on these tokens; the ui skill (§4) says
 // which to reach for.
 
 export const SPACE = {

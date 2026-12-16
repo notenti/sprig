@@ -1,4 +1,4 @@
-// Entry rows that open in place (ui skill §8), in Today so far and History: the one way into an entry. A tap grows the
+// Entry rows that open in place (ui skill §9), in Today so far and History: the one way into an entry. A tap grows the
 // row's own lower half on the paper, under its words, holding the whole entry: how it sits among the others and its
 // week, then its fields, kept as they change (the editor, inline), so the week moves as the entry does. Tap the row
 // again, or another, and it folds back up. Each list keeps its own row (`face`); this adds the rest.

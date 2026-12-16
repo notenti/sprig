@@ -1,4 +1,4 @@
-// What Today's running things show when they unfold in place (ui skill §8): when it started, on the ruler, and for a
+// What Today's running things show when they unfold in place (ui skill §9): when it started, on the ruler, and for a
 // sleep how it's going and where. Everything here saves the moment it's changed.
 import { useState } from 'react';
 import { View } from 'react-native';

@@ -1,6 +1,6 @@
 ---
 name: ui
-description: Sprig's UI design system (Clear sight): which things get color, solid vs tinted vs wash vs outline, section headings, spacing tokens, tiles, entry rows, type, Midnight, and how things reveal more (they unfold in place). Use before building or restyling any screen, sheet, row, button or widget in apps/mobile, and when reviewing whether a piece of UI fits.
+description: Sprig's UI design system (Clear sight): which things get color, solid vs tinted vs wash vs outline, section headings, spacing (SPACE tokens), tiles, entry rows, type, Midnight, and how things reveal more (they unfold in place). Use before building or restyling any screen, sheet, row, button or widget in apps/mobile, and when reviewing whether a piece of UI fits.
 ---
 
 # Sprig's UI
@@ -80,39 +80,65 @@ A section is `<Hairline />`, `SPACE.section` (20) of space, then `SectionHead` (
 - Settings-like pages use `src/features/settings/Page.tsx`; sheets use
   `src/features/editor/Form.tsx` (header plus scroll view, nothing around them).
 
-### Spacing: closer means it belongs together
+## 4. Space: closer means it belongs together
 
-Every padding, margin and gap is a token from `src/ui/space.ts` (through `SPACE` in `theme.tsx`), all multiples
-of 4. Never write a number for space: `npm test` (`scripts/space.mts`) fails on one. Pick the token by how
-closely the two things belong together, not by what looks right on its own (Gestalt's proximity): the eye groups
-what sits close, so the space has to say the same thing as the structure.
+Space is how a parent sees, at a glance and without reading, what goes with what (Gestalt's proximity: the eye
+groups whatever sits close). So space is never picked by eye for one screen. It comes from one scale, and the step
+is chosen by how closely the two things it separates belong together.
 
-| Token     | pt  | Between                                                                                                                         |
-| --------- | --- | ------------------------------------------------------------------------------------------------------------------------------- |
-| `part`    | 4   | pieces of one thing: a title and its sub line, a glyph and its word, a label and its field                                      |
-| `near`    | 8   | things that belong together: tiles, chips and buttons side by side, a note under what it's about, a small pill's top and bottom |
-| `inset`   | 12  | inside a control or row: a button's or field's padding, a row's top and bottom, a badge and its row's words                     |
-| `group`   | 16  | groups inside one section, and a tile's or pill's sides                                                                         |
-| `section` | 20  | each side of a section's hairline                                                                                               |
-| `screen`  | 20  | the screen's left and right edge                                                                                                |
-| `apart`   | 24  | a new part of a page with no hairline (the space alone splits it off), and a sheet's title from its top                         |
-| `end`     | 32  | under the last thing on a page                                                                                                  |
+**The scale.** Every padding, margin and gap is a token from `src/ui/space.ts` (`SPACE`, also exported from
+`theme.tsx`), all multiples of 4:
 
-- **Nesting steps outwards.** The space inside a thing is always smaller than the space around it: a tile's
-  glyph and word (`part`) sit closer than the tile's padding (`group`), which is less than the gap that sets the
-  tile's group apart. If two things look like they belong to the wrong neighbour, the space is wrong, not the
-  layout.
-- **A hairline doubles the space.** A section is `section` on each side of its hairline, 40 in all, so a section
-  break is always more than twice anything inside a section. A page without hairlines uses `apart`, which is
-  still more than anything inside a group.
-- **One token per relationship, everywhere.** Two pills of the same kind get the same padding on every screen;
-  if they don't, one of them is wrong.
-- Not space: sizes (a 44 pt target, a 96 pt tile, a badge), corners and the marks inside a drawing (the sides bar's
-  2 pt seams, a tiny chart's bars). A drawing that lays out its own marks says so with a `/* drawn: … */` comment.
-- The PDF report's CSS uses the same tokens (`${SPACE.inset}px`). The iPhone widgets in `targets/widget/` still
-  keep their own numbers.
+| Token     | pt  | Between                                                                                                     |
+| --------- | --- | ----------------------------------------------------------------------------------------------------------- |
+| `part`    | 4   | pieces of one thing: a title and its sub line, a glyph and its word, a label and its field                  |
+| `near`    | 8   | things that belong together: tiles, chips and buttons side by side, a note under what it's about            |
+| `inset`   | 12  | inside a control or row: a button's or field's padding, a row's top and bottom, a badge and its row's words |
+| `group`   | 16  | groups inside one section, and a tile's or pill's sides                                                     |
+| `section` | 20  | each side of a section's hairline                                                                           |
+| `screen`  | 20  | the screen's left and right edge                                                                            |
+| `apart`   | 24  | a new part of a page with no hairline, and a sheet's title from its top                                     |
+| `end`     | 32  | under the last thing on a page                                                                              |
 
-## 4. Tiles
+**Picking one.** Name the relationship first, then take its token:
+
+1. Are they pieces of one thing (a title and its sub, a glyph and its word)? `part`.
+2. Are they like things side by side, or a note about the thing above it? `near`.
+3. Is it the room between a control's or row's edge and what's inside it? `inset` (a small pill's top and bottom is
+   `near`; a tile's or pill's sides are `group`).
+4. Are they separate groups inside one section (a list and the button under it, a form's fields and its footnote)? `group`.
+5. Are they separate sections? A hairline with `section` on each side. On a page with no hairlines, `apart`.
+6. The screen's edges are `screen`; the end of a page is `end`, added to the safe area where there is one
+   (`insets.bottom + SPACE.end`).
+
+**The rules.**
+
+- **Nesting steps outwards.** The space inside a thing is always smaller than the space around it, at every level:
+  a tile's glyph and word (`part`) sit closer than the tile's edge (`group`), the tiles in a row closer than the row
+  is to the next group, and that group closer than the next section. If something reads as belonging to the wrong
+  neighbour, the space is wrong; fix it by stepping the scale, not with an in-between number.
+- **A hairline doubles the space.** A section is `section` on each side of its hairline, 40 in all, more than twice
+  anything inside a section. Without a hairline, `apart` (24) still outweighs anything inside a group.
+- **One token per relationship, everywhere.** The same kind of thing gets the same space on every screen: every
+  entry row is `inset` top and bottom with its badge `inset` from its words, every pill of a kind has the same
+  padding. When two disagree, one is wrong.
+- **What lines up with space is built from it.** A row's hairline starts where its words do: `ROW_TEXT` (44 pt
+  badge + `inset`) or `GLYPH_ROW_TEXT` (lead glyph + `inset`), never a typed number. A negative margin that takes
+  space back is a token too (`-SPACE.screen` to run a strip to the screen's edge).
+- **Dense isn't a reason for odd numbers.** Something denser steps down the scale (a compact control uses `near` where
+  the full one uses `inset`); it never goes to 6 or 10.
+- **Not space:** sizes (a 44 pt target, a 96 pt tile, a badge), corners (`TILE`, `CORNER`) and the marks inside a
+  drawing, which follow the drawing's own grid (the sides bar's 2 pt seams, the since strip's tiny bar chart, a
+  glyph's parts in the `icons` skill). A line that lays out a drawing says so with a `/* drawn: … */` comment.
+- **Everywhere the app draws.** Android's widgets (`src/widgets/android/parts.tsx`: `PAD` is `inset`, `GAP` is
+  `near`) and the PDF report's CSS (`${SPACE.inset}px`) use the same tokens. The iPhone widgets and Live Activity in
+  `targets/widget/` still keep their own numbers (BACKLOG).
+
+`npm test` (`scripts/space.mts`) fails on a bare number in a padding, margin, gap or spacer view, and on a token
+that isn't a multiple of 4. A new token is a change to the scale, not a fix for one screen: add one only when a new
+kind of relationship needs it, and say which in `space.ts`.
+
+## 5. Tiles
 
 - Corner `TILE` (16) for tiles, `CORNER` (10) for ordinary buttons and segmented tracks, a full
   circle for badges. Tiles in a row are `SPACE.near` (8) apart.
@@ -123,7 +149,7 @@ what sits close, so the space has to say the same thing as the structure.
 - A count tile: label on top in `footnote` 600 (in the color, or secondary), the figure under it
   at 28 pt weight 600 with `figures`, tinted in its color or on wash (`Stat` in `Upcoming.tsx`).
 
-## 5. Entry rows
+## 6. Entry rows
 
 Like `TodayRow`: a 44 pt round badge (tint of the entry's color for pee, poop and bottle,
 otherwise wash) holding `EntryGlyph`; then the title in `subheadline` 600 and the detail in
@@ -133,7 +159,7 @@ whole row is the button.
 
 A nursing feed adds its sides bar (pine and amber segments as long as each turn).
 
-## 6. Type
+## 7. Type
 
 - Allo for everything, through `Text` (`variant`, `weight`, `tone`, `figures`). Weights 400,
   500, 600, 700 only.
@@ -143,7 +169,7 @@ A nursing feed adds its sides bar (pine and amber segments as long as each turn)
 - Any number that changes (times, counts, timers) gets `figures` so it doesn't jump.
 - Copy is short, plain, sentence case, and says what a button does ("Start left", "Log pee").
 
-## 7. Midnight, dark and motion
+## 8. Midnight, dark and motion
 
 - Check every change in light, dark and Midnight. Midnight is black with warm text and dimmed
   colors; `solid()` turns solids into tints and text is drawn one weight heavier. Don't fight it
@@ -161,7 +187,7 @@ A nursing feed adds its sides bar (pine and amber segments as long as each turn)
   always exactly full, with nothing sliding in from outside it. The tiles a tap brings come in from the
   left and go back out to the left; the resting row leaves and comes back on the right.
 
-## 8. Revealing more: things unfold in place
+## 9. Revealing more: things unfold in place
 
 When something on screen has more to show (a running sleep's start, how it's going, a nursing side's
 start), the thing itself opens up. It doesn't send you to a sheet that rises from the bottom. You
@@ -172,7 +198,7 @@ should feel like the card had that half inside it all along.
   and nothing sits between the two: no rule, no divider, nothing that shows before the half does. On
   the ink sleep card the controls are light on ink: white ticks, chips in white at 12 %, and the
   picked chip solid paper.
-  - A tile can't grow, because the row's footprint is fixed (section 7). So its half grows under the
+  - A tile can't grow, because the row's footprint is fixed (section 8). So its half grows under the
     row as one shape with the tile (`UnderPanel`), like a drop.
   - First the tile seems to stretch: its rounded bottom corners move down, still round. Then the
     drop spreads sideways under the row, the tile's sides flaring out with concave curves into a
@@ -185,7 +211,7 @@ should feel like the card had that half inside it all along.
     shows one) and no doubled tint.
   - Never a notch or chevron pointing at the tile, and never a panel in a different fill.
 - **It grows on a spring, and nothing else moves first.**
-  - Only the height changes, from 0 to the content's own height, on the tiles' spring (section 7:
+  - Only the height changes, from 0 to the content's own height, on the tiles' spring (section 8:
     about 6 % over, settled in about 420 ms). That little overshoot is what makes it feel alive.
   - The content is already laid out and the edge simply uncovers it, clipped. Nothing fades or
     slides in from elsewhere.
@@ -243,7 +269,7 @@ should feel like the card had that half inside it all along.
     joined until the fold has finished). `EarlierPanel` and
     `StartedRuler` in `src/features/today/Unfolds.tsx` are the halves Today uses.
 
-## 9. Widgets, Live Activity and the feed notification
+## 10. Widgets, Live Activity and the feed notification
 
 Everything the app draws outside itself is a small Today, with the same colors, fills, glyphs,
 words and Midnight:
@@ -269,13 +295,13 @@ words and Midnight:
 1. Does each color stand for its family, and only where that thing is shown?
 2. Is there at most one solid per thing, and is it the tap people make most?
 3. Sections: hairline, `SectionHead` with a status sub, controls on the heading row?
-4. Targets 44 pt or more; main tiles 96 pt; corners `TILE`/`CORNER`; every space a `SPACE` token, chosen by how
-   closely the two things belong together?
-5. Rows: badge, title, detail, time on the right, hairlines between?
-6. Only palette keys, `Text` variants and `Icon` glyphs; no hex, emoji or system icons?
-7. Looked at in light, dark and Midnight, on iPhone and Android?
-8. Does anything with more to show unfold in place (same surface, one shape, grows down on the
+4. Every space a `SPACE` token, chosen by how closely the two things belong together, smaller inside than around?
+5. Targets 44 pt or more; main tiles 96 pt; corners `TILE`/`CORNER`?
+6. Rows: badge, title, detail, time on the right, hairlines between?
+7. Only palette keys, `Text` variants and `Icon` glyphs; no hex, emoji or system icons?
+8. Looked at in light, dark and Midnight, on iPhone and Android?
+9. Does anything with more to show unfold in place (same surface, one shape, grows down on the
    spring, the button rolls to its new word), rather than raising a
    sheet?
-9. If Today changed, did the widgets, Live Activity and feed notification follow? (Re-cut
-   Android's picker previews with `scripts/widget-preview.swift` if a widget's look changed.)
+10. If Today changed, did the widgets, Live Activity and feed notification follow? (Re-cut
+    Android's picker previews with `scripts/widget-preview.swift` if a widget's look changed.)

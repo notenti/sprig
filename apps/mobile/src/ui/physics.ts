@@ -71,7 +71,7 @@ export const MS = {
   unpress: 220,
   /** A word or glyph crossfading where it can't roll. */
   fade: 160,
-  /** How long a touch is held before the thing opens (ui skill §8). */
+  /** How long a touch is held before the thing opens (ui skill §9). */
   hold: 450,
   /** The charts' tween. */
   chart: 600,

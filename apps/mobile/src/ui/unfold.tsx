@@ -1,4 +1,4 @@
-// Things that unfold in place (ui skill §8): what's held grows its own lower half, and its button rolls to its new
+// Things that unfold in place (ui skill §9): what's held grows its own lower half, and its button rolls to its new
 // word. `Unfold` is a card's half, `UnderPanel` a tile's, `Roll` the word, `useHold` the touch. Everything rides the
 // tiles' spring (src/ui/belt.tsx), a little over and back, and starts to grow under the finger before it opens.
 import { haptic } from './haptics';

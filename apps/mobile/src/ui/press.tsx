@@ -5,7 +5,7 @@
 //   back up when let go (`release`, a hair past rest). Its fill darkens with it, and fades back as it rises.
 // - `give="fade"`: a row or a link dims at once and fades back over `MS.unpress`, as a list row does on iOS.
 // - `give="none"`: things that open when held (Pee, Start, a running card): a tap is only a tap, and the haptic and
-//   the unfold are the feedback (ui skill §8).
+//   the unfold are the feedback (ui skill §9).
 //
 // Reduce Motion keeps the fills and the dimming but drops the scale.
 import { type ReactNode } from 'react';

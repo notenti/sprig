@@ -42,7 +42,7 @@ The comment at the top of `glyphs.ts` is the source of truth. Read it first. In 
   `fill: 'state'` fills only in the filled version, which means "this is on".
 - **Corners.** Radius 2 on boxes 8 or wider, and 1 on smaller parts.
 - **Dots and arrows.** Dots have radius 1.5. Arrows have open heads, 3.5 along each arm.
-- **Gaps.** Separate parts are at least 2 apart. Where one shape passes behind another, cut its
+- **Gaps.** Separate parts are at least 2 apart (glyph-grid units, inside the drawing; space around a glyph is the `ui` skill's `SPACE`). Where one shape passes behind another, cut its
   line so it stops 2 short of the front one (pee and poop does this); don't use a mask, since the
   iPhone assets are plain template images.
 - **View.** Draw it flat and front-on, one object, upright, filling the area like its neighbours.
