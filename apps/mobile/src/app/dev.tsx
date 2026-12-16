@@ -7,6 +7,7 @@
 //   sprig://dev?do=share                         start a household (signed in, not in one yet)
 //   sprig://dev?do=signout
 //   sprig://dev?do=crash                         throw while drawing, to show the crash screen
+//   sprig://dev?do=zone&seen=Europe/London[&home=…]  as if the phone last saw that zone: Today's new-zone note shows
 //   sprig://dev?do=greet[&part=evening]          play Today's greeting again (as morning, afternoon, evening or night)
 //
 // Every action ends by writing the state file, with `nonce` echoed and `error` set if it failed, then goes to `to`
@@ -19,7 +20,16 @@ import { getSettings, updateSettings } from '../data/settings';
 import { resetLog, store } from '../data/store';
 import { createHousehold, sharingState, signInWithSession, signOut } from '../sync/session';
 
-type Params = { do?: string; server?: string; token?: string; nonce?: string; to?: string; part?: string };
+type Params = {
+  do?: string;
+  server?: string;
+  token?: string;
+  nonce?: string;
+  to?: string;
+  part?: string;
+  seen?: string;
+  home?: string;
+};
 
 async function act(p: Params) {
   switch (p.do) {
@@ -41,6 +51,9 @@ async function act(p: Params) {
     case 'signout':
       return signOut();
     case 'crash':
+      return;
+    case 'zone':
+      updateSettings({ zoneSeen: p.seen ?? 'Europe/London', ...(p.home ? { homeZone: p.home } : null) });
       return;
     case 'greet':
       return greetAgain((p.part as DayPart | undefined) ?? null);
