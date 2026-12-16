@@ -19,6 +19,8 @@ import {
   isValidValue,
   MILESTONES,
   MILK_BAGS,
+  DAY_NOTES,
+  parseDayNote,
   parseEntry,
   parseMilestoneTick,
   parseMilkBag,
@@ -34,10 +36,14 @@ export type BackupValues = Record<string, string | number | boolean | null>;
 
 /**
  * Whether a table is one the log keeps: `entries`, `entries:<baby>`, `babies`, `milestones` or the freezer stash
- * (`milkBags`). An older reader skips `milestones` and `milkBags`.
+ * (`milkBags`) and the day notes (`dayNotes`). An older reader skips `milestones`, `milkBags` and `dayNotes`.
  */
 const isLogTable = (tableId: string) =>
-  tableId === BABIES || tableId === MILESTONES || tableId === MILK_BAGS || babyOfTable(tableId) !== undefined;
+  tableId === BABIES ||
+  tableId === MILESTONES ||
+  tableId === MILK_BAGS ||
+  tableId === DAY_NOTES ||
+  babyOfTable(tableId) !== undefined;
 
 /** The file's text for a store's tables and values. Only the log's own tables and valid cells are written. */
 export function encodeBackup(tables: BackupTables, values: BackupValues, exportedAt: Date): string {
@@ -128,7 +134,9 @@ export function decodeBackup(text: string): DecodedBackup {
             ? parseMilestoneTick(item.id, { ...cells, deleted: false }) !== null
             : item.table === MILK_BAGS
               ? parseMilkBag(item.id, { ...cells, deleted: false }) !== null
-              : parseEntry(item.id, cells).ok;
+              : item.table === DAY_NOTES
+                ? parseDayNote(item.id, { ...cells, deleted: false }) !== null
+                : parseEntry(item.id, cells).ok;
       if (!whole) {
         skipped++;
         continue;

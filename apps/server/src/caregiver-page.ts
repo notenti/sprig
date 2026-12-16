@@ -1,6 +1,6 @@
 // The page a caregiver link opens (/c/<token>): no app, no account. One file, the same for every link: its script
 // reads the token from the address and asks /c/<token>/data, so nothing about the household is in the HTML. Drawn
-// like Today (the `ui` skill): the since strip, two big buttons, Coming up. Colors are the app's palette
+// like Today (the `ui` skill): the since strip, three big buttons (a bottle, a diaper, a sleep), Coming up. Colors are the app's palette
 // (apps/mobile/src/ui/palette.ts), light and dark by the visitor's setting; type is Allo, served from public/fonts.
 // Glyphs are Sprig's own, copied from apps/mobile/src/ui/glyphs.ts.
 
@@ -49,19 +49,20 @@ const GLYPHS: Record<string, { d: string; second?: true }[]> = {
     { d: 'M12 2.75V5' },
   ],
   check: [{ d: 'M3.5 12.5l6 6L20.5 5.5' }],
+  sleep: [{ d: 'M21 14.14A8.79 8.79 0 0 1 9.86 3a9.15 9.15 0 1 0 11.14 11.14Z' }],
 };
 
 const CSS = `
 @font-face { font-family: Allo; src: url('/fonts/AlloVariable.ttf') format('truetype'); font-weight: 100 900; font-display: swap; }
 :root {
 	--ink: #15181c; --secondary: #5e656d; --paper: #ffffff; --wash: #f2f3f4; --hairline: #dfe2e5;
-	--pine: #007a5e; --amber: #b75905; --rain: #0066b3; --bark: #6e5540; --heather: #a8457f; --iris: #4e388a;
+	--pine: #007a5e; --amber: #b75905; --rain: #0066b3; --bark: #6e5540; --heather: #a8457f; --iris: #4e388a; --dusk: #1e40b8;
 	color-scheme: light dark;
 }
 @media (prefers-color-scheme: dark) {
 	:root {
 		--ink: #f1f3f5; --secondary: #a3aab2; --paper: #111316; --wash: #1f2328; --hairline: #2f343a;
-		--pine: #2fc79b; --amber: #f59749; --rain: #5bb4f0; --bark: #c4a182; --heather: #ee8fc6; --iris: #cfbcff;
+		--pine: #2fc79b; --amber: #f59749; --rain: #5bb4f0; --bark: #c4a182; --heather: #ee8fc6; --iris: #cfbcff; --dusk: #7088ff;
 	}
 }
 * { box-sizing: border-box; }
@@ -87,6 +88,10 @@ button:focus-visible { outline: 3px solid var(--ink); outline-offset: 2px; }
 .tile svg.g { font-size: 28px; }
 .solid-heather { background: var(--heather); color: var(--paper); }
 .solid-iris { background: var(--iris); color: var(--paper); }
+.solid-dusk { background: var(--dusk); color: var(--paper); }
+/* A running timer is ink, as on Today. */
+.solid-ink { background: var(--ink); color: var(--paper); }
+.tile .running { font-size: 15px; font-weight: 500; opacity: 0.8; }
 .tint { color: var(--c); background: color-mix(in srgb, var(--c) 14%, var(--paper)); }
 .wash { background: var(--wash); }
 .choices { margin-top: 8px; display: none; flex-wrap: wrap; gap: 8px; }
@@ -209,7 +214,52 @@ const SCRIPT = String.raw`
 			var g = lastDiaper.pee && lastDiaper.poop ? glyph("both", "var(--rain)", "var(--bark)") : lastDiaper.pee ? glyph("pee", "var(--rain)") : lastDiaper.poop ? glyph("poop", "var(--bark)") : glyph("diaper", "var(--iris)");
 			diaperCol.append(el("div", "figure figures", since(lastDiaper.at, now)), line("since diaper", g), el("div", "note", "At " + time(lastDiaper.at) + " · " + what));
 		}
+		renderSleep(now);
 		renderComingUp(now);
+	}
+
+	/** The baby's running sleep, whoever started it: the newest sleep with no length yet. */
+	function runningSleep() {
+		var sleeps = view.entries.filter(function (e) { return e.kind === "sleep" && e.durationSeconds == null; });
+		return sleeps[sleeps.length - 1] || null;
+	}
+
+	/** The Sleep tile: Sleep, or while the baby sleeps, how long and Woke up. A running timer is ink, as on Today. */
+	function renderSleep(now) {
+		var tile = $("log-sleep");
+		var running = runningSleep();
+		tile.innerHTML = "";
+		if (running) {
+			tile.className = "tile solid-ink";
+			tile.append(el("span", "running figures", "Asleep " + since(running.at, now)), "Woke up");
+			tile.removeAttribute("aria-expanded");
+			tile.setAttribute("aria-label", "Woke up: end the sleep that began at " + time(running.at));
+		} else {
+			tile.className = "tile solid-dusk";
+			tile.innerHTML = glyph("sleep");
+			tile.append("Sleep");
+			tile.setAttribute("aria-expanded", String($("sleep-choices").classList.contains("open")));
+			tile.setAttribute("aria-label", "Log a sleep");
+		}
+	}
+
+	/** Ends the running sleep now. It shows at once; a failed save takes it back and says so. */
+	function wake(sleep) {
+		closeChoices();
+		var at = Date.now();
+		sleep.durationSeconds = Math.round((at - sleep.at) / 1000);
+		render();
+		post("/wake", { id: sleep.id }).then(function (r) {
+			if (r.status === 404) { show("gone"); return; }
+			if (!r.ok) throw new Error(String(r.status));
+			lastLogged = null;
+			toast("Woke up after " + since(sleep.at, at), false);
+			load();
+		}).catch(function () {
+			sleep.durationSeconds = null;
+			render();
+			toast("Couldn't save. Check the connection and try again.", false);
+		});
 	}
 
 	function line(text, g) {
@@ -330,9 +380,10 @@ const SCRIPT = String.raw`
 	}
 
 	function closeChoices() {
-		["feed-choices", "diaper-choices"].forEach(function (id) { $(id).classList.remove("open"); });
+		["feed-choices", "diaper-choices", "sleep-choices"].forEach(function (id) { $(id).classList.remove("open"); });
 		$("log-feed").setAttribute("aria-expanded", "false");
 		$("log-diaper").setAttribute("aria-expanded", "false");
+		$("log-sleep").setAttribute("aria-expanded", "false");
 	}
 	function toggle(button, panel) {
 		var open = !$(panel).classList.contains("open");
@@ -345,6 +396,22 @@ const SCRIPT = String.raw`
 		$("log-diaper").insertAdjacentHTML("afterbegin", glyph("diaper"));
 		$("log-feed").onclick = function () { toggle("log-feed", "feed-choices"); };
 		$("log-diaper").onclick = function () { toggle("log-diaper", "diaper-choices"); };
+		$("log-sleep").onclick = function () {
+			var running = runningSleep();
+			if (running) wake(running);
+			else toggle("log-sleep", "sleep-choices");
+		};
+
+		var sleep = $("sleep-choices");
+		[0, 10, 20, 30].forEach(function (m, i) {
+			var b = el("button", "choice " + (i === 0 ? "solid-dusk" : "wash"), m === 0 ? "Now" : m + " min");
+			b.setAttribute("aria-label", m === 0 ? "Asleep just now" : "Asleep " + m + " minutes ago");
+			b.onclick = function () {
+				var at = Date.now() - m * MIN;
+				log({ kind: "sleep", at: at }, "Asleep since " + time(at));
+			};
+			sleep.append(b);
+		});
 
 		var feed = $("feed-choices");
 		var amounts = oz ? [1, 2, 3, 4, 5, 6] : [30, 60, 90, 120, 150, 180];
@@ -413,11 +480,13 @@ const HTML = `<!doctype html>
 		</div>
 		<hr class="hairline">
 		<div class="tiles">
-			<button class="tile solid-heather" id="log-feed" aria-expanded="false" aria-controls="feed-choices">Log feed</button>
-			<button class="tile solid-iris" id="log-diaper" aria-expanded="false" aria-controls="diaper-choices">Log diaper</button>
+			<button class="tile solid-heather" id="log-feed" aria-expanded="false" aria-controls="feed-choices" aria-label="Log a bottle">Bottle</button>
+			<button class="tile solid-iris" id="log-diaper" aria-expanded="false" aria-controls="diaper-choices" aria-label="Log a diaper">Diaper</button>
+			<button class="tile solid-dusk" id="log-sleep" aria-expanded="false" aria-controls="sleep-choices">Sleep</button>
 		</div>
 		<div class="choices" id="feed-choices" role="group" aria-label="How much"><p class="prompt">A bottle, now. How much?</p></div>
 		<div class="choices" id="diaper-choices" role="group" aria-label="What was in it"><p class="prompt">A diaper, now. What was in it?</p></div>
+		<div class="choices" id="sleep-choices" role="group" aria-label="Asleep since"><p class="prompt">Asleep. How long ago did they fall asleep?</p></div>
 		<hr class="hairline">
 		<h2>Coming up</h2>
 		<p class="sub" id="upcoming-sub"></p>

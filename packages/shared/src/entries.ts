@@ -24,6 +24,12 @@ export const MILESTONES = 'milestones';
  * build reads an unknown kind as a broken entry but ignores a table it doesn't know.
  */
 export const MILK_BAGS = 'milkBags';
+/**
+ * The household's notes for whole days ("First laugh"): one row per baby and day, its id made from the two
+ * (`dayNoteId`), so two phones writing the same day's note write one row and merge cell by cell. A table of its own,
+ * not an entry kind: it belongs to a day, not to a moment, and an older build ignores a table it doesn't know.
+ */
+export const DAY_NOTES = 'dayNotes';
 /** The table of a further baby's entries. The first baby's are in `entries`. */
 export const entriesTableOf = (babyId: string | null): string => (babyId === null ? ENTRIES : `${ENTRIES}:${babyId}`);
 /** The baby a table of entries belongs to: null for `entries`, undefined for a table that isn't one. */
@@ -48,6 +54,7 @@ export const KINDS = [
   'potty',
   'question',
   'vaccine',
+  'other',
 ] as const;
 export const SIDES = ['left', 'right'] as const;
 /** Small, medium, large. */
@@ -167,12 +174,17 @@ const KIND_CELLS = {
   question: { text: required('string'), askedAt: optional('number') },
   /** A vaccine given: `at` is the day, `name` as the record card says it, `lot` the lot number if noted. No schedule. */
   vaccine: { name: required('string'), lot: optional('string') },
+  /** Something else the parent named ("Nails", "Sunscreen"): `name` as typed. An older build doesn't know the kind and
+   * skips the row. */
+  other: { name: required('string') },
 } as const satisfies Record<Kind, Record<string, CellSpec>>;
 
 /** A further baby (the first baby is the store values below). Deletes are soft, like entries. */
 const BABY_CELLS = {
   name: required('string'),
   birthDate: optional('date'),
+  /** The day the baby was due, for a baby born early: shown as a corrected age beside the real one. */
+  dueDate: optional('date'),
   sex: optional(BABY_SEXES),
   createdAt: required('number'),
   deleted: required('boolean'),
@@ -234,8 +246,22 @@ const MILK_BAG_CELLS = {
   deleted: required('boolean'),
 } as const satisfies Record<string, CellSpec>;
 
+/**
+ * A note for a whole day: `day` is the local calendar day (yyyy-mm-dd) it's about, `babyId` null for the first baby.
+ * Clearing the text deletes it softly. The row id is `dayNoteId(babyId, day)`.
+ */
+const DAY_NOTE_CELLS = {
+  day: required('date'),
+  text: required('string'),
+  babyId: optional('string'),
+  createdAt: required('number'),
+  deleted: required('boolean'),
+} as const satisfies Record<string, CellSpec>;
+
 const VALUES = {
   babyBirthDate: optional('date'),
+  /** The first baby's due date, as `dueDate` on a further baby. */
+  babyDueDate: optional('date'),
   babySex: optional(BABY_SEXES),
   babyName: optional('string'),
   /**
@@ -279,6 +305,8 @@ export type MilestoneTick = Simplify<{ id: EntryId } & Fields<typeof MILESTONE_C
 
 export type MilkBag = Simplify<{ id: EntryId } & Fields<typeof MILK_BAG_CELLS>>;
 
+export type DayNote = Simplify<{ id: EntryId } & Fields<typeof DAY_NOTE_CELLS>>;
+
 export type EntryOf<K extends Kind> = Simplify<
   { id: EntryId; kind: K } & Fields<typeof COMMON_CELLS> &
     Fields<(typeof KIND_CELLS)[K]> &
@@ -319,7 +347,10 @@ const isOneOf = <T extends Choices>(choices: T, value: unknown): value is T[numb
 const isKind = (value: unknown): value is Kind => isOneOf(KINDS, value);
 
 function isDate(value: string): boolean {
-  return /^\d{4}-\d{2}-\d{2}$/.test(value) && new Date(`${value}T00:00:00Z`).toISOString().startsWith(value);
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(value)) return false;
+  // A day that doesn't exist (the 32nd) is an invalid Date, whose toISOString throws.
+  const time = new Date(`${value}T00:00:00Z`);
+  return !Number.isNaN(time.getTime()) && time.toISOString().startsWith(value);
 }
 
 function parseSegments(json: string): Segment[] | undefined {
@@ -364,7 +395,7 @@ const isValid = (spec: CellSpec | undefined, value: unknown) =>
   spec !== undefined && value !== undefined && (value === null ? spec.optional : isOfType(spec.type, value));
 
 /**
- * Whether a phone may write this cell: a known cell of a baby's entries table, of `babies`, `reminders`, `medicines`, `milestones` or `milkBags`, on a lowercase UUID
+ * Whether a phone may write this cell: a known cell of a baby's entries table, of `babies`, `reminders`, `medicines`, `milestones`, `milkBags` or `dayNotes`, on a lowercase UUID
  * row, holding its type. `undefined` means removing the cell, which is refused, so deletes stay soft and rows stay
  * whole.
  */
@@ -390,6 +421,11 @@ export function isValidCell(tableId: string, rowId: string, cellId: string, cell
   if (tableId === MILK_BAGS)
     return isValid(
       Object.hasOwn(MILK_BAG_CELLS, cellId) ? MILK_BAG_CELLS[cellId as keyof typeof MILK_BAG_CELLS] : undefined,
+      cell,
+    );
+  if (tableId === DAY_NOTES)
+    return isValid(
+      Object.hasOwn(DAY_NOTE_CELLS, cellId) ? DAY_NOTE_CELLS[cellId as keyof typeof DAY_NOTE_CELLS] : undefined,
       cell,
     );
   return babyOfTable(tableId) !== undefined && isValid(CELLS.get(cellId), cell);
@@ -513,6 +549,49 @@ export function milkBagToRow(bag: MilkBag): EntryRow {
   );
 }
 
+/** Reads a stored row of `dayNotes`, or null for a deleted, empty or broken one. */
+export function parseDayNote(id: string, row: Readonly<Record<string, unknown>>): DayNote | null {
+  if (!isEntryId(id)) return null;
+  const note: Record<string, unknown> = { id };
+  for (const [cellId, spec] of Object.entries<CellSpec>(DAY_NOTE_CELLS)) {
+    const cell = row[cellId];
+    if (cell === undefined || cell === null) {
+      if (spec.optional) continue;
+      return null;
+    }
+    if (!isOfType(spec.type, cell)) return null;
+    note[cellId] = cell;
+  }
+  return note.deleted || (note.text as string).trim() === '' ? null : (note as DayNote);
+}
+
+/** A day note's row: every cell, null for what isn't set. */
+export function dayNoteToRow(note: DayNote): EntryRow {
+  const fields: Readonly<Record<string, unknown>> = note;
+  return Object.fromEntries(
+    Object.keys(DAY_NOTE_CELLS).map((cellId) => [cellId, (fields[cellId] ?? null) as EntryRow[string]]),
+  );
+}
+
+/**
+ * The row id of a baby's note for a day: the same on every phone, so the day has one note however many phones write
+ * it. A lowercase UUID (version 8, "custom") built from two 64-bit FNV-1a hashes of the baby and the day.
+ */
+export function dayNoteId(babyId: string | null, day: string): EntryId {
+  const key = `${babyId ?? 'first'}|${day}`;
+  const fnv = (seed: bigint) => {
+    let h = seed;
+    for (let i = 0; i < key.length; i++) {
+      h ^= BigInt(key.charCodeAt(i));
+      h = (h * 0x100000001b3n) & 0xffffffffffffffffn;
+    }
+    return h.toString(16).padStart(16, '0');
+  };
+  const hex = fnv(0xcbf29ce484222325n) + fnv(0x84222325cbf29ce4n);
+  const variant = ((parseInt(hex[16], 16) & 0x3) | 0x8).toString(16);
+  return `${hex.slice(0, 8)}-${hex.slice(8, 12)}-8${hex.slice(13, 16)}-${variant}${hex.slice(17, 20)}-${hex.slice(20, 32)}` as EntryId;
+}
+
 /** Whether a phone may write this store value. Clearing one writes null; removing it is refused. */
 export function isValidValue(valueId: string, value: unknown): boolean {
   return isValid(Object.hasOwn(VALUES, valueId) ? VALUES[valueId as keyof typeof VALUES] : undefined, value);
@@ -585,7 +664,13 @@ const rowSchema = (cells: Record<string, CellSpec>) =>
   Object.fromEntries(Object.entries(cells).map(([cellId, spec]) => [cellId, toSchema(spec, !spec.optional)]));
 
 export const tablesSchema: Record<
-  typeof ENTRIES | typeof BABIES | typeof REMINDERS | typeof MEDICINES | typeof MILESTONES | typeof MILK_BAGS,
+  | typeof ENTRIES
+  | typeof BABIES
+  | typeof REMINDERS
+  | typeof MEDICINES
+  | typeof MILESTONES
+  | typeof MILK_BAGS
+  | typeof DAY_NOTES,
   Record<string, SchemaCell>
 > = {
   [ENTRIES]: entriesSchema,
@@ -594,10 +679,12 @@ export const tablesSchema: Record<
   [MEDICINES]: rowSchema(MEDICINE_CELLS),
   [MILESTONES]: rowSchema(MILESTONE_CELLS),
   [MILK_BAGS]: rowSchema(MILK_BAG_CELLS),
+  [DAY_NOTES]: rowSchema(DAY_NOTE_CELLS),
 };
 
 export const valuesSchema: Record<keyof typeof VALUES, SchemaCell> = {
   babyBirthDate: toSchema(VALUES.babyBirthDate, false),
+  babyDueDate: toSchema(VALUES.babyDueDate, false),
   babySex: toSchema(VALUES.babySex, false),
   babyName: toSchema(VALUES.babyName, false),
   doctorName: toSchema(VALUES.doctorName, false),

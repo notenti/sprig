@@ -66,7 +66,7 @@ export function TodayHeader({
         <Press
           onPress={onAdd}
           accessibilityRole="button"
-          accessibilityLabel="Log something else"
+          accessibilityLabel="Log now"
           accessibilityHint="Tummy time, sleep, pumping, bath, medicine and more"
           fill={{ rest: c.wash, pressed: c.hairline }}
           style={{

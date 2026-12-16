@@ -262,12 +262,15 @@ export function DateTimeField({
   min,
   max: maxTime,
   timeOnly,
+  dateOnly,
 }: {
   value: number;
   onChange: (t: number) => void;
   min?: number;
   max?: number;
   timeOnly?: boolean;
+  /** A calendar day with no time of day (a due date). */
+  dateOnly?: boolean;
 }) {
   const c = usePalette();
   const inline = useInline();
@@ -307,7 +310,7 @@ export function DateTimeField({
       <>
         <View style={{ flexDirection: 'row', gap: SPACE.near }}>
           {!timeOnly && chip(d.toLocaleDateString([], { month: 'short', day: 'numeric' }), 'date')}
-          {chip(d.toLocaleTimeString([], clockOptions()), 'time')}
+          {!dateOnly && chip(d.toLocaleTimeString([], clockOptions()), 'time')}
         </View>
         <View style={{ width: '100%' }}>
           <Unfold open={open !== null}>
@@ -336,7 +339,7 @@ export function DateTimeField({
         // A new picker when the 12/24-hour choice changes: one that loses its locale keeps the old one.
         key={clockLocale() ?? 'phone'}
         value={new Date(value)}
-        mode={timeOnly ? 'time' : 'datetime'}
+        mode={timeOnly ? 'time' : dateOnly ? 'date' : 'datetime'}
         display="compact"
         locale={clockLocale()}
         accentColor={c.ink}
@@ -363,7 +366,7 @@ export function DateTimeField({
   return (
     <View style={{ flexDirection: 'row', gap: SPACE.near }}>
       {!timeOnly && chip(d.toLocaleDateString([], { month: 'short', day: 'numeric' }), 'date')}
-      {chip(d.toLocaleTimeString([], clockOptions()), 'time')}
+      {!dateOnly && chip(d.toLocaleTimeString([], clockOptions()), 'time')}
       {open && (
         <NativeDateTimePicker
           value={d}

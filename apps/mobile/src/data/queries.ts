@@ -108,6 +108,29 @@ export function dayCounts(entries: Entry[]): DayCounts {
 }
 
 /** Foods given before, newest first, one per food (a solids entry can list several). */
+/** A name for something else, compared without case or outside spaces: "nails" is "Nails ". */
+export const otherKey = (name: string) => name.trim().toLowerCase();
+
+/**
+ * The names given to something else, the most recently logged first, each once (as last written): "Nails",
+ * "Sunscreen". The + sheet lists them so each can be logged, and held onto Today, like a kind of its own.
+ */
+export function otherNames(log: readonly Entry[], limit = 6): string[] {
+  const seen = new Set<string>();
+  const out: string[] = [];
+  for (const e of log) {
+    if (e.kind !== 'other' || !isEvent(e) || !e.name.trim() || seen.has(otherKey(e.name))) continue;
+    seen.add(otherKey(e.name));
+    out.push(e.name.trim());
+    if (out.length === limit) break;
+  }
+  return out;
+}
+
+/** The last time something else of this name was logged. */
+export const lastOther = (log: readonly Entry[], name: string) =>
+  log.find((e): e is EventEntry => e.kind === 'other' && isEvent(e) && otherKey(e.name) === otherKey(name));
+
 export function recentFoods(log: Entry[], limit = 8): string[] {
   const seen = new Set<string>();
   const out: string[] = [];

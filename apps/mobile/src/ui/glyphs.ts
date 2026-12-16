@@ -213,6 +213,14 @@ export const GLYPH_PATHS = {
     { d: 'M7.93 16.07L4.75 19.25' },
     { d: 'M15.36 14.3L12.88 11.82M12.88 16.77L10.41 14.3', detail: true },
   ],
+  // Something else the parent named: a tag with its hole (Lucide's tag, ISC, at the 18 square).
+  other: [
+    {
+      d: 'M12.53 3.33A2 2 0 0 0 11.25 3H4.8a1.8 1.8 0 0 0-1.8 1.8v6.45a1.8 1.8 0 0 0 .53 1.27l7.83 7.83a2.18 2.18 0 0 0 3.08 0l5.92-5.92a2.18 2.18 0 0 0 0-3.08Z',
+      fill: 'state',
+    },
+    { d: 'M7.95 6.45a1.5 1.5 0 1 1 0 3 1.5 1.5 0 0 1 0-3Z', fill: 'always' },
+  ],
   // A report to hand over: a page with a folded corner and lines of text.
   report: [
     { d: 'M7 3h7l5 5v11a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2Z', fill: 'state' },

@@ -13,16 +13,23 @@ import Reanimated, {
   withTiming,
 } from 'react-native-reanimated';
 import { MS, SPRINGS } from '../../ui/physics';
-import { KIND_TITLES } from '../../data/describe';
 import { clock } from '../../data/format';
 import { elapsed } from '../../data/model';
 import { runningEvent } from '../../data/queries';
 import type { Entry, EventEntry } from '../../data/schema';
-import { isTimerKind, removeShortcut, tapShortcut, setShortcutOrder, type ShortcutKind } from '../../data/shortcuts';
+import {
+  entryKindOf,
+  isTimerKind,
+  removeShortcut,
+  shortcutTitle,
+  tapShortcut,
+  setShortcutOrder,
+  type ShortcutKind,
+} from '../../data/shortcuts';
 import { Hairline, PillButton, SectionHead, useNow } from '../../ui/components';
 import { Icon, kindColor, solid, Text, TILE, usePalette, SPACE } from '../../ui/theme';
 import { badge } from '../../ui/palette';
-import { kindCaption } from './Upcoming';
+import { shortcutCaption } from './Upcoming';
 
 export const SHORTCUTS_TITLE = 'Shortcuts';
 export const TILE_HEIGHT = 64;
@@ -49,7 +56,7 @@ export function TileFace({ kind, log, editing }: { kind: ShortcutKind; log: Entr
     ? 'Drag to move'
     : running
       ? `Running ${clock(elapsed(running, now))}`
-      : kindCaption(log, kind, now);
+      : shortcutCaption(log, kind, now);
   return (
     <View
       style={{
@@ -66,16 +73,16 @@ export function TileFace({ kind, log, editing }: { kind: ShortcutKind; log: Entr
           width: 32,
           height: 32,
           borderRadius: 16,
-          backgroundColor: kindColor(c, kind) ? badge(c, kindColor(c, kind)!) : c.paper,
+          backgroundColor: kindColor(c, entryKindOf(kind)) ? badge(c, kindColor(c, entryKindOf(kind))!) : c.paper,
           alignItems: 'center',
           justifyContent: 'center',
         }}
       >
-        <Icon name={kind} role="lead" text="footnote" color={c.ink} />
+        <Icon name={entryKindOf(kind)} role="lead" text="footnote" color={c.ink} />
       </View>
       <View style={{ flex: 1, gap: SPACE.part }}>
         <Text variant="subheadline" weight={600} numberOfLines={1}>
-          {KIND_TITLES[kind]}
+          {shortcutTitle(kind)}
         </Text>
         <Text
           variant="footnote"
@@ -301,7 +308,7 @@ function Tile(p: {
     elevation: 8 * lift.value,
   }));
 
-  const title = KIND_TITLES[kind];
+  const title = shortcutTitle(kind);
   const remove = solid(c, c.ink);
   return (
     <Reanimated.View

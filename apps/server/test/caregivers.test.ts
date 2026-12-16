@@ -114,7 +114,8 @@ describe('the page', () => {
       expect(response.headers.get('Cache-Control')).toBe('no-store');
       expect(response.headers.get('X-Robots-Tag')).toBe('noindex');
       const html = await response.text();
-      expect(html).toContain('Log feed');
+      expect(html).toContain('Log a bottle');
+      expect(html).toContain('id="log-sleep"');
       expect(html).not.toContain('Grandma');
     }
     expectError(await call('POST', `/c/${link.token}`), 'method_not_allowed', 405);
@@ -240,13 +241,14 @@ describe('a link', () => {
     await Promise.all([pa.offline(), pb.offline()]);
   });
 
-  it('writes only feeds (bottles) and diapers, valid, now or in the last 48 hours', async () => {
+  it('writes only feeds (bottles), diapers and sleeps, valid, now or in the last 48 hours', async () => {
     const { a } = await household();
     const { body: link } = await create(a);
     const refused = [
       { kind: 'feed', id: newId(), segments: [] },
       { kind: 'medicine', id: newId(), name: 'Tylenol', dose: '1 mL' },
-      { kind: 'sleep', id: newId() },
+      { kind: 'sleep', id: newId(), durationSeconds: 600 },
+      { kind: 'tummyTime', id: newId() },
       diaper({ id: 'NOT-AN-ID' }),
       diaper({ pee: 'yes' }),
       diaper({ note: 'hi' }),
@@ -259,6 +261,45 @@ describe('a link', () => {
     ];
     for (const body of refused) expectError(await log(link.token, body), 'bad_request', 400);
     expect((await log(link.token, diaper({ at: Date.now() - 47 * HOUR }))).status).toBe(201);
+  });
+
+  it('starts a sleep, refuses a second while it runs, and ends it with a wake', async () => {
+    const { a } = await household();
+    const phone = a.phone();
+    await phone.online();
+    const { body: link } = await create(a);
+    const nap = newId();
+    const fell = Date.now() - 20 * 60_000;
+    expect((await log(link.token, { kind: 'sleep', id: nap, at: fell })).status).toBe(201);
+    await until(() =>
+      expect(phone.row(nap)).toMatchObject({ kind: 'sleep', at: fell, durationSeconds: null, loggedByName: 'Grandma' }),
+    );
+    expectError(await log(link.token, { kind: 'sleep', id: newId() }), 'conflict', 409);
+    expectError(await call('POST', `/c/${link.token}/wake`, undefined, { id: nap, extra: 1 }), 'bad_request', 400);
+    expectError(await call('POST', `/c/${link.token}/wake`, undefined, { id: newId() }), 'conflict', 409);
+    const woke = fell + 15 * 60_000;
+    expect((await call('POST', `/c/${link.token}/wake`, undefined, { id: nap, at: woke })).status).toBe(204);
+    await until(() => expect(phone.row(nap)).toMatchObject({ durationSeconds: 15 * 60 }));
+    // A second wake changes nothing.
+    expect((await call('POST', `/c/${link.token}/wake`, undefined, { id: nap })).status).toBe(204);
+    expect(phone.row(nap)).toMatchObject({ durationSeconds: 15 * 60 });
+    await phone.offline();
+  });
+
+  it('wakes a sleep a parent started', async () => {
+    const { a } = await household();
+    const phone = a.phone();
+    await phone.online();
+    const sleep: Entry = { id: newId(), kind: 'sleep', at: Date.now() - 30 * 60_000, deleted: false, note: '' };
+    phone.save(sleep);
+    const { body: link } = await create(a);
+    await until(async () => expect((await view(link.token)).body.entries).toHaveLength(1));
+    expectError(await log(link.token, { kind: 'sleep', id: newId() }), 'conflict', 409);
+    expect((await call('POST', `/c/${link.token}/wake`, undefined, { id: sleep.id })).status).toBe(204);
+    await until(() => expect(phone.row(sleep.id)?.durationSeconds).toBeGreaterThanOrEqual(30 * 60));
+    // Ending it doesn't sign it with the caregiver's name: a parent started it.
+    expect(phone.row(sleep.id)?.loggedByName ?? null).toBeNull();
+    await phone.offline();
   });
 
   it("can't overwrite an entry it didn't log", async () => {

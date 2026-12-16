@@ -43,6 +43,7 @@ export const KIND_TITLES: Record<EventKind, string> = {
   potty: 'Potty',
   question: 'Ask the doctor',
   vaccine: 'Vaccine',
+  other: 'Something else',
 };
 
 export const placeTitle = (p: SleepPlace) => capitalize(p);
@@ -105,6 +106,8 @@ export function eventTitle(e: EventEntry, now = Date.now()) {
       return e.text || 'Ask the doctor';
     case 'vaccine':
       return e.name || 'Vaccine';
+    case 'other':
+      return e.name || 'Something else';
   }
 }
 
@@ -157,6 +160,8 @@ export function eventDetail(e: EventEntry): string | null {
       parts.push('Vaccine');
       if (e.lot) parts.push(`Lot ${e.lot}`);
       break;
+    case 'other':
+      break;
   }
   return withNote(parts, e.note);
 }
@@ -193,6 +198,8 @@ export function eventSummary(e: EventEntry, now = Date.now()) {
       return `${e.text || 'Ask the doctor'} · ${when}`;
     case 'vaccine':
       return `${e.name || 'Vaccine'} · ${when}`;
+    case 'other':
+      return `${e.name || 'Something else'} · ${when}`;
   }
 }
 

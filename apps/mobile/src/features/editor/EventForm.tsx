@@ -1,4 +1,4 @@
-// Add or edit a bottle, pumping, medicine, temperature, growth, tummy time, bath, sleep, solids, potty or vaccine entry. Typed
+// Add or edit a bottle, pumping, medicine, temperature, growth, tummy time, bath, sleep, solids, potty, vaccine or something else entry. Typed
 // numbers are kept as text in the display units and converted to metric on save. Port of
 // EventEditor.swift and EventDraft in Events.swift.
 import { router, useLocalSearchParams } from 'expo-router';
@@ -18,7 +18,7 @@ import {
 import { duration, time, timeOnDay } from '../../data/format';
 import { entries, entry } from '../../data/log';
 import { elapsed, eventIsRunning } from '../../data/model';
-import { lastEvent, recentFoods, recentMedicines, splitFoods } from '../../data/queries';
+import { lastEvent, otherKey, otherNames, recentFoods, recentMedicines, splitFoods } from '../../data/queries';
 import {
   BOTTLE_CONTENTS,
   isEventKind,
@@ -200,6 +200,7 @@ export function EventForm({
       // With medicines set up, they're the quick way; the form below starts empty for something else.
       const listed = kind === 'medicine' && !params.name && savedMedicines().some((m) => isInUse(m));
       const fresh = newDraft(kind, named ?? (listed ? undefined : lastEvent(entries(), kind)));
+      if (kind === 'other' && params.name) fresh.d = { ...fresh.d, name: params.name };
       if (kind === 'potty') {
         const type = params.type === 'pee' || params.type === 'poop' || params.type === 'both' ? params.type : null;
         if (type) fresh.d = { ...fresh.d, pee: type !== 'poop', poop: type !== 'pee' };
@@ -347,6 +348,7 @@ export function EventForm({
         // An accident is always something; a try in the potty can come to nothing.
         return d.outcome === 'potty' || d.pee || d.poop;
       case 'vaccine':
+      case 'other':
         return d.name.trim().length > 0;
     }
   })();
@@ -365,7 +367,7 @@ export function EventForm({
       rightML: kind === 'pump' ? rightML : null,
       // A bottle's length is optional: zero means it wasn't timed.
       durationSeconds: still ? null : timed(kind) ? d.seconds : kind === 'bottle' && d.seconds > 0 ? d.seconds : null,
-      name: kind === 'medicine' || kind === 'vaccine' ? d.name.trim() : '',
+      name: kind === 'medicine' || kind === 'vaccine' || kind === 'other' ? d.name.trim() : '',
       dose: kind === 'medicine' ? d.dose.trim() : '',
       temperatureC: kind === 'temperature' ? temperatureC : null,
       method: kind === 'temperature' ? d.method : null,
@@ -395,7 +397,9 @@ export function EventForm({
   useAutosave({ d, amount, left, right, temp, weight, lengthText, head, freeze }, save, canSave);
 
   const title = !existing
-    ? `Add ${KIND_TITLES[kind].toLowerCase()}`
+    ? kind === 'other' && params.name
+      ? params.name
+      : `Add ${KIND_TITLES[kind].toLowerCase()}`
     : running && kind === 'bottle'
       ? 'Finish bottle'
       : `Edit ${KIND_TITLES[kind].toLowerCase()}`;
@@ -407,6 +411,8 @@ export function EventForm({
       ? recentMedicines(entries()).filter((m) => !inUse.some((u) => medicineKey(u.name) === medicineKey(m.name)))
       : [];
   const foods = kind === 'solids' ? recentFoods(entries()) : [];
+  // Names given before, to pick instead of typing; the one typed now isn't offered again.
+  const names = kind === 'other' ? otherNames(entries(), 8).filter((n) => otherKey(n) !== otherKey(d.name)) : [];
   const chosenFoods = new Set(splitFoods(d.foods).map((f) => f.toLowerCase()));
   const toggleFood = (food: string) => {
     const list = splitFoods(d.foods);
@@ -625,6 +631,35 @@ export function EventForm({
           }
         >
           <MedicineGapRow key={savedMedicine.id} medicine={savedMedicine} />
+        </Section>
+      )}
+
+      {kind === 'other' && (
+        <Section
+          footer={
+            names.length ? (
+              <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: SPACE.near }}>
+                {names.map((n) => (
+                  <LineButton key={n} compact onPress={() => set({ name: n })} accessibilityLabel={`Pick ${n}`}>
+                    <Text variant="footnote" weight={500}>
+                      {n}
+                    </Text>
+                  </LineButton>
+                ))}
+              </ScrollView>
+            ) : (
+              'Nails, sunscreen, reading: anything Sprig has no place for.'
+            )
+          }
+        >
+          <TextField
+            value={d.name}
+            onChangeText={(name) => set({ name })}
+            placeholder="What was it"
+            autoCapitalize="sentences"
+            autoFocus={!existing && !d.name}
+            accessibilityLabel="What was it"
+          />
         </Section>
       )}
 
@@ -894,7 +929,12 @@ export function EventForm({
       )}
 
       <NoteField value={d.note} onChange={(note) => set({ note })} />
-      {existing && <DeleteButton what={KIND_TITLES[kind].toLowerCase()} onDelete={() => Tracker.remove(existing.id)} />}
+      {existing && (
+        <DeleteButton
+          what={kind === 'other' ? 'entry' : KIND_TITLES[kind].toLowerCase()}
+          onDelete={() => Tracker.remove(existing.id)}
+        />
+      )}
     </Sheet>
   );
 }

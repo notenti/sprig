@@ -23,6 +23,7 @@ export const GROUP_OF: Record<EntryKind, Group> = {
   sleep: 'sleep',
   tummyTime: 'care',
   bath: 'care',
+  other: 'care',
   medicine: 'health',
   temperature: 'health',
   growth: 'health',

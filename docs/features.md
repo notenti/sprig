@@ -91,7 +91,11 @@ The full tour of what Sprig does, screen by screen. The [README](../README.md) h
 - **The + sheet** logs everything else in one tap: tummy time and sleep start their timer now;
   pumping, bath, solids (foods, how much, how it went, a possible allergic reaction), potty (pee or
   poop, in the potty or an accident), medicine, temperature (with a fever flag at 100.4 °F / 38 °C),
-  growth and vaccine open their sheet at now, each tile showing when it was last logged. **Ask the doctor** notes something
+  growth and vaccine open their sheet at now, each tile showing when it was last logged. **Something else** is for
+  anything Sprig has no place for (nails, sunscreen, reading): its sheet asks what it was, with the names used
+  before to pick. Each name used is a row of its own just above it ("Nails, 3d ago"), so it can be held onto Shortcuts
+  like any kind; its tile opens the sheet with the name filled in. Ink, under History's Care; CSV type `other`, the
+  name in `activity`. **Ask the doctor** notes something
   to ask at the next visit: its sheet has a field for a new one, then what's still to ask (oldest first, each with
   **Asked**) and the last few asked, struck through with the day; tap one to change its wording, unmark it or delete
   it. Its line in the sheet says how many are still to ask. Questions are entries of the baby, so they sync, back up and
@@ -161,7 +165,9 @@ The full tour of what Sprig does, screen by screen. The [README](../README.md) h
   notification follow. Close at the top right, swiping back or Back leaves it.
 - **History**: everything logged, looked back on, by Day or by Range (with arrows, and Today or Now to
   come back). A **day** is a plain list of what was logged, with nothing to measure against: a line of counts
-  (feeds, diapers, asleep), then every entry in order under Night, Morning, Afternoon and Evening, each
+  (feeds, diapers, asleep), then the **note for the day** ("Add a note for the day" until there is one: a tap turns the
+  line into a field in place, kept as it's typed; one note per baby and day, shared, in the `dayNotes` table, and in the
+  CSV as a `day_note` row), then every entry in order under Night, Morning, Afternoon and Evening, each
   with its time, its icon and what it was; a sleep says when it ended, and a feed how long after the
   last one it came (not past 6 hours, which more likely means one wasn't logged). A sleep from the
   night before opens the night. Tap an entry to open it in place. Under a day, **adding what was missed**: the + at the
@@ -210,7 +216,10 @@ The full tour of what Sprig does, screen by screen. The [README](../README.md) h
   bottle contents and amount), how it sits among the others (the feeds or diapers around it), and
   the last seven days of the same thing against the days before. Add a note in place, step to the
   previous or next entry, or edit (Cancel and Save come back to it) and delete.
-- **Baby**: the baby's age, growth and details in one place. **Growth** charts weight, length and
+- **Baby**: the baby's age, growth and details in one place. For a baby born early with a **due date** (Details, under
+  Born), the corrected age shows under the real one ("10 weeks old", "6 weeks corrected", counted from the due date in
+  the same steps), and the doctor report says it beside the birth date: only the number, no advice. Before the due date
+  it says "Due in 3 weeks"; from two years corrected on, nothing. **Growth** charts weight, length and
   head over time (in US units a weight goes in as pounds and ounces, or as pounds with a decimal, as a home scale
   shows it: the ounces box steps aside and the row says what it comes to, "12 lb 6 oz"); with a birth date and sex (Details, at the foot), each chart shades the WHO Child
   Growth Standards bands (15th–85th, 3rd–97th, birth to 24 months). Drag along a chart to read an earlier measurement: its heading shows the one nearest the finger (a measurement, never a value between two), with its change since the one before and its percentile, and goes back to the latest when the finger lifts. The tables are generated from
@@ -235,7 +244,7 @@ The full tour of what Sprig does, screen by screen. The [README](../README.md) h
   vaccine recorded, newest first (name as the record card says it, the day given, the lot number and a
   note, both optional), with **Add vaccine**; the + sheet adds one too. A plain record: Sprig keeps no
   schedule and says nothing about what's due. Vaccines are entries of the baby (History's Health; CSV
-  `vaccine`, `lot`). **Details** holds the name, birth date and sex, and
+  `vaccine`, `lot`). **Details** holds the name, birth date, due date (optional) and sex, and
   **Babies** the household's babies.
 - **Reminders** (in the menu): **one-off reminders** (what for, and when) are the household's: set
   on either phone, they're in the shared log (the `reminders` table), go off on every phone in the
@@ -325,9 +334,10 @@ The full tour of what Sprig does, screen by screen. The [README](../README.md) h
   account, in `loggedBy`), widget taps included; an edit never changes it, and entries from before, or from a
   phone that isn't signed in, stay unattributed.
 - **A caregiver's page** (`sprigbaby.app/c/<token>`), for someone with a caregiver link and no app or account:
-  the baby's name, Today's since strip (since feed, since diaper), **Log feed** (a bottle now: an amount in oz or
-  mL by the browser's language, or no amount) and **Log diaper** (pee, poop, both or dry), with Undo for ten
-  seconds, and Coming up: the household's reminders and scheduled medicine doses in the next 24 hours, a given dose
+  the baby's name, Today's since strip (since feed, since diaper), **Bottle** (a bottle now: an amount in oz or
+  mL by the browser's language, or no amount), **Diaper** (pee, poop, both or dry) and **Sleep** (asleep now, or 10,
+  20 or 30 minutes ago; while the baby sleeps, whoever started it, the tile shows how long and ends it with **Woke
+  up**), with Undo for ten seconds on what was logged, and Coming up: the household's reminders and scheduled medicine doses in the next 24 hours, a given dose
   checked off. Light and dark follow the phone. What a caregiver logs carries their name. A link that ended says
   so and shows nothing else.
 - **Caregivers** (Settings › Caregivers or Settings › Sharing › Caregivers, once sharing): a name (and the baby, with more than one) and

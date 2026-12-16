@@ -118,6 +118,23 @@ export const dateTime = (at: number) =>
 
 export const capitalize = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
 
+/**
+ * A baby born early's corrected age, counted from the due date in the same steps as `age`: "6 weeks corrected". Null
+ * without a due date, when it's no later than the birth, before the due date has come ("Due in 3 weeks" instead), and
+ * from two years corrected on.
+ */
+export function correctedAge(birth: number | null, due: number | null, now = Date.now()): string | null {
+  if (birth == null || due == null || due <= birth) return null;
+  if (now < due) {
+    const days = Math.ceil((due - now) / 86_400_000);
+    if (days < 14) return days === 1 ? 'Due tomorrow' : `Due in ${days} days`;
+    return `Due in ${Math.floor(days / 7)} weeks`;
+  }
+  const corrected = age(due, now);
+  if (corrected === null || / years? old$/.test(corrected)) return null;
+  return corrected.replace(/ old$/, ' corrected');
+}
+
 /** "5 days old", "7 weeks old", "4 months old": days for two weeks, weeks to three months. */
 export function age(birth: number, now = Date.now()) {
   const days = Math.floor((now - birth) / 86_400_000);

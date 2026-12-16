@@ -2,7 +2,7 @@
 // (app/doctor.tsx). Only what was logged: every figure says its unit and period, averages are over the days that
 // had any of that thing logged (and say how many), and a section with nothing logged is left out.
 import { KIND_TITLES, methodTitle, REACTION_TITLES, sleepName } from '../data/describe';
-import { age, capitalize, duration, time } from '../data/format';
+import { age, capitalize, correctedAge, duration, time } from '../data/format';
 import { foodsTried } from '../data/foods';
 import { asked, toAsk } from '../data/questions';
 import { eventIsRunning, isDiaper, isEvent, isFeed, isFever, sideSeconds, totalSeconds } from '../data/model';
@@ -22,6 +22,8 @@ export type ReportMilestone = { text: string; age: string; at: number };
 export type ReportBaby = {
   name: string;
   birth: number | null;
+  /** The due date, for a baby born early. */
+  due?: number | null;
   sex: BabySex | null;
   milestones?: readonly ReportMilestone[];
 };
@@ -419,6 +421,10 @@ export function reportHTML(log: readonly Entry[], baby: ReportBaby, days: number
   const who = baby.name || 'Baby';
   const about = [
     baby.birth !== null && `Born ${date(baby.birth)} (${age(baby.birth, now) ?? ''})`,
+    baby.birth !== null &&
+      baby.due != null &&
+      correctedAge(baby.birth, baby.due, now) !== null &&
+      `Due ${date(baby.due)} (${correctedAge(baby.birth, baby.due, now)})`,
     baby.sex && capitalize(baby.sex),
   ]
     .filter(Boolean)

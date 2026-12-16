@@ -256,7 +256,7 @@ export class Household extends WsServerDurableObject<Env> {
   }
 
   /**
-   * Logs a caregiver's feed or diaper as a new entry marked with their name. Every cell passes the same checks as a
+   * Logs a caregiver's feed, diaper or sleep (running, until a wake) as a new entry marked with their name. Every cell passes the same checks as a
    * phone's write. Logging the same id again is a no-op; an id another entry has is refused.
    */
   caregiverLog(link: LiveLink, log: CaregiverLog, now = Date.now()): CaregiverWrite {
@@ -275,11 +275,14 @@ export class Household extends WsServerDurableObject<Env> {
         .toArray().length;
       return mine ? { id: log.id, created: false } : { error: 'conflict' };
     }
+    if (log.kind === 'sleep' && this.runningSleep(table) !== null) return { error: 'conflict' };
     const base = { id: log.id, at, deleted: false, note: '' };
     const entry: Entry =
       log.kind === 'bottle'
         ? { ...base, kind: 'bottle', amountML: log.amountML, contents: log.contents }
-        : { ...base, kind: 'diaper', pee: log.pee, poop: log.poop };
+        : log.kind === 'diaper'
+          ? { ...base, kind: 'diaper', pee: log.pee, poop: log.poop }
+          : { ...base, kind: 'sleep' };
     const row = { ...entryToRow(entry), loggedByName: link.name };
     for (const [cellId, cell] of Object.entries(row)) {
       if (!isValidCell(table, log.id, cellId, cell) || this.tooLong(cell)) return { error: 'bad_request' };
@@ -290,6 +293,44 @@ export class Household extends WsServerDurableObject<Env> {
     this.store.setPartialRow(table, log.id, row);
     this.changedFrom();
     return { id: log.id, created: true };
+  }
+
+  /** The id of the baby's running sleep (no duration yet), if there is one. */
+  private runningSleep(table: string): string | null {
+    for (const [id, row] of Object.entries(this.store.getTable(table))) {
+      const parsed = parseEntry(id, row);
+      if (
+        parsed.ok &&
+        parsed.entry.kind === 'sleep' &&
+        !parsed.entry.deleted &&
+        parsed.entry.durationSeconds === undefined
+      )
+        return id;
+    }
+    return null;
+  }
+
+  /**
+   * Ends the baby's running sleep: a caregiver's Woke up. Any running sleep of the link's baby, whoever started it,
+   * as a parent's Woke up would. Its duration runs from its start to `at` (now by default), in whole seconds.
+   */
+  caregiverWake(
+    link: LiveLink,
+    id: string,
+    at = Date.now(),
+    now = Date.now(),
+  ): { ok: true } | { error: 'link_not_found' | 'conflict' | 'bad_request' } {
+    const table = this.tableFor(link.baby);
+    if (table === null) return { error: 'link_not_found' };
+    if (at < now - CAREGIVER_WINDOW_MS || at > now + CLOCK_SLACK_MS) return { error: 'bad_request' };
+    const parsed = parseEntry(id, this.store.getRow(table, id));
+    if (!parsed.ok || parsed.entry.kind !== 'sleep' || parsed.entry.deleted) return { error: 'conflict' };
+    if (parsed.entry.durationSeconds !== undefined) return { ok: true };
+    const seconds = Math.round((at - parsed.entry.at) / 1000);
+    if (seconds < 0) return { error: 'bad_request' };
+    this.store.setCell(table, id, 'durationSeconds', seconds);
+    this.changedFrom();
+    return { ok: true };
   }
 
   /** Deletes (softly) an entry this link logged in the last 48 hours: a caregiver's Undo. */

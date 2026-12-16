@@ -27,6 +27,7 @@ export const EVENT_KINDS = [
   'potty',
   'question',
   'vaccine',
+  'other',
 ] as const satisfies readonly Shared.Kind[];
 export type EventKind = (typeof EVENT_KINDS)[number];
 export type EntryKind = Shared.Kind;
@@ -112,7 +113,7 @@ export type EventEntry = Base & {
   /** Something to ask the doctor, and when it was asked (null until then). */
   text: string;
   askedAt: number | null;
-  /** A vaccine's lot number, if noted (its name is `name`). */
+  /** A vaccine's lot number, if noted (its name is `name`). Something else (`other`) is only its `name`. */
   lot: string | null;
 };
 
@@ -261,6 +262,7 @@ export function entryToRow(entry: Entry): Row {
 export const VALUES = {
   babyName: 'babyName',
   babyBirthDate: 'babyBirthDate',
+  babyDueDate: 'babyDueDate',
   babySex: 'babySex',
   doctorName: 'doctorName',
   doctorPractice: 'doctorPractice',
