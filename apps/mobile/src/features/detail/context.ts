@@ -217,7 +217,7 @@ export function contextRows(e: Entry, log: Entry[], now: number): ContextRow[] {
     const day = startOfDay(e.at);
     const soFar = same.filter((d) => d.at >= day && instantOf(d) <= instantOf(e)).length;
     rows.push({
-      label: `${capitalize(word)}s by ${time(e.at)}`,
+      label: `${capitalize(word)}s by ${time(e.at)}${otherZone(e) ? ` ${shortZone(otherZone(e)!, instantOf(e))}` : ''}`,
       value: String(soFar),
       note: usualByThen(diapers, week, e.poop, e.at),
     });

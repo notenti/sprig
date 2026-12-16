@@ -195,22 +195,39 @@ export function DayList({
   const flat: {
     key: string;
     head?: number;
+    clock?: { zone: string; ms: number };
     line?: Line;
     j: number;
     first: boolean;
   }[] = [];
+  // A part can come twice on a day the clocks went back (Morning on each clock): its key counts which time it is.
+  const seen = new Map<number, number>();
   lines.forEach((l, j) => {
     const starts = j === 0 || lines[j - 1].part !== l.part;
-    if (starts) flat.push({ key: `part-${l.part}`, head: l.part, j, first: true });
+    const change = l.type === 'row' ? changes.get(l.item.entry.id) : undefined;
+    // Where the clocks changed at the start of a part, the line comes first, then the part's heading.
+    if (starts && change) flat.push({ key: `clock-${l.key}`, clock: change, j, first: j === 0 });
+    if (starts) {
+      const n = seen.get(l.part) ?? 0;
+      seen.set(l.part, n + 1);
+      flat.push({ key: n === 0 ? `part-${l.part}` : `part-${l.part}-${n}`, head: l.part, j, first: true });
+    }
     flat.push({ key: l.key, line: l, j, first: starts });
   });
+  /** A row whose clock line is drawn in the row itself: the clocks changed mid-part. */
+  const clockInRow = (f: (typeof flat)[number]) =>
+    !f.first && f.line?.type === 'row' && changes.has(f.line.item.entry.id);
 
   return (
     <View>
       <DayNote day={day} summary={model.items.length > 0 ? counts.join(' · ') : undefined} />
       {missed && adding && <NightCard night={missed} onAdd={() => adding.begin({ kind: 'sleep', ...missed })} />}
       {flat.map((f) =>
-        f.head !== undefined ? (
+        f.clock !== undefined ? (
+          <Reanimated.View key={f.key} layout={ROW_LAYOUT}>
+            <ClockLine change={f.clock} top={!f.first} bottom={false} />
+          </Reanimated.View>
+        ) : f.head !== undefined ? (
           <Reanimated.View key={f.key} layout={ROW_LAYOUT}>
             <Text
               variant="footnote"
@@ -225,11 +242,9 @@ export function DayList({
         ) : (
           <Reanimated.View key={f.key} layout={ROW_LAYOUT}>
             <View ref={adding?.refFor(f.key)} collapsable={false}>
-              {f.line?.type === 'row' && changes.has(f.line.item.entry.id) && (
-                <ClockLine change={changes.get(f.line.item.entry.id)!} top={!f.first} />
-              )}
+              {clockInRow(f) && f.line?.type === 'row' && <ClockLine change={changes.get(f.line.item.entry.id)!} top />}
               {/* Inset to the text, so the times and badges read as one column. */}
-              {!f.first && !(f.line?.type === 'row' && changes.has(f.line.item.entry.id)) && (
+              {!f.first && !clockInRow(f) && (
                 <View style={{ marginLeft: INSET }}>
                   <Hairline />
                 </View>
@@ -481,7 +496,15 @@ function dayLength(items: Item[]): string | null {
 }
 
 /** Where the clocks changed: "Now on Los Angeles time. Clocks went back 3 hours." A line, not a row: nothing to open. */
-function ClockLine({ change, top }: { change: { zone: string; ms: number }; top: boolean }) {
+function ClockLine({
+  change,
+  top,
+  bottom = true,
+}: {
+  change: { zone: string; ms: number };
+  top: boolean;
+  bottom?: boolean;
+}) {
   const c = usePalette();
   const words = `Now on ${zonePlace(change.zone)} time. Clocks went ${change.ms > 0 ? 'forward' : 'back'} ${hoursApart(change.ms)}.`;
   return (
@@ -497,9 +520,11 @@ function ClockLine({ change, top }: { change: { zone: string; ms: number }; top:
           {words}
         </Text>
       </View>
-      <View style={{ marginLeft: INSET }}>
-        <Hairline />
-      </View>
+      {bottom && (
+        <View style={{ marginLeft: INSET }}>
+          <Hairline />
+        </View>
+      )}
     </View>
   );
 }
