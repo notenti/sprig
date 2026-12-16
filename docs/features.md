@@ -77,8 +77,8 @@ The full tour of what Sprig does, screen by screen. The [README](../README.md) h
   once it has ended (tap its row). A sleep stopped by mistake goes on again: touch and hold its row in Today so far
   (or open the row and tap Keep sleeping) and its card is back at the top, running from when it started, so the time
   since it was stopped counts as asleep; the card shows Undo for 5 seconds, which ends it where it had. Only the latest
-  sleep can, and only while nothing the baby is awake for (a feed, a bottle, a diaper, the potty, tummy time) has been
-  logged since it ended. It's the same sleep, so the partner's phone sees it running too. **Today so far**
+  sleep can. Anything logged since stays (a feed started while the baby slept on, say). It's the same sleep, so the
+  partner's phone sees it running too. **Today so far**
   counts feeds, pee, poop (in a diaper or the potty) and sleep since midnight, and while potty training
   (or on a day with a potty entry) the trips that came to something in the potty and the accidents; it
   lists the latest three entries, each with its time and how long ago it was ("8:46 PM" over "10m ago"), with the whole day one tap away in History. Each count tile opens what it counted (a chevron after its label says so): today's feeds, pee, poop, sleep, trips in the potty or accidents, newest first, counted by the same rule as the tile so the figures always match (a pee-and-poop diaper is in both Pee and Poop; Sleep lists every sleep that touched today, and says when last night's counts only from midnight). Tap a row to open it in full. A potty pee or poop counts

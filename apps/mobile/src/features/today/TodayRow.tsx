@@ -1,8 +1,8 @@
 // One entry in Today so far: its glyph in a round badge, what it was, and the time on the right with how long ago
 // under it ("10m ago", moving on with Today's minute clock), so nobody has to do the sum at 3 a.m. A nursing feed
 // shows its sides as a pine/amber bar in the order they were fed, with each side's total under it. Tap to open it
-// here, with what can be done to it (`OpenRow`). Touch and hold the latest sleep, ended with nothing since that the baby
-// is awake for, and it goes on as if never stopped (a tap on Woke up by mistake): its card is back at the top of Today.
+// here, with what can be done to it (`OpenRow`). Touch and hold the latest sleep and it goes on as if never stopped
+// (Woke up tapped by mistake, or a feed started while the baby slept on): its card is back at the top of Today.
 import { View } from 'react-native';
 import { OpenRow } from '../OpenRow';
 import { entryDetail, entryTitle, feedSidesDetail } from '../../data/describe';

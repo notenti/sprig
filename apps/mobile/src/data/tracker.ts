@@ -207,7 +207,7 @@ export function onResumed(listener: (r: Resumed) => void) {
 
 /**
  * A sleep stopped by mistake runs again, as if it was never stopped: the time since it ended counts as asleep. Only
- * when `canResumeSleep` says so (the latest sleep, nothing the baby is awake for since). Its start and details stay.
+ * when `canResumeSleep` says so (the latest sleep). Its start and details stay, and so does anything logged since.
  */
 export function resumeSleep(id: string, now = Date.now()) {
   const e = entry(id);
