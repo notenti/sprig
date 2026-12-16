@@ -12,7 +12,7 @@ import { dateTime, duration, time } from '../../data/format';
 import { useEntries } from '../../data/log';
 import { diaperKind } from '../../data/model';
 import { startOfDay } from '../../data/queries';
-import { tint } from '../../ui/palette';
+import { badge } from '../../ui/palette';
 import { DiaperGlyph, Hairline, LineButton } from '../../ui/components';
 import { Icon, sideColor, solid, Text, usePalette } from '../../ui/theme';
 
@@ -87,7 +87,7 @@ export function AwaySummaryView({
                 borderRadius: 22,
                 alignItems: 'center',
                 justifyContent: 'center',
-                backgroundColor: r.badge ? tint(c[r.badge]) : c.wash,
+                backgroundColor: r.badge ? badge(c, c[r.badge]) : c.wash,
               }}
             >
               {r.glyph}
@@ -187,12 +187,7 @@ function sleepRow(s: AwaySummary): Row | null {
 }
 
 function FeedGlyph({ bottle }: { bottle: boolean }) {
-  const c = usePalette();
-  return bottle ? (
-    <Icon name="bottle" role="lead" text="body" color={c.heather} />
-  ) : (
-    <Icon name="nursing" role="lead" text="body" />
-  );
+  return bottle ? <Icon name="bottle" role="lead" text="body" /> : <Icon name="nursing" role="lead" text="body" />;
 }
 
 function SideWord({ side }: { side: 'left' | 'right' }) {

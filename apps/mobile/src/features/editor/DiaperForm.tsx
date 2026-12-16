@@ -232,7 +232,7 @@ function TypeTile({ kind, selected, onPress }: { kind: DiaperKind; selected: boo
       }}
     >
       {kind === 'both' && !selected ? (
-        <DiaperGlyph kind="both" role="lead" text={inline ? 'footnote' : 'body'} />
+        <DiaperGlyph kind="both" colored role="lead" text={inline ? 'footnote' : 'body'} />
       ) : (
         <Icon
           name={kind === 'both' ? 'peeAndPoop' : kind === 'dry' ? 'diaper' : kind}

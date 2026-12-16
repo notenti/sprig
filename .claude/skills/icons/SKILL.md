@@ -64,11 +64,10 @@ The comment at the top of `glyphs.ts` is the source of truth. Read it first. In 
 - **Meaning.** One glyph, one meaning. `feed` is any feed, nursing or bottle (bottles count as
   feeds everywhere). `nursing` is breastfeeding and its sides. `bottle` is a bottle. Use the
   narrowest glyph that is true for everything the spot covers.
-- **Color.** A glyph takes the color of what it stands for. Each woodland color has exactly one
-  meaning (pine left, amber right, rain pee, bark poop, heather bottle, clay pumping, berry
-  running, moss actions). Care and health are drawn in ink. Never add a color here. A glyph that
-  stands for two things (pee and poop) marks the second thing's parts `second: true` and is drawn
-  with `color` and `second`; each part keeps its own thing's color.
+- **Color.** A glyph is ink in rows, lists, the + sheet and Shortcuts; its family color (the `ui` skill, section 1)
+  is the round badge behind it. Only on a big tile of its own color (Today's Feed and Diaper blocks) does a glyph
+  take that color. A glyph that stands for two things (pee and poop) marks the second thing's parts `second: true`,
+  so a colored tile can draw it with `color` and `second`.
 
 ## Drawing or changing a glyph
 
@@ -118,6 +117,6 @@ The comment at the top of `glyphs.ts` is the source of truth. Read it first. In 
 - Every use has a role and its text, not a typed size.
 - Gaps between parts are 2 or more, nothing clogs at 13 pt, and detail is marked `detail`.
 - It reads as one object, front-on, the same size and weight as its neighbours.
-- The color matches its meaning, and no new color was added.
+- It's ink where it sits in a row or list, and no new color was added.
 - The assets are regenerated.
 - It was checked on both platforms in light and dark, including the widgets that show it.

@@ -92,11 +92,16 @@ export function switchColors(c: Palette, on: boolean) {
 
 export const sideColor = (c: Palette, side: Side) => (side === 'left' ? c.pine : c.amber);
 
-/** Each log type's color: bottles and the potty have one. Pumping, care and health are ink (the `ui` skill). */
-export function kindColor(c: Palette, kind: EventKind) {
-  if (kind === 'bottle') return c.heather;
+/**
+ * Each log type's family color, for what's behind its glyph (a badge) and its charts; null for health and the rest,
+ * which stay plain. Glyphs themselves are ink (the `ui` skill).
+ */
+export function kindColor(c: Palette, kind: EventKind): string | null {
+  if (kind === 'bottle' || kind === 'pump' || kind === 'solids') return c.heather;
   if (kind === 'potty') return c.iris;
-  return c.ink;
+  if (kind === 'sleep') return c.dusk;
+  if (kind === 'tummyTime' || kind === 'bath') return c.tide;
+  return null;
 }
 
 /** A poop color's real-world color, the same in light and dark mode. */

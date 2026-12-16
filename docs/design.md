@@ -5,10 +5,12 @@ How Sprig looks and why. The rules Claude follows when building UI are in the `u
 The look is clear and plain: charcoal on white, [Allo](https://github.com/joshpuckett/allo), a
 rounded sans by Josh Puckett, for all text, hairlines between sections instead of cards, and
 symbols instead of emoji. The palette ("Clear sight") takes its hues from Okabe and Ito's set for
-color blindness, and only six things get a color, wherever they show up: green for the left side,
-orange for the right, blue for pee, brown for poop, pink for bottles and violet for a diaper or the
-potty. Everything else, actions,
-pumping, a running timer, care and health, is ink, so a color always means the same thing. The main
+color blindness, and color goes by family, wherever it shows up: green for the left side, orange for the
+right, pink for bottles and the rest of feeding (pumping, solids), blue for pee, brown for poop, violet for a
+diaper or the potty, deep blue for sleep and aqua for care and play (tummy time, bath). Health, actions and a running
+timer are ink, so a color always means the same thing. Glyphs themselves are ink; the color is the round badge
+behind them. (Until December 2026 only six things had a color; History's sleep and care charts read as black and
+gray, so the families were added, each pair checked against color-blindness simulations.) The main
 tap for a thing is solid (Start, Pee, Poop), its other choices tinted, neutral actions on a pale
 wash; the `ui` skill (`.claude/skills/ui/SKILL.md`) has the full rules. Nursing
 is one line, a breast in side profile, in one color; which side, and how long on each, is in the

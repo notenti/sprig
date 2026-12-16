@@ -112,7 +112,7 @@ function FeedColumn(p: {
   const at = bottleIsLatest ? p.lastBottle!.at : p.lastFeed?.at;
   if (at === undefined) return <Column value="—" line="since feed" note="No feed yet" />;
   const glyph = bottleIsLatest ? (
-    <Icon name="bottle" role="lead" text="subheadline" color={c.heather} />
+    <Icon name="bottle" role="lead" text="subheadline" />
   ) : (
     <Icon name="nursing" role="lead" text="subheadline" />
   );
@@ -170,7 +170,6 @@ function DiaperColumn({ pee, poop, now }: { pee: number | undefined; poop: numbe
 /** While potty training: since the last pee, in the potty, an accident or a diaper, which is when to offer the
  * potty next. "At 3:10 PM · in the potty". */
 function PeeColumn({ last, now }: { last: EventEntry | DiaperEntry | undefined; now: number }) {
-  const c = usePalette();
   if (!last) return <Column value="—" line="since pee" note="No pee yet" divided />;
   const where = last.kind === 'diaper' ? 'diaper' : last.outcome === 'accident' ? 'accident' : 'in the potty';
   return (
@@ -179,7 +178,7 @@ function PeeColumn({ last, now }: { last: EventEntry | DiaperEntry | undefined; 
       n={now - last.at}
       ticking
       line="since pee"
-      glyph={<Icon name="pee" role="lead" text="subheadline" color={c.rain} />}
+      glyph={<Icon name="pee" role="lead" text="subheadline" />}
       note={`At ${time(last.at)} · ${where}`}
       divided
     />

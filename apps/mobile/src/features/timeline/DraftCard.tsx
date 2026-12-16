@@ -40,6 +40,7 @@ const LOOKS: Record<AddKind, { title: string; glyph: Glyph; filled?: boolean }> 
  */
 function colorOf(c: Palette, d: Draft) {
   if (d.kind === 'bottle') return c.heather;
+  if (d.kind === 'sleep') return c.dusk;
   if (d.kind !== 'diaper') return c.ink;
   return d.type === 'poop' ? c.bark : d.type === 'dry' ? c.iris : c.rain;
 }
@@ -154,13 +155,7 @@ export function DraftCard({
           {live.kind === 'diaper' ? (
             <DiaperGlyph kind={live.type} role="solo" text="subheadline" />
           ) : (
-            <Icon
-              name={look.glyph}
-              role="solo"
-              text="subheadline"
-              color={live.kind === 'bottle' ? c.heather : c.ink}
-              filled={look.filled}
-            />
+            <Icon name={look.glyph} role="solo" text="subheadline" color={c.ink} filled={look.filled} />
           )}
         </View>
         <View style={{ flex: 1, gap: 2 }} accessible accessibilityLabel={`${what}, ${when}, not saved yet`}>

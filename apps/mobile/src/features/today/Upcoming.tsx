@@ -596,6 +596,7 @@ export function SoFar({
           value={slept > 0 ? duration(slept) : '–'}
           n={slept}
           label="Sleep"
+          color={c.dusk}
           wide
           onPress={() => openCounted('sleep')}
           hint="Shows today's sleep"

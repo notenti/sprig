@@ -3,10 +3,10 @@ import { View } from 'react-native';
 import { Press } from '../ui/press';
 import { entryDetail, entryTitle } from '../data/describe';
 import { time } from '../data/format';
-import { diaperKind, eventIsRunning, isFever } from '../data/model';
+import { diaperKind } from '../data/model';
 import type { Entry } from '../data/schema';
 import { DiaperGlyph } from '../ui/components';
-import { tint } from '../ui/palette';
+import { badge } from '../ui/palette';
 import { Icon, kindColor, Text, usePalette, type GlyphFit } from '../ui/theme';
 
 /** Opens an entry's editor, over the detail sheet when it comes from there, so Cancel and Save go back to it. */
@@ -31,11 +31,11 @@ export function EntryGlyph({ e, ...fit }: GlyphFit & { e: Entry }) {
   if (e.kind === 'diaper') return <DiaperGlyph kind={diaperKind(e)} {...fit} />;
   // An accident is a potty entry, but it's drawn as one, not as a sit on the potty.
   if (e.kind === 'potty' && e.outcome === 'accident') return <Icon name="accident" {...fit} color={c.ink} />;
-  const alert = (e.kind === 'temperature' && isFever(e)) || eventIsRunning(e);
-  return <Icon name={e.kind} {...fit} color={alert ? c.ink : kindColor(c, e.kind)} />;
+  return <Icon name={e.kind} {...fit} color={c.ink} />;
 }
 
-/** An entry's glyph in a 44 pt round badge: tinted in the entry's color (pee, poop, bottle, diaper, potty), else on wash. */
+/** An entry's glyph (ink) in a 44 pt round badge, tinted in the entry's family color (pee, poop, diaper and potty,
+ * bottle and pumping and solids, sleep, tummy time and bath); health and the rest on wash. */
 export function EntryBadge({ e, size = 44 }: { e: Entry; size?: number }) {
   const c = usePalette();
   const kind = e.kind === 'diaper' ? diaperKind(e) : null;
@@ -48,9 +48,9 @@ export function EntryBadge({ e, size = 44 }: { e: Entry; size?: number }) {
         ? c.rain
         : kind === 'dry' || sit
           ? c.iris
-          : e.kind === 'bottle'
-            ? c.heather
-            : null;
+          : e.kind === 'potty' || e.kind === 'feed' || e.kind === 'diaper'
+            ? null
+            : (kindColor(c, e.kind) ?? null);
   return (
     <View
       style={{
@@ -59,7 +59,7 @@ export function EntryBadge({ e, size = 44 }: { e: Entry; size?: number }) {
         borderRadius: size / 2,
         alignItems: 'center',
         justifyContent: 'center',
-        backgroundColor: color ? tint(color) : c.wash,
+        backgroundColor: color ? badge(c, color) : c.wash,
       }}
     >
       <EntryGlyph e={e} role="lead" text={size < 44 ? 'subheadline' : 'body'} />

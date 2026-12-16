@@ -17,6 +17,7 @@ import { PillButton, Section } from '../../ui/components';
 import { Text, usePalette } from '../../ui/theme';
 import { Stat } from '../today/Upcoming';
 import { lighter, number } from './charts';
+import { over } from '../../ui/palette';
 import * as B from './breakdown';
 import { placeTitle, QUALITY_TITLES } from '../../data/describe';
 import { Press } from '../../ui/press';
@@ -64,6 +65,9 @@ export function Summary({
   const so = c.current.solids;
   const po = c.current.potty;
   const nap = lighter(p.ink, 0.55, p.paper);
+  // Naps under night sleep in a paler dusk; pumped milk in a paler heather (it's what fills the bottles).
+  const napDusk = lighter(p.dusk, 0.55, p.paper);
+  const pumped = lighter(p.heather, 0.45, p.paper);
   const mini = (
     title: string,
     fmt: (v: number) => string,
@@ -111,7 +115,9 @@ export function Summary({
       : undefined;
   const wake = trends.sleep.wake;
   const bo = B.bottles(trends.interval, trends.data);
-  const formula = lighter(p.heather, 0.5, p.paper);
+  // Away from the page, where pumped goes toward it, so the two never share a shade. Midnight's warm ink would make it
+  // a rose beside breast milk's pink, so there it's a paler step of the pink instead.
+  const formula = over(p.night ? '#FFFFFF' : p.ink, 0.35, p.heather);
   const shares = B.sleepShares(log, trends.interval);
   const weeks = S.rangeDays(trends.interval) >= 14 ? B.weeks(days, trends.sleep.days, birth, first, now) : [];
   const longestSleep = trends.sleep.longest;
@@ -233,11 +239,12 @@ export function Summary({
               <Stat
                 value={volume(v.pumpedML)}
                 label="Pumped"
+                color={p.heather}
                 wide
                 sub={`In all, ${v.pumps} ${v.pumps === 1 ? 'time' : 'times'}`}
               />
             ) : (
-              <Stat value={volume(per(v.pumpedML))} label="Pumped" wide />
+              <Stat value={volume(per(v.pumpedML))} label="Pumped" color={p.heather} wide />
             ))}
         </Tiles>
       )}
@@ -268,7 +275,7 @@ export function Summary({
         <Compare
           title="Pumped and given in bottles, in all"
           rows={[
-            { value: v.pumpedML, color: nap, label: `${volume(v.pumpedML)} pumped` },
+            { value: v.pumpedML, color: pumped, label: `${volume(v.pumpedML)} pumped` },
             { value: bo.breastMilkML, color: p.heather, label: `${volume(bo.breastMilkML)} of breast milk in bottles` },
           ]}
         />
@@ -277,13 +284,13 @@ export function Summary({
         mini(
           'Pumped',
           volume,
-          vols.map((d) => ({ day: d.day, stacks: [{ value: d.pumpedML, color: nap }] })),
+          vols.map((d) => ({ day: d.day, stacks: [{ value: d.pumpedML, color: pumped }] })),
           per(v.pumpedML),
         )}
       {so.meals > 0 && (
         <Tiles>
-          <Stat value={number(per(so.meals))} label="Solids" wide />
-          <Stat value={String(so.foods)} label="Foods in all" wide />
+          <Stat value={number(per(so.meals))} label="Solids" color={p.heather} wide />
+          <Stat value={String(so.foods)} label="Foods in all" color={p.heather} wide />
         </Tiles>
       )}
 
@@ -360,12 +367,14 @@ export function Summary({
         <Stat
           value={slept ? duration(per(sleep.totalSec)) : '–'}
           label="Asleep"
+          color={p.dusk}
           wide
           sub={slept ? `Night ${duration(per(sleep.nightSec))} · naps ${duration(per(sleep.napSec))}` : undefined}
         />
         <Stat
           value={longestSleep ? duration(longestSleep.sec) : '–'}
           label="Longest"
+          color={p.dusk}
           wide
           sub={longestSleep ? `From ${when(longestSleep.at)}` : undefined}
         />
@@ -375,12 +384,14 @@ export function Summary({
           <Stat
             value={wake.length ? duration((wake.reduce((a, b) => a + b, 0) / wake.length) * 60) : '–'}
             label="Awake between naps"
+            color={p.dusk}
             wide
             sub={wake.length ? `Longest ${duration(Math.max(...wake) * 60)}` : undefined}
           />
           <Stat
             value={number(per(sleep.naps))}
             label="Naps"
+            color={p.dusk}
             sub={spread(
               sleptDays.map((d) => d.naps),
               count,
@@ -395,16 +406,16 @@ export function Summary({
           trends.sleep.days.map((d) => ({
             day: d.day,
             stacks: [
-              { value: d.nightSec, color: p.ink },
-              { value: d.napSec, color: nap },
+              { value: d.nightSec, color: p.dusk },
+              { value: d.napSec, color: napDusk },
             ],
           })),
           per(sleep.totalSec),
           duration,
           {
             keys: [
-              { color: p.ink, title: 'Night' },
-              { color: nap, title: 'Naps' },
+              { color: p.dusk, title: 'Night' },
+              { color: napDusk, title: 'Naps' },
             ],
           },
         )}
@@ -412,6 +423,7 @@ export function Summary({
       {shares.placed >= 5 && (
         <ShareBar
           title="Where"
+          color={p.dusk}
           of={`Of ${shares.placed} sleeps with a place`}
           parts={shares.places.map((x) => ({ label: placeTitle(x.key).toLowerCase(), count: x.count }))}
         />
@@ -419,6 +431,7 @@ export function Summary({
       {shares.rated >= 5 && (
         <ShareBar
           title="How it went"
+          color={p.dusk}
           of={`Of ${shares.rated} sleeps`}
           parts={shares.qualities.map((x) => ({ label: QUALITY_TITLES[x.key].toLowerCase(), count: x.count }))}
         />
@@ -428,9 +441,14 @@ export function Summary({
         <>
           <Section top={0} title="Care" sub={status} />
           <Tiles>
-            <Stat value={care.tummySec > 0 ? duration(per(care.tummySec)) : '–'} label="Tummy time" wide />
+            <Stat
+              value={care.tummySec > 0 ? duration(per(care.tummySec)) : '–'}
+              label="Tummy time"
+              color={p.tide}
+              wide
+            />
             {/* A count for the whole range: "0.3 baths a day" reads oddly. */}
-            <Stat value={String(care.baths)} label="Baths in all" wide />
+            <Stat value={String(care.baths)} label="Baths in all" color={p.tide} wide />
           </Tiles>
           {care.tummySec > 0 &&
             mini(
@@ -438,7 +456,7 @@ export function Summary({
               duration,
               careDays.map((d) => ({
                 day: d.day,
-                stacks: [{ value: d.tummySec, color: nap }],
+                stacks: [{ value: d.tummySec, color: p.tide }],
               })),
               per(care.tummySec),
             )}
@@ -755,8 +773,18 @@ function Compare({ title, rows }: { title: string; rows: { value: number; color:
   );
 }
 
-/** Shares of a whole as one bar in steps of ink, most first, then each part's percentage; past four, the rest is "other". */
-function ShareBar({ title, of, parts }: { title: string; of: string; parts: { label: string; count: number }[] }) {
+/** Shares of a whole as one bar in steps of its color, most first, then each part's percentage; past four, the rest is "other". */
+function ShareBar({
+  title,
+  of,
+  parts,
+  color,
+}: {
+  title: string;
+  of: string;
+  parts: { label: string; count: number }[];
+  color: string;
+}) {
   const c = usePalette();
   const total = parts.reduce((t, x) => t + x.count, 0);
   const shown =
@@ -781,7 +809,7 @@ function ShareBar({ title, of, parts }: { title: string; of: string; parts: { la
       </View>
       <View style={{ flexDirection: 'row', height: 16, gap: 2, borderRadius: 4, overflow: 'hidden' }}>
         {shown.map((x, k) => (
-          <View key={x.label} style={{ flex: x.count, backgroundColor: lighter(c.ink, steps[k], c.paper) }} />
+          <View key={x.label} style={{ flex: x.count, backgroundColor: lighter(color, steps[k], c.paper) }} />
         ))}
       </View>
       <View style={{ flexDirection: 'row', flexWrap: 'wrap', columnGap: 14, rowGap: 2, paddingTop: 6 }}>
@@ -806,7 +834,7 @@ function WeekByWeek({ weeks, now, open }: { weeks: B.Week[]; now: number; open: 
   const c = usePalette();
   const cols: { title: string; get: (w: B.Week) => string; color?: string }[] = [
     { title: 'Feeds', get: (w) => (w.feeds === null ? '–' : number(w.feeds)) },
-    { title: 'Asleep', get: (w) => (w.asleepSec === null ? '–' : duration(w.asleepSec)) },
+    { title: 'Asleep', get: (w) => (w.asleepSec === null ? '–' : duration(w.asleepSec)), color: c.dusk },
     { title: 'Longest sleep', get: (w) => (w.longestSec === null ? '–' : duration(w.longestSec)) },
     { title: 'Pee', get: (w) => (w.pee === null ? '–' : number(w.pee)), color: c.rain },
     { title: 'Poop', get: (w) => (w.poop === null ? '–' : number(w.poop)), color: c.bark },
@@ -865,7 +893,7 @@ function WeekByWeek({ weeks, now, open }: { weeks: B.Week[]; now: number; open: 
                 {title(w)}
               </Text>
               {n && (
-                <Text variant="caption" tone="secondary" numberOfLines={1}>
+                <Text variant="caption" tone="secondary" numberOfLines={2}>
                   {n}
                 </Text>
               )}

@@ -42,6 +42,7 @@ import { HOLD_MS, SHORTCUTS_TITLE, TileFace } from '../today/Shortcuts';
 import { kindCaption } from '../today/Upcoming';
 import { Hairline, useNow } from '../../ui/components';
 import { CORNER, Icon, kindColor, Text, TILE, usePalette } from '../../ui/theme';
+import { badge } from '../../ui/palette';
 
 export type Rect = { x: number; y: number; width: number; height: number };
 
@@ -685,7 +686,14 @@ function TimerTile({
     onTap: () => (running ? onOpen(running.id) : onStart()),
   });
   return (
-    <Reanimated.View ref={register} style={[{ flex: 1, borderRadius: TILE, backgroundColor: c.wash }, shadow, style]}>
+    <Reanimated.View
+      ref={register}
+      style={[
+        { flex: 1, borderRadius: TILE, backgroundColor: kindColor(c, kind) ? badge(c, kindColor(c, kind)!) : c.wash },
+        shadow,
+        style,
+      ]}
+    >
       <Pressable
         {...handlers}
         accessibilityRole="button"
@@ -839,12 +847,12 @@ function RowFace({ kind, detail, right }: { kind: ShortcutKind; detail: React.Re
           width: 40,
           height: 40,
           borderRadius: 20,
-          backgroundColor: c.wash,
+          backgroundColor: kindColor(c, kind) ? badge(c, kindColor(c, kind)!) : c.wash,
           alignItems: 'center',
           justifyContent: 'center',
         }}
       >
-        <Icon name={kind} role="lead" text="subheadline" color={kindColor(c, kind)} />
+        <Icon name={kind} role="lead" text="subheadline" color={c.ink} />
       </View>
       <View style={{ flex: 1, gap: 1 }}>
         <Text variant="subheadline" weight={600}>
@@ -880,7 +888,7 @@ function FreezerRow({ onOpen }: { onOpen: () => void }) {
           width: 40,
           height: 40,
           borderRadius: 20,
-          backgroundColor: c.wash,
+          backgroundColor: badge(c, c.heather),
           alignItems: 'center',
           justifyContent: 'center',
         }}
