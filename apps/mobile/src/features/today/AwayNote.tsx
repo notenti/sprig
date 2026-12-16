@@ -187,12 +187,7 @@ function sleepRow(s: AwaySummary): Row | null {
 }
 
 function FeedGlyph({ bottle }: { bottle: boolean }) {
-  const c = usePalette();
-  return bottle ? (
-    <Icon name="bottle" role="lead" text="body" color={c.heather} />
-  ) : (
-    <Icon name="nursing" role="lead" text="body" />
-  );
+  return bottle ? <Icon name="bottle" role="lead" text="body" /> : <Icon name="nursing" role="lead" text="body" />;
 }
 
 function SideWord({ side }: { side: 'left' | 'right' }) {

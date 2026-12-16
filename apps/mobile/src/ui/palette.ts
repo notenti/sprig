@@ -1,8 +1,9 @@
 // Sprig's colors (the iPhone widgets' copy is targets/widget/Theme.swift): Clear sight. Hues from
 // Okabe and Ito's set for color blindness, each darkened (or, in dark, lightened) until it also differs
-// from the others in lightness. Only six things get a color: pine left, amber right, rain pee, bark
-// poop, heather bottle, iris diaper and potty. Pumping (clay), a running timer (berry), actions (moss),
-// care and health are ink.
+// from the others in lightness. Color goes by family: pine left, amber right, heather
+// bottle (and pumping and solids), rain pee, bark poop, iris diaper and potty, dusk sleep, tide care and play
+// (tummy time, bath). Health, actions (moss) and a running timer (berry) are ink. Glyphs themselves are ink; the
+// color is on what's behind them (a badge, a tile) and on charts.
 // The names stay from the woodland palette so every screen keeps its meaning.
 
 export type Palette = {
@@ -15,6 +16,10 @@ export type Palette = {
   heather: string;
   /** Diaper and potty: the act, not what came of it (that's rain and bark). */
   iris: string;
+  /** Sleep: night navy. */
+  dusk: string;
+  /** Care and play (tummy time, bath): teal. */
+  tide: string;
   clay: string;
   ink: string;
   /** Secondary text: ink at reduced strength, as SwiftUI's .secondary. */
@@ -39,6 +44,8 @@ export const light: Palette = {
   bark: '#6E5540',
   heather: '#A8457F',
   iris: '#4E388A',
+  dusk: '#0F3D66',
+  tide: '#00606A',
   clay: '#15181C',
   ink: '#15181C',
   secondary: '#5E656D',
@@ -60,6 +67,8 @@ export const dark: Palette = {
   bark: '#C4A182',
   heather: '#EE8FC6',
   iris: '#CFBCFF',
+  dusk: '#6670FF',
+  tide: '#2D8AB2',
   clay: '#F1F3F5',
   ink: '#F1F3F5',
   secondary: '#A3AAB2',
@@ -88,6 +97,8 @@ export const midnight: Palette = {
   bark: '#B09378',
   heather: '#C98AB0',
   iris: '#B7ABE0',
+  dusk: '#8C90D8',
+  tide: '#5A9FB3',
   clay: '#CDB896',
   ink: '#CDB896',
   secondary: '#968670',

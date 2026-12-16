@@ -34,7 +34,7 @@ export type WeekChart = {
   title: string;
   bars: WeekBar[];
   highlight: number;
-  tint: 'left' | 'pee' | 'poop' | 'bottle' | 'ink';
+  tint: 'left' | 'pee' | 'poop' | 'bottle' | 'sleep' | 'ink';
   format: (v: number) => string;
 };
 
@@ -267,7 +267,7 @@ export function weekChart(e: Entry, log: Entry[], now: number): WeekChart | null
         tracked: sleptOn(day),
       })),
       highlight,
-      tint: 'ink',
+      tint: 'sleep',
       format: (v) => duration(v * 60),
     };
   }

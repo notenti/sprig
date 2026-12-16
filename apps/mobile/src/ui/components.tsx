@@ -338,14 +338,19 @@ export function PillButton({
   );
 }
 
-/** A diaper's glyph: pee, poop, or both in one glyph, in their woodland colors. Sized like an `Icon`. */
-export function DiaperGlyph({ kind, ...fit }: GlyphFit & { kind: DiaperKind }) {
+/**
+ * A diaper's glyph: pee, poop, or both in one glyph. Ink, like every glyph in a row or list (its badge carries the
+ * color); `colored` draws it in pee's and poop's colors, for a pick button that's a tinted tile of its own.
+ */
+export function DiaperGlyph({ kind, colored, ...fit }: GlyphFit & { kind: DiaperKind; colored?: boolean }) {
   const c = usePalette();
-  if (kind === 'pee') return <Icon name="pee" {...fit} color={c.rain} />;
-  if (kind === 'poop') return <Icon name="poop" {...fit} color={c.bark} />;
+  const pee = colored ? c.rain : c.ink;
+  const poop = colored ? c.bark : c.ink;
+  if (kind === 'pee') return <Icon name="pee" {...fit} color={pee} />;
+  if (kind === 'poop') return <Icon name="poop" {...fit} color={poop} />;
   // A dry diaper has no pee or poop to color: it's the diaper alone, in iris.
-  if (kind === 'dry') return <Icon name="diaper" {...fit} color={c.iris} />;
-  return <Icon name="peeAndPoop" {...fit} color={c.rain} second={c.bark} />;
+  if (kind === 'dry') return <Icon name="diaper" {...fit} color={colored ? c.iris : c.ink} />;
+  return <Icon name="peeAndPoop" {...fit} color={pee} second={poop} />;
 }
 
 const COMPACT_WIDTH = 196;

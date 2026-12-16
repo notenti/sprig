@@ -21,6 +21,7 @@ import type { Entry, EventEntry } from '../../data/schema';
 import { isTimerKind, removeShortcut, tapShortcut, setShortcutOrder, type ShortcutKind } from '../../data/shortcuts';
 import { Hairline, PillButton, SectionHead, useNow } from '../../ui/components';
 import { Icon, kindColor, solid, Text, TILE, usePalette } from '../../ui/theme';
+import { tint } from '../../ui/palette';
 import { kindCaption } from './Upcoming';
 
 export const SHORTCUTS_TITLE = 'Shortcuts';
@@ -60,7 +61,18 @@ export function TileFace({ kind, log, editing }: { kind: ShortcutKind; log: Entr
         paddingRight: editing ? 28 : 12,
       }}
     >
-      <Icon name={kind} role="lead" text="subheadline" color={kindColor(c, kind)} />
+      <View
+        style={{
+          width: 32,
+          height: 32,
+          borderRadius: 16,
+          backgroundColor: kindColor(c, kind) ? tint(kindColor(c, kind)!) : c.paper,
+          alignItems: 'center',
+          justifyContent: 'center',
+        }}
+      >
+        <Icon name={kind} role="lead" text="footnote" color={c.ink} />
+      </View>
       <View style={{ flex: 1, gap: 1 }}>
         <Text variant="subheadline" weight={600} numberOfLines={1}>
           {KIND_TITLES[kind]}
