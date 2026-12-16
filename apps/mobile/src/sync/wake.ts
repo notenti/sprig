@@ -13,7 +13,7 @@ const WAKE_TASK = 'sprig-wake';
 TaskManager.defineTask(WAKE_TASK, async () => {
   await whenReady();
   // A Lock Screen or widget tap still queued goes in first, or the redraw below would undo it on screen.
-  await drainPending();
+  await drainPending({ send: false });
   await resync();
   await publishNow();
 });

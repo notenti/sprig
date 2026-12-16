@@ -2,6 +2,7 @@ import { requestWidgetUpdate, type WidgetTaskHandlerProps } from 'react-native-a
 import { entries } from '../../data/log';
 import { flush, whenReady } from '../../data/store';
 import { syncFeedNotification } from '../../notifications/feed';
+import { sendChanges } from '../../sync/session';
 import { runAction } from '../actions';
 import { makeWidgetState } from '../snapshot';
 import { QUICK_LOG_NAME, renderQuickLog } from './QuickLogWidget';
@@ -37,5 +38,7 @@ export async function widgetTaskHandler({
         : { widgetName: QUICK_LOG_NAME, renderWidget: () => renderQuickLog(state) },
     ).catch(() => undefined);
     syncFeedNotification(state);
+    // Sent to the household now, so the other phone gets it without this one opening Sprig.
+    await sendChanges(20_000);
   }
 }

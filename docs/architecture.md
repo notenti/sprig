@@ -24,7 +24,10 @@
 - **Sync**: `src/sync/` owns the account and household. Each household is a Durable Object holding
   the log in its own SQLite and syncing it with each phone over a WebSocket. When one parent logs
   something, the Worker silently pushes the other phones (APNs and FCM) so their widgets catch up
-  (`src/sync/wake.ts`); this is off until the push keys are set up.
+  (`src/sync/wake.ts`); this is off until the push keys are set up. A tap on a widget, the Lock Screen
+  or the feed notification, with Sprig not on screen, is sent to the household straight away
+  (`sendChanges` in `src/sync/session.ts`; on iPhone inside a background task), since the app's own
+  socket is dead or never started there.
 - **History's trends** are pure aggregation in `src/features/insights/stats.ts`. History's count
   tiles are `src/features/insights/Summary.tsx`, their totals come from `useTrends` in `Topics.tsx`, and the time under them is `src/features/timeline/` (`DayList`
   for a day, `PeriodRhythm` for a range: a typical day and the nights, from `insights/rhythm.ts`). Day and Range
