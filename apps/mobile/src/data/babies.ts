@@ -8,7 +8,14 @@ import { getSettings, subscribeSettings, updateSettings } from './settings';
 import { store } from './store';
 
 /** A baby as the screens see it. `id` is null for the first baby. */
-export type Baby = { id: string | null; name: string; birth: number | null; sex: BabySex | null };
+export type Baby = {
+  id: string | null;
+  name: string;
+  birth: number | null;
+  /** The day the baby was due, for a baby born early (corrected age). */
+  due: number | null;
+  sex: BabySex | null;
+};
 
 function firstBaby(): Baby {
   const sex = store.getValue(VALUES.babySex);
@@ -16,6 +23,7 @@ function firstBaby(): Baby {
     id: null,
     name: ((store.getValue(VALUES.babyName) as string | undefined) ?? '').trim(),
     birth: dateFromKey(store.getValue(VALUES.babyBirthDate)),
+    due: dateFromKey(store.getValue(VALUES.babyDueDate)),
     sex: sex === 'girl' || sex === 'boy' ? sex : null,
   };
 }
@@ -29,6 +37,7 @@ function furtherBabies(): Baby[] {
         id: b.id,
         name: b.name.trim(),
         birth: dateFromKey(b.birthDate ?? null),
+        due: dateFromKey(b.dueDate ?? null),
         sex: b.sex ?? null,
         createdAt: b.createdAt,
       });

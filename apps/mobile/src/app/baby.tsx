@@ -8,7 +8,7 @@ import { useMemo, useState } from 'react';
 import { ScrollView, View } from 'react-native';
 import { Press } from '../ui/press';
 import { useBabies } from '../data/babies';
-import { age } from '../data/format';
+import { age, correctedAge } from '../data/format';
 import { firstWeeks, type FirstWeeks as Weeks } from '../data/firstWeeks';
 import { allergensTried, foodsTried } from '../data/foods';
 import { useEntries } from '../data/log';
@@ -127,6 +127,7 @@ export default function Baby() {
 
   const shownBirth = isPreview ? profile?.birth : birth;
   const years = shownBirth != null ? age(shownBirth, opened) : null;
+  const corrected = isPreview ? null : correctedAge(birth, current.due, opened);
 
   return (
     <View style={{ flex: 1, backgroundColor: c.paper }}>
@@ -138,13 +139,22 @@ export default function Baby() {
         contentContainerStyle={{ paddingHorizontal: SPACE.screen, paddingBottom: SPACE.end }}
       >
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: SPACE.near, paddingTop: SPACE.part }}>
-          <Text variant="body" tone="secondary" style={{ flex: 1 }}>
-            {years ?? 'Birth date not set'}
-          </Text>
+          {corrected ? (
+            <View style={{ flex: 1, gap: SPACE.part }}>
+              <Text variant="body">{years}</Text>
+              <Text variant="body" tone="secondary">
+                {corrected}
+              </Text>
+            </View>
+          ) : (
+            <Text variant="body" tone="secondary" style={{ flex: 1 }}>
+              {years ?? 'Birth date not set'}
+            </Text>
+          )}
           <LineButton
             compact
             onPress={() => router.push('/babies')}
-            accessibilityHint="Name, birth date, sex and the other babies"
+            accessibilityHint="Name, birth date, due date, sex and the other babies"
           >
             <ButtonLabel title="Details" glyph="edit" />
           </LineButton>

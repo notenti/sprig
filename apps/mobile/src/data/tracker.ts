@@ -8,6 +8,9 @@ import { entries, entriesTable, entry } from './log';
 import { other, nextStartSide, runningSegment, totalSeconds, type DiaperKind, hasPee, hasPoop } from './model';
 import { activeFeed, canResumeSleep, lastEvent, lastFinishedFeed, runningEvent, suggestedSide } from './queries';
 import {
+  DAY_NOTES,
+  dayNoteId,
+  MAX_TEXT,
   MEDICINES,
   medicineToRow,
   MILESTONES,
@@ -471,13 +474,14 @@ export function importEntries(
 
 /** Changes a baby's details: the first baby's are the store values, a further baby's its row of `babies`. */
 export function setBaby(
-  values: { name?: string; birthDate?: number | null; sex?: BabySex | null },
+  values: { name?: string; birthDate?: number | null; dueDate?: number | null; sex?: BabySex | null },
   babyId: string | null = null,
 ) {
   if (babyId !== null) {
     const row: Record<string, string | null> = {};
     if (values.name !== undefined) row.name = values.name;
     if (values.birthDate !== undefined) row.birthDate = values.birthDate == null ? null : dateKey(values.birthDate);
+    if (values.dueDate !== undefined) row.dueDate = values.dueDate == null ? null : dateKey(values.dueDate);
     if (values.sex !== undefined) row.sex = values.sex;
     if (store.hasRow(BABIES, babyId)) store.setPartialRow(BABIES, babyId, row);
     return;
@@ -486,6 +490,8 @@ export function setBaby(
     if (values.name !== undefined) store.setValue(VALUES.babyName, values.name);
     if (values.birthDate !== undefined)
       store.setValue(VALUES.babyBirthDate, values.birthDate == null ? null : dateKey(values.birthDate));
+    if (values.dueDate !== undefined)
+      store.setValue(VALUES.babyDueDate, values.dueDate == null ? null : dateKey(values.dueDate));
     if (values.sex !== undefined) store.setValue(VALUES.babySex, values.sex);
   });
 }
@@ -694,5 +700,30 @@ export function dateMilestone(tickId: string, at: number) {
 export function untickMilestone(tickIds: readonly string[]) {
   store.transaction(() => {
     for (const id of tickIds) if (store.hasRow(MILESTONES, id)) store.setCell(MILESTONES, id, 'deleted', true);
+  });
+}
+
+// MARK: Day notes
+
+/**
+ * Sets the shown baby's note for the day holding `at` ("First laugh"). Every phone writes the same row for a day
+ * (`dayNoteId`), so the note merges like any other cell. Empty text deletes it softly; writing again brings it back.
+ */
+export function setDayNote(at: number, text: string) {
+  const baby = currentBaby().id;
+  const day = dateKey(at);
+  const id = dayNoteId(baby, day);
+  const trimmed = text.slice(0, MAX_TEXT);
+  if (store.hasRow(DAY_NOTES, id)) {
+    store.setPartialRow(DAY_NOTES, id, { text: trimmed, deleted: trimmed.trim() === '' });
+    return;
+  }
+  if (trimmed.trim() === '') return;
+  store.setPartialRow(DAY_NOTES, id, {
+    day,
+    text: trimmed,
+    babyId: baby,
+    createdAt: Date.now(),
+    deleted: false,
   });
 }

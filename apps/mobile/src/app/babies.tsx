@@ -11,13 +11,17 @@ import { SettingsPage } from '../features/settings/Page';
 import { ButtonLabel, LineButton, Segmented, Section } from '../ui/components';
 import { SPACE } from '../ui/space';
 
+const WEEK_MS = 7 * 86_400_000;
+/** The latest a due date may be: 20 weeks after the birth, a baby born at 20 weeks. */
+const MAX_EARLY_MS = 20 * WEEK_MS;
+
 export default function Babies() {
   const { current } = useBabies();
   return (
     <SettingsPage title="Details" intro="Shared with everyone you share Sprig with.">
       <Section
         title={current.name || 'This baby'}
-        footer="Birth date and sex place the growth charts on the WHO curves."
+        footer="Birth date and sex place the growth charts on the WHO curves. For a baby born early, the due date shows a corrected age on Baby."
       >
         <Details key={current.id ?? 'first'} />
       </Section>
@@ -30,7 +34,7 @@ export default function Babies() {
 
 function Details() {
   const { current } = useBabies();
-  const { name, birth, sex, id } = current;
+  const { name, birth, due, sex, id } = current;
   const [draft, setDraft] = useState(name);
   return (
     <View>
@@ -54,6 +58,32 @@ function Details() {
           </LineButton>
         )}
       </Row>
+      {birth != null && (
+        <Row label="Due date">
+          {due != null ? (
+            <View style={{ flexDirection: 'row', alignItems: 'center', gap: SPACE.near }}>
+              <DateTimeField
+                dateOnly
+                value={due}
+                min={birth}
+                max={birth + MAX_EARLY_MS}
+                onChange={(t) => Tracker.setBaby({ dueDate: t }, id)}
+              />
+              <LineButton
+                compact
+                onPress={() => Tracker.setBaby({ dueDate: null }, id)}
+                accessibilityLabel="Clear the due date"
+              >
+                <ButtonLabel title="Clear" />
+              </LineButton>
+            </View>
+          ) : (
+            <LineButton compact onPress={() => Tracker.setBaby({ dueDate: birth + 4 * WEEK_MS }, id)}>
+              <ButtonLabel title="Set due date" />
+            </LineButton>
+          )}
+        </Row>
+      )}
       <View style={{ paddingTop: SPACE.inset }}>
         <Segmented<BabySex>
           label="Sex, for the growth charts"

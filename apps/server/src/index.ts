@@ -4,6 +4,7 @@ import {
   parseCaregiverLog,
   parseCaregiverRef,
   parseCaregiverRequest,
+  parseCaregiverWake,
   type CaregiverCreated,
   type CaregiverLink,
   type CaregiverLogged,
@@ -190,7 +191,13 @@ async function caregiver(
     const result = await household.caregiverUndo(link, ref.id);
     return 'error' in result ? fail(result.error) : noContent();
   }
-  return fail(['', '/data', '/log', '/undo'].includes(action) ? 'method_not_allowed' : 'not_found');
+  if (route === 'POST /wake') {
+    const wake = parseCaregiverWake(await readJson(request));
+    if (!wake) return fail('bad_request');
+    const result = await household.caregiverWake(link, wake.id, wake.at);
+    return 'error' in result ? fail(result.error) : noContent();
+  }
+  return fail(['', '/data', '/log', '/undo', '/wake'].includes(action) ? 'method_not_allowed' : 'not_found');
 }
 
 async function handle(request: Request, env: Env, exports: Cloudflare.Exports): Promise<Response> {

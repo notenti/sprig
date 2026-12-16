@@ -3,6 +3,10 @@ import { describe, expect, it } from 'vite-plus/test';
 import {
   BABIES,
   babyOfTable,
+  DAY_NOTES,
+  dayNoteId,
+  dayNoteToRow,
+  parseDayNote,
   babyToRow,
   ENTRIES,
   entriesTableOf,
@@ -155,6 +159,7 @@ const FULL: Entry[] = [
     name: 'DTaP',
     lot: 'AB123C',
   },
+  { id: id(), kind: 'other', at, deleted: false, note: 'While asleep', name: 'Nails' },
 ];
 const MINIMAL: Entry[] = [
   {
@@ -589,5 +594,48 @@ describe("the household's freezer stash", () => {
     } as const;
     const store = phoneStore().setRow(MILK_BAGS, bag.id, milkBagToRow(bag));
     expect(parseMilkBag(bag.id, store.getRow(MILK_BAGS, bag.id))).toEqual(bag);
+  });
+});
+
+describe('notes for whole days', () => {
+  it('gives a baby and day the same lowercase UUID on every phone, and another day another', () => {
+    const first = dayNoteId(null, '2026-12-13');
+    expect(first).toMatch(/^[0-9a-f]{8}-[0-9a-f]{4}-8[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/);
+    expect(dayNoteId(null, '2026-12-13')).toBe(first);
+    expect(dayNoteId(null, '2026-12-14')).not.toBe(first);
+    const baby = id();
+    expect(dayNoteId(baby, '2026-12-13')).not.toBe(first);
+    expect(dayNoteId(baby, '2026-12-13')).toBe(dayNoteId(baby, '2026-12-13'));
+  });
+
+  it('round-trips a note through its row, and every cell is one a phone may write', () => {
+    const note = {
+      id: dayNoteId(null, '2026-12-13'),
+      day: '2026-12-13',
+      text: 'First laugh',
+      createdAt: at,
+      deleted: false,
+    };
+    const row = dayNoteToRow(note);
+    expect(row.babyId).toBeNull();
+    expect(parseDayNote(note.id, row)).toEqual(note);
+    for (const [cellId, cell] of Object.entries(row))
+      expect(isValidCell(DAY_NOTES, note.id, cellId, cell), cellId).toBe(true);
+    expect(parseDayNote(note.id, { ...row, deleted: true })).toBeNull();
+    expect(parseDayNote(note.id, { ...row, text: '  ' })).toBeNull();
+    const store = phoneStore().setRow(DAY_NOTES, note.id, row);
+    expect(parseDayNote(note.id, store.getRow(DAY_NOTES, note.id))).toEqual(note);
+  });
+
+  it("refuses cells that aren't a day note's", () => {
+    const rowId = dayNoteId(null, '2026-12-13');
+    for (const [cellId, cell] of [
+      ['day', '2026-12-32'],
+      ['text', null],
+      ['kind', 'other'],
+      ['deleted', undefined],
+    ] as const) {
+      expect(isValidCell(DAY_NOTES, rowId, cellId, cell), `${cellId} ${String(cell)}`).toBe(false);
+    }
   });
 });

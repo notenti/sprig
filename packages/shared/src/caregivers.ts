@@ -1,6 +1,6 @@
 // Caregiver links: a household member makes one for someone who looks after the baby without the app or an account
 // (a grandparent, a sitter). The link's token is its only credential: whoever opens it sees one baby's last 48 hours
-// and can log a feed (a bottle) or a diaper, marked with the caregiver's name. A link lasts 30 days, can be renewed,
+// and can log a feed (a bottle), a diaper or a sleep (asleep, then woke up), marked with the caregiver's name. A link lasts 30 days, can be renewed,
 // and a revoked or expired one gets nothing. The server keeps only a hash of the token, so the phone that made a
 // link is the one that can send it again; any member can renew or revoke it.
 //
@@ -14,6 +14,7 @@
 //   GET    /c/<token>/data       -> CaregiverView
 //   POST   /c/<token>/log        CaregiverLog -> 201 CaregiverLogged (200 when the same id was logged before)
 //   POST   /c/<token>/undo       CaregiverRef -> 204 (only an entry this link logged, in the last 48 hours)
+//   POST   /c/<token>/wake       CaregiverWake -> 204 (ends the baby's running sleep, whoever started it)
 import { isEntryId, MAX_TEXT, type Entry, type EntryId, type Medicine, type Reminder } from './entries.ts';
 
 export const CAREGIVER_DAYS = 30;
@@ -23,8 +24,8 @@ export const CAREGIVER_WINDOW_MS = 48 * 3600_000;
 /** Links one household may hold at once. */
 export const MAX_CAREGIVER_LINKS = 20;
 export const MAX_CAREGIVER_NAME = 40;
-/** What a caregiver may log. A caregiver's feed is a bottle. */
-export const CAREGIVER_KINDS = ['bottle', 'diaper'] as const;
+/** What a caregiver may log. A caregiver's feed is a bottle; a sleep starts running and ends with a wake. */
+export const CAREGIVER_KINDS = ['bottle', 'diaper', 'sleep'] as const;
 export type CaregiverKind = (typeof CAREGIVER_KINDS)[number];
 
 /** 32 random bytes, base64url: 43 characters. */
@@ -77,8 +78,11 @@ export type CaregiverLog =
       amountML?: number;
       contents?: 'breastMilk' | 'formula';
     }
-  | { kind: 'diaper'; id: EntryId; at?: number; pee: boolean; poop: boolean };
+  | { kind: 'diaper'; id: EntryId; at?: number; pee: boolean; poop: boolean }
+  | { kind: 'sleep'; id: EntryId; at?: number };
 export type CaregiverLogged = { id: EntryId };
+/** Ends a running sleep: `id` is the sleep, `at` when the baby woke (defaults to now). */
+export type CaregiverWake = { id: EntryId; at?: number };
 
 const fieldsOf = (body: unknown): Record<string, unknown> | undefined =>
   typeof body === 'object' && body !== null && !Array.isArray(body) ? (body as Record<string, unknown>) : undefined;
@@ -132,5 +136,16 @@ export function parseCaregiverLog(body: unknown): CaregiverLog | undefined {
     if (Object.keys(extra).length > 0 || typeof pee !== 'boolean' || typeof poop !== 'boolean') return undefined;
     return { kind, id, ...when, pee, poop };
   }
+  if (kind === 'sleep') return Object.keys(rest).length > 0 ? undefined : { kind, id, ...when };
   return undefined;
+}
+
+/** A caregiver's wake, or undefined for anything else. */
+export function parseCaregiverWake(body: unknown): CaregiverWake | undefined {
+  const fields = fieldsOf(body);
+  if (!fields) return undefined;
+  const { id, at, ...extra } = fields;
+  if (Object.keys(extra).length > 0 || typeof id !== 'string' || !isEntryId(id)) return undefined;
+  if (at !== undefined && !(typeof at === 'number' && Number.isFinite(at) && at >= 0)) return undefined;
+  return at === undefined ? { id } : { id, at };
 }

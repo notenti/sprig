@@ -8,11 +8,14 @@ const HEADER =
   'type,start,end,left_minutes,right_minutes,first_side,pee,poop,note,' +
   'amount_ml,left_ml,right_ml,contents,medicine,dose,temperature_c,method,weight_kg,length_cm,head_cm,' +
   'poop_color,poop_consistency,sleep_place,foods,solids_amount,reaction,possible_allergy,potty_outcome,prompted,' +
-  'question,asked_at,vaccine,lot,well_visit,sleep_quality,logged_by,bag';
+  'question,asked_at,vaccine,lot,well_visit,sleep_quality,logged_by,bag,activity';
 const COLUMNS = HEADER.split(',').length;
-/** A row with every column, empty past the cells given, then who logged it (logged_by) and a freezer bag's state (bag). */
-const full = (cells: string[], by = '', bag = '') =>
-  [...cells, ...Array<string>(Math.max(0, COLUMNS - 2 - cells.length)).fill(''), by, bag].join(',');
+/**
+ * A row with every column, empty past the cells given, then who logged it (logged_by), a freezer bag's state (bag)
+ * and what something else was (activity).
+ */
+const full = (cells: string[], by = '', bag = '', activity = '') =>
+  [...cells, ...Array<string>(Math.max(0, COLUMNS - 3 - cells.length)).fill(''), by, bag, activity].join(',');
 
 /** The `bag` column of a freezer bag's row: where it is now. */
 const BAG_STATE = { in: 'in_freezer', used: 'used', thrownOut: 'thrown_out' } as const;
@@ -36,7 +39,9 @@ const n = (v: number | null) => (v === null ? '' : v.toFixed(2));
 const by = (e: Entry) => esc(e.loggedByName ?? '');
 
 /**
- * Oldest first within each type, like the Swift export. Running feeds are left out. Milestones ticked off come last,
+ * Oldest first within each type, like the Swift export. Running feeds are left out. Something else is type `other`
+ * with its name in `activity`. Notes for whole days follow the entries as type `day_note`: start is the day's midnight,
+ * the note in the note column. Milestones ticked off come next,
  * as type `milestone` with the CDC's words in the note column and when it was seen as the start. Then the household's
  * freezer bags, as `freezer_bag` rows: start is when it was pumped, end when it left the freezer, and `bag` says where
  * it is now.
@@ -45,6 +50,7 @@ export function toCSV(
   log: Entry[],
   milestones: readonly { text: string; at: number }[] = [],
   bags: readonly MilkBag[] = [],
+  dayNotes: readonly { day: string; text: string }[] = [],
 ): string {
   const rows = [HEADER];
   const asc = [...log].reverse();
@@ -120,7 +126,7 @@ export function toCSV(
           n(e.leftML),
           n(e.rightML),
           e.contents ?? '',
-          e.kind === 'vaccine' ? '' : esc(e.name),
+          e.kind === 'vaccine' || e.kind === 'other' ? '' : esc(e.name),
           esc(e.dose),
           n(e.temperatureC),
           e.method ?? '',
@@ -144,8 +150,14 @@ export function toCSV(
           e.sleepQuality ?? '',
         ],
         by(e),
+        '',
+        e.kind === 'other' ? esc(e.name) : '',
       ),
     );
+  }
+  for (const d of [...dayNotes].sort((a, b) => a.day.localeCompare(b.day))) {
+    const [y, mo, da] = d.day.split('-').map(Number);
+    rows.push(full(['day_note', iso(new Date(y, mo - 1, da).getTime()), '', '', '', '', '', '', esc(d.text)]));
   }
   for (const m of [...milestones].sort((a, b) => a.at - b.at)) {
     rows.push(full(['milestone', iso(m.at), '', '', '', '', '', '', esc(m.text)]));

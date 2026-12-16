@@ -7,6 +7,7 @@ import { Alert } from 'react-native';
 import { currentBaby } from '../../data/babies';
 import { toCSV } from '../../data/csv';
 import { tickedList, tickedMilestones } from '../../data/milestones';
+import { dayNotes } from '../../data/dayNotes';
 import { milkBags } from '../../data/milkBags';
 import { entries } from '../../data/log';
 import { SettingsPage, SettingsRow } from '../../features/settings/Page';
@@ -32,7 +33,7 @@ async function exportCSV() {
     const file = new File(Paths.cache, name ? `sprig-${name}.csv` : 'sprig-export.csv');
     if (file.exists) file.delete();
     file.create();
-    await file.write(toCSV(entries(), tickedList(tickedMilestones()), milkBags()));
+    await file.write(toCSV(entries(), tickedList(tickedMilestones()), milkBags(), shownDayNotes()));
     await Share.shareAsync(file.uri, {
       mimeType: 'text/csv',
       dialogTitle: 'Sprig export',
@@ -42,3 +43,6 @@ async function exportCSV() {
     Alert.alert("Couldn't export", String(error));
   }
 }
+
+/** The shown baby's day notes, oldest first: the CSV holds that baby's log. */
+const shownDayNotes = () => [...dayNotes().values()];
