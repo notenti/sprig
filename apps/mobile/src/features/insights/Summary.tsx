@@ -17,6 +17,9 @@ import { PillButton, Section } from '../../ui/components';
 import { Text, usePalette } from '../../ui/theme';
 import { Stat } from '../today/Upcoming';
 import { lighter, number } from './charts';
+import * as B from './breakdown';
+import { placeTitle, QUALITY_TITLES } from '../../data/describe';
+import { Press } from '../../ui/press';
 import { DayTaps } from './DayTaps';
 import { remember } from './cache';
 import { rhythm } from './rhythm';
@@ -30,9 +33,12 @@ export function Summary({
   openDay,
   openRange,
   first,
+  birth,
 }: {
   /** When logging began (the first feed, diaper or sleep): that day is only part logged. */
   first: number | null;
+  /** The baby's birth date, for Week by week's weeks of age. */
+  birth: number | null;
   log: readonly Entry[];
   trends: Trends;
   onOpen: (group: Group) => void;
@@ -104,6 +110,10 @@ export function Summary({
       ? `Day ${duration(s.dayIntervalSec)} · night ${duration(s.nightIntervalSec)}`
       : undefined;
   const wake = trends.sleep.wake;
+  const bo = B.bottles(trends.interval, trends.data);
+  const formula = lighter(p.heather, 0.5, p.paper);
+  const shares = B.sleepShares(log, trends.interval);
+  const weeks = S.rangeDays(trends.interval) >= 14 ? B.weeks(days, trends.sleep.days, birth, first, now) : [];
   const longestSleep = trends.sleep.longest;
 
   return (
@@ -198,9 +208,37 @@ export function Summary({
       )}
       {s.bottles + v.pumps > 0 && (
         <Tiles>
-          {s.bottles > 0 && <Stat value={number(per(s.bottles))} label="Bottles" color={p.heather} />}
-          {v.bottleML > 0 && <Stat value={volume(per(v.bottleML))} label="In bottles" color={p.heather} />}
-          {v.pumps > 0 && <Stat value={volume(per(v.pumpedML))} label="Pumped" />}
+          {/* Fewer than one a day reads as a total: "0.3 bottles a day" means little. */}
+          {s.bottles > 0 &&
+            (per(s.bottles) < 1 ? (
+              <Stat value={String(s.bottles)} label="Bottles" color={p.heather} sub="In all" />
+            ) : (
+              <Stat value={number(per(s.bottles))} label="Bottles" color={p.heather} />
+            ))}
+          {bo && (
+            <Stat
+              value={volume(bo.avgML)}
+              label="Per bottle"
+              color={p.heather}
+              wide
+              sub={
+                bo.count >= 3 && volume(bo.minML) !== volume(bo.maxML)
+                  ? `${volume(bo.minML)} to ${volume(bo.maxML)}`
+                  : undefined
+              }
+            />
+          )}
+          {v.pumps > 0 &&
+            (per(v.pumps) < 1 ? (
+              <Stat
+                value={volume(v.pumpedML)}
+                label="Pumped"
+                wide
+                sub={`In all, ${v.pumps} ${v.pumps === 1 ? 'time' : 'times'}`}
+              />
+            ) : (
+              <Stat value={volume(per(v.pumpedML))} label="Pumped" wide />
+            ))}
         </Tiles>
       )}
       {v.bottleML > 0 &&
@@ -209,10 +247,32 @@ export function Summary({
           volume,
           vols.map((d) => ({
             day: d.day,
-            stacks: [{ value: d.breastMilkML + d.formulaML, color: p.heather }],
+            stacks: [
+              { value: d.breastMilkML, color: p.heather },
+              { value: d.formulaML, color: formula },
+            ],
           })),
           per(v.bottleML),
+          volume,
+          {
+            keys:
+              bo && bo.breastMilkML > 0 && bo.formulaML > 0
+                ? [
+                    { color: p.heather, title: 'Breast milk' },
+                    { color: formula, title: 'Formula' },
+                  ]
+                : undefined,
+          },
         )}
+      {bo && bo.breastMilkML > 0 && v.pumpedML > 0 && (
+        <Compare
+          title="Pumped and given in bottles, in all"
+          rows={[
+            { value: v.pumpedML, color: nap, label: `${volume(v.pumpedML)} pumped` },
+            { value: bo.breastMilkML, color: p.heather, label: `${volume(bo.breastMilkML)} of breast milk in bottles` },
+          ]}
+        />
+      )}
       {v.pumpedML > 0 &&
         mini(
           'Pumped',
@@ -349,6 +409,21 @@ export function Summary({
           },
         )}
 
+      {shares.placed >= 5 && (
+        <ShareBar
+          title="Where"
+          of={`Of ${shares.placed} sleeps with a place`}
+          parts={shares.places.map((x) => ({ label: placeTitle(x.key).toLowerCase(), count: x.count }))}
+        />
+      )}
+      {shares.rated >= 5 && (
+        <ShareBar
+          title="How it went"
+          of={`Of ${shares.rated} sleeps`}
+          parts={shares.qualities.map((x) => ({ label: QUALITY_TITLES[x.key].toLowerCase(), count: x.count }))}
+        />
+      )}
+
       {care.tummySessions + care.baths > 0 && (
         <>
           <Section top={0} title="Care" sub={status} />
@@ -378,6 +453,8 @@ export function Summary({
           action={<PillButton title="See all" label="Health, see all" chevron onPress={() => onOpen('health')} />}
         />
       )}
+
+      {weeks.length > 1 && <WeekByWeek weeks={weeks} now={now} open={(w) => openRange(w.day, B.weekEnd(w))} />}
     </View>
   );
 }
@@ -649,6 +726,171 @@ function barsPath(v: number[], max: number, width: number, stride: number, upto:
     d += `M${x} ${y + rt} Q${x} ${y} ${x + rt} ${y} H${x + w - rt} Q${x + w} ${y} ${x + w} ${y + rt} V${MINI_HEIGHT - r} Q${x + w} ${MINI_HEIGHT} ${x + w - r} ${MINI_HEIGHT} H${x + r} Q${x} ${MINI_HEIGHT} ${x} ${MINI_HEIGHT - r} Z `;
   }
   return d || 'M0 0';
+}
+
+/** Two totals side by side as bars on one scale, each labelled (pumped against breast milk given in bottles). */
+function Compare({ title, rows }: { title: string; rows: { value: number; color: string; label: string }[] }) {
+  const max = Math.max(...rows.map((r) => r.value));
+  return (
+    <View
+      style={{ paddingBottom: 16, gap: 6 }}
+      accessible
+      accessibilityLabel={`${title}: ${rows.map((r) => r.label).join(', ')}`}
+    >
+      <Text variant="footnote" tone="secondary">
+        {title}
+      </Text>
+      {rows.map((r) => (
+        <View key={r.label} style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
+          <View style={{ flex: 1, flexDirection: 'row' }}>
+            <View style={{ flex: r.value / max, height: 16, borderRadius: 4, backgroundColor: r.color }} />
+            <View style={{ flex: 1 - r.value / max }} />
+          </View>
+          <Text variant="footnote" weight={600} figures style={{ flex: 1.3 }} numberOfLines={2}>
+            {r.label}
+          </Text>
+        </View>
+      ))}
+    </View>
+  );
+}
+
+/** Shares of a whole as one bar in steps of ink, most first, then each part's percentage; past four, the rest is "other". */
+function ShareBar({ title, of, parts }: { title: string; of: string; parts: { label: string; count: number }[] }) {
+  const c = usePalette();
+  const total = parts.reduce((t, x) => t + x.count, 0);
+  const shown =
+    parts.length > 4
+      ? [...parts.slice(0, 3), { label: 'other', count: parts.slice(3).reduce((t, x) => t + x.count, 0) }]
+      : parts;
+  const steps = [0, 0.45, 0.65, 0.8];
+  const pct = (n: number) => `${Math.round((n / total) * 100)}%`;
+  return (
+    <View
+      style={{ paddingBottom: 16 }}
+      accessible
+      accessibilityLabel={`${title}, ${of.toLowerCase()}: ${shown.map((x) => `${pct(x.count)} ${x.label}`).join(', ')}`}
+    >
+      <View style={{ flexDirection: 'row', justifyContent: 'space-between', paddingBottom: 6, gap: 8 }}>
+        <Text variant="footnote" tone="secondary">
+          {title}
+        </Text>
+        <Text variant="footnote" tone="secondary" figures>
+          {of}
+        </Text>
+      </View>
+      <View style={{ flexDirection: 'row', height: 16, gap: 2, borderRadius: 4, overflow: 'hidden' }}>
+        {shown.map((x, k) => (
+          <View key={x.label} style={{ flex: x.count, backgroundColor: lighter(c.ink, steps[k], c.paper) }} />
+        ))}
+      </View>
+      <View style={{ flexDirection: 'row', flexWrap: 'wrap', columnGap: 14, rowGap: 2, paddingTop: 6 }}>
+        {shown.map((x) => (
+          <Text key={x.label} variant="footnote" tone="secondary" figures>
+            <Text variant="footnote" weight={600} figures>
+              {pct(x.count)}
+            </Text>{' '}
+            {x.label}
+          </Text>
+        ))}
+      </View>
+    </View>
+  );
+}
+
+/**
+ * The range week by week (by week of age with a birth date): each week's day on average over its whole days with
+ * that thing logged, and its longest sleep. A row opens that week.
+ */
+function WeekByWeek({ weeks, now, open }: { weeks: B.Week[]; now: number; open: (w: B.Week) => void }) {
+  const c = usePalette();
+  const cols: { title: string; get: (w: B.Week) => string; color?: string }[] = [
+    { title: 'Feeds', get: (w) => (w.feeds === null ? '–' : number(w.feeds)) },
+    { title: 'Asleep', get: (w) => (w.asleepSec === null ? '–' : duration(w.asleepSec)) },
+    { title: 'Longest sleep', get: (w) => (w.longestSec === null ? '–' : duration(w.longestSec)) },
+    { title: 'Pee', get: (w) => (w.pee === null ? '–' : number(w.pee)), color: c.rain },
+    { title: 'Poop', get: (w) => (w.poop === null ? '–' : number(w.poop)), color: c.bark },
+  ];
+  const flex = [1.1, 1, 1.35, 1.25, 0.8, 0.8];
+  const title = (w: B.Week) =>
+    w.age !== null ? `Week ${w.age}` : new Date(w.day).toLocaleDateString([], { month: 'short', day: 'numeric' });
+  const note = (w: B.Week) => {
+    if (B.weekEnd(w) > now)
+      return w.whole === 0 ? 'Today so far' : `${w.whole} ${w.whole === 1 ? 'day' : 'days'} so far`;
+    return w.logged < w.whole ? `${w.logged} of ${w.whole} days logged` : undefined;
+  };
+  return (
+    <>
+      <Section top={0} title="Week by week" sub="A day, on average, over the days logged" />
+      <View style={{ flexDirection: 'row', alignItems: 'flex-end', paddingBottom: 8 }}>
+        <Text variant="caption" weight={600} tone="secondary" style={{ flex: flex[0] }}>
+          {weeks[0].age !== null ? 'Age' : 'From'}
+        </Text>
+        {cols.map((col, k) => (
+          <Text
+            key={col.title}
+            variant="caption"
+            weight={600}
+            tone="secondary"
+            style={{ flex: flex[k + 1], textAlign: 'right' }}
+          >
+            {col.title}
+          </Text>
+        ))}
+      </View>
+      {weeks.map((w) => {
+        const n = note(w);
+        const whole = B.weekEnd(w) <= now || w.whole > 0;
+        return (
+          <Press
+            key={w.day}
+            give="fade"
+            onPress={() => open(w)}
+            accessibilityRole="button"
+            accessibilityLabel={[title(w), n, ...cols.map((col) => `${col.title} ${col.get(w)}`)]
+              .filter(Boolean)
+              .join(', ')}
+            accessibilityHint="Shows that week"
+            style={{
+              flexDirection: 'row',
+              alignItems: 'center',
+              minHeight: 48,
+              paddingVertical: 6,
+              borderTopWidth: StyleSheet.hairlineWidth,
+              borderTopColor: c.hairline,
+            }}
+          >
+            <View style={{ flex: flex[0] }}>
+              <Text variant="subheadline" weight={600}>
+                {title(w)}
+              </Text>
+              {n && (
+                <Text variant="caption" tone="secondary" numberOfLines={1}>
+                  {n}
+                </Text>
+              )}
+            </View>
+            {cols.map((col, k) => (
+              <Text
+                key={col.title}
+                variant="subheadline"
+                weight={500}
+                figures
+                color={whole ? col.color : undefined}
+                tone={whole ? 'ink' : 'secondary'}
+                numberOfLines={1}
+                adjustsFontSizeToFit
+                style={{ flex: flex[k + 1], textAlign: 'right' }}
+              >
+                {col.get(w)}
+              </Text>
+            ))}
+          </Press>
+        );
+      })}
+      <View style={{ height: 16 }} />
+    </>
+  );
 }
 
 function Tiles({ children }: { children: React.ReactNode }) {
