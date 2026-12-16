@@ -1,12 +1,15 @@
 // One entry in Today so far: its glyph in a round badge, what it was, and the time on the right with how long ago
 // under it ("10m ago", moving on with Today's minute clock), so nobody has to do the sum at 3 a.m. A nursing feed
 // shows its sides as a pine/amber bar in the order they were fed, with each side's total under it. Tap to open it
-// here, with what can be done to it (`OpenRow`).
+// here, with what can be done to it (`OpenRow`). Touch and hold the latest sleep, ended with nothing since that the baby
+// is awake for, and it goes on as if never stopped (a tap on Woke up by mistake): its card is back at the top of Today.
 import { View } from 'react-native';
 import { OpenRow } from '../OpenRow';
 import { entryDetail, entryTitle, feedSidesDetail } from '../../data/describe';
 import { ago, time } from '../../data/format';
 import { isPaused, runs } from '../../data/model';
+import { canResumeSleep } from '../../data/queries';
+import * as Tracker from '../../data/tracker';
 import type { Entry, FeedEntry } from '../../data/schema';
 import { useNow } from '../../ui/components';
 import { Text, usePalette } from '../../ui/theme';
@@ -63,6 +66,8 @@ function Row({ e, log, now, open, onToggle }: RowProps) {
   const running = feed !== null && feed.endAt === null && !isPaused(feed);
   const title = entryTitle(e, now);
   const detail = feed ? feedSidesDetail(feed, now) : entryDetail(e, now);
+  // Today's clock moves by the minute, so a sleep stopped seconds ago can go on already (resumeSleep checks the time).
+  const resumable = canResumeSleep(log as Entry[], e, now + 60_000);
   return (
     <OpenRow
       e={e}
@@ -71,6 +76,7 @@ function Row({ e, log, now, open, onToggle }: RowProps) {
       open={open}
       inset={58}
       onToggle={onToggle}
+      hold={resumable ? { onHold: () => Tracker.resumeSleep(e.id), label: 'Keep sleeping' } : undefined}
       label={[`${time(e.at)}, ${ago(e.at, now)}`, title, detail].filter(Boolean).join(', ')}
       style={{ flexDirection: 'row', alignItems: 'center', paddingVertical: 11, gap: 14 }}
       face={

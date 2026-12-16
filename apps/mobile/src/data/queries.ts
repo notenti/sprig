@@ -28,6 +28,25 @@ export const lastEvent = (log: Entry[], kind: EventKind) =>
 export const runningEvent = (log: Entry[], kind: EventKind) =>
   log.find((e): e is EventEntry => e.kind === kind && eventIsRunning(e));
 
+/** What the baby is awake for: starting one live ends a running sleep (Tracker's `wake`). */
+const AWAKE: ReadonlySet<Entry['kind']> = new Set(['feed', 'bottle', 'diaper', 'potty', 'tummyTime']);
+
+/**
+ * Whether a finished sleep can run again, the gap since it ended counted as asleep: it was stopped by mistake. Only
+ * the latest sleep, ended by `now`, with nothing the baby is awake for (a feed, a bottle, a diaper, the potty, tummy
+ * time) from its end on, so a sleep never runs over a feed. Newest first, as the log is.
+ */
+export function canResumeSleep(log: Entry[], e: Entry, now: number): e is EventEntry {
+  if (e.kind !== 'sleep' || e.durationSeconds === null) return false;
+  const end = e.at + e.durationSeconds * 1000;
+  if (end > now || log.find((x) => x.kind === 'sleep')?.id !== e.id) return false;
+  for (const x of log) {
+    if (x.at < end - 1000) break;
+    if (AWAKE.has(x.kind)) return false;
+  }
+  return true;
+}
+
 export const lastDiaper = (log: Entry[]) => log.find(isDiaper);
 /** A pee or poop, in a diaper or the potty (an accident counts too): what "since pee" measures. */
 const withPee = (e: Entry) => (isDiaper(e) || e.kind === 'potty') && e.pee;

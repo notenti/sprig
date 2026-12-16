@@ -8,8 +8,9 @@ import { eventIsRunning } from '../data/model';
 import { isEventKind, type Entry } from '../data/schema';
 import { haptic } from '../ui/haptics';
 import { Press } from '../ui/press';
+import { ButtonLabel, LineButton } from '../ui/components';
 import { Text } from '../ui/theme';
-import { Unfold } from '../ui/unfold';
+import { Unfold, useHold } from '../ui/unfold';
 import * as D from './detail/context';
 import { WeekBars } from './detail/parts';
 import { DiaperForm } from './editor/DiaperForm';
@@ -41,6 +42,7 @@ export function OpenRow({
   label,
   style,
   face,
+  hold,
 }: {
   e: Entry;
   log: readonly Entry[];
@@ -53,7 +55,11 @@ export function OpenRow({
   style: ViewStyle;
   /** The row as its list draws it. */
   face: ReactNode;
+  /** What touching and holding the row does, if anything (Today so far: a sleep stopped by mistake goes on), and its
+   *  name for VoiceOver. */
+  hold?: { onHold: () => void; label: string };
 }) {
+  const held = useHold(() => hold?.onHold());
   if (!inPlace(e)) {
     return (
       <Press
@@ -79,13 +85,19 @@ export function OpenRow({
         accessibilityRole="button"
         accessibilityState={{ expanded: open }}
         accessibilityLabel={label}
-        accessibilityHint={open ? 'Folds it back up' : 'Opens it here, to see and change'}
+        accessibilityHint={
+          (open ? 'Folds it back up' : 'Opens it here, to see and change') +
+          (hold ? `. Touch and hold: ${hold.label.toLowerCase()}` : '')
+        }
+        {...(hold && held)}
+        accessibilityActions={hold ? [{ name: 'longpress', label: hold.label }] : undefined}
+        onAccessibilityAction={hold ? () => hold.onHold() : undefined}
         style={style}
       >
         {face}
       </Press>
       <Unfold open={open}>
-        <Whole e={e} log={log} now={now} inset={inset} />
+        <Whole e={e} log={log} now={now} inset={inset} hold={hold} />
       </Unfold>
     </View>
   );
@@ -95,12 +107,38 @@ export function OpenRow({
  * The entry in full, then its editor inline, under the row's words (`inset`) and a size below them, as Today's sleep
  * card shows how a sleep is going under its clock: the row stays the heading.
  */
-function Whole({ e, log, now, inset }: { e: Entry; log: readonly Entry[]; now: number; inset: number }) {
+function Whole({
+  e,
+  log,
+  now,
+  inset,
+  hold,
+}: {
+  e: Entry;
+  log: readonly Entry[];
+  now: number;
+  inset: number;
+  hold?: { onHold: () => void; label: string };
+}) {
   const rows = D.contextRows(e, log as Entry[], now);
   const footnote = D.footnote(e);
   const chart = D.weekChart(e, log as Entry[], now);
   return (
     <View style={{ paddingLeft: inset, paddingBottom: 18, gap: 8 }}>
+      {/* What holding the row does, in reach once it's open, so it needs no knowing. */}
+      {hold && (
+        <LineButton
+          compact
+          style={{ alignSelf: 'flex-start', marginBottom: 4 }}
+          onPress={() => {
+            haptic.act();
+            hold.onHold();
+          }}
+          accessibilityHint="Goes on from when it started, as if it was never stopped"
+        >
+          <ButtonLabel title={hold.label} glyph="sleep" />
+        </LineButton>
+      )}
       {rows.map((r) => (
         <Line key={r.label} left={r.label} right={r.value} />
       ))}

@@ -33,13 +33,14 @@ import { TodayRow } from './TodayRow';
 import { useOpenRows } from '../OpenRow';
 
 const HOUR = 3600_000;
-/** How long a sleep ended by a feed, a diaper or tummy time can be taken back with Undo on its card. */
+/** How long a sleep ended by a feed, a diaper or tummy time (or set going again) can be taken back with Undo on its card. */
 export const WOKE_UNDO_MS = 5000;
 
 /** A sleep or tummy-time timer that's running: an ink card at the top of Today, with its clock and one tap to stop it.
  * Touch and hold it to change it as it happens: the card unfolds in place (when it started, and how the sleep is going
  * and where), and Woke up rolls to Done, which folds it back. A sleep ended by a feed or a diaper (Tracker.wake) stays
- * ended for a few seconds with Undo (`onUndo`), which sets it running again. */
+ * ended for a few seconds with Undo (`onUndo`), which sets it running again. A sleep set going again from Today so far
+ * (Tracker.resumeSleep) runs with Undo for those seconds instead of Woke up, which ends it where it had. */
 export function RunningTimer({
   running,
   ended = false,
@@ -64,14 +65,14 @@ export function RunningTimer({
   // At Midnight `solid` is a strong tint, so the card doesn't light the room.
   const card = solid(c, c.ink);
   const [pressed, setPressed] = useState(false);
-  const hold = useHold(() => !ended && setOpen((o) => !o), {
-    charging: !open && !ended,
+  const hold = useHold(() => !ended && !onUndo && setOpen((o) => !o), {
+    charging: !open && !ended && !onUndo,
     onPressIn: () => setPressed(true),
     onPressOut: () => setPressed(false),
   });
   const stop = kind === 'sleep' ? 'Woke up' : 'Stop';
   const reduce = useReduceMotion();
-  const undoLeft = useCountdown(WOKE_UNDO_MS, ended && !!onUndo);
+  const undoLeft = useCountdown(WOKE_UNDO_MS, !!onUndo);
   return (
     <View style={{ borderRadius: TILE, backgroundColor: card.fill, overflow: 'hidden' }}>
       <View
@@ -99,7 +100,7 @@ export function RunningTimer({
           give="fade"
           dim={0.8}
           onPress={() => {
-            if (ended && onUndo) {
+            if (onUndo) {
               haptic.undo();
               return onUndo();
             }
@@ -117,7 +118,7 @@ export function RunningTimer({
           {...hold}
           accessibilityRole="button"
           accessibilityLabel={
-            ended && onUndo
+            onUndo
               ? `${title}, ${duration(seconds)}. Undo`
               : ended
                 ? `${title}, ${duration(seconds)}`
@@ -128,8 +129,10 @@ export function RunningTimer({
                     : 'Stop tummy time'
           }
           accessibilityHint={
-            ended && onUndo
-              ? 'Baby is still asleep: the sleep keeps going'
+            onUndo
+              ? ended
+                ? 'Baby is still asleep: the sleep keeps going'
+                : 'The sleep ends where it had'
               : open
                 ? 'Folds it away. Changes are already saved'
                 : 'Touch and hold to change it'
@@ -145,12 +148,12 @@ export function RunningTimer({
           }}
         >
           <Roll
-            index={ended && onUndo ? 1 : ended ? 2 : open ? 1 : 0}
+            index={onUndo ? 1 : ended ? 2 : open ? 1 : 0}
             items={[
               <Text key="stop" variant="body" weight={600} color={c.night ? card.ink : c.ink}>
                 {stop}
               </Text>,
-              ended && onUndo ? (
+              onUndo ? (
                 // Undo, with a ring unwinding over the seconds it's there for.
                 <View key="undo" style={{ flexDirection: 'row', alignItems: 'center', gap: 7 }}>
                   {!reduce && <CountdownRing left={undoLeft} ink={c.night ? card.ink : c.ink} track={c.hairline} />}
