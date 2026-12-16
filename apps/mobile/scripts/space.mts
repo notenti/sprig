@@ -3,7 +3,7 @@
 //   node apps/mobile/scripts/space.mts           # how often each token is used
 //   node apps/mobile/scripts/space.mts --check   # fail on a spacing written as a bare number
 //
-// Every padding, margin and gap in src/ is a token from src/ui/space.ts (multiples of 4, named for how closely the
+// Every padding, margin and gap in src/, the iPhone widgets (targets/widget) and the website's CSS is a token from src/ui/space.ts (multiples of 4, named for how closely the
 // two things belong together; the ui skill §4 says which to use), or 0. A few drawings lay out their own marks (the
 // sides bar, a tiny bar chart): such a line has a `/* drawn: … */` comment and is left alone.
 import { readdirSync, readFileSync, statSync } from 'node:fs';
@@ -57,6 +57,34 @@ for (const f of sources) {
   });
 }
 
+// The iPhone widgets and Live Activity (SwiftUI) keep a copy of the scale in Theme.swift's `Space`; the website keeps
+// one in site.css's `--space-*`. Both must match, and use it.
+const WIDGET = join(ROOT, 'targets/widget');
+const swift = readdirSync(WIDGET)
+  .filter((f) => f.endsWith('.swift'))
+  .map((f) => ({ path: relative(ROOT, join(WIDGET, f)), text: readFileSync(join(WIDGET, f), 'utf8') }));
+const theme = swift.find((f) => f.path.endsWith('Theme.swift'))?.text ?? '';
+const css = { path: '../web/public/site.css', text: readFileSync(join(ROOT, '../web/public/site.css'), 'utf8') };
+for (const [name, v] of Object.entries(SPACE)) {
+  const sw = theme.match(new RegExp(`static let ${name}: CGFloat = (\\d+)`));
+  if (!sw || Number(sw[1]) !== v)
+    problems.push(`targets/widget/Theme.swift: Space.${name} must be ${v}, as in space.ts`);
+  const cv = css.text.match(new RegExp(`--space-${name}: (\\d+)px`));
+  if (!cv || Number(cv[1]) !== v) problems.push(`${css.path}: --space-${name} must be ${v}px, as in space.ts`);
+}
+const SWIFT = /(spacing: |\.padding\((?:\.\w+, )?|minLength: )(\d+(?:\.\d+)?)\b/g;
+for (const f of swift)
+  f.text.split('\n').forEach((line, i) => {
+    if (/(\/\*|\/\/)\s*drawn\b/.test(line)) return;
+    for (const m of line.matchAll(SWIFT))
+      if (Number(m[2]) !== 0) problems.push(`${f.path}:${i + 1}: ${m[1].trim()} ${m[2]} is a bare number; use Space`);
+  });
+css.text.split('\n').forEach((line, i) => {
+  if (/\/\*\s*drawn\b/.test(line) || /^\s*--space-/.test(line)) return;
+  const m = line.match(/^\s*(margin|padding|gap|row-gap|column-gap)(-[a-z]+)?\s*:[^;]*?\b([1-9]\d*)px/);
+  if (m) problems.push(`${css.path}:${i + 1}: ${m[1]}${m[2] ?? ''} ${m[3]}px; use var(--space-…)`);
+});
+
 if (!check) {
   for (const name of Object.keys(SPACE)) {
     const uses = sources.reduce((n, f) => n + (f.text.match(new RegExp(`SPACE\\.${name}\\b`, 'g'))?.length ?? 0), 0);
@@ -68,4 +96,6 @@ if (problems.length) {
   console.error(problems.map((p) => `✗ ${p}`).join('\n'));
   process.exit(1);
 }
-console.log(`Spacing: ${Object.keys(SPACE).length} tokens, all multiples of 4, and every style on them.`);
+console.log(
+  `Spacing: ${Object.keys(SPACE).length} tokens, all multiples of 4, and every style on them (app, widgets, report, website).`,
+);

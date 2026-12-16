@@ -97,7 +97,7 @@ struct AccessoryCircularView: View {
     var body: some View {
         if let n = snapshot.nursing {
             VStack(spacing: 0) {
-                HStack(spacing: 2) {
+                HStack(spacing: Space.part) {
                     Glyph(n.isPaused ? "pause" : "nursing", size: 10)
                     Text(n.currentSide.name).font(.allo(size: 10, .semibold))
                 }
@@ -106,7 +106,7 @@ struct AccessoryCircularView: View {
                     .minimumScaleFactor(0.7)
                     .multilineTextAlignment(.center)
             }
-            .padding(6)
+            .padding(Space.part)
         } else {
             VStack(spacing: 0) {
                 Text("Start").font(.allo(size: 10))
@@ -134,15 +134,15 @@ struct AccessoryRectangularView: View {
     let now: Date
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 1) {
+        VStack(alignment: .leading, spacing: 0) {
             if let n = snapshot.nursing {
-                HStack(spacing: 4) {
+                HStack(spacing: Space.part) {
                     Glyph(n.isPaused ? "pause" : "nursing", size: 14)
                     Text(n.feedingLabel)
                     SideTimerText(side: n.currentSide, state: n, detail: .minutes, at: now)
                 }
                 .font(.allo(.headline))
-                HStack(spacing: 3) {
+                HStack(spacing: Space.part) {
                     Text(n.currentSide.other.name)
                     SideTimerText(side: n.currentSide.other, state: n, detail: .minutes, at: now)
                     Text("· total")
@@ -155,18 +155,18 @@ struct AccessoryRectangularView: View {
                 Text(lastFeedLine)
                     .font(.allo(.caption))
             }
-            HStack(spacing: 8) {
-                HStack(spacing: 2) {
+            HStack(spacing: Space.near) {
+                HStack(spacing: Space.part) {
                     Glyph("pee", size: 14)
                     Text(Fmt.since(snapshot.lastPee, now: now))
                 }
-                HStack(spacing: 2) {
+                HStack(spacing: Space.part) {
                     Glyph("poop", size: 14)
                     Text(Fmt.since(snapshot.lastPoop, now: now))
                 }
                 // Only for a parent who pumps: the last session, while it's from the last day.
                 if let pump = snapshot.lastPump, now.timeIntervalSince(pump) < 24 * 3600 {
-                    HStack(spacing: 2) {
+                    HStack(spacing: Space.part) {
                         Glyph("pump", size: 14)
                         Text(Fmt.since(pump, now: now))
                     }

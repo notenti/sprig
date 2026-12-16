@@ -40,7 +40,7 @@ function SinceLastFeed({ s, now, c, size }: { s: WidgetState; now: number; c: Pa
   const tall = size.height >= 150;
   const wide = size.width >= 240;
   // Tiles as tall as the widget allows under the strip, up to Today's 96, at least a 48 tap.
-  const tileHeight = Math.max(48, Math.min(96, size.height - 2 * PAD - (tall ? 64 : 48) - 12));
+  const tileHeight = Math.max(48, Math.min(96, size.height - 2 * PAD - (tall ? 64 : 48) - SPACE.inset));
   const diaper = lastDiaper(s);
   const running = n?.runningSide ?? null;
   const side = n ? (n.runningSide ?? n.lastSide ?? s.nextSide) : s.nextSide;

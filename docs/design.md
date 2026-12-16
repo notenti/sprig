@@ -41,8 +41,8 @@ Android's adaptive and themed layers, the splash images and the kit in `docs/bra
 README says what each file is for).
 
 The palette, type and space live in `apps/mobile/src/ui/palette.ts`, `space.ts` and `theme.tsx`. The iPhone
-widgets are SwiftUI and keep their own copy of the palette in `apps/mobile/targets/widget/Theme.swift`; their
-spacing isn't on the tokens yet (`BACKLOG.md`). Allo is bundled as
+widgets are SwiftUI and keep their own copy of the palette and the spacing scale in `apps/mobile/targets/widget/Theme.swift`; the website's
+`site.css` keeps the spacing scale as `--space-*` variables, with three larger steps for a page's big blocks. Allo is bundled as
 one variable font under the SIL Open Font License, with its roundness axis pinned at 50 (the only
 value Sprig uses), which takes the file from 2.4 MB to under 1 MB. To bundle a newer Allo, pin it
 the same way with fontTools (`pip install fonttools`) and copy the result over the three copies

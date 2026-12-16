@@ -89,9 +89,9 @@ struct SideTile<Caption: View>: View {
 
     var body: some View {
         let look = Theme.tile(Theme.color(side), filled: filled, midnight: midnight, outlined: true)
-        VStack(spacing: 3) {
+        VStack(spacing: Space.part) {
             Glyph(symbol, size: Theme.tileGlyph)
-            HStack(spacing: 4) {
+            HStack(spacing: Space.part) {
                 Text(side.name).fontWeight(.semibold)
                 caption
             }
@@ -161,7 +161,7 @@ struct StatusWidgetView: View {
     }
 
     private var small: some View {
-        VStack(alignment: .leading, spacing: 6) {
+        VStack(alignment: .leading, spacing: Space.near) {
             if let n = s.nursing {
                 nursingNow(n)
             } else {
@@ -175,8 +175,8 @@ struct StatusWidgetView: View {
 
     /// Idle: which side to start on, how the last feed went, and how long ago it ended.
     private var startNext: some View {
-        VStack(alignment: .leading, spacing: 6) {
-            HStack(spacing: 5) {
+        VStack(alignment: .leading, spacing: Space.near) {
+            HStack(spacing: Space.part) {
                 Text("Start").foregroundStyle(.secondary)
                 Text(s.nextSide.name).fontWeight(.semibold).foregroundStyle(Theme.color(s.nextSide))
             }
@@ -187,7 +187,7 @@ struct StatusWidgetView: View {
                     .lineLimit(1)
                     .minimumScaleFactor(0.7)
             }
-            HStack(spacing: 4) {
+            HStack(spacing: Space.part) {
                 if s.bottleIsLatest {
                     // A bottle since the last nursing: it's the last feed, but the next breast is unchanged.
                     Glyph(EventKind.bottle.glyph, size: 14).foregroundStyle(Theme.bottle)
@@ -206,7 +206,7 @@ struct StatusWidgetView: View {
     /// Feeding: the side in use and its own time first, then the other side and the total.
     private func nursingNow(_ n: NursingActivityAttributes.ContentState) -> some View {
         let side = n.runningSide ?? n.lastSide ?? .left
-        return VStack(alignment: .leading, spacing: 2) {
+        return VStack(alignment: .leading, spacing: Space.part) {
             FeedingHeading(state: n)
             SideTimerText(side: side, state: n, at: entry.date)
                 .font(Theme.figure(28))
@@ -215,7 +215,7 @@ struct StatusWidgetView: View {
                 .minimumScaleFactor(0.5)
             // The small widget has room for one more figure: the whole feed's time (the other side's
             // is on the medium widget and the Live Activity).
-            HStack(spacing: 4) {
+            HStack(spacing: Space.part) {
                 Text("Total")
                 TotalTimerText(state: n, detail: .minutes, at: entry.date)
             }
@@ -228,12 +228,12 @@ struct StatusWidgetView: View {
 
     /// Time since the last pee and poop, short enough to share one line.
     private var diaperRow: some View {
-        HStack(spacing: 10) {
-            HStack(spacing: 3) {
+        HStack(spacing: Space.near) {
+            HStack(spacing: Space.part) {
                 Glyph("pee", size: 14).foregroundStyle(Theme.pee)
                 Text(Fmt.since(s.lastPee, now: entry.date))
             }
-            HStack(spacing: 3) {
+            HStack(spacing: Space.part) {
                 Glyph("poop", size: 14).foregroundStyle(Theme.poop)
                 Text(Fmt.since(s.lastPoop, now: entry.date))
             }
@@ -260,7 +260,7 @@ struct StatusWidgetView: View {
                         SinceSentence(note: s.lastFedAt.map { "\(s.bottleIsLatest ? "Bottle at" : "At") \(Fmt.time($0))" } ?? "No feed yet") {
                             Text(s.lastFedAt.map { Fmt.sinceFigure($0, now: entry.date) } ?? "—")
                         } line: {
-                            HStack(spacing: 5) {
+                            HStack(spacing: Space.part) {
                                 Glyph(s.bottleIsLatest ? EventKind.bottle.glyph : "nursing", size: 13)
                                     .foregroundStyle(s.bottleIsLatest ? Theme.bottle : Theme.ink)
                                 Text("since feed")
@@ -274,7 +274,7 @@ struct StatusWidgetView: View {
                     SinceSentence(note: s.peeNote) {
                         Text(s.lastPee.map { Fmt.sinceFigure($0, now: entry.date) } ?? "—")
                     } line: {
-                        HStack(spacing: 5) {
+                        HStack(spacing: Space.part) {
                             Glyph("pee", size: 13).foregroundStyle(Theme.pee)
                             Text("since pee")
                         }
@@ -284,7 +284,7 @@ struct StatusWidgetView: View {
                     SinceSentence(note: diaperNote) {
                         Text(s.lastDiaper.map { Fmt.sinceFigure($0.at, now: entry.date) } ?? "—")
                     } line: {
-                        HStack(spacing: 5) {
+                        HStack(spacing: Space.part) {
                             DiaperGlyph(kind: s.lastDiaper?.kind ?? .both, size: 13)
                             Text("since diaper")
                         }
@@ -292,8 +292,8 @@ struct StatusWidgetView: View {
                     .frame(maxWidth: .infinity, alignment: .leading)
                 }
             }
-            Spacer(minLength: 6)
-            HStack(spacing: 8) {
+            Spacer(minLength: Space.near)
+            HStack(spacing: Space.near) {
                 if let n = s.nursing {
                     SideActionTile(snapshot: s, state: n)
                     DoneTileButton()
@@ -337,7 +337,7 @@ struct FeedingHeading: View {
     let state: NursingActivityAttributes.ContentState
 
     var body: some View {
-        HStack(spacing: 5) {
+        HStack(spacing: Space.part) {
             Glyph(state.isPaused ? "pause" : "nursing", size: 13)
             Text(state.feedingLabel)
         }
@@ -355,7 +355,7 @@ struct SinceSentence<Value: View, Line: View>: View {
     @ViewBuilder let line: Line
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 1) {
+        VStack(alignment: .leading, spacing: 0) {
             value
                 .font(Theme.figure(24))
                 .foregroundStyle(Theme.ink)
@@ -378,9 +378,9 @@ struct SinceSentence<Value: View, Line: View>: View {
 
 /// The hairline between since columns, as on Today.
 struct StripRule: View {
-    static let width: CGFloat = 21
+    static let width: CGFloat = 1 + 2 * Space.inset
     var body: some View {
-        Rectangle().fill(Theme.hairline).frame(width: 1, height: 34).padding(.horizontal, 10)
+        Rectangle().fill(Theme.hairline).frame(width: 1, height: 34).padding(.horizontal, Space.inset)
     }
 }
 
@@ -491,17 +491,17 @@ struct QuickLogSmallView: View {
     @Environment(\.midnight) private var midnight
 
     var body: some View {
-        VStack(spacing: 8) {
+        VStack(spacing: Space.near) {
             if let n = snapshot.nursing {
                 nursingButton(n)
-                HStack(spacing: 6) {
+                HStack(spacing: Space.near) {
                     OtherSideTileButton(snapshot: snapshot, state: n)
                     DoneTileButton()
                 }
                 .frame(height: 52)
             } else {
                 startButton
-                HStack(spacing: 6) {
+                HStack(spacing: Space.near) {
                     DiaperTileButton(kind: .pee, title: "Pee", tint: Theme.pee, snapshot: snapshot, now: now)
                     DiaperTileButton(kind: .poop, title: "Poop", tint: Theme.poop, snapshot: snapshot, now: now)
                     DiaperTileButton(kind: .both, title: "Both", tint: nil, snapshot: snapshot, now: now)
@@ -509,7 +509,7 @@ struct QuickLogSmallView: View {
                 .frame(height: 52)
             }
         }
-        .padding(10)
+        .padding(Space.inset)
         .buttonStyle(.plain)
     }
 
@@ -519,8 +519,8 @@ struct QuickLogSmallView: View {
         let side = snapshot.nextSide
         let look = Theme.tile(Theme.color(side), filled: true, midnight: midnight, outlined: true)
         return Button(intent: NursingTapIntent(side: side)) {
-            VStack(alignment: .leading, spacing: 2) {
-                HStack(spacing: 6) {
+            VStack(alignment: .leading, spacing: Space.part) {
+                HStack(spacing: Space.part) {
                     Glyph("play", size: Theme.tileGlyph)
                     Text("Start \(side.name)").font(.allo(.headline))
                 }
@@ -531,7 +531,7 @@ struct QuickLogSmallView: View {
             .lineLimit(1)
             .minimumScaleFactor(0.7)
             .foregroundStyle(look.ink)
-            .padding(.horizontal, 12)
+            .padding(.horizontal, Space.inset)
             .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .leading)
             .tileBackground(ContainerRelativeShape(), look)
         }
@@ -550,7 +550,7 @@ struct QuickLogSmallView: View {
         let look = Theme.tile(Theme.color(side), filled: !n.isPaused, midnight: midnight, outlined: true)
         return Button(intent: NursingTapIntent(side: side)) {
             VStack(alignment: .leading, spacing: 0) {
-                HStack(spacing: 6) {
+                HStack(spacing: Space.part) {
                     Glyph("nursing", size: Theme.tileGlyph)
                     // "Paused": short enough to sit between the two glyphs at full size, as Android's.
                     Text(n.isPaused ? "Paused" : n.feedingLabel)
@@ -566,7 +566,7 @@ struct QuickLogSmallView: View {
                     .minimumScaleFactor(0.6)
             }
             .foregroundStyle(look.ink)
-            .padding(.horizontal, 12)
+            .padding(.horizontal, Space.inset)
             .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .leading)
             .tileBackground(ContainerRelativeShape(), look)
         }
@@ -663,7 +663,7 @@ struct ActionTile<Icon: View>: View {
     @ViewBuilder let icon: Icon
 
     var body: some View {
-        VStack(spacing: 3) {
+        VStack(spacing: Space.part) {
             icon
             VStack(spacing: 0) {
                 Text(title)

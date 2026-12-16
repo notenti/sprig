@@ -18,8 +18,6 @@ The plan, with each step's detail and what's done: [docs/public-release.md](docs
 - [ ] Sleep in the widgets and a Live Activity, like nursing
 - [ ] Tummy time timer in a Live Activity and a widget
 - [ ] A running bottle timer in the Live Activity and widgets
-- [ ] iPhone widgets and Live Activity on the spacing tokens: a `Space` copy in `Theme.swift` matching
-      `src/ui/space.ts`, checked on a device (Lock Screen widgets have 1 to 3 pt gaps that may not fit 4)
 
 ## Sharing
 

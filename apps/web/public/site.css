@@ -21,6 +21,19 @@
   --heather: #a8457f;
   --iris: #4e388a;
   --radius: 22px;
+  /* Space: the app's scale (apps/mobile/src/ui/space.ts, the ui skill's §4), multiples of 4 named for how closely
+     two things belong together. The page adds three steps for a web page's larger blocks. */
+  --space-part: 4px;
+  --space-near: 8px;
+  --space-inset: 12px;
+  --space-group: 16px;
+  --space-section: 20px;
+  --space-screen: 20px;
+  --space-apart: 24px;
+  --space-end: 32px;
+  --space-block: 48px; /* between the blocks of a band: columns, a grid under its heading */
+  --space-band: 72px; /* a band's top and bottom */
+  --space-stage: 96px; /* under the hero */
   color-scheme: light dark;
 }
 
@@ -68,7 +81,7 @@ img {
 }
 
 .wrap {
-  width: min(1120px, 100% - 48px);
+  width: min(1120px, 100% - 2 * var(--space-screen));
   margin-inline: auto;
 }
 
@@ -146,13 +159,13 @@ img {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  padding-block: 20px;
+  padding-block: var(--space-section);
 }
 
 .brand {
   display: flex;
   align-items: center;
-  gap: 12px;
+  gap: var(--space-inset);
   text-decoration: none;
   font-weight: 700;
   font-size: 22px;
@@ -165,13 +178,13 @@ img {
 
 .top nav {
   display: flex;
-  gap: 8px;
+  gap: var(--space-near);
 }
 .top nav a {
   text-decoration: none;
   font-weight: 600;
   font-size: 16px;
-  padding: 10px 16px;
+  padding: var(--space-inset) var(--space-group);
   border-radius: 22px;
   min-height: 44px;
   display: inline-flex;
@@ -192,9 +205,9 @@ img {
   z-index: 1;
   display: grid;
   grid-template-columns: minmax(0, 1.1fr) minmax(0, 0.9fr);
-  gap: 48px;
+  gap: var(--space-block);
   align-items: center;
-  padding-block: 56px 96px;
+  padding-block: var(--space-block) var(--space-stage);
 }
 
 .hero h1 {
@@ -206,7 +219,7 @@ img {
 }
 
 .lede {
-  margin: 24px 0 0;
+  margin: var(--space-apart) 0 0;
   font-size: clamp(19px, 2vw, 22px);
   color: var(--secondary);
   max-width: 32ch;
@@ -215,16 +228,16 @@ img {
 .stores {
   display: flex;
   flex-wrap: wrap;
-  gap: 12px;
-  margin-top: 32px;
+  gap: var(--space-inset);
+  margin-top: var(--space-end);
 }
 
 .button {
   display: inline-flex;
   align-items: center;
-  gap: 10px;
+  gap: var(--space-near);
   min-height: 52px;
-  padding: 0 22px;
+  padding: 0 var(--space-group);
   border-radius: 16px;
   font: inherit;
   font-weight: 650;
@@ -253,7 +266,7 @@ img {
 }
 
 .note {
-  margin-top: 12px;
+  margin-top: var(--space-inset);
   font-size: 15px;
   color: var(--secondary);
 }
@@ -262,7 +275,7 @@ img {
   justify-self: center;
   width: min(300px, 100%);
   border-radius: 44px;
-  padding: 10px;
+  padding: 10px; /* drawn: the phone's bezel */
   background: var(--paper);
   border: 1px solid var(--hairline);
   box-shadow: 0 30px 80px -30px rgb(0 0 0 / 0.35);
@@ -274,11 +287,11 @@ img {
 /* Sections: hairlines, not cards (the app's rule). */
 section.band {
   border-top: 1px solid var(--hairline);
-  padding-block: 72px;
+  padding-block: var(--space-band);
 }
 
 .band h2 {
-  margin: 0 0 12px;
+  margin: 0 0 var(--space-inset);
   font-size: clamp(30px, 4vw, 44px);
   line-height: 1.1;
   letter-spacing: -0.01em;
@@ -292,11 +305,11 @@ section.band {
 .three {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 40px;
-  margin-top: 48px;
+  gap: var(--space-block);
+  margin-top: var(--space-block);
 }
 .three h3 {
-  margin: 16px 0 6px;
+  margin: var(--space-group) 0 var(--space-near);
   font-size: 22px;
 }
 .three p {
@@ -319,12 +332,12 @@ section.band {
 .split {
   display: grid;
   grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
-  gap: 56px;
+  gap: var(--space-block);
   align-items: center;
 }
 .shots {
   display: flex;
-  gap: 20px;
+  gap: var(--space-section);
   justify-content: center;
 }
 .shots > img,
@@ -339,13 +352,13 @@ section.band {
 .promise {
   list-style: none;
   padding: 0;
-  margin: 32px 0 0;
+  margin: var(--space-end) 0 0;
   display: grid;
-  gap: 14px;
+  gap: var(--space-inset);
 }
 .promise li {
   display: flex;
-  gap: 14px;
+  gap: var(--space-inset);
   align-items: baseline;
 }
 .promise li::before {
@@ -360,14 +373,14 @@ section.band {
 
 footer {
   border-top: 1px solid var(--hairline);
-  padding-block: 32px 48px;
+  padding-block: var(--space-end) var(--space-block);
   color: var(--secondary);
   font-size: 15px;
 }
 footer .wrap {
   display: flex;
   flex-wrap: wrap;
-  gap: 16px 28px;
+  gap: var(--space-group) var(--space-apart);
   justify-content: space-between;
 }
 footer .wrap {
@@ -376,22 +389,22 @@ footer .wrap {
 footer .small {
   display: flex;
   flex-direction: column;
-  gap: 4px;
+  gap: var(--space-part);
 }
 footer nav {
   display: flex;
-  gap: 20px;
+  gap: var(--space-section);
   flex-wrap: wrap;
   align-items: center;
 }
 footer a.coffee {
   display: inline-flex;
   align-items: center;
-  gap: 8px;
+  gap: var(--space-near);
   flex: none;
   white-space: nowrap;
   min-height: 44px;
-  padding: 0 18px 0 14px;
+  padding: 0 var(--space-group) 0 var(--space-inset);
   border-radius: 22px;
   background: var(--ink);
   color: var(--paper);
@@ -410,17 +423,17 @@ footer a.coffee svg {
 
 /* Plain pages (privacy, support) */
 .page {
-  padding-block: 32px 80px;
+  padding-block: var(--space-end) var(--space-band);
   max-width: 720px;
 }
 .page h1 {
   font-size: clamp(36px, 5vw, 52px);
   line-height: 1.05;
-  margin: 24px 0 8px;
+  margin: var(--space-apart) 0 var(--space-near);
 }
 .page h2 {
   font-size: 24px;
-  margin: 40px 0 8px;
+  margin: var(--space-block) 0 var(--space-near);
 }
 .page p,
 .page li {
@@ -433,14 +446,14 @@ footer a.coffee svg {
 @media (max-width: 860px) {
   .hero-body {
     grid-template-columns: 1fr;
-    padding-block: 24px 64px;
+    padding-block: var(--space-apart) var(--space-band);
   }
   .three,
   .split {
     grid-template-columns: 1fr;
   }
   .three {
-    gap: 32px;
+    gap: var(--space-end);
   }
   .top nav a.hide-sm {
     display: none;
@@ -449,7 +462,7 @@ footer a.coffee svg {
 
 /* The invite page (join.html): the partner's code, big enough to read off and type. */
 .page .invite-code {
-  margin: 24px 0 16px;
+  margin: var(--space-apart) 0 var(--space-group);
   font-size: 44px;
   font-weight: 650;
   letter-spacing: 0.02em;

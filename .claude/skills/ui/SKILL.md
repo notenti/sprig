@@ -137,12 +137,19 @@ is chosen by how closely the two things it separates belong together.
 - **Not space:** sizes (a 44 pt target, a 96 pt tile, a badge), corners (`TILE`, `CORNER`) and the marks inside a
   drawing, which follow the drawing's own grid (the sides bar's 2 pt seams, the since strip's tiny bar chart, a
   glyph's parts in the `icons` skill). A line that lays out a drawing says so with a `/* drawn: … */` comment.
-- **Everywhere the app draws.** Android's widgets (`src/widgets/android/parts.tsx`: `PAD` is `inset`, `GAP` is
-  `near`) and the PDF report's CSS (`${SPACE.inset}px`) use the same tokens. The iPhone widgets and Live Activity in
-  `targets/widget/` still keep their own numbers (BACKLOG).
+- **Everywhere Sprig draws.** The same scale runs through all of it:
+  - Android's widgets: `SPACE` itself (`src/widgets/android/parts.tsx`: `PAD` is `inset`, `GAP` is `near`).
+  - The iPhone widgets, Lock Screen widgets and Live Activity: `Space` in `targets/widget/Theme.swift`, the same
+    values (`.padding(Space.inset)`, `HStack(spacing: Space.part)`). Lock Screen widgets are tiny: where a step
+    doesn't fit, lines of one block go to 0 (their own leading separates them), never to 1 to 3.
+  - The PDF report's CSS: `${SPACE.inset}px`.
+  - The website (`apps/web/public/site.css`): `var(--space-inset)`, plus three steps only a web page needs for its
+    big blocks: `--space-block` 48 (columns, a grid under its heading), `--space-band` 72 (a band's top and bottom)
+    and `--space-stage` 96 (under the hero).
 
-`npm test` (`scripts/space.mts`) fails on a bare number in a padding, margin, gap or spacer view, and on a token
-that isn't a multiple of 4. A new token is a change to the scale, not a fix for one screen: add one only when a new
+`npm test` (`scripts/space.mts`) fails on a bare number in a padding, margin, gap or spacer view, in a SwiftUI
+`spacing:`, `.padding()` or `Spacer(minLength:)`, or in the website's CSS; on a token that isn't a multiple of 4;
+and when `Theme.swift` or `site.css` stops matching `space.ts`. A new token is a change to the scale, not a fix for one screen: add one only when a new
 kind of relationship needs it, and say which in `space.ts`.
 
 ## 5. Tiles
@@ -295,7 +302,7 @@ words and Midnight:
   can't, so they show minutes, moved on by their minute-by-minute timeline. Today keeps the stopwatch, since its
   tile says what the number is.
 - Android widgets are drawn with the pieces in `src/widgets/android/parts.tsx`, on the app's `SPACE` tokens;
-  iPhone's in `targets/widget/`, which keep their own spacing for now (§4).
+  iPhone's in `targets/widget/`, on the same scale through `Space` in `Theme.swift` (§4).
 
 ## Checklist for a new or changed piece of UI
 

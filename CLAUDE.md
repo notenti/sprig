@@ -115,8 +115,8 @@ npm workspaces:
 ## Design rules
 
 - All colors, type, space and glyphs come from `src/ui/palette.ts`, `src/ui/space.ts` and `src/ui/theme.tsx`; the
-  iPhone widgets keep a matching copy of the colors in `targets/widget/Theme.swift` (not yet the space). Don't
-  hard-code colors, fonts or spacing.
+  iPhone widgets keep a matching copy of the colors and space in `targets/widget/Theme.swift`, and the website's
+  `site.css` one of the space (`npm test` checks both). Don't hard-code colors, fonts or spacing.
 - Building or restyling any UI: follow the `ui` skill (`.claude/skills/ui/SKILL.md`). In short, color goes by
   family (pine left, amber right, heather bottle, pumping and solids, rain pee, bark poop, iris diaper and potty,
   dusk sleep, tide tummy time and bath); glyphs are ink on a badge of that color; actions, a running timer and
