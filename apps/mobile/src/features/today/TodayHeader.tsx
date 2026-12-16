@@ -63,7 +63,14 @@ export function TodayHeader({
             accessibilityRole="header"
             accessibilityLabel="Today"
           >
-            <GreetingTitle now={g.now} part={g.part} name={g.name} birthday={!!g.day?.birthday} focused={g.focused} />
+            <GreetingTitle
+              now={g.now}
+              part={g.part}
+              moment={g.moment}
+              name={g.name}
+              birthday={!!g.day?.birthday}
+              focused={g.focused}
+            />
           </Reanimated.View>
           <Reanimated.View style={switcher}>
             {g.day && <DayLine line={g.day.line} />}

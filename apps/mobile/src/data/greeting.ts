@@ -123,3 +123,11 @@ export function dayLine(
 const KEY = 'sprig.greeted';
 export const lastGreeted = (): string | null => Storage.getItemSync(KEY);
 export const setGreeted = (moment: string) => Storage.setItemSync(KEY, moment);
+
+// Debug builds (sprig://dev?do=greet): greet again now, as a given part of the day if one is named.
+let debug: { part: DayPart | null; n: number } = { part: null, n: 0 };
+export function greetAgain(part: DayPart | null) {
+  debug = { part, n: debug.n + 1 };
+  Storage.removeItemSync(KEY);
+}
+export const debugGreeting = () => debug;

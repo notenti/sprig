@@ -13,6 +13,7 @@ import {
   dayLine,
   dayNumber,
   dayPart,
+  debugGreeting,
   greeting,
   lastGreeted,
   momentKey,
@@ -54,20 +55,24 @@ export function useGreeting() {
     };
   }, []);
   const name = baby.name?.trim() || null;
-  const part = dayPart(now, settings.midnightFrom, settings.midnightTo);
+  const debug = debugGreeting();
+  const part = debug.part ?? dayPart(now, settings.midnightFrom, settings.midnightTo);
+  const moment = momentKey(now, part) + (debug.n ? `#${debug.n}` : '');
   const day = dayLine(baby.birth, now, name);
-  return { now, part, name, day, focused };
+  return { now, part, moment, name, day, focused };
 }
 
 export function GreetingTitle({
   now,
   part,
+  moment,
   name,
   birthday,
   focused,
 }: {
   now: Date;
   part: DayPart;
+  moment: string;
   name: string | null;
   birthday: boolean;
   focused: boolean;
@@ -77,7 +82,6 @@ export function GreetingTitle({
   const quiet = c.night;
   const sky = useGlyphSize({ role: 'inline', text: 'title' });
   const [show, setShow] = useState<Show | null>(null);
-  const moment = momentKey(now, part);
   // Due a greeting: the title starts blank for the frame it takes to measure, rather than flash "Today".
   const [face, setFace] = useState(() => (moment === lastGreeted() ? 'Today' : ' '));
   const [box, setBox] = useState(0);
@@ -91,9 +95,7 @@ export function GreetingTitle({
 
   // Greet once per part of the day, when Today is in front and the words are measured (set while rendering, as
   // Swap does, so the first word is in the first frame).
-  const [greeted, setGreetedFor] = useState(lastGreeted);
-  if (focused && measured && moment !== greeted) {
-    setGreetedFor(moment);
+  if (focused && measured && moment !== show?.moment && moment !== lastGreeted()) {
     const words = quiet ? [] : workingWords(part, dayNumber(now));
     const faces = [...words, hello, 'Today'];
     const at = [...words.map((_, i) => i * WORD_MS), words.length * WORD_MS, words.length * WORD_MS + GREETING_MS];
