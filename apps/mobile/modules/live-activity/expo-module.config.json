@@ -1,4 +1,4 @@
 {
   "platforms": ["apple"],
-  "apple": { "modules": ["LiveActivityModule"] }
+  "apple": { "modules": ["LiveActivityModule"], "appDelegateSubscribers": ["WatchLinkAppDelegate"] }
 }

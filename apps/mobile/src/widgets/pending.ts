@@ -1,4 +1,4 @@
-// Taps on the iPhone's widget and Control Center buttons, and Siri's sleep shortcuts. The widget extension can't write the
+// Taps on the iPhone's widget and Control Center buttons, Siri's sleep shortcuts, and the Apple Watch app. The widget extension can't write the
 // log, so it queues each tap in the App Group (targets/widget/PendingActions.swift); this writes
 // them through the Tracker, in order and at the time they were tapped: when the app starts, when
 // it comes to the front, when a LiveActivityIntent runs in the app (modules/live-activity), and before a
@@ -15,7 +15,7 @@ import { Alert, AppState, Platform } from 'react-native';
 import { entries } from '../data/log';
 import { DIAPER_KINDS, other, sideName, type DiaperKind } from '../data/model';
 import { activeFeed, lastFinishedFeed, suggestedSide } from '../data/queries';
-import type { Side } from '../data/schema';
+import type { BottleContents, Side } from '../data/schema';
 import { flush } from '../data/store';
 import * as Tracker from '../data/tracker';
 import { liveActivityTapsWritten, onLiveActivityTap, stayAwake } from '../../modules/live-activity';
@@ -28,7 +28,8 @@ const KEY = 'pendingActions';
 type Action =
   | { id: string; type: 'diaper' | 'potty'; kind: DiaperKind; at: number }
   | { id: string; type: 'tap' | 'start' | 'otherSide'; side: Side; at: number }
-  | { id: string; type: 'finish' | 'sleepStart' | 'sleepStop'; at: number };
+  | { id: string; type: 'finish' | 'sleepStart' | 'sleepStop'; at: number }
+  | { id: string; type: 'bottle'; amountML: number; contents: BottleContents | null; at: number };
 
 function read(): unknown[] {
   try {
@@ -43,7 +44,7 @@ const isSide = (s: unknown): s is Side => s === 'left' || s === 'right';
 
 function valid(a: unknown): a is Action {
   if (typeof a !== 'object' || a === null) return false;
-  const { id, type, at, kind, side } = a as Record<string, unknown>;
+  const { id, type, at, kind, side, amountML, contents } = a as Record<string, unknown>;
   if (typeof id !== 'string' || typeof at !== 'number') return false;
   switch (type) {
     case 'diaper':
@@ -57,6 +58,12 @@ function valid(a: unknown): a is Action {
     case 'sleepStart':
     case 'sleepStop':
       return true;
+    case 'bottle':
+      return (
+        typeof amountML === 'number' &&
+        amountML > 0 &&
+        (contents == null || contents === 'breastMilk' || contents === 'formula')
+      );
     default:
       return false;
   }
@@ -97,6 +104,8 @@ function apply(a: Action) {
       return Tracker.startSleep(a.at);
     case 'sleepStop':
       return Tracker.stopSleep(a.at);
+    case 'bottle':
+      return Tracker.logBottle(a.amountML, a.contents ?? null, a.at, a.id);
   }
 }
 

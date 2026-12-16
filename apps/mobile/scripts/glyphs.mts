@@ -10,6 +10,8 @@
 //   `glyph.peeAndPoop` and `glyph.peeAndPoop.second`, each with its small version.
 // - targets/widget/Assets.xcassets: the glyphs in SYMBOLS as custom SF Symbols, `symbol.pee`, for
 //   Control Center's controls, which draw only symbol images (scripts/symbol.mts outlines the lines).
+// - targets/watch/Glyphs.xcassets and targets/watch-widget/Glyphs.xcassets: the glyphs in WATCH, the same way, for the
+//   Apple Watch app and its complications.
 // - modules/feed-notification: the nursing glyph as the Android feed notification's small icon, a white
 //   vector drawable (the status bar and the notification draw it as a mask), with the small line.
 import fs from 'node:fs';
@@ -21,6 +23,9 @@ const ROOT = path.resolve(import.meta.dirname, '..');
 /** The glyphs Control Center's controls show: Log Pee, Log Poop, Log Pee + Poop, Start Nursing. */
 const SYMBOLS: Glyph[] = ['pee', 'poop', 'peeAndPoop', 'nursing'];
 const NOTIFICATION = 'modules/feed-notification/android/src/main/res/drawable';
+/** The glyphs the Apple Watch app and its complications draw. */
+const WATCH: Glyph[] = ['nursing', 'play', 'pause', 'check', 'pee', 'poop', 'peeAndPoop', 'sleep', 'bottle'];
+const WATCH_CATALOGS = ['targets/watch/Glyphs.xcassets', 'targets/watch-widget/Glyphs.xcassets'];
 
 const json = (v: unknown) => JSON.stringify(v, null, 2) + '\n';
 const imageset = (file: string) =>
@@ -39,20 +44,24 @@ function files(): Map<string, string> {
   const catalogInfo = json({ info: { author: 'xcode', version: 1 } });
 
   const widget = 'targets/widget/Assets.xcassets';
-  out.set(`${widget}/Contents.json`, catalogInfo);
-  for (const glyph of GLYPH_NAMES) {
-    const layers = hasSecond(glyph) ? (['first', 'second'] as const) : ([undefined] as const);
-    for (const only of layers) {
-      const name = only === 'second' ? `${glyph}.second` : glyph;
-      out.set(`${widget}/glyph.${name}.imageset/${name}.svg`, glyphSvg(glyph, '#000000', { only }) + '\n');
-      out.set(`${widget}/glyph.${name}.imageset/Contents.json`, imageset(`${name}.svg`));
-      out.set(
-        `${widget}/glyph.${name}.small.imageset/${name}.small.svg`,
-        glyphSvg(glyph, '#000000', { size: SMALL, only }) + '\n',
-      );
-      out.set(`${widget}/glyph.${name}.small.imageset/Contents.json`, imageset(`${name}.small.svg`));
+  const catalog = (dir: string, glyphs: readonly Glyph[]) => {
+    out.set(`${dir}/Contents.json`, catalogInfo);
+    for (const glyph of glyphs) {
+      const layers = hasSecond(glyph) ? (['first', 'second'] as const) : ([undefined] as const);
+      for (const only of layers) {
+        const name = only === 'second' ? `${glyph}.second` : glyph;
+        out.set(`${dir}/glyph.${name}.imageset/${name}.svg`, glyphSvg(glyph, '#000000', { only }) + '\n');
+        out.set(`${dir}/glyph.${name}.imageset/Contents.json`, imageset(`${name}.svg`));
+        out.set(
+          `${dir}/glyph.${name}.small.imageset/${name}.small.svg`,
+          glyphSvg(glyph, '#000000', { size: SMALL, only }) + '\n',
+        );
+        out.set(`${dir}/glyph.${name}.small.imageset/Contents.json`, imageset(`${name}.small.svg`));
+      }
     }
-  }
+  };
+  catalog(widget, GLYPH_NAMES);
+  for (const dir of WATCH_CATALOGS) catalog(dir, WATCH);
 
   for (const glyph of SYMBOLS) {
     out.set(`${widget}/symbol.${glyph}.symbolset/${glyph}.svg`, symbolSvg(glyph));
@@ -84,7 +93,7 @@ function files(): Map<string, string> {
 }
 
 const generated = files();
-const dirs = ['targets/widget/Assets.xcassets', NOTIFICATION];
+const dirs = ['targets/widget/Assets.xcassets', ...WATCH_CATALOGS, NOTIFICATION];
 const onDisk = (dir: string): string[] =>
   fs.existsSync(path.join(ROOT, dir))
     ? (fs.readdirSync(path.join(ROOT, dir), { recursive: true }) as string[])

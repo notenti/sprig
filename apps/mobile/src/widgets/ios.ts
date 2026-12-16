@@ -3,7 +3,7 @@
 import { ExtensionStorage } from '@bacons/apple-targets';
 import Constants from 'expo-constants';
 import { Platform } from 'react-native';
-import { syncLiveActivity } from '../../modules/live-activity';
+import { sendToWatch, syncLiveActivity } from '../../modules/live-activity';
 import type { Settings } from '../data/settings';
 import type { WidgetState } from './snapshot';
 
@@ -34,11 +34,14 @@ export function writeIOSSnapshot(s: WidgetState, settings: Settings) {
     lastFeedRuns: s.lastFeedRuns ?? undefined,
     lastBottle: opt(s.lastBottle),
     lastBottleML: s.lastBottleML ?? undefined,
+    lastBottleContents: s.lastBottleContents ?? undefined,
     lastPee: opt(s.lastPee),
     lastPoop: opt(s.lastPoop),
     lastPump: opt(s.lastPump),
     potty: s.potty,
     lastPeeWhere: s.lastPeeWhere ?? undefined,
+    sleepStart: opt(s.sleepStart),
+    sleepEnd: opt(s.sleepEnd),
     nursing: n
       ? {
           runningSide: n.runningSide ?? undefined,
@@ -65,4 +68,6 @@ export function writeIOSSnapshot(s: WidgetState, settings: Settings) {
   storage.set('midnightFrom', settings.midnightFrom);
   storage.set('midnightTo', settings.midnightTo);
   ExtensionStorage.reloadWidget();
+  // The Apple Watch app (targets/watch) gets the same snapshot from the phone (modules/live-activity WatchLink.swift).
+  sendToWatch();
 }
