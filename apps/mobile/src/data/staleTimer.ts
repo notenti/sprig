@@ -45,13 +45,7 @@ export function staleTimer(log: Entry[], now: number): StaleTimer | null {
   for (const kind of ['bottle', 'tummyTime', 'sleep'] as const) {
     const e = runningEvent(log, kind);
     if (e && now - e.at > LONG_AFTER[kind])
-      found.push({
-        kind,
-        id: e.id,
-        startedAt: e.at,
-        paused: false,
-        earliestEnd: e.at,
-      });
+      found.push({ kind, id: e.id, startedAt: e.at, paused: false, earliestEnd: e.at });
   }
   return found.sort((a, b) => a.startedAt - b.startedAt)[0] ?? null;
 }

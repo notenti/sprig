@@ -54,11 +54,7 @@ export const TRAINING_MS = 30 * 24 * 60 * 60 * 1000;
 export function toiletRow(
   log: Entry[],
   now = Date.now(),
-): {
-  lead: 'diaper' | 'potty';
-  training: boolean;
-  last: DiaperEntry | EventEntry | undefined;
-} {
+): { lead: 'diaper' | 'potty'; training: boolean; last: DiaperEntry | EventEntry | undefined } {
   const last = log.find((e): e is DiaperEntry | EventEntry => isDiaper(e) || e.kind === 'potty');
   const lastLead = log.find((e) => isDiaper(e) || (e.kind === 'potty' && e.outcome !== 'accident'));
   const lastPotty = log.find((e) => e.kind === 'potty');

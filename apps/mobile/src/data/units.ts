@@ -30,10 +30,7 @@ export const storedTemperature = (shown: number) => (usesCelsius() ? shown : cel
 
 /** Up to `digits` decimals, no trailing zeros. */
 export const num = (value: number, digits: number) =>
-  value.toLocaleString(undefined, {
-    maximumFractionDigits: digits,
-    useGrouping: false,
-  });
+  value.toLocaleString(undefined, { maximumFractionDigits: digits, useGrouping: false });
 
 /** "90 mL" or "3 oz" */
 export const volume = (mL: number) => (usesMetric() ? `${num(mL, 0)} mL` : `${num(ounces(mL), 1)} oz`);

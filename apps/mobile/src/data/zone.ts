@@ -41,11 +41,7 @@ export function settleZones() {
   const here = hereZone();
   const s = getSettings();
   if (!here || (s.homeZone && s.zoneSeen)) return;
-  updateSettings({
-    homeZone: s.homeZone ?? here,
-    zoneSeen: s.zoneSeen ?? here,
-    zoneSince: s.zoneSince ?? Date.now(),
-  });
+  updateSettings({ homeZone: s.homeZone ?? here, zoneSeen: s.zoneSeen ?? here, zoneSince: s.zoneSince ?? Date.now() });
 }
 
 /** The cell a new entry is written with: the zone it's logged in, when it can be told. */
@@ -123,10 +119,7 @@ export function shortZone(zone: string, at: number): string {
   let f = shorts.get(zone);
   if (f === undefined) {
     try {
-      f = new Intl.DateTimeFormat('en-US', {
-        timeZone: zone,
-        timeZoneName: 'short',
-      });
+      f = new Intl.DateTimeFormat('en-US', { timeZone: zone, timeZoneName: 'short' });
     } catch {
       f = null;
     }
@@ -180,22 +173,14 @@ export function onClock(e: Entry, home = homeZone()): Entry {
       ...e,
       at: e.at + d,
       endAt: e.endAt + d,
-      segments: e.segments.map((s) => ({
-        ...s,
-        start: s.start + d,
-        end: s.end === null ? null : s.end + d,
-      })),
+      segments: e.segments.map((s) => ({ ...s, start: s.start + d, end: s.end === null ? null : s.end + d })),
     };
   } else if (e.kind === 'diaper') {
     moved = { ...e, at: e.at + d };
   } else {
     // A sleep or tummy time still going has no duration yet: it runs against now, so it stays as it is.
     if ((e.kind === 'sleep' || e.kind === 'tummyTime') && e.durationSeconds === null) return e;
-    moved = {
-      ...e,
-      at: e.at + d,
-      askedAt: e.askedAt === null ? null : e.askedAt + d,
-    };
+    moved = { ...e, at: e.at + d, askedAt: e.askedAt === null ? null : e.askedAt + d };
   }
   originals.set(moved, e);
   return moved;
@@ -264,13 +249,7 @@ const relation = (ms: number, what: string) => `${hoursApart(ms)} ${ms > 0 ? 'ah
  * `text` is the note on one line ("You're on Los Angeles time now · 3 hours behind home"); `title` and `detail` are
  * its two halves. `dismiss` (Got it) is there only for a new zone: the baby's clock goes by itself.
  */
-export type ZoneNote = {
-  key: string;
-  title: string;
-  detail: string | null;
-  text: string;
-  dismiss?: () => void;
-};
+export type ZoneNote = { key: string; title: string; detail: string | null; text: string; dismiss?: () => void };
 
 /**
  * What Today says about clocks, if anything (it shows one note at most; whatever draws Today's top line can show it):

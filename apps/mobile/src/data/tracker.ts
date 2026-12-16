@@ -229,18 +229,13 @@ export function resumeSleep(id: string, now = Date.now()) {
 export function unresumeSleep(r: Resumed) {
   const e = entry(r.id);
   if (!e || e.kind !== 'sleep' || e.durationSeconds !== null) return;
-  store.setPartialRow(entriesTable(), r.id, {
-    durationSeconds: r.durationSeconds,
-  });
+  store.setPartialRow(entriesTable(), r.id, { durationSeconds: r.durationSeconds });
 }
 
 export function stopTimer(kind: 'tummyTime' | 'sleep', now = Date.now()) {
   const running = runningEvent(entries(), kind);
   if (!running) return;
-  write({
-    ...running,
-    durationSeconds: Math.max(1, (now - running.at) / 1000),
-  });
+  write({ ...running, durationSeconds: Math.max(1, (now - running.at) / 1000) });
 }
 
 /** A running timer (sleep, tummy time, a bottle) began earlier than it was started: moves its start to `at`. */
@@ -261,10 +256,7 @@ export const startTummyTime = (now = Date.now()) => startTimer('tummyTime', now)
 export const stopTummyTime = (now = Date.now()) => stopTimer('tummyTime', now);
 /** A sleep that was missed, added afterwards from History: a start and an end, both past. Returns its id. */
 export function logPastSleep(at: number, end: number): string {
-  const e = {
-    ...blankEvent('sleep', at),
-    durationSeconds: Math.max(60, (end - at) / 1000),
-  };
+  const e = { ...blankEvent('sleep', at), durationSeconds: Math.max(60, (end - at) / 1000) };
   write(e);
   return e.id;
 }
@@ -289,12 +281,7 @@ export function logBottle(amountML: number, contents: BottleContents | null, at 
   if (id && (!isEntryId(id) || store.hasRow(entriesTable(), id))) return;
   if (!(amountML > 0)) return;
   store.transaction(() => {
-    write({
-      ...blankEvent('bottle', at),
-      ...(id ? { id } : {}),
-      amountML,
-      contents,
-    });
+    write({ ...blankEvent('bottle', at), ...(id ? { id } : {}), amountML, contents });
     wake(at);
   });
 }
@@ -377,13 +364,7 @@ export function moveFeedStart(at: number) {
 /** The latest turn on `side` in the running feed, and the turn before it, if any. */
 export function turnOf(feed: FeedEntry, side: Side) {
   const i = feed.segments.map((s) => s.side).lastIndexOf(side);
-  return i < 0
-    ? null
-    : {
-        i,
-        turn: feed.segments[i],
-        before: i > 0 ? feed.segments[i - 1] : null,
-      };
+  return i < 0 ? null : { i, turn: feed.segments[i], before: i > 0 ? feed.segments[i - 1] : null };
 }
 
 /** How far back `side`'s latest turn can start (or a switch to it can be put), in ms: never before the turn ahead of it
@@ -444,15 +425,7 @@ export function saveFeed(id: string | null, at: number, firstSide: Side, left: n
     segments.push({ side, start: t, end: t + secs * 1000 });
     t += secs * 1000;
   }
-  write({
-    id: id ?? newId(),
-    kind: 'feed',
-    at,
-    note,
-    endAt: t,
-    segments,
-    nextSide: null,
-  });
+  write({ id: id ?? newId(), kind: 'feed', at, note, endAt: t, segments, nextSide: null });
 }
 
 // MARK: Ask the doctor
@@ -737,11 +710,7 @@ export function removeMedicine(id: string) {
 
 /** Logs a dose of a medicine now (or at `at`), with its name and dose. Returns the entry's id, for Undo. */
 export function giveDose(m: { name: string; dose: string }, at = Date.now()) {
-  const e = {
-    ...blankEvent('medicine', at),
-    name: m.name.trim(),
-    dose: m.dose.trim(),
-  };
+  const e = { ...blankEvent('medicine', at), name: m.name.trim(), dose: m.dose.trim() };
   write(e);
   return e.id;
 }
@@ -790,10 +759,7 @@ export function setDayNote(at: number, text: string) {
   const id = dayNoteId(baby, day);
   const trimmed = text.slice(0, MAX_TEXT);
   if (store.hasRow(DAY_NOTES, id)) {
-    store.setPartialRow(DAY_NOTES, id, {
-      text: trimmed,
-      deleted: trimmed.trim() === '',
-    });
+    store.setPartialRow(DAY_NOTES, id, { text: trimmed, deleted: trimmed.trim() === '' });
     return;
   }
   if (trimmed.trim() === '') return;

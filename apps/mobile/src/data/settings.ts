@@ -128,10 +128,7 @@ export function setSleepTargets(change: Partial<SleepTargets>) {
   const s = getSettings();
   const next = { ...sleepTargetsOf(s), ...change };
   if (s.babyId === null) updateSettings({ sleepTargets: next });
-  else
-    updateSettings({
-      babySleepTargets: { ...s.babySleepTargets, [s.babyId]: next },
-    });
+  else updateSettings({ babySleepTargets: { ...s.babySleepTargets, [s.babyId]: next } });
 }
 const KEY = 'settings';
 

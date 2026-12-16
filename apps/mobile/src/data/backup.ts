@@ -10,13 +10,7 @@ export function makeBackup(now = new Date()): string {
 }
 
 export type Restored =
-  | {
-      ok: true;
-      added: number;
-      alreadyHere: number;
-      skipped: number;
-      exportedAt: string | null;
-    }
+  | { ok: true; added: number; alreadyHere: number; skipped: number; exportedAt: string | null }
   | { ok: false; problem: 'not_a_backup' | 'newer_version' };
 
 /** Adds the rows of a backup that this phone doesn't have. Syncs to a partner like any other entries. */
@@ -40,11 +34,5 @@ export function restoreBackup(text: string): Restored {
       if (value !== null && (store.getValue(id) ?? null) === null) store.setValue(id, value);
     }
   });
-  return {
-    ok: true,
-    added,
-    alreadyHere,
-    skipped: back.skipped,
-    exportedAt: back.exportedAt,
-  };
+  return { ok: true, added, alreadyHere, skipped: back.skipped, exportedAt: back.exportedAt };
 }

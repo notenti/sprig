@@ -164,11 +164,7 @@ export default function Today() {
         socket.current?.measureInWindow((x, sy, width, height) => {
           const bottom = screenH - insets.bottom - 24;
           const over = Math.max(0, sy + height - bottom);
-          if (over > 0)
-            scroll.current?.scrollTo({
-              y: scrollY.current + over,
-              animated: true,
-            });
+          if (over > 0) scroll.current?.scrollTo({ y: scrollY.current + over, animated: true });
           setTarget({ x: x - rx, y: sy - over - ry, width, height });
           grid.current?.measureInWindow((gx, gy, gw) => {
             const rows = Math.ceil((shortcuts.length + 1) / 2);

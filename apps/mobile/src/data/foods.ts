@@ -45,10 +45,7 @@ export function foodsTried(log: readonly Entry[]): FoodTry[] {
  * words in the food's name, so the screen shows which food matched: a guess the parent can check, not a diagnosis.
  */
 export const ALLERGENS: { name: string; words: string[] }[] = [
-  {
-    name: 'Milk',
-    words: ['milk', 'yogurt', 'yoghurt', 'cheese', 'dairy', 'kefir'],
-  },
+  { name: 'Milk', words: ['milk', 'yogurt', 'yoghurt', 'cheese', 'dairy', 'kefir'] },
   { name: 'Egg', words: ['egg'] },
   { name: 'Peanut', words: ['peanut'] },
   {
@@ -57,14 +54,8 @@ export const ALLERGENS: { name: string; words: string[] }[] = [
   },
   { name: 'Wheat', words: ['wheat', 'bread', 'pasta', 'toast', 'cracker'] },
   { name: 'Soy', words: ['soy', 'tofu', 'edamame'] },
-  {
-    name: 'Fish',
-    words: ['fish', 'salmon', 'cod', 'tuna', 'trout', 'sardine'],
-  },
-  {
-    name: 'Shellfish',
-    words: ['shellfish', 'shrimp', 'prawn', 'crab', 'lobster'],
-  },
+  { name: 'Fish', words: ['fish', 'salmon', 'cod', 'tuna', 'trout', 'sardine'] },
+  { name: 'Shellfish', words: ['shellfish', 'shrimp', 'prawn', 'crab', 'lobster'] },
   { name: 'Sesame', words: ['sesame', 'tahini', 'hummus'] },
 ];
 

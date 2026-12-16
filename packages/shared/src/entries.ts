@@ -99,15 +99,9 @@ type Choices = readonly [string | number, ...(string | number)[]];
 type CellType = 'string' | 'number' | 'boolean' | 'segments' | 'date' | Choices;
 type CellSpec = { readonly type: CellType; readonly optional: boolean };
 
-const required = <T extends CellType>(type: T) => ({
-  type,
-  optional: false as const,
-});
+const required = <T extends CellType>(type: T) => ({ type, optional: false as const });
 /** Null or absent when it wasn't recorded. Clearing it writes null, because the server refuses removing a cell. */
-const optional = <T extends CellType>(type: T) => ({
-  type,
-  optional: true as const,
-});
+const optional = <T extends CellType>(type: T) => ({ type, optional: true as const });
 
 /** Every entry has these. `at` is Feed.start, Diaper.date or Event.date. Deletes are soft: `deleted` is true. */
 const COMMON_CELLS = {
@@ -122,11 +116,7 @@ const COMMON_CELLS = {
  * have neither: unattributed. `loggedBy` is a household member's UserId (`google:<sub>` or `apple:<sub>`);
  * `loggedByName` is the name of someone without an account: a caregiver link's caregiver, or an imported "logged by".
  */
-const ATTRIBUTION_CELLS = {
-  loggedBy: optional('string'),
-  loggedByName: optional('string'),
-  zone: optional('string'),
-};
+const ATTRIBUTION_CELLS = { loggedBy: optional('string'), loggedByName: optional('string'), zone: optional('string') };
 
 /**
  * Each kind's own cells. A feed's segments are one cell, so its sides never half-merge. `endAt` is absent or
@@ -134,11 +124,7 @@ const ATTRIBUTION_CELLS = {
  * absent, the next feed starts where this one left off.
  */
 const KIND_CELLS = {
-  feed: {
-    endAt: optional('number'),
-    segments: required('segments'),
-    nextSide: optional(SIDES),
-  },
+  feed: { endAt: optional('number'), segments: required('segments'), nextSide: optional(SIDES) },
   diaper: {
     pee: required('boolean'),
     poop: required('boolean'),
@@ -158,10 +144,7 @@ const KIND_CELLS = {
     durationSeconds: optional('number'),
   },
   medicine: { name: required('string'), dose: required('string') },
-  temperature: {
-    temperatureC: optional('number'),
-    method: optional(TEMPERATURE_METHODS),
-  },
+  temperature: { temperatureC: optional('number'), method: optional(TEMPERATURE_METHODS) },
   /** `wellVisit` is true for measurements taken at a well-child checkup (absent or null for any other weigh-in). */
   growth: {
     weightKG: optional('number'),
@@ -673,10 +656,7 @@ function toSchema({ type, optional }: CellSpec, onEveryRow: boolean): SchemaCell
   // A kind's required cell is absent on other kinds' rows, so only the common cells are required table-wide.
   const presence = optional ? { allowNull: true } : onEveryRow ? { required: true } : {};
   if (typeof type !== 'string') return { enum: type, ...presence };
-  return {
-    type: type === 'segments' || type === 'date' ? 'string' : type,
-    ...presence,
-  };
+  return { type: type === 'segments' || type === 'date' ? 'string' : type, ...presence };
 }
 
 /** The schema of any baby's entries table (`entries`, `entries:<baby id>`). */

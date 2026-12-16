@@ -21,11 +21,7 @@ const full = (cells: string[], by = '', bag = '', activity = '', zone = '') =>
   [...cells, ...Array<string>(Math.max(0, COLUMNS - 4 - cells.length)).fill(''), by, bag, activity, zone].join(',');
 
 /** The `bag` column of a freezer bag's row: where it is now. */
-const BAG_STATE = {
-  in: 'in_freezer',
-  used: 'used',
-  thrownOut: 'thrown_out',
-} as const;
+const BAG_STATE = { in: 'in_freezer', used: 'used', thrownOut: 'thrown_out' } as const;
 
 const pad = (n: number, w = 2) => String(Math.abs(Math.trunc(n))).padStart(w, '0');
 

@@ -110,11 +110,7 @@ export function awaySummary(log: readonly Entry[], w: AwayWindow): AwaySummary |
     if (e.at < w.from) break;
     if ((isFeed(e) && e.endAt !== null) || isFinishedBottle(e)) {
       s.feeds++;
-      s.lastFeed ??= {
-        at: e.at,
-        side: isFeed(e) ? lastSide(e) : null,
-        bottle: !isFeed(e),
-      };
+      s.lastFeed ??= { at: e.at, side: isFeed(e) ? lastSide(e) : null, bottle: !isFeed(e) };
     } else if (isDiaper(e) || e.kind === 'potty') {
       if (isDiaper(e)) s.diapers++;
       else s.potty++;

@@ -256,16 +256,7 @@ export function entryToRow(entry: Entry): Row {
       // Shared's entryToRow keeps only the cells of the entry's kind.
       const { id, at, note, kind, name, dose, foods, pee, poop, ...rest } = entry;
       const fields = Object.fromEntries(Object.entries(rest).filter(([, v]) => v !== null));
-      shared = {
-        ...common,
-        ...fields,
-        kind,
-        name,
-        dose,
-        foods,
-        pee,
-        poop,
-      } as Shared.Entry;
+      shared = { ...common, ...fields, kind, name, dose, foods, pee, poop } as Shared.Entry;
     }
   }
   const row = Shared.entryToRow(shared);
