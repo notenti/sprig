@@ -179,17 +179,7 @@ export function DayList({
 
   return (
     <View>
-      {model.items.length > 0 && (
-        <Text
-          variant="subheadline"
-          tone="secondary"
-          figures
-          style={{ paddingTop: SPACE.inset, paddingBottom: SPACE.part }}
-        >
-          {counts.join(' · ')}
-        </Text>
-      )}
-      <DayNote day={day} />
+      <DayNote day={day} summary={model.items.length > 0 ? counts.join(' · ') : undefined} />
       {missed && adding && <NightCard night={missed} onAdd={() => adding.begin({ kind: 'sleep', ...missed })} />}
       {flat.map((f) =>
         f.head !== undefined ? (

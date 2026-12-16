@@ -14,6 +14,8 @@ import { SPACE } from '../ui/space';
 const WEEK_MS = 7 * 86_400_000;
 /** The latest a due date may be: 20 weeks after the birth, a baby born at 20 weeks. */
 const MAX_EARLY_MS = 20 * WEEK_MS;
+/** The earliest: 6 weeks before the birth, a baby born late (no corrected age then, but the date is still theirs). */
+const MAX_LATE_MS = 6 * WEEK_MS;
 
 export default function Babies() {
   const { current } = useBabies();
@@ -59,13 +61,13 @@ function Details() {
         )}
       </Row>
       {birth != null && (
-        <Row label="Due date">
+        <Row label="Due date" sub={due != null ? earlyOrLate(birth, due) : undefined}>
           {due != null ? (
             <View style={{ flexDirection: 'row', alignItems: 'center', gap: SPACE.near }}>
               <DateTimeField
                 dateOnly
                 value={due}
-                min={birth}
+                min={birth - MAX_LATE_MS}
                 max={birth + MAX_EARLY_MS}
                 onChange={(t) => Tracker.setBaby({ dueDate: t }, id)}
               />
@@ -97,4 +99,22 @@ function Details() {
       </View>
     </View>
   );
+}
+
+/** How the birth fell against the due date, counted in calendar days: "1 week early", "6 days late", "On the due date". */
+export function earlyOrLate(birth: number, due: number): string {
+  const day = (t: number) => {
+    const d = new Date(t);
+    return Date.UTC(d.getFullYear(), d.getMonth(), d.getDate()) / 86_400_000;
+  };
+  const days = day(due) - day(birth);
+  if (days === 0) return 'On the due date';
+  const n = Math.abs(days);
+  const weeks = Math.floor(n / 7),
+    rest = n % 7;
+  const parts = [
+    weeks ? (weeks === 1 ? '1 week' : `${weeks} weeks`) : '',
+    rest ? (rest === 1 ? '1 day' : `${rest} days`) : '',
+  ].filter(Boolean);
+  return `${parts.join(' ')} ${days > 0 ? 'early' : 'late'}`;
 }
