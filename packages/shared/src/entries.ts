@@ -64,6 +64,8 @@ export const POOP_CONSISTENCIES = ['runny', 'loose', 'seedy', 'soft', 'hard', 'm
 export const BOTTLE_CONTENTS = ['breastMilk', 'formula'] as const;
 export const TEMPERATURE_METHODS = ['rectal', 'armpit', 'ear', 'forehead'] as const;
 export const BABY_SEXES = ['girl', 'boy'] as const;
+/** A baby's own color, for the mark beside their name (never a button or tile: those keep their family's color). */
+export const BABY_COLORS = ['sun', 'coral', 'sand', 'rose', 'mint', 'lilac'] as const;
 export const SLEEP_PLACES = ['crib', 'bassinet', 'bed', 'arms', 'carrier', 'stroller', 'car'] as const;
 /** How a sleep went: settled, fussy, or woke a lot. */
 export const SLEEP_QUALITIES = ['settled', 'fussy', 'wokeOften'] as const;
@@ -76,6 +78,7 @@ export const MILK_BAG_OUTS = ['used', 'thrownOut'] as const;
 export type Kind = (typeof KINDS)[number];
 export type Side = (typeof SIDES)[number];
 export type BabySex = (typeof BABY_SEXES)[number];
+export type BabyColor = (typeof BABY_COLORS)[number];
 
 /** A row id: a lowercase UUID. Always lowercase. */
 export type EntryId = string & { readonly __brand: 'EntryId' };
@@ -96,9 +99,15 @@ type Choices = readonly [string | number, ...(string | number)[]];
 type CellType = 'string' | 'number' | 'boolean' | 'segments' | 'date' | Choices;
 type CellSpec = { readonly type: CellType; readonly optional: boolean };
 
-const required = <T extends CellType>(type: T) => ({ type, optional: false as const });
+const required = <T extends CellType>(type: T) => ({
+  type,
+  optional: false as const,
+});
 /** Null or absent when it wasn't recorded. Clearing it writes null, because the server refuses removing a cell. */
-const optional = <T extends CellType>(type: T) => ({ type, optional: true as const });
+const optional = <T extends CellType>(type: T) => ({
+  type,
+  optional: true as const,
+});
 
 /** Every entry has these. `at` is Feed.start, Diaper.date or Event.date. Deletes are soft: `deleted` is true. */
 const COMMON_CELLS = {
@@ -113,7 +122,11 @@ const COMMON_CELLS = {
  * have neither: unattributed. `loggedBy` is a household member's UserId (`google:<sub>` or `apple:<sub>`);
  * `loggedByName` is the name of someone without an account: a caregiver link's caregiver, or an imported "logged by".
  */
-const ATTRIBUTION_CELLS = { loggedBy: optional('string'), loggedByName: optional('string'), zone: optional('string') };
+const ATTRIBUTION_CELLS = {
+  loggedBy: optional('string'),
+  loggedByName: optional('string'),
+  zone: optional('string'),
+};
 
 /**
  * Each kind's own cells. A feed's segments are one cell, so its sides never half-merge. `endAt` is absent or
@@ -121,7 +134,11 @@ const ATTRIBUTION_CELLS = { loggedBy: optional('string'), loggedByName: optional
  * absent, the next feed starts where this one left off.
  */
 const KIND_CELLS = {
-  feed: { endAt: optional('number'), segments: required('segments'), nextSide: optional(SIDES) },
+  feed: {
+    endAt: optional('number'),
+    segments: required('segments'),
+    nextSide: optional(SIDES),
+  },
   diaper: {
     pee: required('boolean'),
     poop: required('boolean'),
@@ -141,7 +158,10 @@ const KIND_CELLS = {
     durationSeconds: optional('number'),
   },
   medicine: { name: required('string'), dose: required('string') },
-  temperature: { temperatureC: optional('number'), method: optional(TEMPERATURE_METHODS) },
+  temperature: {
+    temperatureC: optional('number'),
+    method: optional(TEMPERATURE_METHODS),
+  },
   /** `wellVisit` is true for measurements taken at a well-child checkup (absent or null for any other weigh-in). */
   growth: {
     weightKG: optional('number'),
@@ -186,6 +206,8 @@ const BABY_CELLS = {
   /** The day the baby was due, for a baby born early: shown as a corrected age beside the real one. */
   dueDate: optional('date'),
   sex: optional(BABY_SEXES),
+  /** The color of the baby's mark (their initial on it): absent, a default by their place in the household. */
+  color: optional(BABY_COLORS),
   createdAt: required('number'),
   deleted: required('boolean'),
 } as const satisfies Record<string, CellSpec>;
@@ -264,6 +286,8 @@ const VALUES = {
   babyDueDate: optional('date'),
   babySex: optional(BABY_SEXES),
   babyName: optional('string'),
+  /** The first baby's mark color, as `color` on a further baby. */
+  babyColor: optional(BABY_COLORS),
   /**
    * The household's pediatrician, Doctor's contact card: as typed, each optional. Phones are dialled from their
    * digits; the address opens in Maps.
@@ -649,7 +673,10 @@ function toSchema({ type, optional }: CellSpec, onEveryRow: boolean): SchemaCell
   // A kind's required cell is absent on other kinds' rows, so only the common cells are required table-wide.
   const presence = optional ? { allowNull: true } : onEveryRow ? { required: true } : {};
   if (typeof type !== 'string') return { enum: type, ...presence };
-  return { type: type === 'segments' || type === 'date' ? 'string' : type, ...presence };
+  return {
+    type: type === 'segments' || type === 'date' ? 'string' : type,
+    ...presence,
+  };
 }
 
 /** The schema of any baby's entries table (`entries`, `entries:<baby id>`). */
@@ -687,6 +714,7 @@ export const valuesSchema: Record<keyof typeof VALUES, SchemaCell> = {
   babyDueDate: toSchema(VALUES.babyDueDate, false),
   babySex: toSchema(VALUES.babySex, false),
   babyName: toSchema(VALUES.babyName, false),
+  babyColor: toSchema(VALUES.babyColor, false),
   doctorName: toSchema(VALUES.doctorName, false),
   doctorPractice: toSchema(VALUES.doctorPractice, false),
   doctorPhone: toSchema(VALUES.doctorPhone, false),

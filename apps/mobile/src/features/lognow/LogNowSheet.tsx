@@ -7,6 +7,7 @@
 //
 // It's drawn by Today, not as a native form sheet, so its frame can fold into the slot. It stays mounted, hidden,
 // so + opens it at once and a quick tap can't land on Today underneath.
+import { ForBaby } from '../babies/ForBaby';
 import { MenuView } from '@react-native-menu/menu';
 import { haptic } from '../../ui/haptics';
 import { router } from 'expo-router';
@@ -432,6 +433,7 @@ export function LogNowSheet(props: {
                 <Icon name="close" role="solo" color={c.ink} />
               </Pressable>
             </Rest>
+            <ForBaby style={{ paddingHorizontal: SPACE.screen, paddingTop: SPACE.near }} />
           </View>
           <ScrollView
             style={{ maxHeight: maxScroll }}

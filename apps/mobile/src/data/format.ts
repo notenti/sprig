@@ -109,12 +109,20 @@ export function dayTitle(day: number, now = Date.now()) {
   if (sameDay(d, today)) return 'Today';
   const yesterday = new Date(today.getFullYear(), today.getMonth(), today.getDate() - 1);
   if (sameDay(d, yesterday)) return 'Yesterday';
-  return d.toLocaleDateString([], { weekday: 'long', month: 'long', day: 'numeric' });
+  return d.toLocaleDateString([], {
+    weekday: 'long',
+    month: 'long',
+    day: 'numeric',
+  });
 }
 
 /** "Mar 4, 2:15 PM" or "Mar 4, 14:15" */
 export const dateTime = (at: number) =>
-  new Date(at).toLocaleString([], { month: 'short', day: 'numeric', ...clockOptions() });
+  new Date(at).toLocaleString([], {
+    month: 'short',
+    day: 'numeric',
+    ...clockOptions(),
+  });
 
 export const capitalize = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
 

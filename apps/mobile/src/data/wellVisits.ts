@@ -52,7 +52,10 @@ export function wellVisits(log: readonly Entry[], birth: number): WellVisit[] {
   return days.map((v, i) => {
     const from = i === 0 ? startOfDay(birth) : addDays(v.at, -EARLY_DAYS);
     const until = i + 1 < days.length ? addDays(days[i + 1].at, -EARLY_DAYS) : Infinity;
-    return { ...v, done: visits.find((e) => e.at >= from && e.at < until) ?? null };
+    return {
+      ...v,
+      done: visits.find((e) => e.at >= from && e.at < until) ?? null,
+    };
   });
 }
 

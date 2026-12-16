@@ -44,5 +44,8 @@ export function useTip(tip: Tip): { line: string | null; hide: () => void } {
     const tips = getSettings().tips;
     if (tips[tip] === 'due') updateSettings({ tips: { ...tips, [tip]: 'done' } });
   }, [showing, tip]);
-  return { line: showing ? TIP_LINES[tip] : null, hide: () => setShowing(false) };
+  return {
+    line: showing ? TIP_LINES[tip] : null,
+    hide: () => setShowing(false),
+  };
 }

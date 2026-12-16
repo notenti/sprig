@@ -270,7 +270,11 @@ export type SleepTargets = {
   naps: number | null;
 };
 
-export type PlanBlock = { kind: 'wake' | 'nap' | 'bed'; start: ClockTime; end: ClockTime };
+export type PlanBlock = {
+  kind: 'wake' | 'nap' | 'bed';
+  start: ClockTime;
+  end: ClockTime;
+};
 export type SleepPlan = {
   wakeUp: ClockTime;
   bedtime: ClockTime;

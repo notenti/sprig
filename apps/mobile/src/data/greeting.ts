@@ -112,7 +112,11 @@ export function dayLine(
   const days = dayNumber(now) - dayNumber(b);
   if (days < 0) return null;
   const say = (what: string) => (name ? `${name} is ${what} today` : `${what[0].toUpperCase()}${what.slice(1)} today`);
-  if (days === 0) return { line: name ? `${name} was born today` : 'Born today', birthday: false };
+  if (days === 0)
+    return {
+      line: name ? `${name} was born today` : 'Born today',
+      birthday: false,
+    };
   // A month birthday is the same day of the month, or the month's last day for a baby born on a later one.
   const months = (now.getFullYear() - b.getFullYear()) * 12 + now.getMonth() - b.getMonth();
   const lastDay = new Date(now.getFullYear(), now.getMonth() + 1, 0).getDate();

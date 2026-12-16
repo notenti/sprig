@@ -35,7 +35,11 @@ export type Appearance = 'system' | 'light' | 'dark' | 'midnight';
  * What Today's Diaper row asks after Pee or Poop, on this phone (Settings › Details when logging). All off: one tap
  * logs it, as before. On, the row offers the detail for a few seconds after logging; the entry is saved either way.
  */
-export type AskDetails = { peeAmount: boolean; poopAmount: boolean; poopColor: boolean };
+export type AskDetails = {
+  peeAmount: boolean;
+  poopAmount: boolean;
+  poopColor: boolean;
+};
 
 export type Settings = {
   unitSystem: UnitSystem;
@@ -52,6 +56,8 @@ export type Settings = {
   logRange: RangeChoice;
   /** The baby this phone shows: null for the first (babies.ts). */
   babyId: string | null;
+  /** Twins (babies born the same day) show together on Today, unless this phone picked one of them (babies.ts). */
+  together: boolean;
   reminders: Reminders;
   /** The least time between two doses of a medicine, in hours, by lowercased name. */
   medicineGaps: Record<string, number>;
@@ -91,6 +97,7 @@ const DEFAULTS: Settings = {
   rhythmOnDay: false,
   logRange: { last: 7 },
   babyId: null,
+  together: true,
   reminders: {
     feed: { on: false, minutes: 180, lead: 0 },
     medicine: { on: false },
@@ -121,7 +128,10 @@ export function setSleepTargets(change: Partial<SleepTargets>) {
   const s = getSettings();
   const next = { ...sleepTargetsOf(s), ...change };
   if (s.babyId === null) updateSettings({ sleepTargets: next });
-  else updateSettings({ babySleepTargets: { ...s.babySleepTargets, [s.babyId]: next } });
+  else
+    updateSettings({
+      babySleepTargets: { ...s.babySleepTargets, [s.babyId]: next },
+    });
 }
 const KEY = 'settings';
 

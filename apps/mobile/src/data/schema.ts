@@ -73,7 +73,12 @@ type Base = {
 
 /** `nextSide`: the side picked after Done for the next feed to start on; null, the next feed starts where this
  * one left off. */
-export type FeedEntry = Base & { kind: 'feed'; endAt: number | null; segments: Segment[]; nextSide: Side | null };
+export type FeedEntry = Base & {
+  kind: 'feed';
+  endAt: number | null;
+  segments: Segment[];
+  nextSide: Side | null;
+};
 
 export type DiaperEntry = Base & {
   kind: 'diaper';
@@ -251,7 +256,16 @@ export function entryToRow(entry: Entry): Row {
       // Shared's entryToRow keeps only the cells of the entry's kind.
       const { id, at, note, kind, name, dose, foods, pee, poop, ...rest } = entry;
       const fields = Object.fromEntries(Object.entries(rest).filter(([, v]) => v !== null));
-      shared = { ...common, ...fields, kind, name, dose, foods, pee, poop } as Shared.Entry;
+      shared = {
+        ...common,
+        ...fields,
+        kind,
+        name,
+        dose,
+        foods,
+        pee,
+        poop,
+      } as Shared.Entry;
     }
   }
   const row = Shared.entryToRow(shared);
@@ -267,6 +281,7 @@ export const VALUES = {
   babyBirthDate: 'babyBirthDate',
   babyDueDate: 'babyDueDate',
   babySex: 'babySex',
+  babyColor: 'babyColor',
   doctorName: 'doctorName',
   doctorPractice: 'doctorPractice',
   doctorPhone: 'doctorPhone',
@@ -277,6 +292,8 @@ export const VALUES = {
 } as const;
 /** Swift's BabySex raw values. */
 export type BabySex = 'girl' | 'boy';
+export type { BabyColor } from '@sprig/shared';
+export { BABY_COLORS } from '@sprig/shared';
 
 /** The birth date is stored as a calendar date, yyyy-mm-dd, not a time. */
 export function dateKey(ms: number): string {

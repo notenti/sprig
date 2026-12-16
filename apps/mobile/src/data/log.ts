@@ -1,75 +1,118 @@
-// A read model over the store: every live entry of the baby this phone shows, parsed once and kept sorted newest
-// first. Only rows that changed are re-parsed, so a tap on a two-year log stays cheap. Switching babies starts over
-// from the other baby's table.
+// A read model over the store: every live entry of a baby, parsed once and kept sorted newest first. Only rows that
+// changed are re-parsed, so a tap on a two-year log stays cheap. Each baby's table gets its own model the first time
+// something reads it, so Today can show twins side by side without re-reading either log.
+//
+// `entries()`, `entry()` and `entriesTable()` are the shown baby's, unless a write is running `forBaby` another
+// baby: then they are that baby's for the length of the call, so the Tracker (the one writer) writes to the baby a
+// button is for without knowing about babies at all.
 import { useSyncExternalStore } from 'react';
 import { currentTable, subscribeBabies } from './babies';
-import { parseEntry, type Entry, type Row } from './schema';
+import { entriesTableOf, parseEntry, type Entry, type Row } from './schema';
 import { store } from './store';
 
-const byId = new Map<string, Entry>();
-let table = currentTable();
-let loaded = false;
-let sorted: Entry[] = [];
-let dirty = true;
+class Model {
+  private byId = new Map<string, Entry>();
+  private sorted: Entry[] = [];
+  private loaded = false;
+  private dirty = true;
+  pending = new Set<string>();
+  version = 0;
+  readonly listeners = new Set<() => void>();
+  constructor(readonly table: string) {}
+
+  private refresh(rowId: string) {
+    const row = store.getRow(this.table, rowId) as Row;
+    const entry = Object.keys(row).length ? parseEntry(rowId, row) : null;
+    if (entry) this.byId.set(rowId, entry);
+    else this.byId.delete(rowId);
+    this.dirty = true;
+  }
+
+  flush() {
+    if (!this.pending.size) return false;
+    for (const id of this.pending) this.refresh(id);
+    this.pending = new Set();
+    this.version++;
+    for (const l of this.listeners) l();
+    return true;
+  }
+
+  entries(): Entry[] {
+    if (this.dirty) {
+      // Rows loaded before this model existed have had no listener call.
+      if (!this.loaded) {
+        for (const id of store.getRowIds(this.table)) this.refresh(id);
+        this.loaded = true;
+      }
+      this.sorted = [...this.byId.values()].sort((a, b) => b.at - a.at);
+      this.dirty = false;
+    }
+    return this.sorted;
+  }
+
+  entry(id: string) {
+    this.entries();
+    return this.byId.get(id) ?? null;
+  }
+}
+
+const models = new Map<string, Model>();
+const model = (table: string) => {
+  let m = models.get(table);
+  if (!m) models.set(table, (m = new Model(table)));
+  return m;
+};
+
+let shown = currentTable();
+/** The table a `forBaby` call is writing to, while it runs. */
+let scoped: string | null = null;
 let version = 0;
 const listeners = new Set<() => void>();
-
-function refresh(rowId: string) {
-  const row = store.getRow(table, rowId) as Row;
-  const entry = Object.keys(row).length ? parseEntry(rowId, row) : null;
-  if (entry) byId.set(rowId, entry);
-  else byId.delete(rowId);
-  dirty = true;
-}
 
 function notify() {
   version++;
   for (const l of listeners) l();
 }
 
-let pending = new Set<string>();
 store.addRowListener(null, null, (_s, tableId, rowId) => {
-  if (tableId === table) pending.add(rowId);
+  models.get(tableId)?.pending.add(rowId);
 });
 store.addDidFinishTransactionListener(() => {
-  if (!pending.size) return;
-  for (const id of pending) refresh(id);
-  pending = new Set();
-  notify();
+  let shownChanged = false;
+  for (const m of models.values()) if (m.flush() && m.table === shown) shownChanged = true;
+  if (shownChanged) notify();
 });
 
 subscribeBabies(() => {
   const next = currentTable();
-  if (next === table) return;
-  table = next;
-  byId.clear();
-  pending = new Set();
-  loaded = false;
-  dirty = true;
+  if (next === shown) return;
+  shown = next;
   notify();
 });
 
-/** The table the shown baby's entries are written to. */
-export const entriesTable = () => table;
+const active = () => model(scoped ?? shown);
+
+/** The table the shown baby's entries are written to (or, inside `forBaby`, that baby's). */
+export const entriesTable = () => scoped ?? shown;
 
 /** Newest first. The array is replaced, never mutated, when anything changes. */
-export function entries(): Entry[] {
-  if (dirty) {
-    // Rows loaded before this module listened (or before a switch of baby) have no listener call yet.
-    if (!loaded) {
-      for (const id of store.getRowIds(table)) refresh(id);
-      loaded = true;
-    }
-    sorted = [...byId.values()].sort((a, b) => b.at - a.at);
-    dirty = false;
-  }
-  return sorted;
-}
+export const entries = (): Entry[] => active().entries();
 
-export const entry = (id: string) => {
-  entries();
-  return byId.get(id) ?? null;
-};
+export const entry = (id: string) => active().entry(id);
+
+/**
+ * Runs `fn` as if `babyId` were the baby shown: every read and write in it goes to that baby's log. Synchronous only,
+ * so nothing else can see the swap.
+ */
+export function forBaby<T>(babyId: string | null, fn: () => T): T {
+  const before = scoped;
+  scoped = entriesTableOf(babyId);
+  try {
+    return fn();
+  } finally {
+    scoped = before;
+  }
+}
 
 export function subscribe(listener: () => void) {
   listeners.add(listener);
@@ -82,12 +125,36 @@ export function useEntries(): Entry[] {
   return entries();
 }
 
+/** One baby's log, whichever baby is shown; re-renders when it changes. */
+export function useBabyEntries(babyId: string | null): Entry[] {
+  const m = model(entriesTableOf(babyId));
+  useSyncExternalStore(
+    (l) => {
+      m.listeners.add(l);
+      return () => m.listeners.delete(l);
+    },
+    () => m.version,
+  );
+  return m.entries();
+}
+
+/** One baby's log, newest first, outside React. */
+export const babyEntries = (babyId: string | null): Entry[] => model(entriesTableOf(babyId)).entries();
+
 /** Every live entry of one baby's table, newest first, without switching the shown baby (reports, exports). */
-export function entriesOf(tableId: string): Entry[] {
-  const out: Entry[] = [];
-  for (const id of store.getRowIds(tableId)) {
-    const e = parseEntry(id, store.getRow(tableId, id) as Row);
-    if (e) out.push(e);
-  }
-  return out.sort((a, b) => b.at - a.at);
+export const entriesOf = (tableId: string): Entry[] => model(tableId).entries();
+
+/** Several babies' logs at once (twins on Today), in the order given; re-renders when any of them changes. */
+export function useBabiesEntries(babyIds: (string | null)[]): Entry[][] {
+  const ms = babyIds.map((id) => model(entriesTableOf(id)));
+  useSyncExternalStore(
+    (l) => {
+      for (const m of ms) m.listeners.add(l);
+      return () => {
+        for (const m of ms) m.listeners.delete(l);
+      };
+    },
+    () => ms.map((m) => m.version).join(','),
+  );
+  return ms.map((m) => m.entries());
 }

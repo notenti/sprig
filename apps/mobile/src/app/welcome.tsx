@@ -4,7 +4,7 @@
 // phone has a household. Today sends a phone here only until `welcomed` is set, and the root layout sets
 // it at launch on any phone that already has a log, a baby's details or an account, so nobody updating sees it.
 import { router, useFocusEffect } from 'expo-router';
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { BackHandler, Image, KeyboardAvoidingView, Platform, ScrollView, useColorScheme, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { currentBaby } from '../data/babies';
@@ -110,22 +110,40 @@ function Choose({ onNew }: { onNew: () => void }) {
 
 function Baby({ onBack }: { onBack: () => void }) {
   const c = usePalette();
-  const [name, setName] = useState('');
+  // How many babies: one, twins or triplets. Twins share a birth date and a due date; each has a name and sex.
+  const [count, setCount] = useState<1 | 2 | 3>(1);
+  const [names, setNames] = useState(['', '', '']);
+  const [sexes, setSexes] = useState<(BabySex | null)[]>([null, null, null]);
   const [birth, setBirth] = useState<number | null>(null);
-  const [sex, setSex] = useState<BabySex | null>(null);
-  const filled = name.trim() !== '' || birth != null || sex != null;
+  const [due, setDue] = useState<number | null>(null);
+  // The further babies already added (Bring, then Back, then Done keeps twice): changed, never added again.
+  const added = useRef<string[]>([]);
+  const filled = count > 1 || names[0].trim() !== '' || birth != null || sexes[0] != null || due != null;
+  const setAt = <T,>(list: T[], i: number, v: T) => list.map((x, j) => (j === i ? v : x));
 
   const keep = () => {
     if (!filled) return;
-    const id = currentBaby().id;
     Tracker.setBaby(
       {
-        ...(name.trim() && { name: name.trim() }),
+        ...(names[0].trim() && { name: names[0].trim() }),
         ...(birth != null && { birthDate: birth }),
-        ...(sex && { sex }),
+        ...(due != null && { dueDate: due }),
+        ...(sexes[0] && { sex: sexes[0] }),
       },
-      id,
+      currentBaby().id,
     );
+    for (let i = 1; i < count; i++) {
+      const id = added.current[i - 1];
+      if (id) Tracker.setBaby({ name: names[i].trim(), birthDate: birth, dueDate: due, sex: sexes[i] }, id);
+      // In birth order: the household lists babies by when they were added.
+      else
+        added.current.push(
+          Tracker.addBaby(names[i], birth, { dueDate: due, sex: sexes[i], createdAt: Date.now() + i }),
+        );
+    }
+    for (const id of added.current.slice(count - 1)) Tracker.removeBaby(id);
+    added.current = added.current.slice(0, count - 1);
+    updateSettings({ together: true });
   };
   const save = () => {
     keep();
@@ -137,6 +155,7 @@ function Baby({ onBack }: { onBack: () => void }) {
     keep();
     router.push('/settings/bring');
   };
+  const ORDER = ['First born', 'Second born', 'Third born'];
 
   return (
     <>
@@ -149,38 +168,95 @@ function Baby({ onBack }: { onBack: () => void }) {
         contentContainerStyle={{ paddingTop: SPACE.group, paddingBottom: SPACE.apart }}
       >
         <Text variant="largeTitle" weight={700} accessibilityRole="header">
-          Your baby
+          {count === 1 ? 'Your baby' : count === 2 ? 'Your twins' : 'Your triplets'}
         </Text>
         <Text variant="body" tone="secondary" style={{ paddingTop: SPACE.near, paddingBottom: SPACE.section }}>
-          For their age and the growth charts. You can skip this and add it later in Baby › Details.
+          {count === 1 ? 'For their age' : 'For their ages'} and the growth charts. You can skip this and add it later
+          in Baby › Details.
         </Text>
-        <TextField
-          value={name}
-          onChangeText={setName}
-          placeholder="Name"
-          accessibilityLabel="Baby's name"
-          autoCapitalize="words"
-          returnKeyType="done"
+        <Segmented<1 | 2 | 3>
+          label="How many babies"
+          value={count}
+          onChange={setCount}
+          options={[
+            { value: 1, title: 'One baby' },
+            { value: 2, title: 'Twins' },
+            { value: 3, title: 'Triplets' },
+          ]}
         />
-        <Row label="Born">
-          {birth != null ? (
-            <DateTimeField value={birth} onChange={setBirth} />
-          ) : (
-            <LineButton compact onPress={() => setBirth(new Date(new Date().setHours(0, 0, 0, 0)).getTime())}>
-              <ButtonLabel title="Set birth date" />
-            </LineButton>
+        <View style={{ paddingTop: SPACE.section }}>
+          {count === 1 && (
+            <TextField
+              value={names[0]}
+              onChangeText={(t) => setNames(setAt(names, 0, t))}
+              placeholder="Name"
+              accessibilityLabel="Baby's name"
+              autoCapitalize="words"
+              returnKeyType="done"
+            />
           )}
-        </Row>
-        <View style={{ paddingTop: SPACE.inset }}>
-          <Segmented<BabySex>
-            label="Sex, for the growth charts"
-            value={sex}
-            onChange={setSex}
-            options={[
-              { value: 'girl', title: 'Girl' },
-              { value: 'boy', title: 'Boy' },
-            ]}
-          />
+          <Row label="Born">
+            {birth != null ? (
+              <DateTimeField value={birth} onChange={setBirth} />
+            ) : (
+              <LineButton compact onPress={() => setBirth(new Date(new Date().setHours(0, 0, 0, 0)).getTime())}>
+                <ButtonLabel title="Set birth date" />
+              </LineButton>
+            )}
+          </Row>
+          {/* Twins are most often early: their due date gives the corrected age. Optional, and only asked here. */}
+          {count > 1 && (
+            <Row label="Due, if born early">
+              {due != null ? (
+                <DateTimeField value={due} onChange={setDue} />
+              ) : (
+                <LineButton
+                  compact
+                  onPress={() => setDue(birth ?? new Date(new Date().setHours(0, 0, 0, 0)).getTime())}
+                >
+                  <ButtonLabel title="Set due date" />
+                </LineButton>
+              )}
+            </Row>
+          )}
+          {count === 1 ? (
+            <View style={{ paddingTop: SPACE.inset }}>
+              <Segmented<BabySex>
+                label="Sex, for the growth charts"
+                value={sexes[0]}
+                onChange={(v) => setSexes(setAt(sexes, 0, v))}
+                options={[
+                  { value: 'girl', title: 'Girl' },
+                  { value: 'boy', title: 'Boy' },
+                ]}
+              />
+            </View>
+          ) : (
+            Array.from({ length: count }, (_, i) => (
+              <View key={i} style={{ paddingTop: SPACE.section, gap: SPACE.near }}>
+                <Text variant="footnote" weight={600} tone="secondary">
+                  {ORDER[i]}
+                </Text>
+                <TextField
+                  value={names[i]}
+                  onChangeText={(t) => setNames(setAt(names, i, t))}
+                  placeholder="Name"
+                  accessibilityLabel={`${ORDER[i]} baby's name`}
+                  autoCapitalize="words"
+                  returnKeyType="done"
+                />
+                <Segmented<BabySex>
+                  label={`${ORDER[i]} baby's sex, for the growth charts`}
+                  value={sexes[i]}
+                  onChange={(v) => setSexes(setAt(sexes, i, v))}
+                  options={[
+                    { value: 'girl', title: 'Girl' },
+                    { value: 'boy', title: 'Boy' },
+                  ]}
+                />
+              </View>
+            ))
+          )}
         </View>
       </ScrollView>
       <View style={{ gap: SPACE.near }}>

@@ -39,6 +39,8 @@ import { GAP, Shortcuts, TILE_HEIGHT } from '../features/today/Shortcuts';
 import { RunningTimer, SoFar, ToDo, WOKE_UNDO_MS } from '../features/today/Upcoming';
 import * as Tracker from '../data/tracker';
 import { TodayHeader } from '../features/today/TodayHeader';
+import { TogetherDiaper, TogetherFeed, TogetherSoFar, TogetherStrip, TogetherTimers } from '../features/today/Together';
+import { useBabies } from '../data/babies';
 import { WelcomeNote } from '../features/today/WelcomeNote';
 import { feedDue } from '../reminders/schedule';
 import { Hairline, useNow } from '../ui/components';
@@ -55,6 +57,8 @@ export default function Today() {
   const drawer = useDrawer();
   const log = useEntries();
   const settings = useSettings();
+  const { together } = useBabies();
+  const twinsKey = together.map((b) => b.id ?? 'first').join(',');
   const feedReminder = settings.reminders.feed;
   const now = useNow(60_000);
   const day = startOfDay(now);
@@ -160,7 +164,11 @@ export default function Today() {
         socket.current?.measureInWindow((x, sy, width, height) => {
           const bottom = screenH - insets.bottom - 24;
           const over = Math.max(0, sy + height - bottom);
-          if (over > 0) scroll.current?.scrollTo({ y: scrollY.current + over, animated: true });
+          if (over > 0)
+            scroll.current?.scrollTo({
+              y: scrollY.current + over,
+              animated: true,
+            });
           setTarget({ x: x - rx, y: sy - over - ry, width, height });
           grid.current?.measureInWindow((gx, gy, gw) => {
             const rows = Math.ceil((shortcuts.length + 1) / 2);
@@ -232,72 +240,117 @@ export default function Today() {
           paddingBottom: SPACE.end + (Platform.OS === 'android' ? insets.bottom : 0) + keyboard,
         }}
       >
-        {timers.map((r) => {
-          const ended = !t.timers.some((x) => x.id === r.id);
-          const undoable = ended && woke?.id === r.id ? woke : null;
-          const unresume = !ended && resumed?.id === r.id ? resumed : null;
-          return part(
-            <FoldAway gone={ended && !undoable}>
+        {together.length > 1 ? (
+          <>
+            {part(
               <View style={{ paddingTop: SPACE.near }}>
-                <RunningTimer
-                  running={r}
-                  ended={ended}
-                  onEnd={() => endTimer(r.id)}
-                  onUndo={
-                    undoable
-                      ? () => {
-                          Tracker.keepSleeping(undoable);
-                          setWoke(null);
-                        }
-                      : unresume
-                        ? () => {
-                            Tracker.unresumeSleep(unresume);
-                            endTimer(unresume.id);
-                            setResumed(null);
-                          }
-                        : undefined
-                  }
+                <TogetherTimers babies={together} />
+              </View>,
+              `timers-${twinsKey}`,
+            )}
+            {part(
+              <View
+                style={{
+                  paddingTop: SPACE.inset,
+                  paddingBottom: SPACE.section,
+                }}
+              >
+                <TogetherStrip babies={together} />
+              </View>,
+              `strip-${twinsKey}`,
+            )}
+            <WelcomeNote />
+            <SyncNote />
+            <Hairline />
+            {part(
+              <View style={{ paddingVertical: SPACE.section }}>
+                <TogetherFeed key={twinsKey} babies={together} />
+              </View>,
+              `feed-${twinsKey}`,
+            )}
+            <Hairline />
+            {part(
+              <View style={{ paddingVertical: SPACE.section }}>
+                <TogetherDiaper babies={together} />
+              </View>,
+              `diaper-${twinsKey}`,
+            )}
+          </>
+        ) : (
+          <>
+            {timers.map((r) => {
+              const ended = !t.timers.some((x) => x.id === r.id);
+              const undoable = ended && woke?.id === r.id ? woke : null;
+              const unresume = !ended && resumed?.id === r.id ? resumed : null;
+              return part(
+                <FoldAway gone={ended && !undoable}>
+                  <View style={{ paddingTop: SPACE.near }}>
+                    <RunningTimer
+                      running={r}
+                      ended={ended}
+                      onEnd={() => endTimer(r.id)}
+                      onUndo={
+                        undoable
+                          ? () => {
+                              Tracker.keepSleeping(undoable);
+                              setWoke(null);
+                            }
+                          : unresume
+                            ? () => {
+                                Tracker.unresumeSleep(unresume);
+                                endTimer(unresume.id);
+                                setResumed(null);
+                              }
+                            : undefined
+                      }
+                    />
+                  </View>
+                </FoldAway>,
+                r.id,
+              );
+            })}
+            {part(
+              <View
+                style={{
+                  paddingTop: SPACE.inset,
+                  paddingBottom: SPACE.section,
+                }}
+              >
+                <SinceStrip
+                  activeFeed={t.active}
+                  lastFeed={t.lastFeed}
+                  lastBottle={t.lastBottle}
+                  runningBottle={t.runningBottle}
+                  lastPee={t.lastPee}
+                  lastPoop={t.lastPoop}
+                  diaperAt={t.lastDiaper ? entryTime(t.lastDiaper) : undefined}
+                  potty={t.toilet.training ? { lastPee: t.lastPeeEntry } : null}
+                  dueAt={feedReminder.on ? (feedDue(log, feedReminder)?.at ?? null) : null}
                 />
-              </View>
-            </FoldAway>,
-            r.id,
-          );
-        })}
-        {part(
-          <View style={{ paddingTop: SPACE.inset, paddingBottom: SPACE.section }}>
-            <SinceStrip
-              activeFeed={t.active}
-              lastFeed={t.lastFeed}
-              lastBottle={t.lastBottle}
-              runningBottle={t.runningBottle}
-              lastPee={t.lastPee}
-              lastPoop={t.lastPoop}
-              diaperAt={t.lastDiaper ? entryTime(t.lastDiaper) : undefined}
-              potty={t.toilet.training ? { lastPee: t.lastPeeEntry } : null}
-              dueAt={feedReminder.on ? (feedDue(log, feedReminder)?.at ?? null) : null}
-            />
-          </View>,
-        )}
-        <WelcomeNote />
-        <SyncNote />
-        <StaleTimerNote />
-        {/* Each section under its heading, with a hairline above it. */}
-        <Hairline />
-        {part(
-          <View style={{ paddingVertical: SPACE.section }}>
-            <FeedSection
-              feed={t.active}
-              lastFeed={t.lastFeed}
-              lastBottle={t.lastBottle}
-              runningBottle={t.runningBottle}
-            />
-          </View>,
-        )}
-        <Hairline />
-        {part(
-          <View style={{ paddingVertical: SPACE.section }}>
-            <ToiletSection log={log} lead={t.toilet.lead} training={t.toilet.training} last={t.toilet.last} />
-          </View>,
+              </View>,
+            )}
+            <WelcomeNote />
+            <SyncNote />
+            <StaleTimerNote />
+            {/* Each section under its heading, with a hairline above it. */}
+            <Hairline />
+            {part(
+              <View style={{ paddingVertical: SPACE.section }}>
+                <FeedSection
+                  feed={t.active}
+                  lastFeed={t.lastFeed}
+                  lastBottle={t.lastBottle}
+                  runningBottle={t.runningBottle}
+                />
+              </View>,
+            )}
+            <Hairline />
+            {part(
+              <View style={{ paddingVertical: SPACE.section }}>
+                <ToiletSection log={log} lead={t.toilet.lead} training={t.toilet.training} last={t.toilet.last} />
+              </View>,
+            )}
+          </>
         )}
         {part(
           <View>
@@ -317,15 +370,17 @@ export default function Today() {
           </View>,
         )}
         {part(<ToDo log={log} now={now} />)}
-        {part(
-          <SoFar
-            log={log}
-            today={t.today}
-            counts={t.counts}
-            now={now}
-            potty={t.toilet.training || t.counts.inPotty + t.counts.accidents > 0}
-          />,
-        )}
+        {together.length > 1
+          ? part(<TogetherSoFar babies={together} day={day} />, `sofar-${twinsKey}`)
+          : part(
+              <SoFar
+                log={log}
+                today={t.today}
+                counts={t.counts}
+                now={now}
+                potty={t.toilet.training || t.counts.inPotty + t.counts.accidents > 0}
+              />,
+            )}
       </Reanimated.ScrollView>
       <LogNowSheet
         open={adding}

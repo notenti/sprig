@@ -33,6 +33,7 @@ import {
   isEntryId,
   BABIES,
   VALUES,
+  type BabyColor,
   type BabySex,
   type BottleContents,
   type DiaperEntry,
@@ -92,7 +93,9 @@ export function blankEvent(kind: EventKind, at = Date.now()): EventEntry {
   };
 }
 
-export type DiaperFields = Omit<DiaperEntry, 'id' | 'kind' | 'pee' | 'poop'> & { type: DiaperKind };
+export type DiaperFields = Omit<DiaperEntry, 'id' | 'kind' | 'pee' | 'poop'> & {
+  type: DiaperKind;
+};
 
 // MARK: Diapers
 
@@ -226,13 +229,18 @@ export function resumeSleep(id: string, now = Date.now()) {
 export function unresumeSleep(r: Resumed) {
   const e = entry(r.id);
   if (!e || e.kind !== 'sleep' || e.durationSeconds !== null) return;
-  store.setPartialRow(entriesTable(), r.id, { durationSeconds: r.durationSeconds });
+  store.setPartialRow(entriesTable(), r.id, {
+    durationSeconds: r.durationSeconds,
+  });
 }
 
 export function stopTimer(kind: 'tummyTime' | 'sleep', now = Date.now()) {
   const running = runningEvent(entries(), kind);
   if (!running) return;
-  write({ ...running, durationSeconds: Math.max(1, (now - running.at) / 1000) });
+  write({
+    ...running,
+    durationSeconds: Math.max(1, (now - running.at) / 1000),
+  });
 }
 
 /** A running timer (sleep, tummy time, a bottle) began earlier than it was started: moves its start to `at`. */
@@ -253,7 +261,10 @@ export const startTummyTime = (now = Date.now()) => startTimer('tummyTime', now)
 export const stopTummyTime = (now = Date.now()) => stopTimer('tummyTime', now);
 /** A sleep that was missed, added afterwards from History: a start and an end, both past. Returns its id. */
 export function logPastSleep(at: number, end: number): string {
-  const e = { ...blankEvent('sleep', at), durationSeconds: Math.max(60, (end - at) / 1000) };
+  const e = {
+    ...blankEvent('sleep', at),
+    durationSeconds: Math.max(60, (end - at) / 1000),
+  };
   write(e);
   return e.id;
 }
@@ -278,7 +289,12 @@ export function logBottle(amountML: number, contents: BottleContents | null, at 
   if (id && (!isEntryId(id) || store.hasRow(entriesTable(), id))) return;
   if (!(amountML > 0)) return;
   store.transaction(() => {
-    write({ ...blankEvent('bottle', at), ...(id ? { id } : {}), amountML, contents });
+    write({
+      ...blankEvent('bottle', at),
+      ...(id ? { id } : {}),
+      amountML,
+      contents,
+    });
     wake(at);
   });
 }
@@ -361,7 +377,13 @@ export function moveFeedStart(at: number) {
 /** The latest turn on `side` in the running feed, and the turn before it, if any. */
 export function turnOf(feed: FeedEntry, side: Side) {
   const i = feed.segments.map((s) => s.side).lastIndexOf(side);
-  return i < 0 ? null : { i, turn: feed.segments[i], before: i > 0 ? feed.segments[i - 1] : null };
+  return i < 0
+    ? null
+    : {
+        i,
+        turn: feed.segments[i],
+        before: i > 0 ? feed.segments[i - 1] : null,
+      };
 }
 
 /** How far back `side`'s latest turn can start (or a switch to it can be put), in ms: never before the turn ahead of it
@@ -422,7 +444,15 @@ export function saveFeed(id: string | null, at: number, firstSide: Side, left: n
     segments.push({ side, start: t, end: t + secs * 1000 });
     t += secs * 1000;
   }
-  write({ id: id ?? newId(), kind: 'feed', at, note, endAt: t, segments, nextSide: null });
+  write({
+    id: id ?? newId(),
+    kind: 'feed',
+    at,
+    note,
+    endAt: t,
+    segments,
+    nextSide: null,
+  });
 }
 
 // MARK: Ask the doctor
@@ -488,11 +518,19 @@ export function importEntries(
 
 /** Changes a baby's details: the first baby's are the store values, a further baby's its row of `babies`. */
 export function setBaby(
-  values: { name?: string; birthDate?: number | null; dueDate?: number | null; sex?: BabySex | null },
+  values: {
+    name?: string;
+    birthDate?: number | null;
+    dueDate?: number | null;
+    sex?: BabySex | null;
+    color?: BabyColor;
+  },
   babyId: string | null = null,
 ) {
   if (babyId !== null) {
     const row: Record<string, string | null> = {};
+    // A mark color is only ever set, never cleared: a Worker from before the cells refuses them, and null is never needed.
+    if (values.color !== undefined) row.color = values.color;
     if (values.name !== undefined) row.name = values.name;
     if (values.birthDate !== undefined) row.birthDate = values.birthDate == null ? null : dateKey(values.birthDate);
     if (values.dueDate !== undefined) row.dueDate = values.dueDate == null ? null : dateKey(values.dueDate);
@@ -507,6 +545,7 @@ export function setBaby(
     if (values.dueDate !== undefined)
       store.setValue(VALUES.babyDueDate, values.dueDate == null ? null : dateKey(values.dueDate));
     if (values.sex !== undefined) store.setValue(VALUES.babySex, values.sex);
+    if (values.color !== undefined) store.setValue(VALUES.babyColor, values.color);
   });
 }
 
@@ -518,13 +557,22 @@ export function setDoctor(details: DoctorDetails) {
 }
 
 /** Adds a baby to the household, with its own empty log. Returns its id. */
-export function addBaby(name: string, birthDate: number | null = null) {
+export function addBaby(
+  name: string,
+  birthDate: number | null = null,
+  more: {
+    dueDate?: number | null;
+    sex?: BabySex | null;
+    createdAt?: number;
+  } = {},
+) {
   const id = newId();
   store.setPartialRow(BABIES, id, {
     name: name.trim(),
     birthDate: birthDate == null ? null : dateKey(birthDate),
-    sex: null,
-    createdAt: Date.now(),
+    sex: more.sex ?? null,
+    ...(more.dueDate != null ? { dueDate: dateKey(more.dueDate) } : null),
+    createdAt: more.createdAt ?? Date.now(),
     deleted: false,
   } as Record<string, unknown> as Record<string, never>);
   return id;
@@ -630,8 +678,17 @@ export function removeBag(id: string) {
 
 /** On a schedule: its times of day (minutes after midnight), the course's first day (local midnight) and how many
  * days it lasts (null: ongoing). Null: as needed. */
-export type MedicineSchedule = { times: number[]; startDay: number; days: number | null };
-type MedicineFields = { name: string; dose: string; gapHours: number | null; schedule?: MedicineSchedule | null };
+export type MedicineSchedule = {
+  times: number[];
+  startDay: number;
+  days: number | null;
+};
+type MedicineFields = {
+  name: string;
+  dose: string;
+  gapHours: number | null;
+  schedule?: MedicineSchedule | null;
+};
 
 /** The cells a schedule (or as needed, for null) is written as. */
 const scheduleCells = (s: MedicineSchedule | null) => ({
@@ -680,7 +737,11 @@ export function removeMedicine(id: string) {
 
 /** Logs a dose of a medicine now (or at `at`), with its name and dose. Returns the entry's id, for Undo. */
 export function giveDose(m: { name: string; dose: string }, at = Date.now()) {
-  const e = { ...blankEvent('medicine', at), name: m.name.trim(), dose: m.dose.trim() };
+  const e = {
+    ...blankEvent('medicine', at),
+    name: m.name.trim(),
+    dose: m.dose.trim(),
+  };
   write(e);
   return e.id;
 }
@@ -729,7 +790,10 @@ export function setDayNote(at: number, text: string) {
   const id = dayNoteId(baby, day);
   const trimmed = text.slice(0, MAX_TEXT);
   if (store.hasRow(DAY_NOTES, id)) {
-    store.setPartialRow(DAY_NOTES, id, { text: trimmed, deleted: trimmed.trim() === '' });
+    store.setPartialRow(DAY_NOTES, id, {
+      text: trimmed,
+      deleted: trimmed.trim() === '',
+    });
     return;
   }
   if (trimmed.trim() === '') return;

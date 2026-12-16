@@ -151,3 +151,42 @@ export function pressedSolid(c: Palette, color: string): string {
   const ch = (shift: number) => Math.round(((n >> shift) & 255) * k);
   return `#${[16, 8, 0].map((s) => ch(s).toString(16).padStart(2, '0')).join('')}`;
 }
+
+/**
+ * Each baby's own color, for their mark (`BabyMark`: their initial on it) beside their name and their line on a
+ * chart that compares twins: never a button, tile or badge, which keep their family's color. The defaults go in
+ * order (sun, then coral), the pair that stays furthest apart for colorblind parents (Machado deutan, protan and
+ * tritan, ΔE in Lab); the initial on the mark tells twins apart where color can't.
+ */
+const BABY_HUES = {
+  light: {
+    sun: '#D99A00',
+    coral: '#E0604F',
+    sand: '#B8946A',
+    rose: '#E58FAE',
+    mint: '#3DBE8B',
+    lilac: '#9B7FD4',
+  },
+  dark: {
+    sun: '#F2C14E',
+    coral: '#FF8A78',
+    sand: '#D9B88E',
+    rose: '#F4A9C4',
+    mint: '#6FDCAE',
+    lilac: '#B9A2F0',
+  },
+  midnight: {
+    sun: '#C9A050',
+    coral: '#D27F6E',
+    sand: '#B59A78',
+    rose: '#C98FA6',
+    mint: '#6FB896',
+    lilac: '#A493CC',
+  },
+} as const;
+
+export type BabyHue = keyof (typeof BABY_HUES)['light'];
+
+/** A baby's color in this palette. */
+export const babyHue = (c: Palette, hue: BabyHue): string =>
+  BABY_HUES[c.night ? 'midnight' : c.paper === dark.paper ? 'dark' : 'light'][hue];
