@@ -7,17 +7,19 @@ import { useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 import Reanimated, { useAnimatedProps } from 'react-native-reanimated';
 import Svg, { Path } from 'react-native-svg';
-import { duration } from '../../data/format';
+import { duration, time } from '../../data/format';
 import { inGroup, type Group } from '../../data/groups';
 import type { Entry } from '../../data/schema';
-import { addDays } from '../../data/queries';
-import { mixed, useSharedTween } from '../../ui/motion';
+import { addDays, startOfDay } from '../../data/queries';
+import { mixed, type SharedTween, useSharedTween } from '../../ui/motion';
 import { volume } from '../../data/units';
 import { PillButton, Section } from '../../ui/components';
 import { Text, usePalette } from '../../ui/theme';
 import { Stat } from '../today/Upcoming';
 import { lighter, number } from './charts';
 import { DayTaps } from './DayTaps';
+import { remember } from './cache';
+import { rhythm } from './rhythm';
 import * as S from './stats';
 import type { Trends } from './Topics';
 
@@ -27,7 +29,10 @@ export function Summary({
   onOpen,
   openDay,
   openRange,
+  first,
 }: {
+  /** When logging began (the first feed, diaper or sleep): that day is only part logged. */
+  first: number | null;
   log: readonly Entry[];
   trends: Trends;
   onOpen: (group: Group) => void;
@@ -53,34 +58,131 @@ export function Summary({
   const so = c.current.solids;
   const po = c.current.potty;
   const nap = lighter(p.ink, 0.55, p.paper);
-  const mini = (title: string, fmt: (v: number) => string, bars: Bars) => (
+  const mini = (
+    title: string,
+    fmt: (v: number) => string,
+    bars: Bars,
+    avg?: number,
+    avgFmt = fmt,
+    more: { keys?: { color: string; title: string }[]; right?: string } = {},
+  ) => (
     <MiniBars
+      keys={more.keys}
+      right={more.right}
       title={`${title} by ${weekly ? 'week, a day on average' : 'day'}`}
       fmt={fmt}
+      avg={avg !== undefined && avg > 0 ? { value: avg, text: avgFmt(avg) } : undefined}
       bars={weekly ? byWeek(bars, now) : bars.map((b) => ({ ...b, days: 1 }))}
       now={now}
       open={(b) => (b.days === 1 ? openDay(b.day) : openRange(b.day, addDays(b.day, b.days)))}
     />
   );
   const mins = (m: number) => duration(m * 60);
+  const count = (n: number) => String(Math.round(n));
+  // The spread under a day's average: the fewest and most over the whole days so far that have that thing logged
+  // (a day with none logged was more likely not logged than a day without), once there are three.
+  // Today so far and the day logging began are only part days, so they're left out.
+  const whole = (day: number) => addDays(day, 1) <= now && (first === null || day !== startOfDay(first));
+  const spread = (values: number[], fmt: (v: number) => string) => {
+    if (values.length < 3) return undefined;
+    const lo = fmt(Math.min(...values));
+    const hi = fmt(Math.max(...values));
+    return lo === hi ? `${lo} every day` : `${lo} to ${hi}`;
+  };
+  const fed = days.filter((d) => whole(d.day) && d.feeds + d.bottles > 0);
+  const changed = days.filter((d) => whole(d.day) && d.diapers + d.pee + d.poop + d.inPotty + d.accidents > 0);
+  const sleptDays = trends.sleep.days.filter((d) => whole(d.day) && d.napSec + d.nightSec > 0);
+  const nursed = s.leftSec + s.rightSec;
+  const share = (x: number) => (nursed > 0 ? `${Math.round((x / nursed) * 100)}%` : undefined);
+  // Night feeds, a night on average, from the same nights as The nights below.
+  const nights = rhythmOf(log, trends.interval, now)
+    .nights.map((n) => n.feeds)
+    .filter((n): n is number => n !== null);
+  const nightFeeds = nights.length ? nights.reduce((a, b) => a + b, 0) / nights.length : null;
+  const gaps =
+    s.dayIntervalSec !== null && s.nightIntervalSec !== null
+      ? `Day ${duration(s.dayIntervalSec)} · night ${duration(s.nightIntervalSec)}`
+      : undefined;
+  const wake = trends.sleep.wake;
+  const longestSleep = trends.sleep.longest;
 
   return (
     <View>
       <Section top={0} title="Feed" sub={status} />
       <Tiles>
-        <Stat value={number(per(s.feeds))} label="Feeds" />
-        <Stat value={s.leftSec > 0 ? duration(per(s.leftSec)) : '–'} label="Left" color={p.pine} wide />
-        <Stat value={s.rightSec > 0 ? duration(per(s.rightSec)) : '–'} label="Right" color={p.amber} wide />
+        <Stat
+          value={number(per(s.feeds))}
+          label="Feeds"
+          sub={spread(
+            fed.map((d) => d.feeds + d.bottles),
+            count,
+          )}
+        />
+        <Stat
+          value={s.leftSec > 0 ? duration(per(s.leftSec)) : '–'}
+          label="Left"
+          color={p.pine}
+          wide
+          sub={share(s.leftSec)}
+        />
+        <Stat
+          value={s.rightSec > 0 ? duration(per(s.rightSec)) : '–'}
+          label="Right"
+          color={p.amber}
+          wide
+          sub={share(s.rightSec)}
+        />
       </Tiles>
-      {(s.avgIntervalSec !== null || s.longestStretchSec !== null) && (
+      {(s.avgIntervalSec !== null || s.avgFeedSec !== null) && (
         <Tiles>
-          <Stat value={s.avgIntervalSec !== null ? duration(s.avgIntervalSec) : '–'} label="Between feeds" wide />
+          <Stat
+            value={s.avgIntervalSec !== null ? duration(s.avgIntervalSec) : '–'}
+            label="Between feeds"
+            wide
+            sub={gaps}
+          />
+          <Stat
+            value={s.avgFeedSec !== null ? duration(s.avgFeedSec) : '–'}
+            label="Feed length"
+            sub={s.bottles > 0 && s.avgFeedSec !== null ? 'Nursing' : undefined}
+          />
+        </Tiles>
+      )}
+      {(s.longestStretchSec !== null || nightFeeds !== null) && (
+        <Tiles>
           <Stat
             value={s.longestStretchSec !== null ? duration(s.longestStretchSec) : '–'}
             label="Longest stretch"
             wide
+            sub={
+              s.longestStretchAt !== null && s.longestStretchSec !== null
+                ? `From ${when(s.longestStretchAt)}`
+                : undefined
+            }
           />
+          <Stat value={nightFeeds !== null ? number(nightFeeds) : '–'} label="Night feeds" sub="7 pm to 6 am" />
         </Tiles>
+      )}
+      {mini(
+        'Feeds',
+        count,
+        days.map((d) => ({
+          day: d.day,
+          stacks: [
+            { value: d.feedsLeft, color: p.pine },
+            { value: d.feedsRight, color: p.amber },
+            { value: d.bottles, color: p.heather },
+          ],
+        })),
+        per(s.feeds),
+        number,
+        {
+          keys: [
+            { color: p.pine, title: 'Started left' },
+            { color: p.amber, title: 'Started right' },
+            ...(s.bottles > 0 ? [{ color: p.heather, title: 'Bottle' }] : []),
+          ],
+        },
       )}
       {mini(
         'Nursing time',
@@ -92,6 +194,7 @@ export function Summary({
             { value: d.rightMin, color: p.amber },
           ],
         })),
+        per(s.leftSec + s.rightSec) / 60,
       )}
       {s.bottles + v.pumps > 0 && (
         <Tiles>
@@ -108,12 +211,14 @@ export function Summary({
             day: d.day,
             stacks: [{ value: d.breastMilkML + d.formulaML, color: p.heather }],
           })),
+          per(v.bottleML),
         )}
       {v.pumpedML > 0 &&
         mini(
           'Pumped',
           volume,
           vols.map((d) => ({ day: d.day, stacks: [{ value: d.pumpedML, color: nap }] })),
+          per(v.pumpedML),
         )}
       {so.meals > 0 && (
         <Tiles>
@@ -124,9 +229,33 @@ export function Summary({
 
       <Section top={0} title={po.tries > 0 ? 'Diaper and potty' : 'Diaper'} sub={status} />
       <Tiles>
-        <Stat value={number(per(s.pee))} label="Pee" color={p.rain} />
-        <Stat value={number(per(s.poop))} label="Poop" color={p.bark} />
-        <Stat value={number(per(s.diapers))} label="Diapers" color={p.iris} />
+        <Stat
+          value={number(per(s.pee))}
+          label="Pee"
+          color={p.rain}
+          sub={spread(
+            changed.map((d) => d.pee),
+            count,
+          )}
+        />
+        <Stat
+          value={number(per(s.poop))}
+          label="Poop"
+          color={p.bark}
+          sub={spread(
+            changed.map((d) => d.poop),
+            count,
+          )}
+        />
+        <Stat
+          value={number(per(s.diapers))}
+          label="Diapers"
+          color={p.iris}
+          sub={spread(
+            changed.map((d) => d.diapers),
+            count,
+          )}
+        />
       </Tiles>
       {s.longestPoopGapSec !== null && (
         <Tiles>
@@ -149,6 +278,9 @@ export function Summary({
             { value: d.poop, color: p.bark },
           ],
         })),
+        undefined,
+        undefined,
+        { right: `Average ${number(per(s.pee))} pee · ${number(per(s.poop))} poop` },
       )}
       {po.tries > 0 &&
         mini(
@@ -165,13 +297,40 @@ export function Summary({
 
       <Section top={0} title="Sleep" sub={slept ? status : 'Not logged'} />
       <Tiles>
-        <Stat value={slept ? duration(per(sleep.totalSec)) : '–'} label="Asleep" wide />
-        <Stat value={slept ? number(per(sleep.naps)) : '–'} label="Naps" />
-        <Stat value={slept ? duration(sleep.longestSec) : '–'} label="Longest" wide />
+        <Stat
+          value={slept ? duration(per(sleep.totalSec)) : '–'}
+          label="Asleep"
+          wide
+          sub={slept ? `Night ${duration(per(sleep.nightSec))} · naps ${duration(per(sleep.napSec))}` : undefined}
+        />
+        <Stat
+          value={longestSleep ? duration(longestSleep.sec) : '–'}
+          label="Longest"
+          wide
+          sub={longestSleep ? `From ${when(longestSleep.at)}` : undefined}
+        />
       </Tiles>
+      {slept && (
+        <Tiles>
+          <Stat
+            value={wake.length ? duration((wake.reduce((a, b) => a + b, 0) / wake.length) * 60) : '–'}
+            label="Awake between naps"
+            wide
+            sub={wake.length ? `Longest ${duration(Math.max(...wake) * 60)}` : undefined}
+          />
+          <Stat
+            value={number(per(sleep.naps))}
+            label="Naps"
+            sub={spread(
+              sleptDays.map((d) => d.naps),
+              count,
+            )}
+          />
+        </Tiles>
+      )}
       {slept &&
         mini(
-          'Night sleep and naps',
+          'Sleep',
           duration,
           trends.sleep.days.map((d) => ({
             day: d.day,
@@ -180,6 +339,14 @@ export function Summary({
               { value: d.napSec, color: nap },
             ],
           })),
+          per(sleep.totalSec),
+          duration,
+          {
+            keys: [
+              { color: p.ink, title: 'Night' },
+              { color: nap, title: 'Naps' },
+            ],
+          },
         )}
 
       {care.tummySessions + care.baths > 0 && (
@@ -198,6 +365,7 @@ export function Summary({
                 day: d.day,
                 stacks: [{ value: d.tummySec, color: nap }],
               })),
+              per(care.tummySec),
             )}
         </>
       )}
@@ -213,6 +381,15 @@ export function Summary({
     </View>
   );
 }
+
+/** "Tue, 11:40 PM": when something in a range began. */
+function when(at: number) {
+  return `${new Date(at).toLocaleDateString([], { weekday: 'short' })}, ${time(at)}`;
+}
+
+/** The range's rhythm (its nights), shared with The nights below through the cache. */
+const rhythmOf = (log: readonly Entry[], interval: S.Interval, now: number) =>
+  remember(log, 'rhythm', interval, now, () => rhythm(log, interval, now));
 
 /** "2 medicine · 1 temperature": what was recorded, never charted (too few to chart honestly). */
 function healthLine(entries: Entry[]) {
@@ -255,67 +432,100 @@ function byWeek(bars: Bars, now: number): Bar[] {
  * A small chart by day (or week): one stacked bar each, scaled to the busiest, which the title row names
  * so the bars mean something. A day that has passed with nothing logged keeps a thin stub, so it reads as none
  * rather than not yet; later days stay empty. Each day's bar opens that day; a week's bar shows that week.
+ * The days are named under the bars (each weekday in a week, about five dates past that, today in ink), and where
+ * a tile above gives the figure as a day's average, a dashed line marks it at that height.
  */
 function MiniBars({
   title,
   fmt,
+  avg,
+  keys,
+  right,
   bars,
   now,
   open,
 }: {
   title: string;
   fmt: (v: number) => string;
+  /** The tile's figure, a day on average, and how to write it. */
+  avg?: { value: number; text: string };
+  /** What the stacks are, when their colors alone don't say. */
+  keys?: { color: string; title: string }[];
+  /** In place of "Most …" on the title row (pee and poop, where a bar's total adds two different things). */
+  right?: string;
   bars: Bar[];
   now: number;
   open: (bar: Bar) => void;
 }) {
   const c = usePalette();
   const [width, setWidth] = useState(0);
+  const stride = Math.max(1, bars[0]?.stacks.length ?? 1);
   const totals = bars.map((b) => b.stacks.reduce((t, x) => t + x.value, 0));
   const max = Math.max(0, ...totals);
   const most = fmt(max);
-  // Two stacks a bar (the first at the bottom), eased on the UI thread: the old bars stretch over the new count and
-  // grow or shrink to their heights, and the scale eases with them.
+  // The stacks of every bar (the first at the bottom), eased on the UI thread: the old bars stretch over the new
+  // count and grow or shrink to their heights, and the scale and the average ease with them.
   const tw = useSharedTween(
-    bars.flatMap((b) => (b.day > now ? [0, 0] : [b.stacks[0]?.value ?? 0, b.stacks[1]?.value ?? 0])),
-    { stride: 2 },
+    bars.flatMap((b) => (b.day > now ? Array<number>(stride).fill(0) : b.stacks.map((x) => x.value))),
+    { stride },
   );
-  const scale = useSharedTween([max]);
-  const lowColor = bars[0]?.stacks[0]?.color ?? c.ink;
-  const highColor = bars[0]?.stacks[1]?.color ?? c.ink;
+  const scale = useSharedTween([max, avg?.value ?? 0]);
   const gap = bars.length > 20 ? 2 : bars.length > 10 ? 4 : 6;
   const bw = (width - gap * (bars.length - 1)) / bars.length;
   const empty = bars
     .map((b, i) => (b.day <= now && totals[i] === 0 ? `M${i * (bw + gap)} ${MINI_HEIGHT - 2} h${bw} v2 h${-bw} Z` : ''))
     .join(' ');
-  const whole = useAnimatedProps(() => ({
-    d: barsPath(mixed(tw), mixed(scale)[0], width, 'whole'),
-  }));
-  const low = useAnimatedProps(() => ({ d: barsPath(mixed(tw), mixed(scale)[0], width, 'low') }));
+  const line = useAnimatedProps(() => {
+    const [m, a] = mixed(scale);
+    const y = m > 0 ? Math.max(0.75, MINI_HEIGHT - (a / m) * MINI_HEIGHT) : -10;
+    return { d: `M0 ${y} H${width}` };
+  });
   if (max === 0) return null;
+  const weekly = bars[0]?.days !== 1;
+  const named = bars.length <= 7 && !weekly;
+  // About five labels past a week, every `every` bars, each a date.
+  const every = named ? 1 : Math.max(1, Math.ceil(bars.length / 5));
+  const today = startOfDay(now);
+  const slot = bw + gap;
   return (
-    <View style={{ paddingBottom: 16 }}>
+    <View style={{ paddingBottom: 12 }}>
       <View
         style={{
           flexDirection: 'row',
           justifyContent: 'space-between',
           alignItems: 'baseline',
           paddingBottom: 6,
+          gap: 8,
         }}
       >
-        <Text variant="footnote" tone="secondary">
+        <Text variant="footnote" tone="secondary" style={{ flexShrink: 1 }}>
           {title}
         </Text>
         <Text variant="footnote" tone="secondary" figures>
-          {`Most ${most}`}
+          {right ?? (avg ? `Average ${avg.text} · most ${most}` : `Most ${most}`)}
         </Text>
       </View>
       <View style={{ height: MINI_HEIGHT }} onLayout={(e) => setWidth(e.nativeEvent.layout.width)}>
         {width > 0 && (
           <Svg width={width} height={MINI_HEIGHT} style={StyleSheet.absoluteFill} pointerEvents="none">
             {empty !== '' && <Path d={empty} fill={c.hairline} />}
-            <AnimatedPath animatedProps={whole} fill={highColor} />
-            <AnimatedPath animatedProps={low} fill={lowColor} />
+            {/* Top layer first: each layer is the bar up to that stack, drawn in that stack's color. */}
+            {Array.from({ length: stride }, (_, k) => stride - 1 - k).map((j) => (
+              <Layer
+                key={j}
+                tw={tw}
+                scale={scale}
+                width={width}
+                stride={stride}
+                upto={j}
+                color={bars[0].stacks[j].color}
+              />
+            ))}
+            {avg && (
+              <>
+                <AnimatedPath animatedProps={line} stroke={c.ink} strokeWidth={1.25} strokeDasharray="3 3" />
+              </>
+            )}
           </Svg>
         )}
         <DayTaps
@@ -324,9 +534,9 @@ function MiniBars({
           can={(i) => bars[i].day <= now}
           onOpen={(i) => open(bars[i])}
           hint={
-            bars[0]?.days === 1
-              ? 'Swipe up or down to choose a day, double tap to open it'
-              : 'Swipe up or down to choose a week, double tap to show it'
+            weekly
+              ? 'Swipe up or down to choose a week, double tap to show it'
+              : 'Swipe up or down to choose a day, double tap to open it'
           }
           label={(i) => {
             const b = bars[i];
@@ -339,36 +549,103 @@ function MiniBars({
           }}
         />
       </View>
+      <View style={{ height: 20 }} importantForAccessibility="no-hide-descendants" accessibilityElementsHidden>
+        {width > 0 &&
+          bars.map((b, i) => {
+            if (i % every !== 0) return null;
+            const current = b.day <= today && today < addDays(b.day, b.days);
+            const w = named ? Math.max(bw, 28) : 52;
+            return (
+              <Text
+                key={b.day}
+                variant="caption"
+                weight={current ? 700 : 400}
+                figures
+                color={current ? c.ink : c.secondary}
+                numberOfLines={1}
+                style={{
+                  position: 'absolute',
+                  top: 3,
+                  left: Math.min(Math.max(named ? i * slot + bw / 2 - w / 2 : i * slot, 0), width - w),
+                  width: w,
+                  textAlign: named ? 'center' : 'left',
+                }}
+              >
+                {named
+                  ? new Date(b.day).toLocaleDateString([], { weekday: 'narrow' })
+                  : new Date(b.day).toLocaleDateString([], { month: 'short', day: 'numeric' })}
+              </Text>
+            );
+          })}
+      </View>
+      {keys && (
+        <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 14, paddingTop: 2 }}>
+          {keys.map((k) => (
+            <View key={k.title} style={{ flexDirection: 'row', alignItems: 'center', gap: 5 }}>
+              <View style={{ width: 10, height: 10, borderRadius: 3, backgroundColor: k.color }} />
+              <Text variant="caption" tone="secondary">
+                {k.title}
+              </Text>
+            </View>
+          ))}
+        </View>
+      )}
     </View>
   );
 }
 
 const AnimatedPath = Reanimated.createAnimatedComponent(Path);
 
+/** One layer of a small chart's bars: each bar from the bottom up to stack `upto`, as one path. */
+function Layer({
+  tw,
+  scale,
+  width,
+  stride,
+  upto,
+  color,
+}: {
+  tw: SharedTween;
+  scale: SharedTween;
+  width: number;
+  stride: number;
+  upto: number;
+  color: string;
+}) {
+  const props = useAnimatedProps(() => ({ d: barsPath(mixed(tw), mixed(scale)[0], width, stride, upto) }));
+  return <AnimatedPath animatedProps={props} fill={color} />;
+}
+
 /**
- * A small chart's bars as one path, from [low, high] pairs: `whole` is each bar's full height (drawn in the top
- * stack's color), `low` the bottom stack over it. Rounded like a tile's corners, at most 3 points.
+ * A small chart's bars as one path, from each bar's `stride` stacks: every bar from the bottom to the top of stack
+ * `upto`. Rounded like a tile's corners, at most 3 points: at the bottom always, at the top only where nothing is
+ * stacked over it.
  */
-function barsPath(v: number[], max: number, width: number, part: 'whole' | 'low') {
+function barsPath(v: number[], max: number, width: number, stride: number, upto: number) {
   'worklet';
-  const n = Math.floor(v.length / 2);
+  const n = Math.floor(v.length / stride);
   if (n === 0 || !(max > 0)) return 'M0 0';
   const gap = n > 20 ? 2 : n > 10 ? 4 : 6;
   const w = (width - gap * (n - 1)) / n;
   let d = '';
   for (let i = 0; i < n; i++) {
-    const a = Math.max(0, v[i * 2]);
-    const b = Math.max(0, v[i * 2 + 1]);
-    const total = a + b;
-    if (!(total > 0)) continue;
+    let total = 0;
+    let part = 0;
+    let above = 0;
+    for (let k = 0; k < stride; k++) {
+      const x = Math.max(0, v[i * stride + k]);
+      total += x;
+      if (k <= upto) part += x;
+      else above += x;
+    }
+    if (!(total > 0) || !(part > 0)) continue;
     const full = Math.max(Math.min(3, total * 1000), (total / max) * MINI_HEIGHT);
-    const h = part === 'whole' ? full : (a / total) * full;
+    const h = (part / total) * full;
     if (h < 0.25) continue;
     const x = i * (w + gap);
     const y = MINI_HEIGHT - h;
     const r = Math.min(3, w / 2, h / 2);
-    // Rounded at the top for the whole bar; the bottom stack is rounded at the bottom only when it's all there is.
-    const rt = part === 'whole' || b <= 0 ? r : 0;
+    const rt = above <= 0 ? r : 0;
     d += `M${x} ${y + rt} Q${x} ${y} ${x + rt} ${y} H${x + w - rt} Q${x + w} ${y} ${x + w} ${y + rt} V${MINI_HEIGHT - r} Q${x + w} ${MINI_HEIGHT} ${x + w - r} ${MINI_HEIGHT} H${x + r} Q${x} ${MINI_HEIGHT} ${x} ${MINI_HEIGHT - r} Z `;
   }
   return d || 'M0 0';
