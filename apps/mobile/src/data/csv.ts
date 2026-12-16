@@ -1,6 +1,7 @@
 // Every entry as CSV, in the original Swift app's column order, so
 // imports of the first nine columns keep working. Times are ISO 8601 with their offset, as the clock read where each
-// entry was logged (its `zone`, named in the last column; home's for one saved before zones were kept).
+// entry was logged (its `zone`, in the last column). One saved before zones were kept reads in home time, and its
+// zone column is empty: it never recorded one.
 import { firstSide, sideSeconds } from './model';
 import type { MilkBag } from './milkBags';
 import type { Entry } from './schema';
@@ -75,7 +76,7 @@ export function toCSV(
         by(f),
         '',
         '',
-        zoneOf(f) ?? '',
+        f.zone ?? '',
       ),
     );
   }
@@ -110,7 +111,7 @@ export function toCSV(
         by(d),
         '',
         '',
-        zoneOf(d) ?? '',
+        d.zone ?? '',
       ),
     );
   }
@@ -162,7 +163,7 @@ export function toCSV(
         by(e),
         '',
         e.kind === 'other' ? esc(e.name) : '',
-        zone ?? '',
+        e.zone ?? '',
       ),
     );
   }

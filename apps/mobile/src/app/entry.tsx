@@ -169,7 +169,6 @@ function Body({ e, log, now }: { e: Entry; log: Entry[]; now: number }) {
         </View>
         <Text variant="subheadline" tone="secondary" figures>
           {D.when(e, now)}
-          {otherZone(e) ? ` ${shortZone(otherZone(e)!, instantOf(e))}` : ''}
           {e.loggedByName ? ` · logged by ${e.loggedByName}` : ''}
         </Text>
       </View>

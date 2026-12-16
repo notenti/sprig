@@ -325,7 +325,7 @@ The full tour of what Sprig does, screen by screen. The [README](../README.md) h
   clock ("Mia's on London time · 8:40 AM there"). **Home time zone** (Settings › Display › Time zone) is where the
   phone first ran this; away from home it offers "Set to …" after a move. Entries saved before zones were kept read in
   home time. The editor picks an entry's times on its own clock. Export writes each time with its own offset and a
-  `zone` column. Widgets show the phone's own clock.
+  `zone` column (empty for an entry saved before zones were kept). Widgets show the phone's own clock.
 - **Appearance**: Settings › Display › Appearance, System (follows the phone), Light, Dark or Midnight, on
   each phone.
 - **Midnight**: for a dark nursery at night. A black background (OLED pixels off), warm parchment text

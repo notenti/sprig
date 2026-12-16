@@ -47,6 +47,8 @@ import { useKeyboardRoom } from '../ui/keyboard';
 import { haptic } from '../ui/haptics';
 import { usePalette, useReduceMotion, SPACE } from '../ui/theme';
 import { ENDED_MS, FOLD_AWAY_MS, FoldAway } from '../ui/unfold';
+import { entryTime } from '../data/zone';
+import type { Entry } from '../data/schema';
 
 export default function Today() {
   const c = usePalette();
@@ -71,6 +73,10 @@ export default function Today() {
       lastPeeEntry: lastPee(log),
       lastPee: lastPee(log)?.at,
       lastPoop: lastPoop(log)?.at,
+      lastDiaper: [lastPee(log), lastPoop(log)].reduce<Entry | undefined>(
+        (a, e) => (e && (!a || e.at > a.at) ? e : a),
+        undefined,
+      ),
       toilet: toiletRow(log, now),
       counts: dayCounts(today),
     };
@@ -267,6 +273,7 @@ export default function Today() {
               runningBottle={t.runningBottle}
               lastPee={t.lastPee}
               lastPoop={t.lastPoop}
+              diaperAt={t.lastDiaper ? entryTime(t.lastDiaper) : undefined}
               potty={t.toilet.training ? { lastPee: t.lastPeeEntry } : null}
               dueAt={feedReminder.on ? (feedDue(log, feedReminder)?.at ?? null) : null}
             />

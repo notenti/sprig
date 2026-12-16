@@ -107,6 +107,16 @@ export function DayList({
   };
   const partOf = (i: Item) => (i.entry.at < day ? 0 : partOfTime(i.start));
 
+  // Where the clocks changed between one entry and the next (a flight, or a partner somewhere else): a line says so.
+  const changes = useMemo(() => {
+    const out = new Map<string, { zone: string; ms: number }>();
+    model.items.forEach((item, i) => {
+      const change = i > 0 ? clockChange(model.items[i - 1].entry, item.entry) : null;
+      if (change) out.set(item.entry.id, change);
+    });
+    return out;
+  }, [model.items]);
+
   // The rows in order, with the tray's lines put in at their slots; a part never goes back to an earlier one.
   const lines = useMemo(() => {
     const out: Line[] = [];
@@ -139,13 +149,15 @@ export function DayList({
       out.push({ ...l, part: last });
     };
     model.items.forEach((item, i) => {
+      // Where the clocks went back, the parts of the day can start again ("Morning" after "Afternoon").
+      if (changes.has(item.entry.id)) last = 0;
       extra.forEach((l, k) => slots[k] === i && push(l, partOfTime(l.type === 'row' ? 0 : l.at)));
       push({ type: 'row', key: item.entry.id, item, part: 0 }, partOf(item));
     });
     extra.forEach((l, k) => slots[k] >= model.items.length && push(l, partOfTime(l.type === 'row' ? 0 : l.at)));
     return out;
     // eslint-disable-next-line react-hooks/exhaustive-deps -- partOf and partOfTime only read `day`.
-  }, [model.items, adding?.lines, adding?.draft, day]);
+  }, [model.items, adding?.lines, adding?.draft, day, changes]);
 
   // The tray measures the lines when a carry starts: tell it what they are, in order.
   useEffect(() => {
@@ -157,16 +169,6 @@ export function DayList({
       })),
     );
   }, [adding, lines]);
-
-  // Where the clocks changed between one entry and the next (a flight, or a partner somewhere else): a line says so.
-  const changes = useMemo(() => {
-    const out = new Map<string, { zone: string; ms: number }>();
-    model.items.forEach((item, i) => {
-      const change = i > 0 ? clockChange(model.items[i - 1].entry, item.entry) : null;
-      if (change) out.set(item.entry.id, change);
-    });
-    return out;
-  }, [model.items]);
 
   const fresh = useFresh(
     model.items.map((i) => i.entry.id),
