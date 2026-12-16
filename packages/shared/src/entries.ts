@@ -65,7 +65,7 @@ export const BOTTLE_CONTENTS = ['breastMilk', 'formula'] as const;
 export const TEMPERATURE_METHODS = ['rectal', 'armpit', 'ear', 'forehead'] as const;
 export const BABY_SEXES = ['girl', 'boy'] as const;
 /** A baby's own color, for the mark beside their name (never a button or tile: those keep their family's color). */
-export const BABY_COLORS = ['sun', 'coral', 'sand', 'rose', 'mint', 'lilac'] as const;
+export const BABY_COLORS = ['lilac', 'rose', 'slate', 'sand'] as const;
 export const SLEEP_PLACES = ['crib', 'bassinet', 'bed', 'arms', 'carrier', 'stroller', 'car'] as const;
 /** How a sleep went: settled, fussy, or woke a lot. */
 export const SLEEP_QUALITIES = ['settled', 'fussy', 'wokeOften'] as const;

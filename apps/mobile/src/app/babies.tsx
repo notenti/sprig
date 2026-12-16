@@ -116,7 +116,7 @@ function ColorPick({ baby }: { baby: Baby }) {
       <Text variant="footnote" tone="secondary">
         Their initial on it marks {baby.name || 'this baby'} beside their name, so twins are told apart at a glance.
       </Text>
-      <View style={{ flexDirection: 'row', justifyContent: 'space-between', paddingTop: SPACE.near }}>
+      <View style={{ flexDirection: 'row', gap: SPACE.group, paddingTop: SPACE.near }}>
         {BABY_COLORS.map((color) => {
           const on = color === baby.color;
           return (
@@ -149,12 +149,10 @@ function ColorPick({ baby }: { baby: Baby }) {
 }
 
 const COLOR_NAMES: Record<BabyColor, string> = {
-  sun: 'Sun',
-  coral: 'Coral',
-  sand: 'Sand',
-  rose: 'Rose',
-  mint: 'Mint',
   lilac: 'Lilac',
+  rose: 'Rose',
+  slate: 'Slate',
+  sand: 'Sand',
 };
 
 /** How the birth fell against the due date, counted in calendar days: "1 week early", "6 days late", "On the due date". */

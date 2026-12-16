@@ -47,7 +47,8 @@ export function BabyList() {
     <View>
       {babies.length > 1 && (
         <Text variant="subheadline" tone="secondary" style={{ paddingBottom: SPACE.part }}>
-          Each baby has its own log. This phone shows the one with the check; Today’s title switches between them.
+          Each baby’s feeds, diapers and sleep are kept apart. This phone shows the one with the check; Today’s title
+          switches between them, and twins born the same day show together.
         </Text>
       )}
       {babies.map((b, i) => {

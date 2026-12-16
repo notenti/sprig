@@ -38,7 +38,6 @@ import { haptic } from '../../ui/haptics';
 import { Press } from '../../ui/press';
 import { PRESS_SCALE } from '../../ui/physics';
 import { Icon, sideColor, solid, Text, TILE, usePalette, SPACE } from '../../ui/theme';
-import { FoldAway } from '../../ui/unfold';
 import { tint } from '../../ui/palette';
 import { BabyMark } from '../babies/BabyMark';
 import { babyTitle } from '../babies/BabySwitcher';
@@ -450,7 +449,7 @@ function FeedTile({ baby, title, feed, now }: { baby: Baby; title: string; feed:
   const [open, setOpen] = useState(false);
   useEffect(() => {
     if (!open) return;
-    const t = setTimeout(() => setOpen(false), 5000);
+    const t = setTimeout(() => setOpen(false), 10_000);
     return () => clearTimeout(t);
   }, [open, feed]);
   const side = runningSide(feed);
@@ -462,7 +461,7 @@ function FeedTile({ baby, title, feed, now }: { baby: Baby; title: string; feed:
       <View
         style={{
           flex: 1,
-          minHeight: 112,
+          minHeight: FEED_TILE,
           borderRadius: TILE,
           backgroundColor: tint(color),
           padding: SPACE.near,
@@ -541,7 +540,7 @@ function FeedTile({ baby, title, feed, now }: { baby: Baby; title: string; feed:
       }}
       style={{
         flex: 1,
-        minHeight: 112,
+        minHeight: FEED_TILE,
         borderRadius: TILE,
         borderWidth: 2,
         borderColor: paused ? 'transparent' : color,
@@ -570,6 +569,10 @@ function FeedTile({ baby, title, feed, now }: { baby: Baby; title: string; feed:
     </Press>
   );
 }
+
+/** Both faces of a feeding tile (the clock, and held: other side and Done) are this tall, so holding one never moves
+ *  the row. */
+const FEED_TILE = 144;
 
 const clockFor = (seconds: number) => {
   const t = Math.max(0, Math.floor(seconds));
@@ -664,36 +667,34 @@ export function TogetherDiaper({ babies }: { babies: Baby[] }) {
           </View>
         ))}
       </View>
-      <FoldAway gone={!logged}>
-        {logged && (
-          <View
-            style={{
-              flexDirection: 'row',
-              alignItems: 'center',
-              gap: SPACE.near,
-              paddingTop: SPACE.inset,
+      {logged && (
+        <View
+          style={{
+            flexDirection: 'row',
+            alignItems: 'center',
+            gap: SPACE.near,
+            paddingTop: SPACE.inset,
+          }}
+        >
+          <Icon name="check" text="subheadline" />
+          <Text variant="subheadline" weight={600} style={{ flex: 1 }} accessibilityLiveRegion="polite">
+            {logged.kind === 'both' ? 'Pee + poop' : logged.kind === 'pee' ? 'Pee' : 'Poop'} for {logged.title}
+          </Text>
+          <LineButton
+            compact
+            onPress={() => {
+              haptic.undo();
+              forBaby(logged.babyId, () => Tracker.remove(logged.id));
+              setLogged(null);
             }}
+            accessibilityLabel={`Undo the diaper for ${logged.title}`}
           >
-            <Icon name="check" text="subheadline" />
-            <Text variant="subheadline" weight={600} style={{ flex: 1 }} accessibilityLiveRegion="polite">
-              {logged.kind === 'both' ? 'Pee + poop' : logged.kind === 'pee' ? 'Pee' : 'Poop'} for {logged.title}
+            <Text variant="subheadline" weight={600}>
+              Undo
             </Text>
-            <LineButton
-              compact
-              onPress={() => {
-                haptic.undo();
-                forBaby(logged.babyId, () => Tracker.remove(logged.id));
-                setLogged(null);
-              }}
-              accessibilityLabel={`Undo the diaper for ${logged.title}`}
-            >
-              <Text variant="subheadline" weight={600}>
-                Undo
-              </Text>
-            </LineButton>
-          </View>
-        )}
-      </FoldAway>
+          </LineButton>
+        </View>
+      )}
     </View>
   );
 }

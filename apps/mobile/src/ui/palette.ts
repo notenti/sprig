@@ -154,35 +154,14 @@ export function pressedSolid(c: Palette, color: string): string {
 
 /**
  * Each baby's own color, for their mark (`BabyMark`: their initial on it) beside their name and their line on a
- * chart that compares twins: never a button, tile or badge, which keep their family's color. The defaults go in
- * order (sun, then coral), the pair that stays furthest apart for colorblind parents (Machado deutan, protan and
- * tritan, ΔE in Lab); the initial on the mark tells twins apart where color can't.
+ * chart that compares twins: never a button, tile or badge, which keep their family's color. No green or orange, which
+ * are the left and right sides (and sit beside a twin's name as "left next"); the defaults go in order (lilac, then
+ * rose). The initial on the mark tells twins apart where color can't.
  */
 const BABY_HUES = {
-  light: {
-    sun: '#D99A00',
-    coral: '#E0604F',
-    sand: '#B8946A',
-    rose: '#E58FAE',
-    mint: '#3DBE8B',
-    lilac: '#9B7FD4',
-  },
-  dark: {
-    sun: '#F2C14E',
-    coral: '#FF8A78',
-    sand: '#D9B88E',
-    rose: '#F4A9C4',
-    mint: '#6FDCAE',
-    lilac: '#B9A2F0',
-  },
-  midnight: {
-    sun: '#C9A050',
-    coral: '#D27F6E',
-    sand: '#B59A78',
-    rose: '#C98FA6',
-    mint: '#6FB896',
-    lilac: '#A493CC',
-  },
+  light: { lilac: '#8A6FCC', rose: '#D9789C', slate: '#5D6B78', sand: '#A8855C' },
+  dark: { lilac: '#B9A2F0', rose: '#F4A9C4', slate: '#A9B6C2', sand: '#D9B88E' },
+  midnight: { lilac: '#A493CC', rose: '#C98FA6', slate: '#8E98A0', sand: '#B59A78' },
 } as const;
 
 export type BabyHue = keyof (typeof BABY_HUES)['light'];
