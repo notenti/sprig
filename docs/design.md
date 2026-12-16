@@ -7,7 +7,7 @@ rounded sans by Josh Puckett, for all text, hairlines between sections instead o
 symbols instead of emoji. The palette ("Clear sight") takes its hues from Okabe and Ito's set for
 color blindness, and color goes by family, wherever it shows up: green for the left side, orange for the
 right, pink for bottles and the rest of feeding (pumping, solids), blue for pee, brown for poop, violet for a
-diaper or the potty, navy for sleep and teal for care and play (tummy time, bath). Health, actions and a running
+diaper or the potty, deep blue for sleep and aqua for care and play (tummy time, bath). Health, actions and a running
 timer are ink, so a color always means the same thing. Glyphs themselves are ink; the color is the round badge
 behind them. (Until December 2026 only six things had a color; History's sleep and care charts read as black and
 gray, so the families were added, each pair checked against color-blindness simulations.) The main

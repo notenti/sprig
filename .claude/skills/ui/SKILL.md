@@ -14,16 +14,16 @@ font family or an `rgba()` in a screen. Glyphs: follow the `icons` skill.
 
 ## 1. Color says what a thing is, by family
 
-| Color  | Means                                            | Palette key |
-| ------ | ------------------------------------------------ | ----------- |
-| Green  | the left side                                    | `pine`      |
-| Orange | the right side                                   | `amber`     |
-| Pink   | bottle, and the rest of feeding: pumping, solids | `heather`   |
-| Blue   | pee                                              | `rain`      |
-| Brown  | poop                                             | `bark`      |
-| Violet | a diaper or the potty (the act)                  | `iris`      |
-| Navy   | sleep                                            | `dusk`      |
-| Teal   | care and play: tummy time, bath                  | `tide`      |
+| Color     | Means                                                        | Palette key |
+| --------- | ------------------------------------------------------------ | ----------- |
+| Green     | the left side                                                | `pine`      |
+| Orange    | the right side                                               | `amber`     |
+| Pink      | bottle, and the rest of feeding: pumping, solids             | `heather`   |
+| Blue      | pee                                                          | `rain`      |
+| Brown     | poop                                                         | `bark`      |
+| Violet    | a diaper or the potty (the act)                              | `iris`      |
+| Deep blue | sleep (a true blue, kept clear of pee and iris)              | `dusk`      |
+| Aqua      | care and play: tummy time, bath (lighter than pine and rain) | `tide`      |
 
 Health (medicine, temperature, growth, vaccines, questions), actions, a running timer, navigation and settings
 are ink. A running sleep's card on Today stays ink, like every running timer. The keys `moss`, `berry` and `clay`
@@ -34,11 +34,13 @@ poop color, and a both diaper is those two together (the pee-then-poop split on 
 is ink. The fever and poop-color warnings stay as they are (`CLAUDE.md` › Data rules).
 
 **Glyphs are ink.** In rows, lists, the + sheet, Shortcuts and the since strip, a glyph is drawn in ink and its
-color is the round badge behind it (`tint(color)`, `EntryBadge`, `kindColor`). Only a big colored tile keeps its
+color is the round badge behind it (`badge(c, color)`, `EntryBadge`, `kindColor`). A badge is stronger than
+`tint` (each palette's `badgeAlpha`, strongest in dark): with the glyph ink, the badge alone says what it is. Only a big colored tile keeps its
 glyph in the tile's color (Today's Feed and Diaper blocks, a diaper editor's pick buttons, Bedside).
 
 The hues were chosen so every pair stays apart for colorblind parents (Machado simulations of deutan, protan and
-tritan, ΔE in Lab): a gold for sleep was tried and dropped, as it all but matched the right side's orange. Check a
+tritan, ΔE in Lab): a gold for sleep was tried and dropped, as it all but matched the right side's orange, and a
+first navy and teal were dropped in the simulator (teal read as left green and pee, navy went violet in dark). Check a
 new color the same way before adding one; past about nine hues, colors stop meaning anything.
 
 Use a color only where the thing itself is shown: its button, its count, its badge, its bar in a

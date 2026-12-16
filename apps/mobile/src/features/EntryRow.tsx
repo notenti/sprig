@@ -6,7 +6,7 @@ import { time } from '../data/format';
 import { diaperKind } from '../data/model';
 import type { Entry } from '../data/schema';
 import { DiaperGlyph } from '../ui/components';
-import { tint } from '../ui/palette';
+import { badge } from '../ui/palette';
 import { Icon, kindColor, Text, usePalette, type GlyphFit } from '../ui/theme';
 
 /** Opens an entry's editor, over the detail sheet when it comes from there, so Cancel and Save go back to it. */
@@ -59,7 +59,7 @@ export function EntryBadge({ e, size = 44 }: { e: Entry; size?: number }) {
         borderRadius: size / 2,
         alignItems: 'center',
         justifyContent: 'center',
-        backgroundColor: color ? tint(color) : c.wash,
+        backgroundColor: color ? badge(c, color) : c.wash,
       }}
     >
       <EntryGlyph e={e} role="lead" text={size < 44 ? 'subheadline' : 'body'} />

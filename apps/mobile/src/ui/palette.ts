@@ -16,9 +16,9 @@ export type Palette = {
   heather: string;
   /** Diaper and potty: the act, not what came of it (that's rain and bark). */
   iris: string;
-  /** Sleep: night navy. */
+  /** Sleep: a deep true blue (lighter in dark), kept clear of pee's sky blue and iris's violet. */
   dusk: string;
-  /** Care and play (tummy time, bath): teal. */
+  /** Care and play (tummy time, bath): aqua, lighter than pine and rain so it isn't read as either. */
   tide: string;
   clay: string;
   ink: string;
@@ -31,6 +31,8 @@ export type Palette = {
   hairline: string;
   /** Dims the screen behind the menu drawer. */
   scrim: string;
+  /** How strongly a badge's color shows behind its ink glyph (two hex digits of alpha): see `badge`. */
+  badgeAlpha: string;
   /** Midnight: no solid color blocks, so nothing lights a dark room (see `solid` in theme.tsx). */
   night: boolean;
 };
@@ -44,8 +46,8 @@ export const light: Palette = {
   bark: '#6E5540',
   heather: '#A8457F',
   iris: '#4E388A',
-  dusk: '#0F3D66',
-  tide: '#00606A',
+  dusk: '#1E40B8',
+  tide: '#0096B4',
   clay: '#15181C',
   ink: '#15181C',
   secondary: '#5E656D',
@@ -55,6 +57,7 @@ export const light: Palette = {
   wash: '#F2F3F4',
   hairline: '#DFE2E5',
   scrim: '#15181C59',
+  badgeAlpha: '3D',
   night: false,
 };
 
@@ -67,8 +70,8 @@ export const dark: Palette = {
   bark: '#C4A182',
   heather: '#EE8FC6',
   iris: '#CFBCFF',
-  dusk: '#6670FF',
-  tide: '#2D8AB2',
+  dusk: '#7088FF',
+  tide: '#7FDDE6',
   clay: '#F1F3F5',
   ink: '#F1F3F5',
   secondary: '#A3AAB2',
@@ -78,6 +81,7 @@ export const dark: Palette = {
   wash: '#1F2328',
   hairline: '#2F343A',
   scrim: '#000000A6',
+  badgeAlpha: '59',
   night: false,
 };
 
@@ -97,8 +101,8 @@ export const midnight: Palette = {
   bark: '#B09378',
   heather: '#C98AB0',
   iris: '#B7ABE0',
-  dusk: '#8C90D8',
-  tide: '#5A9FB3',
+  dusk: '#6A84E6',
+  tide: '#70B0B8',
   clay: '#CDB896',
   ink: '#CDB896',
   secondary: '#968670',
@@ -108,11 +112,19 @@ export const midnight: Palette = {
   wash: '#16130F',
   hairline: '#2A241C',
   scrim: '#000000B3',
+  badgeAlpha: '4D',
   night: true,
 };
 
 /** A soft fill in a woodland color, for controls and selected states (Theme.tint). */
 export const tint = (hex: string, pressed = false) => hex + (pressed ? '3D' : '21');
+
+/**
+ * The circle behind an ink glyph (an entry row, a Shortcut, the + sheet), in its family's color. Stronger than
+ * `tint`: with the glyph ink, the circle alone says what a thing is, and a `tint`-strength wash read as grey,
+ * above all on a dark page.
+ */
+export const badge = (c: Palette, hex: string) => hex + c.badgeAlpha;
 
 /** A color at `alpha` laid over `under`, as one opaque color: it looks the same as the see-through one, but hides
  *  what's drawn behind it (a chart's average line behind its quieter bars). */

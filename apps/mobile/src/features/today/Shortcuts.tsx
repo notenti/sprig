@@ -21,7 +21,7 @@ import type { Entry, EventEntry } from '../../data/schema';
 import { isTimerKind, removeShortcut, tapShortcut, setShortcutOrder, type ShortcutKind } from '../../data/shortcuts';
 import { Hairline, PillButton, SectionHead, useNow } from '../../ui/components';
 import { Icon, kindColor, solid, Text, TILE, usePalette } from '../../ui/theme';
-import { tint } from '../../ui/palette';
+import { badge } from '../../ui/palette';
 import { kindCaption } from './Upcoming';
 
 export const SHORTCUTS_TITLE = 'Shortcuts';
@@ -66,7 +66,7 @@ export function TileFace({ kind, log, editing }: { kind: ShortcutKind; log: Entr
           width: 32,
           height: 32,
           borderRadius: 16,
-          backgroundColor: kindColor(c, kind) ? tint(kindColor(c, kind)!) : c.paper,
+          backgroundColor: kindColor(c, kind) ? badge(c, kindColor(c, kind)!) : c.paper,
           alignItems: 'center',
           justifyContent: 'center',
         }}
