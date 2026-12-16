@@ -1,6 +1,6 @@
 ---
 name: ui
-description: Sprig's UI design system (Clear sight): which things get color, solid vs tinted vs wash vs outline, section headings, tiles, entry rows, type, spacing, Midnight, and how things reveal more (they unfold in place). Use before building or restyling any screen, sheet, row, button or widget in apps/mobile, and when reviewing whether a piece of UI fits.
+description: Sprig's UI design system (Clear sight): which things get color, solid vs tinted vs wash vs outline, section headings, spacing tokens, tiles, entry rows, type, Midnight, and how things reveal more (they unfold in place). Use before building or restyling any screen, sheet, row, button or widget in apps/mobile, and when reviewing whether a piece of UI fits.
 ---
 
 # Sprig's UI
@@ -67,8 +67,8 @@ returns a strong tint instead, so no block of color lights a dark room.
 
 ## 3. Screens are sections, separated by hairlines, not cards
 
-A section is `<Hairline />`, about 18 pt of space, then `SectionHead` (exported from
-`src/features/today/Upcoming.tsx`), then its content.
+A section is `<Hairline />`, `SPACE.section` (20) of space, then `SectionHead` (exported from
+`src/features/today/Upcoming.tsx`), then its content, then `SPACE.section` again before the next hairline.
 
 - `SectionHead`: the title in `title2` weight 700, with an optional one-line sub in `subheadline`
   secondary that says the section's state in words ("Last fed at 7:23 PM", "Not logged yet",
@@ -80,10 +80,42 @@ A section is `<Hairline />`, about 18 pt of space, then `SectionHead` (exported 
 - Settings-like pages use `src/features/settings/Page.tsx`; sheets use
   `src/features/editor/Form.tsx` (header plus scroll view, nothing around them).
 
+### Spacing: closer means it belongs together
+
+Every padding, margin and gap is a token from `src/ui/space.ts` (through `SPACE` in `theme.tsx`), all multiples
+of 4. Never write a number for space: `npm test` (`scripts/space.mts`) fails on one. Pick the token by how
+closely the two things belong together, not by what looks right on its own (Gestalt's proximity): the eye groups
+what sits close, so the space has to say the same thing as the structure.
+
+| Token     | pt  | Between                                                                                                                         |
+| --------- | --- | ------------------------------------------------------------------------------------------------------------------------------- |
+| `part`    | 4   | pieces of one thing: a title and its sub line, a glyph and its word, a label and its field                                      |
+| `near`    | 8   | things that belong together: tiles, chips and buttons side by side, a note under what it's about, a small pill's top and bottom |
+| `inset`   | 12  | inside a control or row: a button's or field's padding, a row's top and bottom, a badge and its row's words                     |
+| `group`   | 16  | groups inside one section, and a tile's or pill's sides                                                                         |
+| `section` | 20  | each side of a section's hairline                                                                                               |
+| `screen`  | 20  | the screen's left and right edge                                                                                                |
+| `apart`   | 24  | a new part of a page with no hairline (the space alone splits it off), and a sheet's title from its top                         |
+| `end`     | 32  | under the last thing on a page                                                                                                  |
+
+- **Nesting steps outwards.** The space inside a thing is always smaller than the space around it: a tile's
+  glyph and word (`part`) sit closer than the tile's padding (`group`), which is less than the gap that sets the
+  tile's group apart. If two things look like they belong to the wrong neighbour, the space is wrong, not the
+  layout.
+- **A hairline doubles the space.** A section is `section` on each side of its hairline, 40 in all, so a section
+  break is always more than twice anything inside a section. A page without hairlines uses `apart`, which is
+  still more than anything inside a group.
+- **One token per relationship, everywhere.** Two pills of the same kind get the same padding on every screen;
+  if they don't, one of them is wrong.
+- Not space: sizes (a 44 pt target, a 96 pt tile, a badge), corners and the marks inside a drawing (the sides bar's
+  2 pt seams, a tiny chart's bars). A drawing that lays out its own marks says so with a `/* drawn: … */` comment.
+- The PDF report's CSS uses the same tokens (`${SPACE.inset}px`). The iPhone widgets in `targets/widget/` still
+  keep their own numbers.
+
 ## 4. Tiles
 
 - Corner `TILE` (16) for tiles, `CORNER` (10) for ordinary buttons and segmented tracks, a full
-  circle for badges. Tiles in a row have an 8 pt gap.
+  circle for badges. Tiles in a row are `SPACE.near` (8) apart.
 - Big tap tiles are at least 96 pt tall (the Feed block's, Pee and Poop); a secondary bar is
   52 pt (Both); nothing tappable is under 44 × 44.
 - A tile's label: glyph (`role="solo"` or `"lead"`) plus a short word, `title3` weight 600 for
@@ -95,8 +127,9 @@ A section is `<Hairline />`, about 18 pt of space, then `SectionHead` (exported 
 
 Like `TodayRow`: a 44 pt round badge (tint of the entry's color for pee, poop and bottle,
 otherwise wash) holding `EntryGlyph`; then the title in `subheadline` 600 and the detail in
-`footnote` secondary; the time at the right in `body` 600 with `figures`. Rows are 11 pt
-top and bottom, hairlines between them, and the whole row is the button.
+`footnote` secondary; the time at the right in `body` 600 with `figures`. The badge is `SPACE.inset` from the
+words, rows are `SPACE.inset` top and bottom, hairlines between them start under the words (`ROW_TEXT`), and the
+whole row is the button.
 
 A nursing feed adds its sides bar (pine and amber segments as long as each turn).
 
@@ -236,7 +269,8 @@ words and Midnight:
 1. Does each color stand for its family, and only where that thing is shown?
 2. Is there at most one solid per thing, and is it the tap people make most?
 3. Sections: hairline, `SectionHead` with a status sub, controls on the heading row?
-4. Targets 44 pt or more; main tiles 96 pt; corners `TILE`/`CORNER`?
+4. Targets 44 pt or more; main tiles 96 pt; corners `TILE`/`CORNER`; every space a `SPACE` token, chosen by how
+   closely the two things belong together?
 5. Rows: badge, title, detail, time on the right, hairlines between?
 6. Only palette keys, `Text` variants and `Icon` glyphs; no hex, emoji or system icons?
 7. Looked at in light, dark and Midnight, on iPhone and Android?

@@ -44,7 +44,7 @@ import { feedDue } from '../reminders/schedule';
 import { Hairline, useNow } from '../ui/components';
 import { useKeyboardRoom } from '../ui/keyboard';
 import { haptic } from '../ui/haptics';
-import { usePalette, useReduceMotion } from '../ui/theme';
+import { usePalette, useReduceMotion, SPACE } from '../ui/theme';
 import { ENDED_MS, FOLD_AWAY_MS, FoldAway } from '../ui/unfold';
 
 export default function Today() {
@@ -204,9 +204,9 @@ export default function Today() {
         keyboardShouldPersistTaps="handled"
         style={{ flex: 1, backgroundColor: c.paper }}
         contentContainerStyle={{
-          paddingTop: 4,
-          paddingHorizontal: 20,
-          paddingBottom: 32 + (Platform.OS === 'android' ? insets.bottom : 0) + keyboard,
+          paddingTop: SPACE.part,
+          paddingHorizontal: SPACE.screen,
+          paddingBottom: SPACE.end + (Platform.OS === 'android' ? insets.bottom : 0) + keyboard,
         }}
       >
         {timers.map((r) => {
@@ -214,7 +214,7 @@ export default function Today() {
           const undoable = ended && woke?.id === r.id ? woke : null;
           return part(
             <FoldAway gone={ended && !undoable}>
-              <View style={{ paddingTop: 8 }}>
+              <View style={{ paddingTop: SPACE.near }}>
                 <RunningTimer
                   running={r}
                   ended={ended}
@@ -234,7 +234,7 @@ export default function Today() {
           );
         })}
         {part(
-          <View style={{ paddingTop: 10, paddingBottom: 18 }}>
+          <View style={{ paddingTop: SPACE.inset, paddingBottom: SPACE.section }}>
             <SinceStrip
               activeFeed={t.active}
               lastFeed={t.lastFeed}
@@ -253,7 +253,7 @@ export default function Today() {
         {/* Each section under its heading, with a hairline above it. */}
         <Hairline />
         {part(
-          <View style={{ paddingVertical: 18 }}>
+          <View style={{ paddingVertical: SPACE.section }}>
             <FeedSection
               feed={t.active}
               lastFeed={t.lastFeed}
@@ -264,7 +264,7 @@ export default function Today() {
         )}
         <Hairline />
         {part(
-          <View style={{ paddingVertical: 18 }}>
+          <View style={{ paddingVertical: SPACE.section }}>
             <ToiletSection log={log} lead={t.toilet.lead} training={t.toilet.training} last={t.toilet.last} />
           </View>,
         )}

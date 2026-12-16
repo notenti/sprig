@@ -9,6 +9,7 @@ import { BabyList } from '../features/babies/BabyList';
 import { DateTimeField, Row, TextField } from '../features/editor/Form';
 import { SettingsPage } from '../features/settings/Page';
 import { ButtonLabel, LineButton, Segmented, Section } from '../ui/components';
+import { SPACE } from '../ui/space';
 
 export default function Babies() {
   const { current } = useBabies();
@@ -53,7 +54,7 @@ function Details() {
           </LineButton>
         )}
       </Row>
-      <View style={{ paddingTop: 10 }}>
+      <View style={{ paddingTop: SPACE.inset }}>
         <Segmented<BabySex>
           label="Sex, for the growth charts"
           value={sex ?? null}

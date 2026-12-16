@@ -4,7 +4,7 @@ import { MenuView } from '@react-native-menu/menu';
 import { router } from 'expo-router';
 import { View } from 'react-native';
 import { useBabies, type Baby } from '../../data/babies';
-import { Icon, Text, usePalette } from '../../ui/theme';
+import { Icon, Text, usePalette, SPACE } from '../../ui/theme';
 import { switchBaby } from './switchBaby';
 
 export const babyTitle = (b: Baby, i: number) => b.name || (i === 0 ? 'First baby' : `Baby ${i + 1}`);
@@ -42,9 +42,9 @@ export function BabySwitcher() {
           style={{
             flexDirection: 'row',
             alignItems: 'center',
-            gap: 6,
+            gap: SPACE.near,
             height: 32,
-            paddingHorizontal: 12,
+            paddingHorizontal: SPACE.inset,
             borderRadius: 16,
             backgroundColor: c.wash,
           }}

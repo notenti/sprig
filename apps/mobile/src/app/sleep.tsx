@@ -23,7 +23,7 @@ import { DateTimeField, Row } from '../features/editor/Form';
 import { LinkRow } from '../features/insights/charts';
 import { ScreenHeader, useHeaderDivider } from '../features/timeline/Clock';
 import { ButtonLabel, Choices, Hairline, LineButton, Section, useNow } from '../ui/components';
-import { Icon, Text, usePalette } from '../ui/theme';
+import { Icon, Text, usePalette, SPACE } from '../ui/theme';
 
 const MIN = 60_000;
 
@@ -53,8 +53,11 @@ export default function SleepPlanScreen() {
   return (
     <View style={{ flex: 1, backgroundColor: c.paper }}>
       <ScreenHeader divider={divider} title="Sleep plan" />
-      <ScrollView {...scrollProps} contentContainerStyle={{ paddingHorizontal: 20, paddingBottom: 40 }}>
-        <Text variant="subheadline" tone="secondary" style={{ paddingTop: 4 }}>
+      <ScrollView
+        {...scrollProps}
+        contentContainerStyle={{ paddingHorizontal: SPACE.screen, paddingBottom: SPACE.end }}
+      >
+        <Text variant="subheadline" tone="secondary" style={{ paddingTop: SPACE.part }}>
           Your targets, with anything you leave open filled in from {who}’s own sleep over the last {LOOK_BACK_DAYS}{' '}
           days. A plan to adjust, not a rule: check sleep questions with your pediatrician.
         </Text>
@@ -74,7 +77,7 @@ export default function SleepPlanScreen() {
           fallback={19 * 60 + 30}
           onChange={(bedtime) => set({ bedtime })}
         />
-        <View style={{ paddingVertical: 12, gap: 8 }}>
+        <View style={{ paddingVertical: SPACE.inset, gap: SPACE.near }}>
           <View style={{ flexDirection: 'row', alignItems: 'baseline' }}>
             <Text variant="body" style={{ flex: 1 }}>
               Naps a day
@@ -128,7 +131,7 @@ export default function SleepPlanScreen() {
                 />
               </View>
             ))}
-            <Text variant="footnote" tone="secondary" style={{ paddingTop: 12 }}>
+            <Text variant="footnote" tone="secondary" style={{ paddingTop: SPACE.inset }}>
               {[
                 `Wake windows of ${duration(plan.windowMin * 60)}, even through the day.`,
                 plan.from.napMin === 'baby'
@@ -210,7 +213,7 @@ function TimeTarget({
     );
   else
     control = (
-      <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
+      <View style={{ flexDirection: 'row', alignItems: 'center', gap: SPACE.near }}>
         <DateTimeField
           timeOnly
           value={day + value * MIN}
@@ -248,11 +251,14 @@ function PlanRow({
 }) {
   const c = usePalette();
   return (
-    <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12, paddingVertical: 11 }} accessible>
+    <View
+      style={{ flexDirection: 'row', alignItems: 'center', gap: SPACE.inset, paddingVertical: SPACE.inset }}
+      accessible
+    >
       <View style={{ alignItems: 'center' }}>
         <Icon name={glyph} role="lead" text="subheadline" color={muted ? c.secondary : c.ink} />
       </View>
-      <View style={{ flex: 1, gap: 2 }}>
+      <View style={{ flex: 1, gap: SPACE.part }}>
         <Text variant="subheadline" weight={muted ? 400 : 600}>
           {title}
         </Text>

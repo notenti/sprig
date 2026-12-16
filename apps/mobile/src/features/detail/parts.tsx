@@ -3,7 +3,7 @@
 import { useState } from 'react';
 import { View } from 'react-native';
 import { BarChart } from 'react-native-gifted-charts';
-import { font, POOP_SWATCH, sideColor, SIZES, Text, usePalette, useReduceMotion } from '../../ui/theme';
+import { font, POOP_SWATCH, sideColor, SIZES, Text, usePalette, useReduceMotion, SPACE } from '../../ui/theme';
 import { over } from '../../ui/palette';
 import * as D from './context';
 
@@ -15,17 +15,17 @@ export function FactGrid({ facts }: { facts: D.Fact[] }) {
       style={{
         flexDirection: 'row',
         flexWrap: 'wrap',
-        columnGap: 28,
-        rowGap: 12,
-        paddingVertical: 16,
+        columnGap: SPACE.apart,
+        rowGap: SPACE.inset,
+        paddingVertical: SPACE.group,
       }}
     >
       {facts.map((f) => (
-        <View key={f.label} accessible style={{ gap: 2 }}>
+        <View key={f.label} accessible style={{ gap: SPACE.part }}>
           <Text variant="footnote" tone="secondary">
             {f.label}
           </Text>
-          <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
+          <View style={{ flexDirection: 'row', alignItems: 'center', gap: SPACE.part }}>
             {f.swatch && (
               <View
                 style={{
@@ -50,9 +50,12 @@ export function FactGrid({ facts }: { facts: D.Fact[] }) {
 
 export function ContextRow({ row }: { row: D.ContextRow }) {
   return (
-    <View accessible style={{ flexDirection: 'row', alignItems: 'baseline', gap: 12, paddingVertical: 13 }}>
+    <View
+      accessible
+      style={{ flexDirection: 'row', alignItems: 'baseline', gap: SPACE.inset, paddingVertical: SPACE.inset }}
+    >
       <Text style={{ flex: 1 }}>{row.label}</Text>
-      <View style={{ alignItems: 'flex-end', gap: 1 }}>
+      <View style={{ alignItems: 'flex-end', gap: SPACE.part }}>
         <Text weight={600} figures>
           {row.value}
         </Text>
@@ -91,7 +94,7 @@ export function WeekBars({
   const maxValue = top > 0 ? top * 1.3 : 1;
   const day = chart.bars.find((b) => b.day === chart.highlight);
   return (
-    <View style={{ paddingTop: compact ? 14 : 28, gap: compact ? 6 : 10 }}>
+    <View style={{ paddingTop: compact ? SPACE.group : SPACE.apart, gap: SPACE.near }}>
       {/* The day's figure and the average are named beside the title, not in the chart: a label over the day's bar
           ran into taller bars beside it, and the average's sat on the first bars. */}
       {/* Where both don't fit on a line (a feed's open row), the figures go under the title, not the title's last word. */}
@@ -101,8 +104,8 @@ export function WeekBars({
           flexWrap: 'wrap',
           alignItems: 'baseline',
           justifyContent: 'space-between',
-          columnGap: 12,
-          rowGap: 2,
+          columnGap: SPACE.inset,
+          rowGap: SPACE.part,
         }}
       >
         <Text variant={compact ? 'footnote' : 'subheadline'} weight={600} tone="secondary">

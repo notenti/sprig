@@ -8,7 +8,7 @@ import { eventIsRunning } from '../data/model';
 import { isEventKind, type Entry } from '../data/schema';
 import { haptic } from '../ui/haptics';
 import { Press } from '../ui/press';
-import { Text } from '../ui/theme';
+import { Text, SPACE } from '../ui/theme';
 import { Unfold } from '../ui/unfold';
 import * as D from './detail/context';
 import { WeekBars } from './detail/parts';
@@ -100,7 +100,7 @@ function Whole({ e, log, now, inset }: { e: Entry; log: readonly Entry[]; now: n
   const footnote = D.footnote(e);
   const chart = D.weekChart(e, log as Entry[], now);
   return (
-    <View style={{ paddingLeft: inset, paddingBottom: 18, gap: 8 }}>
+    <View style={{ paddingLeft: inset, paddingBottom: SPACE.section, gap: SPACE.near }}>
       {rows.map((r) => (
         <Line key={r.label} left={r.label} right={r.value} />
       ))}

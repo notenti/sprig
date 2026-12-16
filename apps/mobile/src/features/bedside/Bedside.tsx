@@ -20,7 +20,7 @@ import * as Tracker from '../../data/tracker';
 import { ButtonLabel, LineButton, useNow } from '../../ui/components';
 import { haptic } from '../../ui/haptics';
 import { tint } from '../../ui/palette';
-import { Icon, MidnightScope, sideColor, solid, Text, TILE, usePalette, useReduceMotion } from '../../ui/theme';
+import { Icon, MidnightScope, sideColor, solid, Text, TILE, usePalette, useReduceMotion, SPACE } from '../../ui/theme';
 
 export function Bedside() {
   return (
@@ -55,15 +55,15 @@ function Screen() {
       style={{
         flex: 1,
         backgroundColor: c.paper,
-        paddingTop: insets.top + 8,
-        paddingBottom: insets.bottom + 16,
-        paddingHorizontal: 20,
+        paddingTop: insets.top + SPACE.near,
+        paddingBottom: insets.bottom + SPACE.group,
+        paddingHorizontal: SPACE.screen,
       }}
     >
       <View style={{ flexDirection: 'row', justifyContent: 'flex-end' }}>
         <LineButton
           onPress={close}
-          style={{ paddingHorizontal: 16 }}
+          style={{ paddingHorizontal: SPACE.group }}
           accessibilityLabel="Close bedside"
           accessibilityHint="Back to Today"
         >
@@ -106,7 +106,7 @@ function Figure({
   under: string;
 }) {
   return (
-    <View style={{ flex: 1, alignItems: 'center', justifyContent: 'center', gap: 4 }}>
+    <View style={{ flex: 1, alignItems: 'center', justifyContent: 'center', gap: SPACE.part }}>
       <Text variant="title3" weight={600} color={overColor} numberOfLines={1}>
         {over}
       </Text>
@@ -145,7 +145,7 @@ function Idle({ lastFeed, lastBottle }: { lastFeed: FeedEntry | undefined; lastB
       style={{ flex: 1 }}
     >
       <Figure over="Since feed" figure={at === undefined ? '—' : sinceFigure(at, now)} under={under} />
-      <View style={{ gap: 10 }}>
+      <View style={{ gap: SPACE.near }}>
         <View
           style={{
             height: 96,
@@ -156,7 +156,7 @@ function Idle({ lastFeed, lastBottle }: { lastFeed: FeedEntry | undefined; lastB
             flexDirection: 'row',
             alignItems: 'center',
             justifyContent: 'center',
-            gap: 10,
+            gap: SPACE.near,
           }}
         >
           <Icon name="play" role="lead" color={ink} />
@@ -194,7 +194,7 @@ function Feeding({ feed }: { feed: FeedEntry }) {
         figure={clock(totalSeconds(feed, now))}
         under={`Started ${time(feed.at)}`}
       />
-      <View style={{ flexDirection: 'row', gap: 8 }}>
+      <View style={{ flexDirection: 'row', gap: SPACE.near }}>
         <Big
           onPress={() => {
             Tracker.start(to);
@@ -267,7 +267,7 @@ function Big(p: {
         backgroundColor: p.background,
         alignItems: 'center',
         justifyContent: 'center',
-        gap: 6,
+        gap: SPACE.near,
       }}
     >
       <Icon name={p.glyph} role="solo" text="subheadline" color={p.color} />

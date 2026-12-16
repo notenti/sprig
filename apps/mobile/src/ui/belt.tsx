@@ -14,8 +14,9 @@ import Reanimated, {
 } from 'react-native-reanimated';
 import { SPRINGS } from './physics';
 import { scheduleOnRN } from 'react-native-worklets';
+import { SPACE } from './space';
 
-export const BELT_GAP = 8;
+export const BELT_GAP = SPACE.near;
 /**
  * The spring every arriving tile rides: about 6% over, settled in about 420 ms. It counts as done once a tile is within
  * about half a point of rest, not the default hair's breadth: the row takes taps again only when the belt is done, and

@@ -11,7 +11,7 @@ import type { Entry } from '../../data/schema';
 import { clockTime } from '../../data/sleep';
 import { Hairline, SectionHead } from '../../ui/components';
 import { mixed, type SharedTween, useSharedTween } from '../../ui/motion';
-import { Text, usePalette } from '../../ui/theme';
+import { Text, usePalette, SPACE } from '../../ui/theme';
 import { shortHour } from '../insights/charts';
 import { type Night, rhythm } from '../insights/rhythm';
 import { remember } from '../insights/cache';
@@ -63,7 +63,7 @@ export function PeriodRhythm({
     return (
       <>
         <SectionHead title="A typical day" />
-        <Text variant="footnote" tone="secondary" style={{ paddingBottom: 8 }}>
+        <Text variant="footnote" tone="secondary" style={{ paddingBottom: SPACE.near }}>
           Once two days are logged, they’re laid over one here.
         </Text>
       </>
@@ -88,7 +88,7 @@ export function PeriodRhythm({
           {width > 0 && <Marks wake={r.wakeUp} bed={r.bedtime} width={width} />}
         </View>
 
-        <View style={{ height: 16 }} />
+        <View style={{ height: SPACE.group }} />
         <Label title="Feeds, by the hour they start" note="A day on average" />
         <View style={{ height: FEEDS_H }} accessible accessibilityLabel={feedSummary(r.feeds)}>
           {width > 0 && (
@@ -119,7 +119,7 @@ export function PeriodRhythm({
               </Text>
             ))}
         </View>
-        <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 14, paddingTop: 6 }}>
+        <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: SPACE.inset, paddingTop: SPACE.near }}>
           <Key color={c.dusk} faded title="Asleep" />
           <Key color={c.pine} title="Left" />
           <Key color={c.amber} title="Right" />
@@ -127,9 +127,9 @@ export function PeriodRhythm({
         </View>
       </View>
 
-      <View style={{ height: 20 }} />
+      <View style={{ height: SPACE.section }} />
       <Hairline />
-      <View style={{ height: 18 }} />
+      <View style={{ height: SPACE.section }} />
       <Nights nights={r.nights} bed={r.bedtime} now={now} openDay={openDay} />
     </>
   );
@@ -400,13 +400,17 @@ function Line({
   });
   const dots = values.length <= 10;
   return (
-    <View style={{ paddingBottom: 12 }} importantForAccessibility="no-hide-descendants" accessibilityElementsHidden>
+    <View
+      style={{ paddingBottom: SPACE.inset }}
+      importantForAccessibility="no-hide-descendants"
+      accessibilityElementsHidden
+    >
       <View
         style={{
           flexDirection: 'row',
           justifyContent: 'space-between',
           alignItems: 'baseline',
-          paddingBottom: 4,
+          paddingBottom: SPACE.part,
         }}
       >
         <Text variant="subheadline" weight={600}>
@@ -476,7 +480,7 @@ function Line({
 
 function Label({ title, note }: { title: string; note: string }) {
   return (
-    <View style={{ paddingBottom: 6 }}>
+    <View style={{ paddingBottom: SPACE.near }}>
       <Text variant="subheadline" weight={600}>
         {title}
       </Text>
@@ -489,7 +493,7 @@ function Label({ title, note }: { title: string; note: string }) {
 
 function Key({ color, title, faded }: { color: string; title: string; faded?: boolean }) {
   return (
-    <View style={{ flexDirection: 'row', alignItems: 'center', gap: 5 }}>
+    <View style={{ flexDirection: 'row', alignItems: 'center', gap: SPACE.part }}>
       <View
         style={{
           width: 10,

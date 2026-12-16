@@ -16,7 +16,7 @@ import { HeaderIcon } from '../features/timeline/Clock';
 import { Turn } from '../ui/arrive';
 import { ButtonLabel, LineButton, Segmented } from '../ui/components';
 import { type Glyph } from '../ui/glyphs';
-import { Icon, solid, Text, usePalette } from '../ui/theme';
+import { Icon, solid, Text, usePalette, SPACE } from '../ui/theme';
 
 const MARK = {
   light: require('../../assets/splash-icon.png'),
@@ -54,9 +54,9 @@ export default function Welcome() {
       <View
         style={{
           flex: 1,
-          paddingTop: insets.top + 8,
-          paddingBottom: insets.bottom + 16,
-          paddingHorizontal: 20,
+          paddingTop: insets.top + SPACE.near,
+          paddingBottom: insets.bottom + SPACE.group,
+          paddingHorizontal: SPACE.screen,
         }}
       >
         {/* The baby step comes in from the right, and Back brings the first one in from the left. */}
@@ -75,7 +75,7 @@ function Choose({ onNew }: { onNew: () => void }) {
   const join = () => router.push({ pathname: '/settings/sharing', params: { join: '1' } });
   return (
     <>
-      <View style={{ flex: 1, justifyContent: 'center', alignItems: 'center', gap: 12 }}>
+      <View style={{ flex: 1, justifyContent: 'center', alignItems: 'center', gap: SPACE.inset }}>
         <Image
           source={scheme === 'dark' ? MARK.dark : MARK.light}
           style={{ width: 112, height: 112 }}
@@ -89,7 +89,7 @@ function Choose({ onNew }: { onNew: () => void }) {
           A simple baby tracker. Everything stays on this phone, and you don’t need an account.
         </Text>
       </View>
-      <View style={{ gap: 10 }}>
+      <View style={{ gap: SPACE.near }}>
         <LineButton look={{ kind: 'solid', color: c.ink }} onPress={onNew} style={{ minHeight: 52 }}>
           <Big title="Get started" color={solid(c, c.ink).ink} />
         </LineButton>
@@ -100,7 +100,7 @@ function Choose({ onNew }: { onNew: () => void }) {
         >
           <Big title="Join my partner" glyph="sync" />
         </LineButton>
-        <Text variant="footnote" tone="secondary" style={{ textAlign: 'center', paddingTop: 4 }}>
+        <Text variant="footnote" tone="secondary" style={{ textAlign: 'center', paddingTop: SPACE.part }}>
           To join, your partner sends you a code from their phone.
         </Text>
       </View>
@@ -146,12 +146,12 @@ function Baby({ onBack }: { onBack: () => void }) {
       <ScrollView
         keyboardShouldPersistTaps="handled"
         style={{ flex: 1 }}
-        contentContainerStyle={{ paddingTop: 16, paddingBottom: 24 }}
+        contentContainerStyle={{ paddingTop: SPACE.group, paddingBottom: SPACE.apart }}
       >
         <Text variant="largeTitle" weight={700} accessibilityRole="header">
           Your baby
         </Text>
-        <Text variant="body" tone="secondary" style={{ paddingTop: 8, paddingBottom: 20 }}>
+        <Text variant="body" tone="secondary" style={{ paddingTop: SPACE.near, paddingBottom: SPACE.section }}>
           For their age and the growth charts. You can skip this and add it later in Baby › Details.
         </Text>
         <TextField
@@ -171,7 +171,7 @@ function Baby({ onBack }: { onBack: () => void }) {
             </LineButton>
           )}
         </Row>
-        <View style={{ paddingTop: 10 }}>
+        <View style={{ paddingTop: SPACE.inset }}>
           <Segmented<BabySex>
             label="Sex, for the growth charts"
             value={sex}
@@ -183,7 +183,7 @@ function Baby({ onBack }: { onBack: () => void }) {
           />
         </View>
       </ScrollView>
-      <View style={{ gap: 10 }}>
+      <View style={{ gap: SPACE.near }}>
         <LineButton
           onPress={bring}
           style={{ minHeight: 52 }}
@@ -209,7 +209,7 @@ function Big({ title, glyph, color }: { title: string; glyph?: Glyph; color?: st
   const c = usePalette();
   const ink = color ?? c.ink;
   return (
-    <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8 }}>
+    <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: SPACE.near }}>
       {glyph && <Icon name={glyph} text="body" color={ink} />}
       <Text variant="body" weight={600} color={ink}>
         {title}

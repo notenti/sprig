@@ -41,7 +41,7 @@ import type { Palette } from '../../ui/palette';
 import { BELT_GAP as GAP, type BeltSpec, beltWidths, Moving, useBelt } from '../../ui/belt';
 import type { Glyph } from '../../ui/glyphs';
 import { light, tint } from '../../ui/palette';
-import { Icon, POOP_SWATCH, solid, Text, TILE, usePalette, useReduceMotion } from '../../ui/theme';
+import { Icon, POOP_SWATCH, solid, Text, TILE, usePalette, useReduceMotion, SPACE } from '../../ui/theme';
 import { editEntry } from '../EntryRow';
 
 // The acts and the results are one height, Pee and Poop's (the big tap tiles'), so flipping between them never
@@ -354,16 +354,16 @@ export function ToiletSection(p: {
       <SectionHead title={title} sub={sub} saved={logged?.id ?? null}>
         {target.kind === 'results' ? (
           <LineButton
-            style={{ minHeight: 44, paddingHorizontal: 16, borderRadius: 10 }}
+            style={{ minHeight: 44, paddingHorizontal: SPACE.group, borderRadius: 10 }}
             onPress={cancel}
             accessibilityHint="Goes back without logging anything"
           >
             <ButtonLabel title="Cancel" />
           </LineButton>
         ) : target.kind === 'details' ? (
-          <View style={{ flexDirection: 'row', gap: 6 }}>
+          <View style={{ flexDirection: 'row', gap: SPACE.near }}>
             <LineButton
-              style={{ minHeight: 44, paddingHorizontal: 14, borderRadius: 10 }}
+              style={{ minHeight: 44, paddingHorizontal: SPACE.group, borderRadius: 10 }}
               onPress={undo}
               accessibilityHint="Takes back the diaper just logged"
             >
@@ -373,7 +373,7 @@ export function ToiletSection(p: {
           </View>
         ) : justLogged ? (
           <LineButton
-            style={{ minHeight: 44, paddingHorizontal: 16, borderRadius: 10 }}
+            style={{ minHeight: 44, paddingHorizontal: SPACE.group, borderRadius: 10 }}
             onPress={() => editEntry(justLogged)}
             accessibilityHint="Opens what you just logged, to change the time or add details"
           >
@@ -613,11 +613,11 @@ function DoneButton({
   const c = usePalette();
   return (
     <LineButton
-      style={{ minHeight: 44, paddingHorizontal: 14, borderRadius: 10 }}
+      style={{ minHeight: 44, paddingHorizontal: SPACE.group, borderRadius: 10 }}
       onPress={onPress}
       accessibilityHint="Goes back; the diaper stays logged"
     >
-      <View style={{ flexDirection: 'row', alignItems: 'center', gap: 7 }}>
+      <View style={{ flexDirection: 'row', alignItems: 'center', gap: SPACE.part }}>
         {showRing && <CountdownRing left={left} ink={c.ink} track={c.hairline} />}
         <ButtonLabel title="Done" />
       </View>
@@ -655,7 +655,7 @@ function Face({
     borderRadius: TILE,
     alignItems: 'center' as const,
     justifyContent: 'center' as const,
-    gap: 4,
+    gap: SPACE.part,
   };
   // A result's glyph, rolling to the fold chevron while its half is open.
   const roll = (glyph: ReactNode, color: string, text: 'title3' | 'subheadline') => (
@@ -678,8 +678,8 @@ function Face({
               backgroundColor: fill,
               flexDirection: 'row',
               justifyContent: 'flex-start',
-              gap: 10,
-              paddingHorizontal: 16,
+              gap: SPACE.near,
+              paddingHorizontal: SPACE.group,
             },
           ]}
         >
@@ -842,7 +842,7 @@ function DetailFace({
     borderRadius: TILE,
     alignItems: 'center' as const,
     justifyContent: 'center' as const,
-    gap: 5,
+    gap: SPACE.near,
   };
   if (field === 'poopColor') {
     const color = value as PoopColor;

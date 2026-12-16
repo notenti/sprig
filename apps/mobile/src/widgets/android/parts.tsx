@@ -2,6 +2,7 @@ import React from 'react';
 import { FlexWidget, SvgWidget, TextWidget, type HexColor } from 'react-native-android-widget';
 import { glyphSvg, type Glyph } from '../../ui/glyphs';
 import { light, solid, tint, type Palette } from '../../ui/palette';
+import { SPACE } from '../../ui/space';
 
 // Flex here is a LinearLayout weight: a whole number, shared after each child's own size, so a
 // child that shares space has a zero size in that direction.
@@ -16,8 +17,8 @@ export const hex = (c: string) => c as HexColor;
 
 /** The launcher's own widget corner, and tiles concentric with it inside the padding. */
 export const RADIUS = 24;
-export const PAD = 10;
-export const GAP = 8;
+export const PAD = SPACE.inset;
+export const GAP = SPACE.near;
 export const TILE_RADIUS = RADIUS - PAD;
 /** A tile's glyph, solo over its 14 dp word (1.5 ×, the spec in glyphs.ts), and the glyphs in a big
  * tile's title row: every widget button draws its glyph at this one size. */
@@ -130,7 +131,7 @@ export function Tile({
       }}
     >
       <G name={glyph} color={glyphColor ?? look.ink} second={second} size={TILE_GLYPH} c={c} />
-      <FlexWidget style={{ height: 4 }} />
+      <FlexWidget style={{ height: SPACE.part }} />
       <Label text={label} color={look.ink} size={14} weight="600" />
       {sub !== undefined && <Label text={sub} color={look.ink} size={11} weight="500" />}
     </FlexWidget>

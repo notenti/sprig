@@ -14,7 +14,7 @@ import { Sheet } from '../features/editor/Form';
 import { rangeTitle } from '../features/insights/stats';
 import { HeaderIcon } from '../features/timeline/Clock';
 import { useNow } from '../ui/components';
-import { solid, Text, usePalette } from '../ui/theme';
+import { solid, Text, usePalette, SPACE } from '../ui/theme';
 
 /** A seventh of the row, a hair under so seven always fit on one line. */
 const CELL = '14.28%';
@@ -71,14 +71,18 @@ export default function PickDates() {
 
   return (
     <Sheet title="Pick dates" saveTitle="Show" canSave={first !== null} onSave={show}>
-      <Text variant="footnote" tone="secondary" style={{ paddingTop: 4, paddingBottom: 16, textAlign: 'center' }}>
+      <Text
+        variant="footnote"
+        tone="secondary"
+        style={{ paddingTop: SPACE.part, paddingBottom: SPACE.group, textAlign: 'center' }}
+      >
         {first === null ? 'Tap the first day' : last === null ? 'Now tap the last day' : 'Tap a day to start again'}
       </Text>
-      <View style={{ flexDirection: 'row', alignItems: 'center', paddingBottom: 12 }}>
+      <View style={{ flexDirection: 'row', alignItems: 'center', paddingBottom: SPACE.inset }}>
         <Text variant="body" weight={600} style={{ flex: 1 }}>
           {m.toLocaleDateString([], { month: 'long', year: 'numeric' })}
         </Text>
-        <View style={{ flexDirection: 'row', gap: 8 }}>
+        <View style={{ flexDirection: 'row', gap: SPACE.near }}>
           <HeaderIcon glyph="previous" label="Previous month" onPress={() => step(-1)} />
           <HeaderIcon
             glyph="chevron"
@@ -94,7 +98,12 @@ export default function PickDates() {
         accessibilityElementsHidden
       >
         {weekdays.map((w, k) => (
-          <Text key={k} variant="caption" tone="secondary" style={{ flex: 1, textAlign: 'center', paddingBottom: 6 }}>
+          <Text
+            key={k}
+            variant="caption"
+            tone="secondary"
+            style={{ flex: 1, textAlign: 'center', paddingBottom: SPACE.near }}
+          >
             {w}
           </Text>
         ))}
@@ -107,7 +116,7 @@ export default function PickDates() {
           const inside = first !== null && end !== null && d > first && d < end;
           const has = logged.has(d);
           return (
-            <View key={d} style={{ width: CELL, height: 44, padding: 2 }}>
+            <View key={d} style={{ width: CELL, height: 44, padding: SPACE.part }}>
               <Pressable
                 disabled={future}
                 onPress={() => pick(d)}
@@ -152,8 +161,8 @@ export default function PickDates() {
           flexDirection: 'row',
           alignItems: 'center',
           justifyContent: 'center',
-          gap: 6,
-          paddingTop: 10,
+          gap: SPACE.near,
+          paddingTop: SPACE.inset,
         }}
         importantForAccessibility="no-hide-descendants"
         accessibilityElementsHidden
@@ -163,7 +172,7 @@ export default function PickDates() {
           Something logged
         </Text>
       </View>
-      <Text variant="subheadline" tone="secondary" figures style={{ paddingTop: 16, textAlign: 'center' }}>
+      <Text variant="subheadline" tone="secondary" figures style={{ paddingTop: SPACE.group, textAlign: 'center' }}>
         {first === null || end === null
           ? ' '
           : `${rangeTitle({ start: first, end: addDays(end, 1) }, now)} · ${days} ${days === 1 ? 'day' : 'days'}${empty ? ` · ${empty} with nothing logged` : ''}`}

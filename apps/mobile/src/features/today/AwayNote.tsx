@@ -14,7 +14,7 @@ import { diaperKind } from '../../data/model';
 import { startOfDay } from '../../data/queries';
 import { badge } from '../../ui/palette';
 import { DiaperGlyph, Hairline, LineButton } from '../../ui/components';
-import { Icon, sideColor, solid, Text, usePalette } from '../../ui/theme';
+import { Icon, sideColor, solid, Text, usePalette, SPACE, ROW_TEXT } from '../../ui/theme';
 
 const plural = (n: number, one: string, many = `${one}s`) => `${n} ${n === 1 ? one : many}`;
 
@@ -60,24 +60,29 @@ export function AwaySummaryView({
   const rows = [feedRow(s), diaperRow(s), sleepRow(s)].filter((r) => r !== null);
 
   return (
-    <View style={{ paddingHorizontal: 20, paddingTop: 28, paddingBottom: 16 + bottom }}>
+    <View style={{ paddingHorizontal: SPACE.screen, paddingTop: SPACE.apart, paddingBottom: SPACE.group + bottom }}>
       <Text variant="title2" weight={700} accessibilityRole="header">
         While you were away
       </Text>
-      <Text variant="subheadline" tone="secondary" figures style={{ marginTop: 2, paddingBottom: 10 }}>
+      <Text
+        variant="subheadline"
+        tone="secondary"
+        figures
+        style={{ marginTop: SPACE.part, paddingBottom: SPACE.inset }}
+      >
         Since {since}
       </Text>
       {rows.map((r, i) => (
         <View key={r.key}>
-          {i > 0 && <Hairline inset={58} />}
+          {i > 0 && <Hairline inset={ROW_TEXT} />}
           <View
             accessible
             accessibilityLabel={`${r.title}: ${r.figure}. ${r.spoken}`}
             style={{
               flexDirection: 'row',
               alignItems: 'center',
-              paddingVertical: 11,
-              gap: 14,
+              paddingVertical: SPACE.inset,
+              gap: SPACE.inset,
             }}
           >
             <View
@@ -92,7 +97,7 @@ export function AwaySummaryView({
             >
               {r.glyph}
             </View>
-            <View style={{ flex: 1, gap: 2 }}>
+            <View style={{ flex: 1, gap: SPACE.part }}>
               <Text variant="subheadline" weight={600}>
                 {r.title}
               </Text>
@@ -106,7 +111,11 @@ export function AwaySummaryView({
           </View>
         </View>
       ))}
-      <LineButton look={{ kind: 'solid', color: c.ink }} onPress={onDone} style={{ marginTop: 16, minHeight: 52 }}>
+      <LineButton
+        look={{ kind: 'solid', color: c.ink }}
+        onPress={onDone}
+        style={{ marginTop: SPACE.group, minHeight: 52 }}
+      >
         <Text variant="body" weight={600} color={solid(c, c.ink).ink} style={{ textAlign: 'center' }}>
           Got it
         </Text>

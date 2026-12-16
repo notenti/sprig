@@ -4,7 +4,7 @@ import { dateTime, time } from '../../data/format';
 import { notSyncedSince } from '../../sync/stale';
 import { useSharing } from '../../sync/session';
 import { useNow } from '../../ui/components';
-import { Icon, Text, usePalette } from '../../ui/theme';
+import { Icon, Text, usePalette, SPACE } from '../../ui/theme';
 import { View } from 'react-native';
 import { startOfDay } from '../../data/queries';
 
@@ -19,7 +19,7 @@ export function SyncNote() {
     <View
       accessible
       accessibilityLabel={`Not synced since ${when}. Your partner's phone may be behind.`}
-      style={{ flexDirection: 'row', alignItems: 'center', gap: 8, paddingBottom: 12 }}
+      style={{ flexDirection: 'row', alignItems: 'center', gap: SPACE.near, paddingBottom: SPACE.inset }}
     >
       <Icon name="sync" role="lead" text="footnote" color={c.secondary} />
       <Text variant="footnote" tone="secondary" style={{ flex: 1 }}>

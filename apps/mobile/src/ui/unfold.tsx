@@ -17,7 +17,7 @@ import Reanimated, {
   type SharedValue,
 } from 'react-native-reanimated';
 import { MS, SPRINGS } from './physics';
-import { Icon, TILE, useReduceMotion } from './theme';
+import { Icon, TILE, useReduceMotion, SPACE } from './theme';
 
 /** The tiles' spring: about 6% over, settled in about 420 ms. */
 export const SPRING = SPRINGS.tile;
@@ -301,7 +301,7 @@ export function UnderPanel({
             style={[{ position: 'absolute', top: 0, width: w }, hold]}
             onLayout={(e) => setContent(e.nativeEvent.layout.height)}
           >
-            <View style={{ marginTop: NECK, padding: 14, gap: 10 }}>{children}</View>
+            <View style={{ marginTop: NECK, padding: SPACE.group, gap: SPACE.near }}>{children}</View>
           </Reanimated.View>
         )}
       </Reanimated.View>

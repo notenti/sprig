@@ -22,7 +22,7 @@ import {
 } from './Form';
 import { ButtonLabel, LineButton, Segmented, useNow } from '../../ui/components';
 import { haptic } from '../../ui/haptics';
-import { sideColor, usePalette } from '../../ui/theme';
+import { sideColor, usePalette, SPACE } from '../../ui/theme';
 
 const MIN = 60_000;
 const wholeMinute = (t: number) => Math.floor(t / MIN) * MIN;
@@ -133,7 +133,7 @@ export function FeedForm({ existing }: { existing: FeedEntry | null }) {
         <Row label="Started">
           <DateTimeField value={start} onChange={setStartTime} />
         </Row>
-        <View style={{ paddingVertical: 10 }}>
+        <View style={{ paddingVertical: SPACE.inset }}>
           <Segmented
             label="First side"
             value={first}
@@ -169,7 +169,7 @@ export function FeedForm({ existing }: { existing: FeedEntry | null }) {
               <DateTimeField timeOnly value={ended} min={switched} max={Math.max(switched, now)} onChange={setEnded} />
             </Row>
             <LineButton
-              style={{ marginTop: 10, alignSelf: 'flex-start' }}
+              style={{ marginTop: SPACE.inset, alignSelf: 'flex-start' }}
               compact
               onPress={() => {
                 // Keep the feed's start and end; the first side gets all of it.
@@ -188,7 +188,7 @@ export function FeedForm({ existing }: { existing: FeedEntry | null }) {
               <DateTimeField timeOnly value={ended} min={start} max={Math.max(start, now)} onChange={setEnded} />
             </Row>
             <LineButton
-              style={{ marginTop: 10, alignSelf: 'flex-start' }}
+              style={{ marginTop: SPACE.inset, alignSelf: 'flex-start' }}
               compact
               onPress={() => {
                 // Splits a one-sided feed at its middle minute.

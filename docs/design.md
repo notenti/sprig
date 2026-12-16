@@ -25,6 +25,13 @@ beside a title, 1.5 × alone in a button, and it grows with the phone's text siz
 solid only for state, like a running timer or the selected place in the menu. Motion is small and respects
 Reduce Motion.
 
+Space says what goes together. Every gap, padding and margin is one of eight tokens in
+`apps/mobile/src/ui/space.ts`, all multiples of 4 and named for a relationship rather than a size: the pieces of
+one thing are 4 apart, things side by side 8, a control's insides 12, groups within a section 16, and a section 20
+on each side of its hairline. So things that belong together always sit closer than things that don't (Gestalt's
+proximity), the space inside anything is smaller than the space around it, and the same relationship looks the
+same on every screen. `npm test` keeps it that way.
+
 The app icon follows the same rules: a flat sprig on white, the stem and leaves in pine, with
 rounded ends and no gradients, gloss or shadows. Its red berries are the one color used only on the
 icon, never in the app. The master is `apps/mobile/assets/source/icon.svg`, and

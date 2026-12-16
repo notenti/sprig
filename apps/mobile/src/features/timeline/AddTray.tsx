@@ -15,7 +15,7 @@ import { haptic } from '../../ui/haptics';
 import { tint } from '../../ui/palette';
 import { SPRINGS } from '../../ui/physics';
 import { Press } from '../../ui/press';
-import { Icon, Text, TILE, usePalette, useReduceMotion } from '../../ui/theme';
+import { Icon, Text, TILE, usePalette, useReduceMotion, SPACE } from '../../ui/theme';
 import { Roll, Unfold } from '../../ui/unfold';
 import { place, SHORTEST_SLEEP, startAt, type AddKind, type Draft, type Spot } from './adding';
 
@@ -483,8 +483,8 @@ export function AddPanel({ s, day, now }: { s: AddingState; day: number; now: nu
         <Unfold open={s.open}>
           <View
             style={{
-              padding: 8,
-              gap: 6,
+              padding: SPACE.near,
+              gap: SPACE.near,
               borderRadius: TILE,
               backgroundColor: c.paper,
               borderWidth: 1,
@@ -495,7 +495,7 @@ export function AddPanel({ s, day, now }: { s: AddingState; day: number; now: nu
               variant="footnote"
               weight={600}
               tone="secondary"
-              style={{ paddingHorizontal: 6, paddingTop: 2, paddingBottom: 2 }}
+              style={{ paddingHorizontal: SPACE.near, paddingTop: SPACE.part, paddingBottom: SPACE.part }}
             >
               Drag onto the day, or tap
             </Text>
@@ -538,9 +538,9 @@ function Chip({
       style={{
         flexDirection: 'row',
         alignItems: 'center',
-        gap: 10,
+        gap: SPACE.near,
         minHeight: 48,
-        paddingHorizontal: 12,
+        paddingHorizontal: SPACE.inset,
         borderRadius: 12,
         backgroundColor: col.fill,
         opacity: s.carry?.kind === kind ? 0.4 : 1,
@@ -636,10 +636,10 @@ export function Ghost({ s, day }: { s: AddingState; day: number }) {
           top: 0,
           flexDirection: 'row',
           alignItems: 'center',
-          gap: 8,
+          gap: SPACE.near,
           minHeight: 44,
-          paddingLeft: 6,
-          paddingRight: 14,
+          paddingLeft: SPACE.near,
+          paddingRight: SPACE.group,
           borderRadius: 22,
           backgroundColor: c.paper,
           shadowRadius: 12,

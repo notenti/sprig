@@ -14,7 +14,7 @@ import { haptic } from '../ui/haptics';
 import { curve, INTENT, measure, SPRINGS, type SpringName } from '../ui/physics';
 import { Press } from '../ui/press';
 import { Rolling } from '../ui/rolling';
-import { Text, TILE, usePalette } from '../ui/theme';
+import { Text, TILE, usePalette, SPACE } from '../ui/theme';
 
 const MS = 700;
 const W = 120;
@@ -48,7 +48,7 @@ export default function MotionLab() {
         <Rows />
       </Section>
       <Section title="Haptics" sub="One word for each thing a buzz can mean">
-        <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
+        <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: SPACE.near }}>
           {(Object.keys(haptic) as (keyof typeof haptic)[]).map((k) => (
             <LineButton key={k} compact onPress={haptic[k]}>
               <Text variant="subheadline" weight={600}>
@@ -74,8 +74,8 @@ function SpringRow({ name }: { name: SpringName }) {
   const [far, setFar] = useState(false);
   const style = useAnimatedStyle(() => ({ transform: [{ translateX: x.value * 64 }] }));
   return (
-    <View style={{ paddingVertical: 12, gap: 8 }}>
-      <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
+    <View style={{ paddingVertical: SPACE.inset, gap: SPACE.near }}>
+      <View style={{ flexDirection: 'row', alignItems: 'center', gap: SPACE.inset }}>
         <Svg width={W} height={H}>
           <Line x1={0} x2={W} y1={y(1)} y2={y(1)} stroke={c.hairline} strokeDasharray="3 3" />
           <Line x1={(m.settleMs / MS) * W} x2={(m.settleMs / MS) * W} y1={0} y2={H} stroke={c.hairline} />
@@ -86,7 +86,7 @@ function SpringRow({ name }: { name: SpringName }) {
             strokeWidth={2}
           />
         </Svg>
-        <View style={{ flex: 1, gap: 2 }}>
+        <View style={{ flex: 1, gap: SPACE.part }}>
           <Text variant="subheadline" weight={600}>
             {name}
           </Text>
@@ -110,7 +110,7 @@ function SpringRow({ name }: { name: SpringName }) {
           borderRadius: TILE,
           backgroundColor: c.wash,
           justifyContent: 'center',
-          paddingHorizontal: 8,
+          paddingHorizontal: SPACE.near,
         }}
       >
         <Reanimated.View style={[{ width: 28, height: 28, borderRadius: 14, backgroundColor: c.ink }, style]} />
@@ -124,14 +124,14 @@ function Figures() {
   const [n, setN] = useState(6);
   const [seconds, setSeconds] = useState(59);
   return (
-    <View style={{ gap: 12 }}>
-      <View style={{ flexDirection: 'row', gap: 8 }}>
+    <View style={{ gap: SPACE.inset }}>
+      <View style={{ flexDirection: 'row', gap: SPACE.near }}>
         <View
           style={{
             flex: 1,
             minHeight: 76,
             borderRadius: TILE,
-            padding: 12,
+            padding: SPACE.inset,
             backgroundColor: c.wash,
             justifyContent: 'space-between',
           }}
@@ -146,7 +146,7 @@ function Figures() {
             flex: 1.5,
             minHeight: 76,
             borderRadius: TILE,
-            padding: 12,
+            padding: SPACE.inset,
             backgroundColor: c.wash,
             justifyContent: 'space-between',
           }}
@@ -165,7 +165,7 @@ function Figures() {
           />
         </View>
       </View>
-      <View style={{ flexDirection: 'row', gap: 8 }}>
+      <View style={{ flexDirection: 'row', gap: SPACE.near }}>
         <LineButton compact onPress={() => setN((v) => v + 1)}>
           <Text variant="subheadline" weight={600}>
             Up one
@@ -220,8 +220,8 @@ function Rows() {
             style={{
               flexDirection: 'row',
               alignItems: 'center',
-              gap: 14,
-              paddingVertical: 11,
+              gap: SPACE.inset,
+              paddingVertical: SPACE.inset,
             }}
           >
             <View
@@ -238,7 +238,7 @@ function Rows() {
           </View>
         </Arrive>
       ))}
-      <View style={{ flexDirection: 'row', gap: 8, paddingTop: 8 }}>
+      <View style={{ flexDirection: 'row', gap: SPACE.near, paddingTop: SPACE.near }}>
         <LineButton compact onPress={() => setItems((x) => [Math.max(...x, 0) + 1, ...x].slice(0, 3))}>
           <Text variant="subheadline" weight={600}>
             Add a row

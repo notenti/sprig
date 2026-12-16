@@ -5,7 +5,7 @@ import Reanimated, { useAnimatedStyle, useSharedValue, withDelay, withSpring } f
 import type { DiaperKind } from '../data/model';
 import { pressedSolid, tint } from './palette';
 import { time as timeOf } from '../data/format';
-import { CORNER, Icon, solid, Text, usePalette, useReduceMotion, type Glyph, type GlyphFit } from './theme';
+import { CORNER, Icon, solid, Text, usePalette, useReduceMotion, type Glyph, type GlyphFit, SPACE } from './theme';
 import { SPRINGS } from './physics';
 import { Press } from './press';
 import type { Surface } from './unfold';
@@ -70,9 +70,9 @@ export function LineButton({
         {
           experimental_backgroundImage,
           borderRadius: CORNER,
-          paddingVertical: compact ? 8 : 12,
+          paddingVertical: compact ? SPACE.near : SPACE.inset,
           minHeight: 44,
-          paddingHorizontal: compact ? 12 : 14,
+          paddingHorizontal: compact ? SPACE.inset : SPACE.group,
           opacity: disabled ? 0.4 : 1,
           justifyContent: 'center',
         },
@@ -103,7 +103,7 @@ export function ButtonLabel({
       style={{
         flexDirection: 'row',
         alignItems: 'center',
-        gap: 6,
+        gap: SPACE.near,
         justifyContent: center ? 'center' : 'flex-start',
       }}
     >
@@ -135,12 +135,12 @@ export function SectionHead({
       style={{
         flexDirection: 'row',
         alignItems: 'center',
-        gap: 10,
+        gap: SPACE.near,
         minHeight: 44,
-        marginBottom: 12,
+        marginBottom: SPACE.inset,
       }}
     >
-      <View style={{ flex: 1, gap: 1 }}>
+      <View style={{ flex: 1, gap: SPACE.part }}>
         {/* A long heading beside its controls wraps in two even lines rather than being cut off. */}
         <Text
           variant="title2"
@@ -272,9 +272,9 @@ export function Section({
   children?: ReactNode;
 }) {
   return (
-    <View style={{ paddingTop: top, paddingBottom: children ? 12 : 0 }}>
+    <View style={{ paddingTop: top, paddingBottom: children ? SPACE.inset : 0 }}>
       <Hairline />
-      <View style={{ height: title ? 18 : 8 }} />
+      <View style={{ height: title ? SPACE.section : SPACE.near }} />
       {title && (
         <SectionHead title={title} sub={sub}>
           {action}
@@ -282,7 +282,7 @@ export function Section({
       )}
       {children}
       {footer && (
-        <Text variant="footnote" tone="secondary" style={{ marginTop: 8 }}>
+        <Text variant="footnote" tone="secondary" style={{ marginTop: SPACE.near }}>
           {footer}
         </Text>
       )}
@@ -321,12 +321,12 @@ export function PillButton({
       fill={selected ? { rest: on.fill, pressed: pressedSolid(c, c.ink) } : { rest: c.wash, pressed: c.hairline }}
       style={{
         minHeight: 44,
-        paddingLeft: 16,
-        paddingRight: chevron ? 12 : 16,
+        paddingLeft: SPACE.group,
+        paddingRight: chevron ? SPACE.inset : SPACE.group,
         borderRadius: 22,
         flexDirection: 'row',
         alignItems: 'center',
-        gap: 4,
+        gap: SPACE.part,
         backgroundColor: selected ? on.fill : c.wash,
       }}
     >
@@ -401,7 +401,7 @@ export function Segmented<T extends string | number>({
         flexDirection: 'row',
         backgroundColor: c.wash,
         borderRadius: CORNER,
-        padding: 3,
+        padding: SPACE.part,
         gap,
         width: compact ? COMPACT_WIDTH : undefined,
       }}
@@ -496,7 +496,7 @@ export function Choices<T extends string | number>({
     <View
       accessibilityRole="radiogroup"
       accessibilityLabel={label}
-      style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}
+      style={{ flexDirection: 'row', flexWrap: 'wrap', gap: SPACE.near }}
     >
       {options.map((o) => {
         const selected = o.value === value;
@@ -525,7 +525,7 @@ export function Choices<T extends string | number>({
             accessibilityState={{ selected }}
             accessibilityHint={selected && optional ? 'Tap again to clear' : undefined}
             onPress={() => onChange(selected && optional ? null : o.value)}
-            style={{ paddingHorizontal: 14 }}
+            style={{ paddingHorizontal: SPACE.group }}
           >
             <Text variant="subheadline" weight={600} figures color={ink}>
               {o.title}
@@ -654,7 +654,7 @@ export function TimeRuler({
         set(back + (e.nativeEvent.actionName === 'increment' ? 1 : -1));
         onRelease?.(last.current);
       }}
-      style={{ height: 58, marginTop: 4 }}
+      style={{ height: 58, marginTop: SPACE.part }}
     >
       {width > 0 && (
         <>

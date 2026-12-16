@@ -19,7 +19,7 @@ import { dueCaption, medicineGap, nextDoses, scheduledMedicines } from '../../re
 import { Hairline, LineButton, SectionHead, useNow } from '../../ui/components';
 import { haptic } from '../../ui/haptics';
 import { tint } from '../../ui/palette';
-import { Icon, solid, Text, TILE, usePalette, useReduceMotion, type Glyph } from '../../ui/theme';
+import { Icon, solid, Text, TILE, usePalette, useReduceMotion, type Glyph, SPACE } from '../../ui/theme';
 import { TimerFace } from './TimerFace';
 import { CountdownRing, useCountdown } from '../../ui/countdown';
 import { Rolling } from '../../ui/rolling';
@@ -78,9 +78,9 @@ export function RunningTimer({
         style={{
           flexDirection: 'row',
           alignItems: 'center',
-          gap: 12,
-          paddingVertical: 12,
-          paddingHorizontal: 14,
+          gap: SPACE.inset,
+          paddingVertical: SPACE.inset,
+          paddingHorizontal: SPACE.group,
         }}
       >
         <Pressable
@@ -136,7 +136,7 @@ export function RunningTimer({
           }
           style={{
             minHeight: 48,
-            paddingHorizontal: 18,
+            paddingHorizontal: SPACE.screen,
             borderRadius: 24,
             justifyContent: 'center',
             backgroundColor: c.night ? 'transparent' : c.paper,
@@ -152,7 +152,7 @@ export function RunningTimer({
               </Text>,
               ended && onUndo ? (
                 // Undo, with a ring unwinding over the seconds it's there for.
-                <View key="undo" style={{ flexDirection: 'row', alignItems: 'center', gap: 7 }}>
+                <View key="undo" style={{ flexDirection: 'row', alignItems: 'center', gap: SPACE.part }}>
                   {!reduce && <CountdownRing left={undoLeft} ink={c.night ? card.ink : c.ink} track={c.hairline} />}
                   <Text variant="body" weight={600} color={c.night ? card.ink : c.ink}>
                     Undo
@@ -164,7 +164,7 @@ export function RunningTimer({
                 </Text>
               ),
               // How long it was, once it has ended.
-              <View key="ended" style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
+              <View key="ended" style={{ flexDirection: 'row', alignItems: 'center', gap: SPACE.part }}>
                 <Icon name="check" role="lead" text="body" color={c.night ? card.ink : c.ink} />
                 <Text variant="body" weight={600} figures color={c.night ? card.ink : c.ink}>
                   {duration(seconds)}
@@ -191,7 +191,7 @@ export function Label({ title, note }: { title: string; note?: string }) {
         flexDirection: 'row',
         alignItems: 'baseline',
         justifyContent: 'space-between',
-        marginBottom: 4,
+        marginBottom: SPACE.part,
       }}
     >
       <Text size={15} weight={600} tone="secondary" accessibilityRole="header">
@@ -460,13 +460,13 @@ export function ToDo({ log, now }: { log: Entry[]; now: number }) {
   return (
     <View>
       <Hairline />
-      <View style={{ height: 18 }} />
+      <View style={{ height: SPACE.section }} />
       <SectionHead title="To do" sub={left ? `${left} left` : 'All done'} />
       {items.map((it, i) => {
         const body = (
           <>
             <Badge glyph={it.glyph} done={it.done} />
-            <View style={{ flex: 1, gap: 2 }}>
+            <View style={{ flex: 1, gap: SPACE.part }}>
               {/* Done: the name is struck and faded so what's left stands out; the caption stays
                   readable, since when it was given is what you come looking for. */}
               <Struck done={!!it.done}>
@@ -489,15 +489,15 @@ export function ToDo({ log, now }: { log: Entry[]; now: number }) {
                 style={{
                   flexDirection: 'row',
                   alignItems: 'center',
-                  gap: 14,
-                  paddingVertical: 11,
+                  gap: SPACE.inset,
+                  paddingVertical: SPACE.inset,
                 }}
               >
                 {body}
                 <LineButton
                   style={{
                     minHeight: 44,
-                    paddingHorizontal: 16,
+                    paddingHorizontal: SPACE.group,
                     borderRadius: 22,
                   }}
                   onPress={it.onPress}
@@ -521,8 +521,8 @@ export function ToDo({ log, now }: { log: Entry[]; now: number }) {
                 style={{
                   flexDirection: 'row',
                   alignItems: 'center',
-                  gap: 14,
-                  paddingVertical: 11,
+                  gap: SPACE.inset,
+                  paddingVertical: SPACE.inset,
                 }}
               >
                 {body}
@@ -531,7 +531,7 @@ export function ToDo({ log, now }: { log: Entry[]; now: number }) {
           </Reanimated.View>
         );
       })}
-      <View style={{ height: 10 }} />
+      <View style={{ height: SPACE.inset }} />
     </View>
   );
 }
@@ -564,11 +564,11 @@ export function SoFar({
   // A row logged here or on the other phone grows in at the top, and the oldest folds away (src/ui/arrive.tsx).
   const rows = useArrivals(latest, (e) => e.id);
   return (
-    <View style={{ gap: 6 }}>
+    <View style={{ gap: SPACE.near }}>
       <Hairline />
-      <View style={{ height: 12 }} />
+      <View style={{ height: SPACE.inset }} />
       <SectionHead title="Today so far" sub="Since midnight" />
-      <View style={{ flexDirection: 'row', gap: 8, paddingBottom: 6 }}>
+      <View style={{ flexDirection: 'row', gap: SPACE.near, paddingBottom: SPACE.near }}>
         <Stat
           value={String(counts.feeds)}
           n={counts.feeds}
@@ -604,7 +604,7 @@ export function SoFar({
       </View>
       {/* While potty training (or on a day with a potty entry): how the trips went. Pee and Poop above count them too. */}
       {potty && (
-        <View style={{ flexDirection: 'row', gap: 8, paddingBottom: 6 }}>
+        <View style={{ flexDirection: 'row', gap: SPACE.near, paddingBottom: SPACE.near }}>
           <Stat
             value={String(counts.inPotty)}
             n={counts.inPotty}
@@ -623,7 +623,7 @@ export function SoFar({
         </View>
       )}
       {latest.length === 0 ? (
-        <Text variant="footnote" tone="secondary" style={{ paddingVertical: 12 }}>
+        <Text variant="footnote" tone="secondary" style={{ paddingVertical: SPACE.inset }}>
           Nothing logged yet today.
         </Text>
       ) : (
@@ -639,7 +639,7 @@ export function SoFar({
         onPress={() => router.push('/log')}
         accessibilityRole="button"
         accessibilityHint="Opens History at today"
-        style={{ flexDirection: 'row', alignItems: 'center', gap: 4, minHeight: 44 }}
+        style={{ flexDirection: 'row', alignItems: 'center', gap: SPACE.part, minHeight: 44 }}
       >
         <Text variant="subheadline" weight={600} color={c.ink}>
           Whole day in History
@@ -675,7 +675,7 @@ export function Stat({
   const fill = color ? tint(color) : c.wash;
   const inner = (
     <>
-      <View style={{ flexDirection: 'row', alignItems: 'center', gap: 2 }}>
+      <View style={{ flexDirection: 'row', alignItems: 'center', gap: SPACE.part }}>
         <Text variant="footnote" weight={600} color={color ?? c.secondary} numberOfLines={1} style={{ flexShrink: 1 }}>
           {label}
         </Text>
@@ -704,7 +704,7 @@ export function Stat({
     flex: wide ? 1.5 : 1,
     minHeight: 76,
     borderRadius: TILE,
-    padding: 12,
+    padding: SPACE.inset,
     justifyContent: 'space-between' as const,
   };
   if (!onPress)

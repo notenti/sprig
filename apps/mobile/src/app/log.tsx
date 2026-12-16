@@ -37,7 +37,7 @@ import { DayList } from '../features/timeline/DayList';
 import { PeriodRhythm } from '../features/timeline/PeriodRhythm';
 import { Hairline, Segmented, useNow } from '../ui/components';
 import { useKeyboardRoom } from '../ui/keyboard';
-import { Icon, solid, Text, usePalette, useReduceMotion } from '../ui/theme';
+import { Icon, solid, Text, usePalette, useReduceMotion, SPACE } from '../ui/theme';
 
 export default function Log() {
   const c = usePalette();
@@ -175,7 +175,7 @@ export default function Log() {
           />
           {whoDidWhat && <WhoDidWhat log={log} interval={shownRange} />}
           <Hairline />
-          <View style={{ height: 18 }} />
+          <View style={{ height: SPACE.section }} />
           <PeriodRhythm log={log} interval={shownRange} now={now} openDay={openDay} />
         </>
       ),
@@ -223,7 +223,7 @@ export default function Log() {
         )}
         {mode === 'day' && <AddButton s={add} />}
       </ScreenHeader>
-      <View style={{ paddingHorizontal: 20, paddingTop: 12, paddingBottom: 4 }}>
+      <View style={{ paddingHorizontal: SPACE.screen, paddingTop: SPACE.inset, paddingBottom: SPACE.part }}>
         <Segmented label="Show" options={S.MODES} value={mode} onChange={setMode} />
       </View>
       <View style={{ flex: 1 }}>
@@ -250,7 +250,11 @@ export default function Log() {
                 onLayout={(e) => add.onFrame(e.nativeEvent.layout.height)}
                 automaticallyAdjustKeyboardInsets
                 keyboardShouldPersistTaps="handled"
-                contentContainerStyle={{ paddingHorizontal: 20, paddingTop: 8, paddingBottom: 32 + keyboard }}
+                contentContainerStyle={{
+                  paddingHorizontal: SPACE.screen,
+                  paddingTop: SPACE.near,
+                  paddingBottom: SPACE.end + keyboard,
+                }}
               >
                 {dayPage}
               </ScrollView>
@@ -281,7 +285,9 @@ export default function Log() {
                 : `${S.rangeTitle(range, now)} · ${days} ${days === 1 ? 'day' : 'days'}`
             }
           />
-          <ScrollView contentContainerStyle={{ paddingHorizontal: 20, paddingBottom: 32 }}>{rangePage}</ScrollView>
+          <ScrollView contentContainerStyle={{ paddingHorizontal: SPACE.screen, paddingBottom: SPACE.end }}>
+            {rangePage}
+          </ScrollView>
         </Reanimated.View>
       </View>
     </View>
@@ -323,13 +329,18 @@ function RangeChips({
   const picked = 'start' in choice;
   const on = solid(c, c.ink);
   return (
-    <View style={{ paddingBottom: 8 }}>
-      <View style={{ flexDirection: 'row', alignItems: 'center', paddingRight: 20 }}>
+    <View style={{ paddingBottom: SPACE.near }}>
+      <View style={{ flexDirection: 'row', alignItems: 'center', paddingRight: SPACE.screen }}>
         <ScrollView
           horizontal
           showsHorizontalScrollIndicator={false}
           style={{ flex: 1 }}
-          contentContainerStyle={{ paddingLeft: 20, paddingRight: 8, gap: 8, paddingVertical: 8 }}
+          contentContainerStyle={{
+            paddingLeft: SPACE.screen,
+            paddingRight: SPACE.near,
+            gap: SPACE.near,
+            paddingVertical: SPACE.near,
+          }}
           accessibilityRole="radiogroup"
           accessibilityLabel="Range"
         >
@@ -348,7 +359,7 @@ function RangeChips({
           style={{
             minWidth: 44,
             minHeight: 44,
-            paddingHorizontal: 10,
+            paddingHorizontal: SPACE.inset,
             borderRadius: 22,
             alignItems: 'center',
             justifyContent: 'center',
@@ -358,7 +369,7 @@ function RangeChips({
           <Icon name="calendar" role="solo" text="subheadline" color={picked ? on.ink : c.ink} />
         </Press>
       </View>
-      <Text variant="footnote" tone="secondary" figures style={{ paddingHorizontal: 20 }}>
+      <Text variant="footnote" tone="secondary" figures style={{ paddingHorizontal: SPACE.screen }}>
         {dates}
       </Text>
     </View>
@@ -387,7 +398,7 @@ function Chip({
       fill={selected ? { rest: on.fill, pressed: pressedSolid(c, c.ink) } : { rest: c.wash, pressed: c.hairline }}
       style={{
         minHeight: 44,
-        paddingHorizontal: 14,
+        paddingHorizontal: SPACE.group,
         borderRadius: 22,
         justifyContent: 'center',
         backgroundColor: selected ? on.fill : c.wash,

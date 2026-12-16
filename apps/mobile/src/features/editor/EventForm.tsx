@@ -74,7 +74,7 @@ import {
 } from './Form';
 import { ButtonLabel, Choices, Hairline, LineButton, Segmented, useNow } from '../../ui/components';
 import { haptic } from '../../ui/haptics';
-import { Icon, solid, switchColors, Text, usePalette } from '../../ui/theme';
+import { Icon, solid, switchColors, Text, usePalette, SPACE } from '../../ui/theme';
 
 const MIN = 60_000;
 const timed = (k: EventKind) => k === 'pump' || k === 'tummyTime' || k === 'sleep';
@@ -445,7 +445,7 @@ export function EventForm({
         }
       >
         {kind === 'bottle' && (
-          <View style={{ paddingVertical: 10 }}>
+          <View style={{ paddingVertical: SPACE.inset }}>
             <Segmented
               label="Contents"
               value={d.contents}
@@ -471,7 +471,7 @@ export function EventForm({
         {kind === 'bottle' && !running && (
           <LineButton
             compact
-            style={{ alignSelf: 'flex-start', marginTop: 10 }}
+            style={{ alignSelf: 'flex-start', marginTop: SPACE.inset }}
             onPress={() => {
               if (hasEnd) return set({ seconds: 0 });
               // Times a bottle logged afterwards: it ended now, or 15 minutes after a start set earlier.
@@ -544,7 +544,7 @@ export function EventForm({
         <Section
           footer={
             medicines.length ? (
-              <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 8 }}>
+              <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: SPACE.near }}>
                 {medicines.map((m) => (
                   <LineButton key={m.id} compact onPress={() => set({ name: m.name, dose: m.dose })}>
                     <Text variant="footnote" weight={500}>
@@ -606,7 +606,7 @@ export function EventForm({
         <Section
           footer={
             nextDose !== null && nextDose > now ? (
-              <View style={{ flexDirection: 'row', gap: 6, alignItems: 'center' }}>
+              <View style={{ flexDirection: 'row', gap: SPACE.part, alignItems: 'center' }}>
                 <Icon name="warning" text="footnote" color={c.ink} />
                 <Text variant="footnote" color={c.ink}>
                   The last dose was less than {gap} h ago. Next dose allowed at {timeOnDay(nextDose, now)}.
@@ -646,7 +646,7 @@ export function EventForm({
         <Section
           footer={
             temperatureC !== null && temperatureC >= 38 ? (
-              <View style={{ flexDirection: 'row', gap: 6, alignItems: 'center' }}>
+              <View style={{ flexDirection: 'row', gap: SPACE.part, alignItems: 'center' }}>
                 <Icon name="warning" text="footnote" color={c.ink} />
                 <Text variant="footnote" color={c.ink}>
                   Fever: {Units.temperature(38)} or higher
@@ -664,7 +664,7 @@ export function EventForm({
               accessibilityLabel="Reading"
             />
           </Row>
-          <View style={{ paddingVertical: 10 }}>
+          <View style={{ paddingVertical: SPACE.inset }}>
             <Segmented
               label="Taken"
               value={d.method}
@@ -696,7 +696,7 @@ export function EventForm({
                 accessibilityLabel="Weight in kilograms"
               />
             ) : (
-              <View style={{ flexDirection: 'row', gap: 8 }}>
+              <View style={{ flexDirection: 'row', gap: SPACE.near }}>
                 <NumberInput
                   width={56}
                   value={weight.a}
@@ -753,7 +753,11 @@ export function EventForm({
           <Section
             footer={
               foods.length ? (
-                <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 8 }}>
+                <ScrollView
+                  horizontal
+                  showsHorizontalScrollIndicator={false}
+                  contentContainerStyle={{ gap: SPACE.near }}
+                >
                   {foods.map((f) => {
                     const on = chosenFoods.has(f.toLowerCase());
                     return (
@@ -786,7 +790,7 @@ export function EventForm({
             />
           </Section>
           <Section header="How it went">
-            <View style={{ paddingVertical: 10, gap: 10 }}>
+            <View style={{ paddingVertical: SPACE.inset, gap: SPACE.near }}>
               <Segmented<SolidsAmount>
                 label="How much"
                 value={d.solidsAmount}
@@ -824,7 +828,7 @@ export function EventForm({
 
       {kind === 'potty' && (
         <Section header="What happened">
-          <View style={{ paddingVertical: 10, gap: 10 }}>
+          <View style={{ paddingVertical: SPACE.inset, gap: SPACE.near }}>
             <Segmented<PottyOutcome>
               label="Where"
               value={d.outcome}
@@ -834,7 +838,7 @@ export function EventForm({
                 title: OUTCOME_TITLES[o],
               }))}
             />
-            <View style={{ flexDirection: 'row', gap: 10 }}>
+            <View style={{ flexDirection: 'row', gap: SPACE.near }}>
               {(['pee', 'poop'] as const).map((k) => {
                 const on = d[k];
                 const color = k === 'pee' ? c.rain : c.bark;
@@ -851,7 +855,7 @@ export function EventForm({
                       style={{
                         flexDirection: 'row',
                         alignItems: 'center',
-                        gap: 8,
+                        gap: SPACE.near,
                       }}
                     >
                       <Icon name={k} text="subheadline" color={color} filled={on} />
@@ -961,13 +965,13 @@ function GiveNow({ medicines, now }: { medicines: Medicine[]; now: number }) {
               style={{
                 flexDirection: 'row',
                 alignItems: 'center',
-                gap: 12,
+                gap: SPACE.inset,
                 minHeight: 56,
-                paddingVertical: 8,
+                paddingVertical: SPACE.near,
               }}
             >
               <Icon name="medicine" role="lead" color={c.ink} />
-              <View style={{ flex: 1, gap: 2 }}>
+              <View style={{ flex: 1, gap: SPACE.part }}>
                 <Text variant="body" weight={600} color={c.ink} numberOfLines={1}>
                   {m.name}
                 </Text>
@@ -976,7 +980,7 @@ function GiveNow({ medicines, now }: { medicines: Medicine[]; now: number }) {
                     style={{
                       flexDirection: 'row',
                       alignItems: 'center',
-                      gap: 4,
+                      gap: SPACE.part,
                     }}
                   >
                     {(early || (due?.kind === 'due' && due.late)) && (
@@ -1017,7 +1021,7 @@ function SleepDetails({
   return (
     <>
       <Section header={how}>
-        <View style={{ paddingVertical: 10 }}>
+        <View style={{ paddingVertical: SPACE.inset }}>
           <Choices
             label={how}
             optional
@@ -1031,7 +1035,7 @@ function SleepDetails({
         </View>
       </Section>
       <Section header="Where">
-        <View style={{ paddingVertical: 10 }}>
+        <View style={{ paddingVertical: SPACE.inset }}>
           <Choices
             label="Where"
             optional

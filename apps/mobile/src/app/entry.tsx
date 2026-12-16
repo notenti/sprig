@@ -16,7 +16,7 @@ import { DeleteButton } from '../features/editor/Form';
 import { ContextRow, FactGrid, WeekBars } from '../features/detail/parts';
 import { EntryGlyph, editEntry } from '../features/EntryRow';
 import { Hairline } from '../ui/components';
-import { CORNER, font, Icon, SIZES, Text, usePalette, type Glyph } from '../ui/theme';
+import { CORNER, font, Icon, SIZES, Text, usePalette, type Glyph, SPACE } from '../ui/theme';
 
 export default function EntryDetail() {
   const c = usePalette();
@@ -53,10 +53,10 @@ export default function EntryDetail() {
         style={{
           flexDirection: 'row',
           alignItems: 'center',
-          gap: 8,
-          paddingHorizontal: 12,
-          paddingTop: 16,
-          paddingBottom: 8,
+          gap: SPACE.near,
+          paddingHorizontal: SPACE.inset,
+          paddingTop: SPACE.group,
+          paddingBottom: SPACE.near,
           backgroundColor: c.paper,
         }}
       >
@@ -72,9 +72,9 @@ export default function EntryDetail() {
         automaticallyAdjustKeyboardInsets
         style={{ backgroundColor: c.paper }}
         contentContainerStyle={{
-          paddingHorizontal: 20,
-          paddingTop: 4,
-          paddingBottom: insets.bottom + 32,
+          paddingHorizontal: SPACE.screen,
+          paddingTop: SPACE.part,
+          paddingBottom: insets.bottom + SPACE.end,
         }}
       >
         {current ? <Body key={current.id} e={current} log={log} now={now} /> : null}
@@ -133,11 +133,11 @@ function Step({
       fill={{ rest: c.wash, pressed: c.hairline }}
       style={{
         height: 44,
-        paddingHorizontal: 12,
+        paddingHorizontal: SPACE.inset,
         borderRadius: 22,
         flexDirection: leading ? 'row' : 'row-reverse',
         alignItems: 'center',
-        gap: 4,
+        gap: SPACE.part,
       }}
     >
       <Icon name={glyph} text="subheadline" color={c.ink} />
@@ -155,8 +155,8 @@ function Body({ e, log, now }: { e: Entry; log: Entry[]; now: number }) {
   const chart = D.weekChart(e, log, now);
   return (
     <View>
-      <View accessible style={{ gap: 4, paddingBottom: 20 }}>
-        <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
+      <View accessible style={{ gap: SPACE.part, paddingBottom: SPACE.section }}>
+        <View style={{ flexDirection: 'row', alignItems: 'center', gap: SPACE.near }}>
           <View style={{ width: 24, alignItems: 'center' }}>
             <EntryGlyph e={e} />
           </View>
@@ -182,7 +182,7 @@ function Body({ e, log, now }: { e: Entry; log: Entry[]; now: number }) {
         </View>
       ))}
       {footnote && (
-        <Text variant="footnote" tone="secondary" style={{ paddingTop: 10 }}>
+        <Text variant="footnote" tone="secondary" style={{ paddingTop: SPACE.near }}>
           {footnote}
         </Text>
       )}
@@ -209,7 +209,7 @@ function Note({ e }: { e: Entry }) {
     return save;
   }, [e.id, e.note]);
   return (
-    <View style={{ paddingTop: 28, gap: 6 }}>
+    <View style={{ paddingTop: SPACE.apart, gap: SPACE.near }}>
       <Text variant="subheadline" weight={600} tone="secondary">
         Note
       </Text>
@@ -231,7 +231,7 @@ function Note({ e }: { e: Entry }) {
           color: c.ink,
           backgroundColor: c.wash,
           borderRadius: CORNER,
-          padding: 12,
+          padding: SPACE.inset,
           minHeight: 46,
           maxHeight: 120,
         }}

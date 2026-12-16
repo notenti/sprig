@@ -25,6 +25,7 @@ import {
   type Look,
 } from './parts';
 import type { Glyph } from '../../ui/glyphs';
+import { SPACE } from '../../ui/space';
 
 // Today's Feed and Diaper blocks in a 2 × 2, like the iPhone's small Quick Log. Idle: start the side
 // up next, then pee, poop and both. During a feed: the side in use (tap to pause or resume), then
@@ -158,14 +159,14 @@ function Big({
         backgroundColor: hex(look.fill),
         borderRadius: TILE_RADIUS,
         ...(look.border ? { borderWidth: 1.5, borderColor: hex(look.border) } : {}),
-        paddingHorizontal: 14,
+        paddingHorizontal: SPACE.group,
         flexDirection: 'column',
         justifyContent: 'center',
       }}
     >
       <FlexWidget style={{ width: 'match_parent', flexDirection: 'row', alignItems: 'center' }}>
         <G name={lead} color={look.ink} size={TILE_GLYPH} c={c} />
-        <Space w={6} />
+        <Space w={SPACE.part} />
         <FlexWidget style={{ flex: 1, width: 0 }}>
           <Label text={title} color={look.ink} size={16} weight="600" fit />
         </FlexWidget>

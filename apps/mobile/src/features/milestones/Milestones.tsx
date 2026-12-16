@@ -10,7 +10,7 @@ import { ageFor, useTickedMilestones } from '../../data/milestones';
 import { tickMilestone } from '../../data/tracker';
 import { Hairline, Section } from '../../ui/components';
 import { haptic } from '../../ui/haptics';
-import { Icon, solid, Text, usePalette, useReduceMotion } from '../../ui/theme';
+import { Icon, solid, Text, usePalette, useReduceMotion, SPACE } from '../../ui/theme';
 import Reanimated, { withDelay, withSpring, withTiming } from 'react-native-reanimated';
 import { Burst } from '../../ui/burst';
 import { SPRINGS } from '../../ui/physics';
@@ -40,19 +40,19 @@ export function MilestonesSection({ birth, disabled }: { birth: number | null; d
     <>
       <Section title="Milestones" sub={total === 0 ? 'None ticked yet' : `${total} ticked`} />
       <AgeChips selected={months} onChoose={setMonths} />
-      <Text variant="footnote" tone="secondary" figures style={{ paddingBottom: 4 }}>
+      <Text variant="footnote" tone="secondary" figures style={{ paddingBottom: SPACE.part }}>
         What most {who} do by {age.title} · {done} of {items.length} ticked
       </Text>
       {AREAS.map((area) => {
         const rows = items.filter((m) => m.area === area);
         return (
-          <View key={area} style={{ paddingTop: 16 }}>
+          <View key={area} style={{ paddingTop: SPACE.group }}>
             <Text
               variant="footnote"
               weight={600}
               tone="secondary"
               accessibilityRole="header"
-              style={{ paddingBottom: 2 }}
+              style={{ paddingBottom: SPACE.part }}
             >
               {AREA_TITLES[area]}
             </Text>
@@ -82,9 +82,9 @@ export function MilestonesSection({ birth, disabled }: { birth: number | null; d
                     style={{
                       flexDirection: 'row',
                       alignItems: 'center',
-                      gap: 12,
+                      gap: SPACE.inset,
                       minHeight: 44,
-                      paddingVertical: 10,
+                      paddingVertical: SPACE.inset,
                     }}
                   >
                     <Mark ticked={t?.at ?? null} />
@@ -103,7 +103,7 @@ export function MilestonesSection({ birth, disabled }: { birth: number | null; d
           </View>
         );
       })}
-      <Text variant="footnote" tone="secondary" style={{ paddingTop: 14 }}>
+      <Text variant="footnote" tone="secondary" style={{ paddingTop: SPACE.group }}>
         From the CDC’s “Learn the Signs. Act Early.” milestone checklists. Tap one when you see it to note the date.
         Ticked ones go on the doctor report.
       </Text>
@@ -189,8 +189,8 @@ function AgeChips({ selected, onChoose }: { selected: number; onChoose: (months:
       ref={scroll}
       horizontal
       showsHorizontalScrollIndicator={false}
-      style={{ marginHorizontal: -20 }}
-      contentContainerStyle={{ paddingHorizontal: 20, gap: 8, paddingBottom: 8 }}
+      style={{ marginHorizontal: -SPACE.screen }}
+      contentContainerStyle={{ paddingHorizontal: SPACE.screen, gap: SPACE.near, paddingBottom: SPACE.near }}
       accessibilityRole="radiogroup"
       accessibilityLabel="Age"
     >
@@ -213,7 +213,7 @@ function AgeChips({ selected, onChoose }: { selected: number; onChoose: (months:
             fill={picked ? { rest: on.fill, pressed: pressedSolid(c, c.ink) } : { rest: c.wash, pressed: c.hairline }}
             style={{
               minHeight: 44,
-              paddingHorizontal: 14,
+              paddingHorizontal: SPACE.group,
               borderRadius: 22,
               justifyContent: 'center',
               backgroundColor: picked ? on.fill : c.wash,

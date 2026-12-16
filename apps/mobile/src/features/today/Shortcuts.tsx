@@ -20,7 +20,7 @@ import { runningEvent } from '../../data/queries';
 import type { Entry, EventEntry } from '../../data/schema';
 import { isTimerKind, removeShortcut, tapShortcut, setShortcutOrder, type ShortcutKind } from '../../data/shortcuts';
 import { Hairline, PillButton, SectionHead, useNow } from '../../ui/components';
-import { Icon, kindColor, solid, Text, TILE, usePalette } from '../../ui/theme';
+import { Icon, kindColor, solid, Text, TILE, usePalette, SPACE } from '../../ui/theme';
 import { badge } from '../../ui/palette';
 import { kindCaption } from './Upcoming';
 
@@ -56,9 +56,9 @@ export function TileFace({ kind, log, editing }: { kind: ShortcutKind; log: Entr
         flex: 1,
         flexDirection: 'row',
         alignItems: 'center',
-        gap: 10,
-        paddingLeft: 12,
-        paddingRight: editing ? 28 : 12,
+        gap: SPACE.near,
+        paddingLeft: SPACE.inset,
+        paddingRight: editing ? SPACE.apart : SPACE.inset,
       }}
     >
       <View
@@ -73,7 +73,7 @@ export function TileFace({ kind, log, editing }: { kind: ShortcutKind; log: Entr
       >
         <Icon name={kind} role="lead" text="footnote" color={c.ink} />
       </View>
-      <View style={{ flex: 1, gap: 1 }}>
+      <View style={{ flex: 1, gap: SPACE.part }}>
         <Text variant="subheadline" weight={600} numberOfLines={1}>
           {KIND_TITLES[kind]}
         </Text>
@@ -161,9 +161,9 @@ export function Shortcuts(p: {
   };
 
   return (
-    <View style={{ paddingBottom: 18 }}>
+    <View style={{ paddingBottom: SPACE.section }}>
       <Hairline />
-      <View style={{ height: 18 }} />
+      <View style={{ height: SPACE.section }} />
       <SectionHead title={SHORTCUTS_TITLE}>
         {(order.length > 0 || editing) && (
           <PillButton

@@ -7,7 +7,7 @@ import { useTickedMilestones } from '../data/milestones';
 import { dateMilestone, untickMilestone } from '../data/tracker';
 import { DateTimeField, MissingEntry, Row, Section, Sheet } from '../features/editor/Form';
 import { LineButton, useNow } from '../ui/components';
-import { Text, usePalette } from '../ui/theme';
+import { Text, usePalette, SPACE } from '../ui/theme';
 
 export default function MilestoneSheet() {
   const c = usePalette();
@@ -38,7 +38,7 @@ export default function MilestoneSheet() {
           <DateTimeField value={at} max={now} onChange={setAt} />
         </Row>
       </Section>
-      <View style={{ paddingTop: 28 }}>
+      <View style={{ paddingTop: SPACE.apart }}>
         <LineButton
           onPress={() =>
             Alert.alert('Untick this milestone?', undefined, [

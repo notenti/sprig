@@ -4,7 +4,7 @@
 import { View } from 'react-native';
 import { clock } from '../../data/format';
 import { type Glyph } from '../../ui/glyphs';
-import { Icon, Text } from '../../ui/theme';
+import { Icon, Text, SPACE } from '../../ui/theme';
 import { Rolling } from '../../ui/rolling';
 
 export function TimerFace({
@@ -19,8 +19,8 @@ export function TimerFace({
   ink: string;
 }) {
   return (
-    <View style={{ flex: 1, gap: 2 }}>
-      <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
+    <View style={{ flex: 1, gap: SPACE.part }}>
+      <View style={{ flexDirection: 'row', alignItems: 'center', gap: SPACE.part }}>
         <Icon name={glyph} role="lead" text="subheadline" color={ink} />
         <Text variant="subheadline" weight={600} color={ink} numberOfLines={1} style={{ flexShrink: 1 }}>
           {title}

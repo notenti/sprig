@@ -26,7 +26,7 @@ import {
 } from '../../sync/session';
 import { ButtonLabel, Hairline, LineButton, SectionHead } from '../../ui/components';
 import { SettingsRow } from '../settings/Page';
-import { CORNER, Icon, solid, switchColors, Text, usePalette } from '../../ui/theme';
+import { CORNER, Icon, solid, switchColors, Text, usePalette, SPACE, GLYPH_ROW_TEXT } from '../../ui/theme';
 import { updateSettings, useSettings } from '../../data/settings';
 import { TextField } from '../editor/Form';
 import { GoogleSignInButton } from './GoogleSignInButton';
@@ -87,7 +87,7 @@ export function Sharing({ code, join }: { code?: InviteCode; join?: boolean }) {
       ? ['Offline', `Last synced ${dateTime(s.syncedAt)}. Changes sync when the connection is back.`]
       : STATUS[s.status];
   return (
-    <View style={{ paddingTop: 10 }}>
+    <View style={{ paddingTop: SPACE.inset }}>
       <SectionHead title={title} sub={sub} />
       {s.household ? (
         <Household invite={invite} setInvite={setInvite} linkIgnored={!!code && sharingBefore} />
@@ -95,7 +95,7 @@ export function Sharing({ code, join }: { code?: InviteCode; join?: boolean }) {
         <NoHousehold replacesLog={s.logFromAnotherHousehold} code={code} joining={joining} onStarted={setInvite} />
       )}
       {s.user && (
-        <View style={{ paddingTop: 12 }}>
+        <View style={{ paddingTop: SPACE.inset }}>
           <Hairline />
           {s.household && (
             <>
@@ -146,9 +146,9 @@ function WhoDidWhatRow() {
         style={{
           flexDirection: 'row',
           alignItems: 'center',
-          gap: 14,
+          gap: SPACE.inset,
           minHeight: 56,
-          paddingVertical: 8,
+          paddingVertical: SPACE.near,
         }}
       >
         <Icon name="history" role="lead" color={c.ink} />
@@ -167,7 +167,7 @@ function WhoDidWhatRow() {
           {...switchColors(c, whoDidWhat)}
         />
       </View>
-      <Hairline inset={38} />
+      <Hairline inset={GLYPH_ROW_TEXT} />
     </>
   );
 }
@@ -175,7 +175,7 @@ function WhoDidWhatRow() {
 /** One numbered line of How it works. */
 function Step({ n, children }: { n: number; children: ReactNode }) {
   return (
-    <View style={{ flexDirection: 'row', gap: 12 }}>
+    <View style={{ flexDirection: 'row', gap: SPACE.inset }}>
       <Text weight={600} tone="tertiary" figures style={{ width: 14 }}>
         {n}
       </Text>
@@ -187,15 +187,15 @@ function Step({ n, children }: { n: number; children: ReactNode }) {
 /** Signed out: why and how to share first, then signing in as its first step. */
 function SignIn({ code, joining }: { code?: InviteCode; joining: boolean }) {
   return (
-    <View style={{ paddingTop: 10, gap: 16 }}>
+    <View style={{ paddingTop: SPACE.inset, gap: SPACE.group }}>
       {code ? (
-        <View style={{ marginBottom: -12 }}>
+        <View style={{ marginBottom: -SPACE.inset }}>
           <SectionHead title="Join your partner" sub={`Sign in to join with code ${formatInviteCode(code)}.`} />
         </View>
       ) : (
         <View>
           <SectionHead title="How it works" />
-          <View style={{ gap: 10 }}>
+          <View style={{ gap: SPACE.near }}>
             <Step n={1}>You each sign in with Apple or Google. Sprig doesn’t keep your name or email.</Step>
             <Step n={2}>
               {joining
@@ -218,7 +218,7 @@ function SignIn({ code, joining }: { code?: InviteCode; joining: boolean }) {
 function SignInButtons() {
   const dark = useColorScheme() === 'dark';
   return (
-    <View style={{ gap: 8 }}>
+    <View style={{ gap: SPACE.near }}>
       {Platform.OS === 'ios' && (
         // Apple's own button, as its guidelines ask: black on light, white on dark.
         <AppleAuthentication.AppleAuthenticationButton
@@ -244,9 +244,9 @@ function DebugSignIn() {
   const [token, setToken] = useState('');
   if (!__DEV__) return null;
   return (
-    <View style={{ gap: 4, paddingTop: 16 }}>
+    <View style={{ gap: SPACE.part, paddingTop: SPACE.group }}>
       <Hairline />
-      <Text variant="footnote" weight={600} tone="secondary" style={{ paddingTop: 12 }}>
+      <Text variant="footnote" weight={600} tone="secondary" style={{ paddingTop: SPACE.inset }}>
         Debug
       </Text>
       <TextField
@@ -321,25 +321,25 @@ function NoHousehold({
   // Came to join: the code and Join lead, and starting a household of one's own is the quiet way out.
   if (joining)
     return (
-      <View style={{ gap: 8 }}>
+      <View style={{ gap: SPACE.near }}>
         {codeField}
         <LineButton look={solidInk} disabled={!parsed} onPress={joinNow}>
           <ButtonLabel title="Join" color={solid(c, c.ink).ink} center />
         </LineButton>
-        <LineButton onPress={start} style={{ marginTop: 8 }}>
+        <LineButton onPress={start} style={{ marginTop: SPACE.near }}>
           <ButtonLabel title="Start sharing instead" center />
         </LineButton>
       </View>
     );
   return (
-    <View style={{ gap: 8 }}>
+    <View style={{ gap: SPACE.near }}>
       <LineButton look={solidInk} onPress={start} accessibilityHint="Then sends your partner an invite">
         <ButtonLabel title="Start sharing" color={solid(c, c.ink).ink} center />
       </LineButton>
-      <Text variant="footnote" tone="secondary" style={{ paddingTop: 8 }}>
+      <Text variant="footnote" tone="secondary" style={{ paddingTop: SPACE.near }}>
         Or join with your partner’s code:
       </Text>
-      <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
+      <View style={{ flexDirection: 'row', alignItems: 'center', gap: SPACE.near }}>
         <View style={{ flex: 1 }}>{codeField}</View>
         <LineButton compact disabled={!parsed} onPress={joinNow}>
           <ButtonLabel title="Join" />
@@ -368,14 +368,14 @@ function Household({
 }) {
   const c = usePalette();
   return (
-    <View style={{ gap: 8 }}>
+    <View style={{ gap: SPACE.near }}>
       {linkIgnored && !invite && (
         <Text variant="footnote" tone="secondary">
           This phone is already sharing. To join another household, leave this one first.
         </Text>
       )}
       {invite ? (
-        <View style={{ gap: 6, paddingVertical: 8 }}>
+        <View style={{ gap: SPACE.near, paddingVertical: SPACE.near }}>
           <Text
             variant="largeTitle"
             weight={600}

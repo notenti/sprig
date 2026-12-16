@@ -121,6 +121,8 @@ npm workspaces:
   dusk sleep, tide tummy time and bath); glyphs are ink on a badge of that color; actions, a running timer and
   health are ink. Fill strength goes solid (the main tap, through
   `solid()`), tinted, wash, outline (live state only).
+- Space comes from `SPACE` (`src/ui/space.ts`): multiples of 4, picked by how closely two things belong together
+  (ui skill §3); `npm test` fails on a bare number in a padding, margin or gap.
 - Hairlines between sections, not cards. Sprig's own glyphs (`Icon`, drawn from
   `src/ui/glyphs.ts`), not emoji or system icons, in the UI. Allo for all text. After changing a
   glyph run `node apps/mobile/scripts/glyphs.mts`: it writes the iPhone widget's asset catalog (Control Center's

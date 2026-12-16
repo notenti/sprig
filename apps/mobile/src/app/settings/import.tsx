@@ -14,7 +14,7 @@ import { EntryRow } from '../../features/EntryRow';
 import { SettingsPage } from '../../features/settings/Page';
 import { ButtonLabel, Hairline, LineButton, Section } from '../../ui/components';
 import { haptic } from '../../ui/haptics';
-import { solid, Text, usePalette } from '../../ui/theme';
+import { solid, Text, usePalette, SPACE, ROW_TEXT } from '../../ui/theme';
 
 // Only the kinds an import can bring; a kind missing here shows its History group's name.
 const KIND_COUNTS: Partial<Record<EntryKind, string>> = {
@@ -50,7 +50,7 @@ export default function ImportPreview() {
   if (!preview) {
     return (
       <SettingsPage title="From Huckleberry" intro="Pick the CSV file Huckleberry exports. Nothing was added.">
-        <View style={{ height: 16 }} />
+        <View style={{ height: SPACE.group }} />
       </SettingsPage>
     );
   }
@@ -99,7 +99,7 @@ export default function ImportPreview() {
                 flexDirection: 'row',
                 alignItems: 'center',
                 minHeight: 44,
-                paddingVertical: 8,
+                paddingVertical: SPACE.near,
               }}
             >
               <Text variant="body" weight={500} style={{ flex: 1 }}>
@@ -127,7 +127,7 @@ export default function ImportPreview() {
           {counts.map(({ kind, sample }, i) => (
             <View key={kind}>
               <EntryRow e={sample} now={now} open={null} stamp={dateTime} />
-              {i < counts.length - 1 && <Hairline inset={58} />}
+              {i < counts.length - 1 && <Hairline inset={ROW_TEXT} />}
             </View>
           ))}
         </Section>
@@ -146,9 +146,9 @@ export default function ImportPreview() {
                 style={{
                   flexDirection: 'row',
                   alignItems: 'center',
-                  gap: 12,
+                  gap: SPACE.inset,
                   minHeight: 44,
-                  paddingVertical: 8,
+                  paddingVertical: SPACE.near,
                 }}
               >
                 <Text variant="subheadline" style={{ flex: 1 }}>
@@ -164,7 +164,7 @@ export default function ImportPreview() {
         </Section>
       )}
 
-      <View style={{ gap: 8, paddingTop: 16 }}>
+      <View style={{ gap: SPACE.near, paddingTop: SPACE.group }}>
         {count > 0 && (
           <LineButton look={{ kind: 'solid', color: c.ink }} onPress={doImport} disabled={busy}>
             <ButtonLabel title={`Import ${entriesWord(count)}`} glyph="import" color={solid(c, c.ink).ink} center />

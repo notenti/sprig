@@ -5,7 +5,7 @@
 import { Platform, Text, useColorScheme, View } from 'react-native';
 import { Press } from '../../ui/press';
 import Svg, { Path } from 'react-native-svg';
-import { CORNER } from '../../ui/theme';
+import { CORNER, SPACE } from '../../ui/theme';
 
 const LOOK = {
   light: { fill: '#FFFFFF', stroke: '#747775', text: '#1F1F1F' },
@@ -28,7 +28,7 @@ export function GoogleSignInButton({ onPress }: { onPress: () => void }) {
         flexDirection: 'row',
         alignItems: 'center',
         justifyContent: 'center',
-        gap: 10,
+        gap: SPACE.near,
       }}
     >
       <View accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
