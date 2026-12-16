@@ -1,64 +1,38 @@
 {
   "babies": {
-    "a4bc12bc-c1c1-4068-9c86-242cc756ffe2": {
+    "a12e9efc-5dd9-48f6-a7bb-6af61684898a": {
       "name": "Ben",
       "birthDate": "2026-12-16",
       "sex": "boy",
-      "createdAt": 1797459738079,
+      "createdAt": 1797460149076,
       "deleted": false
     }
   },
   "entries": {
-    "b6783463-8fea-480c-ac38-288735f33400": {
+    "c42fb251-f3ff-4564-a3c4-642d028bd614": {
       "kind": "feed",
-      "at": 1797459758038,
+      "at": 1797460161860,
       "deleted": false,
       "note": "",
-      "endAt": 1797459777422,
-      "segments": "[{\"side\":\"left\",\"start\":1797459758038,\"end\":1797459777422}]",
-      "zone": "America/New_York"
-    },
-    "cf65358f-1d02-434b-a6f9-381e5141769c": {
-      "kind": "diaper",
-      "at": 1797459853541,
-      "deleted": false,
-      "note": "",
-      "pee": false,
-      "poop": true,
-      "peeAmount": null,
-      "poopAmount": null,
-      "poopColor": null,
-      "poopConsistency": null,
+      "endAt": 1797460185277,
+      "segments": "[{\"side\":\"left\",\"start\":1797460161860,\"end\":1797460185277}]",
       "zone": "America/New_York"
     }
   },
-  "entries:a4bc12bc-c1c1-4068-9c86-242cc756ffe2": {
-    "2f5582a3-dbdf-4114-b9bd-164be0fc187c": {
+  "entries:a12e9efc-5dd9-48f6-a7bb-6af61684898a": {
+    "6cda9642-99ec-48cc-88d9-0f6424f01faf": {
       "kind": "feed",
-      "at": 1797459758038,
+      "at": 1797460161860,
       "deleted": false,
       "note": "",
-      "endAt": 1797459796940,
-      "segments": "[{\"side\":\"right\",\"start\":1797459758038,\"end\":1797459796940}]",
+      "endAt": 1797460179461,
+      "segments": "[{\"side\":\"right\",\"start\":1797460161860,\"end\":1797460179461}]",
       "zone": "America/New_York"
     },
-    "c91f1b69-8086-4fd8-8b2a-d1b1a727e31a": {
+    "119ee1f0-65ab-4e62-8943-0753f0972a18": {
       "kind": "diaper",
-      "at": 1797459814940,
-      "deleted": false,
-      "note": "",
-      "pee": true,
-      "poop": false,
-      "peeAmount": null,
-      "poopAmount": null,
-      "poopColor": null,
-      "poopConsistency": null,
-      "zone": "America/New_York"
-    },
-    "7a882584-81ac-4e59-ac7e-457881e4c560": {
-      "kind": "diaper",
-      "at": 1797459835724,
-      "deleted": false,
+      "at": 1797460189958,
+      "deleted": true,
       "note": "",
       "pee": true,
       "poop": false,
