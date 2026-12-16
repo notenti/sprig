@@ -146,6 +146,13 @@ export const original = (e: Entry): Entry => originals.get(e) ?? e;
 /** The instant an entry started, whether or not it's on its clock. */
 export const instantOf = (e: Entry): number => original(e).at;
 
+/** "8:27 AM", or "11:27 AM EST" for an entry logged on another clock: as it read there, with its short name. */
+export function entryTime(e: Entry): string {
+  const z = otherZone(e);
+  const at = instantOf(e);
+  return z ? `${time(at + shiftOf(z, at))} ${shortZone(z, at)}` : time(e.at);
+}
+
 /** The zone an entry's clock is shown in, when it isn't the phone's: null for the phone's own clock. */
 export function otherZone(e: Entry): string | null {
   const z = zoneOf(e);
@@ -274,7 +281,8 @@ export function zoneNote(log: readonly Entry[], now: number, babyName: string | 
     }
   }
   const me = author();
-  const newest = log.find((e) => instantOf(e) <= now);
+  // The newest entry, even one logged a moment after `now` was last read (it's read once a minute).
+  const newest = log[0];
   if (!newest || now - instantOf(newest) > 12 * 3600_000 || instantOf(newest) < (s.zoneSince ?? 0)) return null;
   const o = original(newest);
   const theirs = (o.loggedBy && o.loggedBy !== me) || o.loggedByName;

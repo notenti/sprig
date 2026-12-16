@@ -26,6 +26,7 @@ import {
 } from '../../data/model';
 import type { DiaperEntry, Entry, EventEntry, FeedEntry, PoopColor, Side } from '../../data/schema';
 import { ounces, usesMetric, volume } from '../../data/units';
+import { instantOf } from '../../data/zone';
 
 export type Fact = { label: string; value: string; side?: Side; swatch?: PoopColor };
 export type ContextRow = { label: string; value: string; note?: string };
@@ -138,10 +139,13 @@ export function facts(e: Entry, now: number): Fact[] {
 
 /** Every finished feed in the log, nursing and bottles alike, as start and end. */
 function feedSpans(log: Entry[], now: number) {
-  return log
-    .filter((x) => (isFeed(x) && x.endAt !== null) || (isBottle(x) && !eventIsRunning(x)))
-    .map((x) => ({ id: x.id, start: span(x, now)[0] }))
-    .sort((a, b) => a.start - b.start);
+  return (
+    log
+      .filter((x) => (isFeed(x) && x.endAt !== null) || (isBottle(x) && !eventIsRunning(x)))
+      // `real`: when it happened, for gaps; `start` may be on the clock it was logged on (data/zone.ts).
+      .map((x) => ({ id: x.id, start: span(x, now)[0], real: instantOf(x) }))
+      .sort((a, b) => a.start - b.start)
+  );
 }
 
 /** The middle nursing length of the seven days, so one long cluster feed doesn't skew it. */
@@ -183,12 +187,12 @@ export function contextRows(e: Entry, log: Entry[], now: number): ContextRow[] {
     if (prev)
       rows.push({
         label: 'Since the previous feed',
-        value: duration((start - prev.start) / 1000),
+        value: duration((instantOf(e) - prev.real) / 1000),
       });
     if (next)
       rows.push({
         label: 'Until the next feed',
-        value: duration((next.start - start) / 1000),
+        value: duration((next.real - instantOf(e)) / 1000),
       });
     const typical = isFeed(e) ? typicalNursing(log, week, now) : null;
     if (typical !== null) rows.push({ label: 'Typical feed this week', value: duration(typical) });
@@ -203,7 +207,7 @@ export function contextRows(e: Entry, log: Entry[], now: number): ContextRow[] {
     if (prev)
       rows.push({
         label: `Since the last ${word}`,
-        value: duration((e.at - prev.at) / 1000),
+        value: duration((instantOf(e) - instantOf(prev)) / 1000),
       });
     const day = startOfDay(e.at);
     const soFar = same.filter((d) => d.at >= day && d.at <= e.at).length;

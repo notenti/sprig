@@ -396,7 +396,8 @@ const DayRow = memo(function DayRow({
   const zoneName = zone ? shortZone(zone, instantOf(e)) : null;
   // A timer still going isn't moved onto its clock (it runs against now): its start is, for showing.
   const clockAt = zone && e === original(e) ? e.at + shiftOf(zone, e.at) : e.at;
-  const under = [yesterday ? 'Yesterday' : null, zoneName].filter(Boolean).join(' · ');
+  // Each on a line of its own: the time's column is narrow.
+  const under = [yesterday ? 'Yesterday' : null, zoneName].filter(Boolean).join('\n');
   // No-break spaces: "after 2h 25m" moves to the next line whole rather than splitting.
   const shown = gap ? [...notes, `after ${gap}`.replace(/ /g, '\u00a0')] : notes;
   return (
@@ -431,7 +432,7 @@ const DayRow = memo(function DayRow({
               {time(clockAt)}
             </Text>
             {under !== '' && (
-              <Text variant="caption" tone="secondary" numberOfLines={1}>
+              <Text variant="caption" tone="secondary" numberOfLines={2}>
                 {under}
               </Text>
             )}
