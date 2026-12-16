@@ -327,6 +327,8 @@ describe('what a phone may write', () => {
       ['doctorName', 'Dr. Lee'],
       ['doctorPhone', '(555) 123-4567'],
       ['doctorPhone', null],
+      ['doctorAddress', '12 Elm St\nSpringfield'],
+      ['doctorAfterHours', '555-0100'],
     ] as const) {
       expect(isValidValue(valueId, value), `${valueId} ${value}`).toBe(true);
     }
