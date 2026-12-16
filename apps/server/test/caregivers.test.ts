@@ -114,7 +114,8 @@ describe('the page', () => {
       expect(response.headers.get('Cache-Control')).toBe('no-store');
       expect(response.headers.get('X-Robots-Tag')).toBe('noindex');
       const html = await response.text();
-      expect(html).toContain('Log feed');
+      expect(html).toContain('Log a bottle');
+      expect(html).toContain('id="log-sleep"');
       expect(html).not.toContain('Grandma');
     }
     expectError(await call('POST', `/c/${link.token}`), 'method_not_allowed', 405);
