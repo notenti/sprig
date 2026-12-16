@@ -165,8 +165,8 @@ The full tour of what Sprig does, screen by screen. The [README](../README.md) h
   notification follow. Close at the top right, swiping back or Back leaves it.
 - **History**: everything logged, looked back on, by Day or by Range (with arrows, and Today or Now to
   come back). A **day** is a plain list of what was logged, with nothing to measure against: a line of counts
-  (feeds, diapers, asleep), then the **note for the day** ("Add a note for the day" until there is one: a tap turns the
-  line into a field in place, kept as it's typed; one note per baby and day, shared, in the `dayNotes` table, and in the
+  (feeds, diapers, asleep), then the **note for the day** (a wash block reading "Add a note for the day" until there is one,
+  then holding it: a tap turns the block into a field of the same shape, kept as it's typed; one note per baby and day, shared, in the `dayNotes` table, and in the
   CSV as a `day_note` row), then every entry in order under Night, Morning, Afternoon and Evening, each
   with its time, its icon and what it was; a sleep says when it ended, and a feed how long after the
   last one it came (not past 6 hours, which more likely means one wasn't logged). A sleep from the
@@ -217,11 +217,13 @@ The full tour of what Sprig does, screen by screen. The [README](../README.md) h
   the last seven days of the same thing against the days before. Add a note in place, step to the
   previous or next entry, or edit (Cancel and Save come back to it) and delete.
 - **Baby**: the baby's age, growth and details in one place. For a baby born early with a **due date** (Details, under
-  Born), the corrected age shows under the real one ("10 weeks old", "6 weeks corrected", counted from the due date in
+  Born, which says how the birth fell against it, "1 week early" or "6 days late"; it may be up to 6 weeks before the
+  birth, for a baby born late, who has no corrected age), the corrected age shows under the real one ("10 weeks old", "6 weeks corrected", counted from the due date in
   the same steps), and the doctor report says it beside the birth date: only the number, no advice. Before the due date
   it says "Due in 3 weeks"; from two years corrected on, nothing. **Growth** charts weight, length and
   head over time (in US units a weight goes in as pounds and ounces, or as pounds with a decimal, as a home scale
-  shows it: the ounces box steps aside and the row says what it comes to, "12 lb 6 oz"); with a birth date and sex (Details, at the foot), each chart shades the WHO Child
+  shows it: the ounces box steps aside and the row says what it comes to, "That's 12 lb 6 oz"; pounds and ounces read
+  back as decimal pounds, "That's 8.13 lb", and until either is typed the row says "Or decimal pounds: 8.4"); with a birth date and sex (Details, at the foot), each chart shades the WHO Child
   Growth Standards bands (15th–85th, 3rd–97th, birth to 24 months). Drag along a chart to read an earlier measurement: its heading shows the one nearest the finger (a measurement, never a value between two), with its change since the one before and its percentile, and goes back to the latest when the finger lifts. The tables are generated from
   the CDC's copies (`apps/mobile/scripts/generate_growth_standards.py`). **First weeks**, through day
   21 of life (day 1 is the birth date), lists each day newest first: feeds (nursing and bottles), wet

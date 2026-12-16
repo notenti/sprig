@@ -292,11 +292,17 @@ export function EventForm({
     const oz = decimalPounds ? null : parseNumber(weight.oz);
     return lb === null && oz === null ? null : Units.kgFromPounds((lb ?? 0) + (oz ?? 0) / 16);
   })();
-  // What a weight typed another way (decimal pounds, or 16 oz and more) comes to, in the pounds and ounces it's shown in.
-  const weightEcho =
-    !metric && weightKG !== null && (decimalPounds || (parseNumber(weight.oz) ?? 0) >= 16)
-      ? Units.weight(weightKG)
-      : undefined;
+  // Under Weight, in US units, the weight read back the other way, so either way of typing it is plain to see: pounds
+  // with a decimal (as a home scale shows) come back as pounds and ounces, pounds and ounces as decimal pounds. Until
+  // there are ounces or a decimal, it says a decimal is fine.
+  const typedOz = parseNumber(weight.oz);
+  const weightEcho = metric
+    ? undefined
+    : weightKG !== null && (decimalPounds || (typedOz ?? 0) >= 16)
+      ? `That's ${Units.weight(weightKG)}`
+      : weightKG !== null && typedOz
+        ? `That's ${numberText(Units.pounds(weightKG))} lb`
+        : 'Or decimal pounds: 8.4';
   const toCM = (t: string, was: string, stored: number | null | undefined) => {
     if (t === was && existing) return stored ?? null;
     const v = parseNumber(t);
