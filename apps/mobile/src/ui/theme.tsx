@@ -144,26 +144,34 @@ export const FONT_FAMILY = 'Allo Variable';
 
 export type Weight = 400 | 500 | 600 | 700;
 
-/** Text styles, at iOS's Dynamic Type default sizes. */
+/**
+ * Text styles, a step under iOS's Dynamic Type defaults (34, 28, 22, 20, 17, 16, 15, 13, 12): Allo runs large,
+ * and Sprig's screens hold a lot at a glance. They still grow with the phone's text size. The iPhone widgets keep
+ * a copy in `targets/widget/Theme.swift` (`Allo.size`); `npm test` checks they match.
+ */
 export const SIZES = {
-  largeTitle: 34,
-  title: 28,
-  title2: 22,
-  title3: 20,
-  body: 17,
-  callout: 16,
-  subheadline: 15,
-  footnote: 13,
-  caption: 12,
+  largeTitle: 32,
+  title: 26,
+  title2: 21,
+  title3: 19,
+  body: 16,
+  callout: 15,
+  subheadline: 14,
+  footnote: 12,
+  caption: 11,
 } as const;
 export type TextVariant = keyof typeof SIZES;
+/** A big tile's label ("Start left", "Pee"): between `title3` and `body`. */
+export const TILE_LABEL = 18;
+/** A running timer's face (a feed, a sleep): between `title` and `largeTitle`. */
+export const TIMER = 30;
 
 /**
  * How far the phone's text size may grow a style. Body text goes to 1.6× (about Accessibility Large); titles
  * less, as they start big: past that the tiles, the since strip and the rows can't hold a word on a line.
  */
 export function maxScale(size: number): number {
-  return size >= 28 ? 1.3 : size >= 20 ? 1.45 : 1.6;
+  return size >= SIZES.title ? 1.3 : size >= SIZES.title3 ? 1.45 : 1.6;
 }
 
 /** The phone's text size, held to `maxScale` for text of this size. */

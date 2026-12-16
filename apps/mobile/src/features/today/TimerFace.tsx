@@ -4,7 +4,7 @@
 import { View } from 'react-native';
 import { clock } from '../../data/format';
 import { type Glyph } from '../../ui/glyphs';
-import { Icon, Text, SPACE } from '../../ui/theme';
+import { Icon, Text, TIMER, SPACE } from '../../ui/theme';
 import { Rolling } from '../../ui/rolling';
 
 export function TimerFace({
@@ -26,7 +26,7 @@ export function TimerFace({
           {title}
         </Text>
       </View>
-      <Rolling value={clock(seconds)} n={seconds} ticking size={32} weight={600} figures color={ink} fit />
+      <Rolling value={clock(seconds)} n={seconds} ticking size={TIMER} weight={600} figures color={ink} fit />
     </View>
   );
 }

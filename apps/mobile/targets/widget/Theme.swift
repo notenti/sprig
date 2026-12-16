@@ -191,17 +191,18 @@ enum Allo {
 
     static func size(_ style: Font.TextStyle) -> CGFloat {
         switch style {
-        case .largeTitle: 34
-        case .title: 28
-        case .title2: 22
-        case .title3: 20
-        case .headline, .body: 17
-        case .callout: 16
-        case .subheadline: 15
-        case .footnote: 13
-        case .caption: 12
-        case .caption2: 11
-        default: 17
+        // A step under Dynamic Type's defaults, as the app's SIZES (theme.tsx); npm test checks they match.
+        case .largeTitle: 32
+        case .title: 26
+        case .title2: 21
+        case .title3: 19
+        case .headline, .body: 16
+        case .callout: 15
+        case .subheadline: 14
+        case .footnote: 12
+        case .caption: 11
+        case .caption2: 10
+        default: 16
         }
     }
 

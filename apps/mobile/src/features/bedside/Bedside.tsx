@@ -160,7 +160,7 @@ function Idle({ lastFeed, lastBottle }: { lastFeed: FeedEntry | undefined; lastB
           }}
         >
           <Icon name="play" role="lead" color={ink} />
-          <Text size={22} weight={600} color={ink}>
+          <Text variant="title2" weight={600} color={ink}>
             Start {sideName(next)}
           </Text>
         </View>

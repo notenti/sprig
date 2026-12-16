@@ -82,7 +82,7 @@ struct NursingLockScreenView: View {
                 VStack(alignment: .leading, spacing: 0) {
                     FeedingHeading(state: state)
                     TotalTimerText(state: state)
-                        .font(Theme.figure(34))
+                        .font(Theme.figure(32))
                         .lineLimit(1)
                         .minimumScaleFactor(0.7)
                 }

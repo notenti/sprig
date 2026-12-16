@@ -209,7 +209,7 @@ struct StatusWidgetView: View {
         return VStack(alignment: .leading, spacing: Space.part) {
             FeedingHeading(state: n)
             SideTimerText(side: side, state: n, at: entry.date)
-                .font(Theme.figure(28))
+                .font(Theme.figure(26))
                 .foregroundStyle(Theme.ink)
                 .lineLimit(1)
                 .minimumScaleFactor(0.5)
@@ -357,7 +357,7 @@ struct SinceSentence<Value: View, Line: View>: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 0) {
             value
-                .font(Theme.figure(24))
+                .font(Theme.figure(22))
                 .foregroundStyle(Theme.ink)
                 .lineLimit(1)
                 .minimumScaleFactor(0.6)
@@ -561,7 +561,7 @@ struct QuickLogSmallView: View {
                     Glyph(n.isPaused ? "play" : "pause", size: Theme.tileGlyph)
                 }
                 SideTimerText(side: side, state: n, detail: .minutes, at: now)
-                    .font(Theme.figure(28))
+                    .font(Theme.figure(26))
                     .lineLimit(1)
                     .minimumScaleFactor(0.6)
             }

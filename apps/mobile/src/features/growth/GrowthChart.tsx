@@ -230,7 +230,13 @@ export function GrowthChart({
       accessory={
         <View style={{ alignItems: 'flex-end', gap: SPACE.part }}>
           {/* A new measurement rolls the figure to its value, up or down, where the parent is already looking. */}
-          <Rolling value={format(metric, shownPoint.value)} n={shownPoint.value} size={22} weight={600} figures />
+          <Rolling
+            value={format(metric, shownPoint.value)}
+            n={shownPoint.value}
+            size={SIZES.title2}
+            weight={600}
+            figures
+          />
           {p !== null && (
             <Text variant="footnote" tone="secondary">
               {describePercentile(p)}

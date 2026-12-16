@@ -72,6 +72,15 @@ for (const [name, v] of Object.entries(SPACE)) {
   const cv = css.text.match(new RegExp(`--space-${name}: (\\d+)px`));
   if (!cv || Number(cv[1]) !== v) problems.push(`${css.path}: --space-${name} must be ${v}px, as in space.ts`);
 }
+// Not space, but the same kind of copy: the widgets' type sizes (Allo.size) match the app's SIZES in theme.tsx.
+const sizes = readFileSync(join(ROOT, 'src/ui/theme.tsx'), 'utf8').match(/export const SIZES = \{([^}]*)\}/)?.[1] ?? '';
+for (const [, name, v] of sizes.matchAll(/(\w+): (\d+)/g)) {
+  const sw =
+    theme.match(new RegExp(`case \\.(?:\\w+, )?\\.${name}: (\\d+)`)) ??
+    theme.match(new RegExp(`case \\.${name}: (\\d+)`));
+  if (!sw || sw[1] !== v)
+    problems.push(`targets/widget/Theme.swift: Allo.size(.${name}) must be ${v}, as SIZES in theme.tsx`);
+}
 const SWIFT = /(spacing: |\.padding\((?:\.\w+, )?|minLength: )(\d+(?:\.\d+)?)\b/g;
 for (const f of swift)
   f.text.split('\n').forEach((line, i) => {

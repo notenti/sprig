@@ -23,7 +23,7 @@ import {
 } from '../../data/model';
 import type { DiaperEntry, EventEntry, FeedEntry } from '../../data/schema';
 import { DiaperGlyph, Hairline, useNow } from '../../ui/components';
-import { Icon, sideColor, Text, usePalette, useReduceMotion, SPACE } from '../../ui/theme';
+import { Icon, SIZES, sideColor, Text, usePalette, useReduceMotion, SPACE } from '../../ui/theme';
 import { Rolling } from '../../ui/rolling';
 
 /** Two columns that read as sentences: "3h 26m / since feed / At 2:26 PM · left next", and the same for the
@@ -216,7 +216,7 @@ function Column({
       accessibilityLabel={`${value === '—' ? 'Nothing' : value} ${line}. ${spoken ?? (typeof note === 'string' ? note : '')}`}
     >
       {/* The figure rolls to its new value: back to 0m the moment something is logged, up a minute as time passes. */}
-      <Rolling value={value} n={n} ticking={ticking} size={34} weight={600} figures fit />
+      <Rolling value={value} n={n} ticking={ticking} size={SIZES.largeTitle} weight={600} figures fit />
       <View style={{ flexDirection: 'row', alignItems: 'center', gap: SPACE.part }}>
         {live ? <Suckle color={live} /> : glyph}
         <Text variant="subheadline" weight={600} numberOfLines={1} style={{ flexShrink: 1 }}>

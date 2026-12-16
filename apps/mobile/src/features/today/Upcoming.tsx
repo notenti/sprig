@@ -20,7 +20,7 @@ import { dueCaption, medicineGap, nextDoses, scheduledMedicines } from '../../re
 import { Hairline, LineButton, SectionHead, useNow } from '../../ui/components';
 import { haptic } from '../../ui/haptics';
 import { tint } from '../../ui/palette';
-import { Icon, solid, Text, TILE, usePalette, useReduceMotion, type Glyph, SPACE } from '../../ui/theme';
+import { Icon, SIZES, solid, Text, TILE, usePalette, useReduceMotion, type Glyph, SPACE } from '../../ui/theme';
 import { TimerFace } from './TimerFace';
 import { CountdownRing, useCountdown } from '../../ui/countdown';
 import { Rolling } from '../../ui/rolling';
@@ -212,7 +212,7 @@ export function Label({ title, note }: { title: string; note?: string }) {
         marginBottom: SPACE.part,
       }}
     >
-      <Text size={15} weight={600} tone="secondary" accessibilityRole="header">
+      <Text variant="subheadline" weight={600} tone="secondary" accessibilityRole="header">
         {title}
       </Text>
       {note && (
@@ -702,7 +702,7 @@ export function Stat({
       </View>
       {/* A count rolls up when something is logged, and down if it's taken back. */}
       <View>
-        <Rolling value={value} n={n} size={28} weight={600} color={color ?? c.ink} figures fit />
+        <Rolling value={value} n={n} size={SIZES.title} weight={600} color={color ?? c.ink} figures fit />
         {sub ? (
           <Text
             variant="footnote"

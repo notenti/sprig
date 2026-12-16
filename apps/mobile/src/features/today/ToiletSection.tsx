@@ -41,7 +41,7 @@ import type { Palette } from '../../ui/palette';
 import { BELT_GAP as GAP, type BeltSpec, beltWidths, Moving, useBelt } from '../../ui/belt';
 import type { Glyph } from '../../ui/glyphs';
 import { light, tint } from '../../ui/palette';
-import { Icon, POOP_SWATCH, solid, Text, TILE, usePalette, useReduceMotion, SPACE } from '../../ui/theme';
+import { Icon, POOP_SWATCH, solid, Text, TILE, TILE_LABEL, usePalette, useReduceMotion, SPACE } from '../../ui/theme';
 import { editEntry } from '../EntryRow';
 
 // The acts and the results are one height, Pee and Poop's (the big tap tiles'), so flipping between them never
@@ -685,7 +685,7 @@ function Face({
         >
           <Icon name={ACT_GLYPHS[a]} role="lead" color={ink} />
           <View style={{ flexShrink: 1 }}>
-            <Text size={19} weight={600} color={ink} numberOfLines={1}>
+            <Text size={TILE_LABEL} weight={600} color={ink} numberOfLines={1}>
               {ACT_TITLES[a]}
             </Text>
             <Text variant="footnote" color={ink} style={{ opacity: c.night ? 1 : 0.8 }} numberOfLines={1}>

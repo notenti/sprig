@@ -36,7 +36,18 @@ import { ButtonLabel, LineButton, SectionHead, useNow } from '../../ui/component
 import { CountdownRing } from '../../ui/countdown';
 import { haptic } from '../../ui/haptics';
 import { tint } from '../../ui/palette';
-import { Icon, sideColor, solid, Text, TILE, usePalette, useReduceMotion, type Glyph, SPACE } from '../../ui/theme';
+import {
+  Icon,
+  sideColor,
+  solid,
+  Text,
+  TILE,
+  TILE_LABEL,
+  usePalette,
+  useReduceMotion,
+  type Glyph,
+  SPACE,
+} from '../../ui/theme';
 import type { Palette } from '../../ui/palette';
 import { TimerFace } from './TimerFace';
 import { EarlierPanel, StartedRuler, type Pick } from './Unfolds';
@@ -601,7 +612,7 @@ function FeedFace({
       >
         <Glyphs names={['play', 'fold']} index={open ? 1 : 0} role="lead" color={ink} />
         <View style={{ flexShrink: 1 }}>
-          <Text size={19} weight={600} color={ink} numberOfLines={1}>
+          <Text size={TILE_LABEL} weight={600} color={ink} numberOfLines={1}>
             Start {sideName(t.side)}
           </Text>
           <Text

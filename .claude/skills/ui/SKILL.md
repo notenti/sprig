@@ -180,6 +180,10 @@ A nursing feed adds its sides bar (pine and amber segments as long as each turn)
 - Screen title `largeTitle` 700 (the pinned header shrinks it); section `title2` 700; tile
   label `title3` 600; row title `subheadline` 600; secondary lines `footnote`/`subheadline` in
   `tone="secondary"`.
+- Sizes are `SIZES` in `theme.tsx`, a step under iOS's Dynamic Type defaults (largeTitle 32, title 26, title2 21,
+  title3 19, body 16, callout 15, subheadline 14, footnote 12, caption 11), plus `TILE_LABEL` (18) and `TIMER` (30).
+  Use those names, never a typed size. They grow with the phone's text size up to `maxScale`. The iPhone widgets'
+  `Allo.size` keeps a copy (`npm test` checks it).
 - Any number that changes (times, counts, timers) gets `figures` so it doesn't jump.
 - Copy is short, plain, sentence case, and says what a button does ("Start left", "Log pee").
 
