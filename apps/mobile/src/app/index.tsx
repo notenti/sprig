@@ -92,6 +92,13 @@ export default function Today() {
     }, WOKE_UNDO_MS);
     return () => clearTimeout(t);
   }, [woke]);
+  // A sleep set going again from Today so far: its card runs with Undo for 5 seconds, which ends it where it had.
+  const [resumed, setResumed] = useState<Tracker.Resumed | null>(null);
+  useEffect(() => {
+    if (!resumed) return;
+    const t = setTimeout(() => setResumed(null), WOKE_UNDO_MS);
+    return () => clearTimeout(t);
+  }, [resumed]);
   const timers = [
     ...t.timers,
     ...[...ending, ...(woke && !ending.includes(woke.id) ? [woke.id] : [])]
@@ -106,6 +113,16 @@ export default function Today() {
   const y = useSharedValue(0);
   const scrollY = useRef(0);
   const scroll = useAnimatedRef<Reanimated.ScrollView>();
+  // Its card is at the top of Today: scroll up to it, so the parent sees it's going again (and its Undo).
+  useEffect(
+    () =>
+      Tracker.onResumed((r) => {
+        setResumed(r);
+        scroll.current?.scrollTo({ y: 0, animated: !reduce });
+        scrollY.current = 0;
+      }),
+    [scroll, reduce],
+  );
   const onScroll = useAnimatedScrollHandler((e) => {
     y.value = e.contentOffset.y;
   });
@@ -212,6 +229,7 @@ export default function Today() {
         {timers.map((r) => {
           const ended = !t.timers.some((x) => x.id === r.id);
           const undoable = ended && woke?.id === r.id ? woke : null;
+          const unresume = !ended && resumed?.id === r.id ? resumed : null;
           return part(
             <FoldAway gone={ended && !undoable}>
               <View style={{ paddingTop: 8 }}>
@@ -225,7 +243,13 @@ export default function Today() {
                           Tracker.keepSleeping(undoable);
                           setWoke(null);
                         }
-                      : undefined
+                      : unresume
+                        ? () => {
+                            Tracker.unresumeSleep(unresume);
+                            endTimer(unresume.id);
+                            setResumed(null);
+                          }
+                        : undefined
                   }
                 />
               </View>

@@ -6,7 +6,7 @@
 import { randomUUID as uuid } from 'expo-crypto';
 import { entries, entriesTable, entry } from './log';
 import { other, nextStartSide, runningSegment, totalSeconds, type DiaperKind, hasPee, hasPoop } from './model';
-import { activeFeed, lastEvent, lastFinishedFeed, runningEvent, suggestedSide } from './queries';
+import { activeFeed, canResumeSleep, lastEvent, lastFinishedFeed, runningEvent, suggestedSide } from './queries';
 import {
   MEDICINES,
   medicineToRow,
@@ -194,6 +194,35 @@ export function keepSleeping(w: Woke) {
   if (!e || e.kind !== 'sleep' || runningEvent(entries(), 'sleep')) return;
   if (e.durationSeconds === null || Math.abs(e.at + e.durationSeconds * 1000 - w.at) > 1000) return;
   store.setPartialRow(entriesTable(), w.id, { durationSeconds: null });
+}
+
+/** A sleep set going again from Today so far (`resumeSleep`): its id and how long it was, for Undo. */
+export type Resumed = { id: string; durationSeconds: number };
+const resumedListeners = new Set<(r: Resumed) => void>();
+
+/** Hears each sleep set going again by `resumeSleep`. Returns the unsubscribe. */
+export function onResumed(listener: (r: Resumed) => void) {
+  resumedListeners.add(listener);
+  return () => void resumedListeners.delete(listener);
+}
+
+/**
+ * A sleep stopped by mistake runs again, as if it was never stopped: the time since it ended counts as asleep. Only
+ * when `canResumeSleep` says so (the latest sleep). Its start and details stay, and so does anything logged since.
+ */
+export function resumeSleep(id: string, now = Date.now()) {
+  const e = entry(id);
+  if (!e || !canResumeSleep(entries(), e, now) || e.durationSeconds === null) return;
+  const r = { id, durationSeconds: e.durationSeconds };
+  store.setPartialRow(entriesTable(), id, { durationSeconds: null });
+  for (const l of resumedListeners) l(r);
+}
+
+/** Undo for `resumeSleep`: the sleep ends where it had, if it's still running. */
+export function unresumeSleep(r: Resumed) {
+  const e = entry(r.id);
+  if (!e || e.kind !== 'sleep' || e.durationSeconds !== null) return;
+  store.setPartialRow(entriesTable(), r.id, { durationSeconds: r.durationSeconds });
 }
 
 export function stopTimer(kind: 'tummyTime' | 'sleep', now = Date.now()) {
