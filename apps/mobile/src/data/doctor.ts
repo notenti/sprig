@@ -60,6 +60,12 @@ export function webURL(site: string): string | null {
   return /^https?:\/\//i.test(s) ? s : `https://${s}`;
 }
 
+/** Opens a link. A maps link with no maps app to take it (an Android phone without one) opens Google Maps on the web. */
 export const open = (url: string | null) => {
-  if (url) Linking.openURL(url).catch(() => undefined);
+  if (!url) return;
+  Linking.openURL(url).catch(() => {
+    const q = url.match(/[?&]q=([^&]*)/)?.[1];
+    if (/^(geo|maps):/.test(url) && q)
+      Linking.openURL(`https://www.google.com/maps/search/?api=1&query=${q}`).catch(() => undefined);
+  });
 };
