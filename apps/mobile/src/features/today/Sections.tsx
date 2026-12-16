@@ -25,6 +25,7 @@ import type { DiaperEntry, EventEntry, FeedEntry } from '../../data/schema';
 import { DiaperGlyph, Hairline, useNow } from '../../ui/components';
 import { Icon, sideColor, Text, usePalette, useReduceMotion, SPACE } from '../../ui/theme';
 import { Rolling } from '../../ui/rolling';
+import { entryTime } from '../../data/zone';
 
 /** Two columns that read as sentences: "3h 26m / since feed / At 2:26 PM · left next", and the same for the
  * diaper (pee and poop as one: the Diaper buttons right below tell them apart). While feeding, the first column
@@ -38,6 +39,8 @@ export function SinceStrip(p: {
   activeFeed: FeedEntry | undefined;
   lastPee: number | undefined;
   lastPoop: number | undefined;
+  /** The latest diaper's time as written ("11:10 AM EST" when it's from another clock: data/zone.ts). */
+  diaperAt?: string;
   /** While potty training, the second column is "since pee" (when to try the potty next), not "since diaper". */
   potty: { lastPee: EventEntry | DiaperEntry | undefined } | null;
   /** When the next feed is due, while this phone's feed reminder is on. */
@@ -83,7 +86,7 @@ export function SinceStrip(p: {
       {p.potty ? (
         <PeeColumn last={p.potty.lastPee} now={now} />
       ) : (
-        <DiaperColumn pee={p.lastPee} poop={p.lastPoop} now={now} />
+        <DiaperColumn pee={p.lastPee} poop={p.lastPoop} at={p.diaperAt} now={now} />
       )}
     </View>
   );
@@ -110,6 +113,7 @@ function FeedColumn(p: {
   const c = usePalette();
   const bottleIsLatest = !!p.lastBottle && p.lastBottle.at > (p.lastFeed?.at ?? 0);
   const at = bottleIsLatest ? p.lastBottle!.at : p.lastFeed?.at;
+  const latest = bottleIsLatest ? p.lastBottle : p.lastFeed;
   if (at === undefined) return <Column value="—" line="since feed" note="No feed yet" />;
   const glyph = bottleIsLatest ? (
     <Icon name="bottle" role="lead" text="subheadline" />
@@ -119,7 +123,7 @@ function FeedColumn(p: {
   const next = nextStartSide(p.lastFeed);
   const when = p.dueAt
     ? `${p.dueAt > p.now ? 'Due by' : 'Was due'} ${time(p.dueAt)}`
-    : `${bottleIsLatest ? 'Bottle at' : 'At'} ${time(at)}`;
+    : `${bottleIsLatest ? 'Bottle at' : 'At'} ${latest ? entryTime(latest) : time(at)}`;
   return (
     <Column
       value={sinceFigure(at, p.now)}
@@ -141,16 +145,26 @@ function FeedColumn(p: {
 }
 
 /** Since the last change, pee or poop: "At 3:10 PM · pee and poop", or the latest kind and how long since the other. */
-function DiaperColumn({ pee, poop, now }: { pee: number | undefined; poop: number | undefined; now: number }) {
+function DiaperColumn({
+  pee,
+  poop,
+  at,
+  now,
+}: {
+  pee: number | undefined;
+  poop: number | undefined;
+  at?: string;
+  now: number;
+}) {
   if (pee === undefined && poop === undefined)
     return <Column value="—" line="since diaper" note="No diaper yet" divided />;
   const latest = Math.max(pee ?? 0, poop ?? 0);
   const kind: DiaperKind = pee === poop ? 'both' : latest === pee ? 'pee' : 'poop';
   const note =
     pee === poop
-      ? `At ${time(latest)} · pee and poop`
+      ? `At ${at ?? time(latest)} · pee and poop`
       : pee === undefined || poop === undefined
-        ? `At ${time(latest)} · ${pee === undefined ? 'poop' : 'pee'}`
+        ? `At ${at ?? time(latest)} · ${pee === undefined ? 'poop' : 'pee'}`
         : pee > poop
           ? `Pee · poop ${since(poop, now)}`
           : `Poop · pee ${since(pee, now)}`;
@@ -179,7 +193,7 @@ function PeeColumn({ last, now }: { last: EventEntry | DiaperEntry | undefined; 
       ticking
       line="since pee"
       glyph={<Icon name="pee" role="lead" text="subheadline" />}
-      note={`At ${time(last.at)} · ${where}`}
+      note={`At ${entryTime(last)} · ${where}`}
       divided
     />
   );

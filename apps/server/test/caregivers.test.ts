@@ -214,7 +214,7 @@ describe('a link', () => {
 
     const wet = diaper({ poop: true });
     expect(await log(link.token, wet)).toEqual({ status: 201, body: { id: wet.id } });
-    const bottle = { kind: 'bottle', id: newId(), amountML: 90, contents: 'formula' };
+    const bottle = { kind: 'bottle', id: newId(), amountML: 90, contents: 'formula', zone: 'Europe/London' };
     expect((await log(link.token, bottle)).status).toBe(201);
 
     for (const phone of [pa, pb]) {
@@ -230,11 +230,14 @@ describe('a link', () => {
             amountML: 90,
             contents: 'formula',
             loggedByName: 'Grandma',
+            zone: 'Europe/London',
           },
         });
       });
     }
     expect(pa.row(wet.id).loggedBy).toBeUndefined();
+    // The caregiver's browser didn't say its zone: none is kept.
+    expect(pa.row(wet.id).zone).toBeUndefined();
 
     // A retried tap logs once.
     expect(await log(link.token, wet)).toEqual({ status: 200, body: { id: wet.id } });
@@ -253,6 +256,8 @@ describe('a link', () => {
       diaper({ pee: 'yes' }),
       diaper({ note: 'hi' }),
       diaper({ loggedByName: 'Mom' }),
+      diaper({ zone: 'Not a zone; DROP' }),
+      diaper({ zone: 5 }),
       diaper({ deleted: true }),
       diaper({ at: Date.now() - 49 * HOUR }),
       diaper({ at: Date.now() + HOUR }),

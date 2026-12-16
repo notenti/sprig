@@ -9,6 +9,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { entryTitle } from '../data/describe';
 import { time } from '../data/format';
 import { entry, useEntries } from '../data/log';
+import { instantOf, otherZone, shortZone, useOnClocks } from '../data/zone';
 import type { Entry } from '../data/schema';
 import * as Tracker from '../data/tracker';
 import * as D from '../features/detail/context';
@@ -22,7 +23,8 @@ export default function EntryDetail() {
   const c = usePalette();
   const insets = useSafeAreaInsets();
   const params = useLocalSearchParams<{ id: string }>();
-  const log = useEntries();
+  // On the clock each was logged on (data/zone.ts): this page only shows; its editor opens the stored entry by id.
+  const log = useOnClocks(useEntries());
   const [currentId, setCurrentId] = useState(params.id);
   const [now] = useState(() => Date.now());
 
@@ -143,6 +145,7 @@ function Step({
       <Icon name={glyph} text="subheadline" color={c.ink} />
       <Text variant="subheadline" weight={500} color={c.ink} figures>
         {time(target.at)}
+        {otherZone(target) ? ` ${shortZone(otherZone(target)!, instantOf(target))}` : ''}
       </Text>
     </Press>
   );

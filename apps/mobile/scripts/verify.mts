@@ -20,7 +20,9 @@
 //   share                   start a household for the signed-in app
 //   partner <user> join     a second parent (google:<user>) joins the app's household
 //   partner <user> show     that parent's copy of the household's log, after syncing
-//   partner <user> diaper [pee|poop|both]   that parent logs a diaper now; it syncs to the app
+//   partner <user> diaper [pee|poop|both] [zone]   that parent logs a diaper now (in that IANA time zone, if
+//                           given); it syncs to the app
+//   zone <IANA zone|off>    relaunch the app as if the phone were in that time zone (TZ); off: the Mac's own
 //   session [user]          print a session token for the local Worker
 //   logs [metro|worker|build]  the last lines of a service's log
 //
@@ -68,7 +70,7 @@ const die = (m: string): never => {
   console.error(`✗ ${m}`);
   process.exit(1);
 };
-const sh = (cmd: string, args: string[], opts: { cwd?: string } = {}) =>
+const sh = (cmd: string, args: string[], opts: { cwd?: string; env?: NodeJS.ProcessEnv } = {}) =>
   execFileSync(cmd, args, {
     encoding: 'utf8',
     stdio: ['ignore', 'pipe', 'pipe'],
@@ -476,7 +478,7 @@ async function partner(user: string, change?: (store: ReturnType<typeof createMe
   return store;
 }
 
-async function partnerCommand(user: string, what: string, arg?: string) {
+async function partnerCommand(user: string, what: string, arg?: string, zone?: string) {
   const appUser = load().appUser ?? die('Sign the app in first: npm run verify -- signin');
   if (what === 'join') {
     const { code } = await api<{ code: string }>(appUser, 'POST', '/household/invite');
@@ -505,7 +507,7 @@ async function partnerCommand(user: string, what: string, arg?: string) {
         pee,
         poop,
       } as Entry;
-      store.setRow(table, id, { ...entryToRow(entry), loggedBy: `google:${user}` });
+      store.setRow(table, id, { ...entryToRow(entry), loggedBy: `google:${user}`, ...(zone ? { zone } : {}) });
     });
     console.log(id);
     return;
@@ -578,8 +580,23 @@ switch (cmd) {
     console.log(JSON.stringify((await dev('share')).sharing, null, 2));
     break;
   case 'partner':
-    await partnerCommand(args[0] ?? die('partner <user> join|show|diaper'), args[1] ?? 'show', args[2]);
+    await partnerCommand(args[0] ?? die('partner <user> join|show|diaper'), args[1] ?? 'show', args[2], args[3]);
     break;
+  case 'zone': {
+    // The simulator's clock follows the Mac's; TZ in the app's environment puts the app in another zone, as a phone
+    // that has flown there.
+    const zone = args[0] ?? die('zone <IANA zone, like America/Los_Angeles> or zone off');
+    const id = udid();
+    try {
+      simctl('terminate', id, BUNDLE_ID);
+    } catch {}
+    sh('xcrun', ['simctl', 'launch', id, BUNDLE_ID], {
+      env: zone === 'off' ? process.env : { ...process.env, SIMCTL_CHILD_TZ: zone },
+    });
+    await waitForApp();
+    say(zone === 'off' ? "The app is on the Mac's time zone" : `The app is on ${zone} time`);
+    break;
+  }
   case 'session':
     console.log(session(args[0] ?? 'parent-a'));
     break;

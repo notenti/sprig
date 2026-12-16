@@ -18,7 +18,7 @@ import { PRESS_SCALE } from '../../ui/physics';
 import { Press } from '../../ui/press';
 import Reanimated, { Easing, useSharedValue, withTiming } from 'react-native-reanimated';
 import { CountdownRing } from '../../ui/countdown';
-import { capitalize, time } from '../../data/format';
+import { capitalize } from '../../data/format';
 import { hasPee, hasPoop, type DiaperKind } from '../../data/model';
 import {
   POOP_COLORS,
@@ -43,6 +43,7 @@ import type { Glyph } from '../../ui/glyphs';
 import { light, tint } from '../../ui/palette';
 import { Icon, POOP_SWATCH, solid, Text, TILE, usePalette, useReduceMotion, SPACE } from '../../ui/theme';
 import { editEntry } from '../EntryRow';
+import { entryTime } from '../../data/zone';
 
 // The acts and the results are one height, Pee and Poop's (the big tap tiles'), so flipping between them never
 // moves anything under the row. Details share that height between their lanes, and a little more.
@@ -689,7 +690,7 @@ function Face({
               {ACT_TITLES[a]}
             </Text>
             <Text variant="footnote" color={ink} style={{ opacity: c.night ? 1 : 0.8 }} numberOfLines={1}>
-              {last ? `Last at ${time(last.at)}` : 'Not yet today'}
+              {last ? `Last at ${entryTime(last)}` : 'Not yet today'}
             </Text>
           </View>
         </Box>
@@ -789,9 +790,9 @@ function lastOf(log: Entry[], act: ToiletAct) {
 function lastLine(e: DiaperEntry | EventEntry | undefined) {
   if (!e) return 'Not logged yet';
   const what = e.pee && e.poop ? 'Pee and poop' : e.pee ? 'Pee' : e.poop ? 'Poop' : null;
-  if (e.kind === 'diaper') return `${what ?? 'Dry diaper'} at ${time(e.at)}`;
-  if (e.outcome === 'accident') return `Accident${what ? `, ${what.toLowerCase()}` : ''} at ${time(e.at)}`;
-  return what ? `${what} in the potty at ${time(e.at)}` : `Sat on the potty at ${time(e.at)}`;
+  if (e.kind === 'diaper') return `${what ?? 'Dry diaper'} at ${entryTime(e)}`;
+  if (e.outcome === 'accident') return `Accident${what ? `, ${what.toLowerCase()}` : ''} at ${entryTime(e)}`;
+  return what ? `${what} in the potty at ${entryTime(e)}` : `Sat on the potty at ${entryTime(e)}`;
 }
 
 function a11y(t: Tile, act: ToiletAct | null, row: Row, log: Entry[], entry?: DiaperEntry) {
@@ -809,7 +810,7 @@ function a11y(t: Tile, act: ToiletAct | null, row: Row, log: Entry[], entry?: Di
     const last = lastOf(log, t.act);
     return {
       accessibilityLabel: t.act === 'diaper' ? 'Diaper change' : t.act === 'potty' ? 'Sat on the potty' : 'Accident',
-      accessibilityValue: t.act === row.lead && last ? { text: `Last at ${time(last.at)}` } : undefined,
+      accessibilityValue: t.act === row.lead && last ? { text: `Last at ${entryTime(last)}` } : undefined,
       accessibilityHint: 'Then pick what happened',
     };
   }

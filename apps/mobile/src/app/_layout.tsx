@@ -9,6 +9,7 @@ import { entries } from '../data/log';
 import { getSettings, updateSettings, useSettings } from '../data/settings';
 import { moveLocalGaps } from '../data/medicines';
 import { moveLocalReminders } from '../data/reminders';
+import { settleZones } from '../data/zone';
 import { whenReady } from '../data/store';
 import { DrawerProvider } from '../features/drawer/Drawer';
 import { CrashScreen } from '../features/crash/CrashScreen';
@@ -46,6 +47,7 @@ export default function RootLayout() {
     void whenReady().then(() => {
       moveLocalReminders();
       moveLocalGaps();
+      settleZones();
       startPublishing();
       startDrainingPending();
       // Only a fresh install sees the Welcome: a phone that has a log, a baby's details or an account (read once the

@@ -25,16 +25,17 @@ through Metro: `npm run verify -- open /` reloads the screen.
 
 ## Getting the app into a state
 
-| To                                     | Run                                                                                                                                     |
-| -------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------- |
-| Start from a fresh install             | `reset`                                                                                                                                 |
-| Five weeks of made-up history          | `demo`                                                                                                                                  |
-| A screen                               | `open /log`, `open /settings`, `open /trends` (any route in `src/app/`)                                                                 |
-| A link from a widget or a notification | `open "sprig://…"`                                                                                                                      |
-| "While you were away"                  | `open sprig://away` (`sprig://away?clear=1` undoes it)                                                                                  |
-| Dark mode                              | `appearance dark` (and back with `appearance light`)                                                                                    |
-| Signed in, sharing                     | `signin`, then `share`                                                                                                                  |
-| A second parent                        | `partner parent-b join`, then `partner parent-b diaper poop` (it syncs to the app) and `partner parent-b show` (what the app synced up) |
+| To                                     | Run                                                                                                                                                    |
+| -------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| Start from a fresh install             | `reset`                                                                                                                                                |
+| Five weeks of made-up history          | `demo`                                                                                                                                                 |
+| A screen                               | `open /log`, `open /settings`, `open /trends` (any route in `src/app/`)                                                                                |
+| A link from a widget or a notification | `open "sprig://…"`                                                                                                                                     |
+| "While you were away"                  | `open sprig://away` (`sprig://away?clear=1` undoes it)                                                                                                 |
+| Dark mode                              | `appearance dark` (and back with `appearance light`)                                                                                                   |
+| Another time zone                      | `zone America/Los_Angeles` relaunches the app on that clock (`zone off` goes back); `partner parent-b diaper pee Europe/London` logs from another zone |
+| Signed in, sharing                     | `signin`, then `share`                                                                                                                                 |
+| A second parent                        | `partner parent-b join`, then `partner parent-b diaper poop` (it syncs to the app) and `partner parent-b show` (what the app synced up)                |
 
 `signin` signs in with a session the local Worker accepts (`session <user>` prints one), so no Google or Apple account is
 needed. Users are made up: `parent-a` is the app, any other name is another phone.

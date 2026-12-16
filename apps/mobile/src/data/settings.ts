@@ -70,6 +70,14 @@ export type Settings = {
   greeting: boolean;
   /** One-time tips (data/tips.ts): due once something was done the long way, shown until it's been seen. */
   tips: Record<string, 'due' | 'done'>;
+  /**
+   * The family's home time zone (an IANA name): entries saved without a zone read in it. Null until this phone first
+   * runs a build that keeps zones, which sets it to where the phone is then (data/zone.ts).
+   */
+  homeZone: string | null;
+  /** The zone this phone last told the parent about (Today's "You're on … time now"), and since when. */
+  zoneSeen: string | null;
+  zoneSince: number | null;
 };
 
 const DEFAULTS: Settings = {
@@ -98,6 +106,9 @@ const DEFAULTS: Settings = {
   whoDidWhat: false,
   greeting: true,
   tips: {},
+  homeZone: null,
+  zoneSeen: null,
+  zoneSince: null,
 };
 
 const NO_TARGETS: SleepTargets = { wakeUp: null, bedtime: null, naps: null };

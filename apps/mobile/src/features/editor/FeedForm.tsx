@@ -7,6 +7,7 @@ import { duration } from '../../data/format';
 import { entry } from '../../data/log';
 import { firstSide as feedFirstSide, other, sideName, sideSeconds } from '../../data/model';
 import type { FeedEntry, Side } from '../../data/schema';
+import { otherZone } from '../../data/zone';
 import * as Tracker from '../../data/tracker';
 import * as Tips from '../../data/tips';
 import {
@@ -128,7 +129,12 @@ export function FeedForm({ existing }: { existing: FeedEntry | null }) {
   useAutosave({ first, start, firstSeconds, secondSeconds, bothSides, note }, save, total >= 60);
 
   return (
-    <Sheet title={existing ? 'Edit feed' : 'Add feed'} onSave={save} canSave={total >= 60}>
+    <Sheet
+      zone={existing ? otherZone(existing) : null}
+      title={existing ? 'Edit feed' : 'Add feed'}
+      onSave={save}
+      canSave={total >= 60}
+    >
       <Section>
         <Row label="Started">
           <DateTimeField value={start} onChange={setStartTime} />

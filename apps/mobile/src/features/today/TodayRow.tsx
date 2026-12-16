@@ -15,6 +15,7 @@ import { useNow } from '../../ui/components';
 import { Text, usePalette, SPACE, ROW_TEXT } from '../../ui/theme';
 import { EntryBadge } from '../EntryRow';
 import { Pop } from '../../ui/arrive';
+import { otherZone, shiftOf, shortZone, zonePlace } from '../../data/zone';
 
 /** A feed's sides as one bar: each turn on a side is a segment as long as the time spent there. */
 function SidesBar({ f, now }: { f: FeedEntry; now: number }) {
@@ -68,6 +69,10 @@ function Row({ e, log, now, open, onToggle }: RowProps) {
   const detail = feed ? feedSidesDetail(feed, now) : entryDetail(e, now);
   // Today's clock moves by the minute, so a sleep stopped seconds ago can go on already (resumeSleep checks the time).
   const resumable = canResumeSleep(log as Entry[], e, now + 60_000);
+  // Logged on another clock (a partner somewhere else): the time as it read there, and that clock's short name.
+  const zone = otherZone(e);
+  const shown = zone ? e.at + shiftOf(zone, e.at) : e.at;
+  const under = zone ? `${shortZone(zone, e.at)} · ${ago(e.at, now)}` : ago(e.at, now);
   return (
     <OpenRow
       e={e}
@@ -77,7 +82,9 @@ function Row({ e, log, now, open, onToggle }: RowProps) {
       inset={ROW_TEXT}
       onToggle={onToggle}
       hold={resumable ? { onHold: () => Tracker.resumeSleep(e.id), label: 'Keep sleeping' } : undefined}
-      label={[`${time(e.at)}, ${ago(e.at, now)}`, title, detail].filter(Boolean).join(', ')}
+      label={[`${time(shown)}${zone ? ` ${zonePlace(zone)} time` : ''}, ${ago(e.at, now)}`, title, detail]
+        .filter(Boolean)
+        .join(', ')}
       style={{ flexDirection: 'row', alignItems: 'center', paddingVertical: SPACE.inset, gap: SPACE.inset }}
       face={
         <>
@@ -109,10 +116,10 @@ function Row({ e, log, now, open, onToggle }: RowProps) {
           </View>
           <View style={{ alignItems: 'flex-end', gap: SPACE.part }}>
             <Text variant="body" weight={600} figures>
-              {time(e.at)}
+              {time(shown)}
             </Text>
             <Text variant="footnote" tone="secondary" figures numberOfLines={1}>
-              {ago(e.at, now)}
+              {under}
             </Text>
           </View>
         </>

@@ -9,6 +9,11 @@
   off rows of `milestones` (`src/data/milestones.ts`), and its freezer stash rows of `milkBags` (`src/data/milkBags.ts`),
   all of which older builds ignore. The cell spec in `packages/shared` (`@sprig/shared`) says
   what each cell may hold, and the server refuses anything else.
+- **Time zones**: times are instants (ms since 1970); a new entry also stores the zone it was logged in (`zone`, set
+  once with `loggedBy`). `src/data/zone.ts` moves an entry onto its own clock (`onClock`, a copy only ever read) so the
+  usual local-time code buckets it by the day and hour it was where it happened; History, the rhythm, trends and the
+  usual bedtime read the log through `useOnClocks`. Gaps are measured on the stored instants (`instantOf`), and
+  whatever opens or edits an entry gets the stored one (`original`).
 - **One writer**: every change goes through `src/data/tracker.ts`. Screens read through
   `src/data/log.ts`. After every change `src/widgets/publish.ts` redraws the widgets, the Android
   feed notification and the iPhone Live Activity.

@@ -4,6 +4,7 @@ import { useMemo } from 'react';
 import { View, ScrollView } from 'react-native';
 import { GROUPS, inGroup } from '../data/groups';
 import { useEntries } from '../data/log';
+import { useOnClocks } from '../data/zone';
 import type { Entry } from '../data/schema';
 import { EntryRow, showEntry } from '../features/EntryRow';
 import { LinkRow } from '../features/insights/charts';
@@ -17,7 +18,7 @@ export default function TopicScreen() {
   const { divider, scrollProps } = useHeaderDivider();
   const c = usePalette();
   const params = useLocalSearchParams<{ start?: string; end?: string }>();
-  const log = useEntries();
+  const log = useOnClocks(useEntries());
   const now = useNow(60_000);
   const start = Number(params.start);
   const end = Number(params.end);

@@ -26,6 +26,7 @@ import {
 } from '../../data/model';
 import type { DiaperEntry, Entry, EventEntry, FeedEntry, PoopColor, Side } from '../../data/schema';
 import { ounces, usesMetric, volume } from '../../data/units';
+import { instantOf, otherZone, shortZone } from '../../data/zone';
 
 export type Fact = { label: string; value: string; side?: Side; swatch?: PoopColor };
 export type ContextRow = { label: string; value: string; note?: string };
@@ -61,7 +62,11 @@ export function span(e: Entry, now: number): [number, number] {
 /** "12:46 PM – 1:07 PM, today", "11:05 AM, Tuesday". Days before this week get the date. */
 export function when(e: Entry, now: number) {
   const [start, end] = span(e, now);
-  const times = end > start + 59_000 ? `${time(start)} – ${time(end)}` : time(start);
+  // Logged on another clock: its short name after the times ("11:41 AM EST, today").
+  const zone = otherZone(e);
+  const times =
+    (end > start + 59_000 ? `${time(start)} – ${time(end)}` : time(start)) +
+    (zone ? ` ${shortZone(zone, instantOf(e))}` : '');
   const days = Math.round((startOfDay(now) - startOfDay(start)) / 86_400_000);
   const d = new Date(start);
   const day =
@@ -138,10 +143,13 @@ export function facts(e: Entry, now: number): Fact[] {
 
 /** Every finished feed in the log, nursing and bottles alike, as start and end. */
 function feedSpans(log: Entry[], now: number) {
-  return log
-    .filter((x) => (isFeed(x) && x.endAt !== null) || (isBottle(x) && !eventIsRunning(x)))
-    .map((x) => ({ id: x.id, start: span(x, now)[0] }))
-    .sort((a, b) => a.start - b.start);
+  return (
+    log
+      .filter((x) => (isFeed(x) && x.endAt !== null) || (isBottle(x) && !eventIsRunning(x)))
+      // `real`: when it happened, for gaps; `start` may be on the clock it was logged on (data/zone.ts).
+      .map((x) => ({ id: x.id, start: span(x, now)[0], real: instantOf(x) }))
+      .sort((a, b) => a.real - b.real)
+  );
 }
 
 /** The middle nursing length of the seven days, so one long cluster feed doesn't skew it. */
@@ -175,20 +183,21 @@ function usualByThen(diapers: DiaperEntry[], week: number[], poop: boolean, at: 
 export function contextRows(e: Entry, log: Entry[], now: number): ContextRow[] {
   const week = weekOf(e.at);
   if (isFeed(e) || isBottle(e)) {
-    const start = e.at;
+    // Before and after in real time: on a day the clocks changed, an earlier clock time can be later.
+    const real = instantOf(e);
     const spans = feedSpans(log, now).filter((s) => s.id !== e.id);
-    const prev = spans.filter((s) => s.start < start).at(-1);
-    const next = spans.find((s) => s.start > start);
+    const prev = spans.filter((s) => s.real < real).at(-1);
+    const next = spans.find((s) => s.real > real);
     const rows: ContextRow[] = [];
     if (prev)
       rows.push({
         label: 'Since the previous feed',
-        value: duration((start - prev.start) / 1000),
+        value: duration((instantOf(e) - prev.real) / 1000),
       });
     if (next)
       rows.push({
         label: 'Until the next feed',
-        value: duration((next.start - start) / 1000),
+        value: duration((next.real - instantOf(e)) / 1000),
       });
     const typical = isFeed(e) ? typicalNursing(log, week, now) : null;
     if (typical !== null) rows.push({ label: 'Typical feed this week', value: duration(typical) });
@@ -196,19 +205,19 @@ export function contextRows(e: Entry, log: Entry[], now: number): ContextRow[] {
   }
   if (isDiaper(e)) {
     const word = e.poop ? 'poop' : 'pee';
-    const diapers = log.filter(isDiaper).sort((a, b) => a.at - b.at);
+    const diapers = log.filter(isDiaper).sort((a, b) => instantOf(a) - instantOf(b));
     const same = diapers.filter(sameType(e.poop));
     const rows: ContextRow[] = [];
-    const prev = same.filter((d) => d.at < e.at).at(-1);
+    const prev = same.filter((d) => instantOf(d) < instantOf(e)).at(-1);
     if (prev)
       rows.push({
         label: `Since the last ${word}`,
-        value: duration((e.at - prev.at) / 1000),
+        value: duration((instantOf(e) - instantOf(prev)) / 1000),
       });
     const day = startOfDay(e.at);
-    const soFar = same.filter((d) => d.at >= day && d.at <= e.at).length;
+    const soFar = same.filter((d) => d.at >= day && instantOf(d) <= instantOf(e)).length;
     rows.push({
-      label: `${capitalize(word)}s by ${time(e.at)}`,
+      label: `${capitalize(word)}s by ${time(e.at)}${otherZone(e) ? ` ${shortZone(otherZone(e)!, instantOf(e))}` : ''}`,
       value: String(soFar),
       note: usualByThen(diapers, week, e.poop, e.at),
     });

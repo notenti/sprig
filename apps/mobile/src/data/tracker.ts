@@ -24,6 +24,7 @@ import {
   type Medicine,
 } from '@sprig/shared';
 import { authorCells } from './author';
+import { zoneCells } from './zone';
 import { currentBaby } from './babies';
 import { DOCTOR_FIELDS, DOCTOR_VALUES, type DoctorDetails } from './doctor';
 import {
@@ -48,10 +49,10 @@ import { store } from './store';
 /** A new row id: a lowercase UUID, which the server requires. */
 const newId = () => uuid().toLowerCase();
 
-/** Writes to the shown baby's log. A new entry also says who logged it; an edit never changes that. */
+/** Writes to the shown baby's log. A new entry also says who logged it and in what zone; an edit never changes those. */
 function write(e: Entry) {
   const table = entriesTable();
-  const by = store.hasRow(table, e.id) ? {} : authorCells();
+  const by = store.hasRow(table, e.id) ? {} : { ...authorCells(), ...zoneCells() };
   store.setPartialRow(table, e.id, { ...entryToRow(e), ...by });
 }
 
