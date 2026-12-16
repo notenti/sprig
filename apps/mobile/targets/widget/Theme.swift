@@ -15,7 +15,7 @@ enum Theme {
     static let bark = dynamic(light: 0x6E5540, dark: 0xC4A182, midnight: 0xB09378)   // poop
     static let heather = dynamic(light: 0xA8457F, dark: 0xEE8FC6, midnight: 0xC98AB0) // bottle
     static let iris = dynamic(light: 0x4E388A, dark: 0xCFBCFF, midnight: 0xB7ABE0)    // diaper and potty
-    static let dusk = dynamic(light: 0x1E40B8, dark: 0x7088FF, midnight: 0x6E80C8)    // sleep
+    static let dusk = dynamic(light: 0x1E40B8, dark: 0x7088FF, midnight: 0x6070B8)    // sleep
     static let tide = dynamic(light: 0x0096B4, dark: 0x7FDDE6, midnight: 0x70B0B8)    // care and play: tummy time, bath
     static let clay = dynamic(light: 0x15181C, dark: 0xF1F3F5, midnight: 0xCDB896)   // pumping
 

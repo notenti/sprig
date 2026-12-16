@@ -115,9 +115,9 @@ export function Summary({
       : undefined;
   const wake = trends.sleep.wake;
   const bo = B.bottles(trends.interval, trends.data);
-  // Toward ink, where pumped goes toward the page, so the two never share a shade. Midnight's warm ink would make it
-  // a rose beside breast milk's pink, so there it's a deeper step of the pink instead.
-  const formula = p.night ? lighter(p.heather, 0.5, p.paper) : over(p.ink, 0.35, p.heather);
+  // Away from the page, where pumped goes toward it, so the two never share a shade. Midnight's warm ink would make it
+  // a rose beside breast milk's pink, so there it's a paler step of the pink instead.
+  const formula = over(p.night ? '#FFFFFF' : p.ink, 0.35, p.heather);
   const shares = B.sleepShares(log, trends.interval);
   const weeks = S.rangeDays(trends.interval) >= 14 ? B.weeks(days, trends.sleep.days, birth, first, now) : [];
   const longestSleep = trends.sleep.longest;
