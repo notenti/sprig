@@ -77,7 +77,9 @@ struct NursingLockScreenView: View {
     var body: some View {
         VStack(spacing: Space.inset) {
             HStack(alignment: .center) {
-                VStack(alignment: .leading, spacing: Space.part) {
+                // 0, a step under the app's `part`: the Lock Screen gives a Live Activity at most 160 pt, and with
+                // `part` the banner came to 162, so iOS would cut its tiles.
+                VStack(alignment: .leading, spacing: 0) {
                     FeedingHeading(state: state)
                     TotalTimerText(state: state)
                         .font(Theme.figure(34))
