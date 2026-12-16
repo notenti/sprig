@@ -22,6 +22,7 @@ import {
 } from '@sprig/shared';
 import { authorCells } from './author';
 import { currentBaby } from './babies';
+import { DOCTOR_FIELDS, DOCTOR_VALUES, type DoctorDetails } from './doctor';
 import {
   dateKey,
   entryToRow,
@@ -457,6 +458,13 @@ export function setBaby(
     if (values.birthDate !== undefined)
       store.setValue(VALUES.babyBirthDate, values.birthDate == null ? null : dateKey(values.birthDate));
     if (values.sex !== undefined) store.setValue(VALUES.babySex, values.sex);
+  });
+}
+
+/** Sets the household's pediatrician (Doctor's contact card). Empty text clears a detail. */
+export function setDoctor(details: DoctorDetails) {
+  store.transaction(() => {
+    for (const key of DOCTOR_FIELDS) store.setValue(DOCTOR_VALUES[key], details[key].trim() || null);
   });
 }
 

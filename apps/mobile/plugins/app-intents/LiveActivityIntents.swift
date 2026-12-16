@@ -132,7 +132,8 @@ struct FinishNursingIntent: LiveActivityIntent {
     }
 }
 
-/// Siri phrases, kept from the original Swift app so people's habits still work.
+/// Siri phrases, kept from the original Swift app so people's habits still work. Settings › Siri lists them
+/// (src/app/settings/siri.tsx): change both together.
 struct SprigShortcuts: AppShortcutsProvider {
     static var appShortcuts: [AppShortcut] {
         AppShortcut(

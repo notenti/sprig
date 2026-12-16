@@ -207,7 +207,8 @@ The full tour of what Sprig does, screen by screen. The [README](../README.md) h
   the last seven days of the same thing against the days before. Add a note in place, step to the
   previous or next entry, or edit (Cancel and Save come back to it) and delete.
 - **Baby**: the baby's age, growth and details in one place. **Growth** charts weight, length and
-  head over time; with a birth date and sex (Details, at the foot), each chart shades the WHO Child
+  head over time (in US units a weight goes in as pounds and ounces, or as pounds with a decimal, as a home scale
+  shows it: the ounces box steps aside and the row says what it comes to, "12 lb 6 oz"); with a birth date and sex (Details, at the foot), each chart shades the WHO Child
   Growth Standards bands (15th–85th, 3rd–97th, birth to 24 months). Drag along a chart to read an earlier measurement: its heading shows the one nearest the finger (a measurement, never a value between two), with its change since the one before and its percentile, and goes back to the latest when the finger lifts. The tables are generated from
   the CDC's copies (`apps/mobile/scripts/generate_growth_standards.py`). **First weeks**, through day
   21 of life (day 1 is the birth date), lists each day newest first: feeds (nursing and bottles), wet
@@ -242,7 +243,12 @@ The full tour of what Sprig does, screen by screen. The [README](../README.md) h
   Medicines page); and a wind-down
   before the next nap and the plan's bedtime. Local notifications worked out again after every change
   to the log (`src/reminders/`), so a partner's logging moves them too.
-- **Doctor** (in the menu): what a checkup needs in one place. **Next checkup** is the next well-child checkup by
+- **Doctor** (in the menu): what a checkup needs in one place. **Pediatrician** is the household's doctor as a contact card:
+  the doctor and the practice by a stethoscope badge, **Call** (the office, or the after-hours line when that's the
+  only number) and **Directions** (the address in Maps), then a row for each detail that's set: Office and After hours
+  dial, Address opens Maps, Website opens, Notes (a patient number, the insurance) can be copied. Add or Edit on the
+  heading opens a sheet with every field, and Delete pediatrician there clears them. They're store values both phones
+  share and the Sprig file keeps. **Next checkup** is the next well-child checkup by
   age (the one To do shows, even if it's late, else the next not yet logged), with **Log the visit** (growth, marked
   as the well visit). **To ask** lists the questions still to ask, each with **Asked**, and the last three asked;
   **Add** opens Ask the doctor. **Report** is the doctor report, below.
@@ -279,8 +285,8 @@ The full tour of what Sprig does, screen by screen. The [README](../README.md) h
   given times or hours between doses while it's off; turning it on asks for notifications first. Doses are matched to a medicine by name, so renaming one
   leaves earlier doses under the old name. Each phone's hours between doses from before moved here
   at the first launch.
-- **Settings**: a short list grouped by who a setting reaches: **This phone** (Display; Details when logging; Add
-  widget, on Android), **Shared** (Sharing; Caregivers, once sharing) and **Your data** (Export; Import), then Send feedback and About.
+- **Settings**: a short list grouped by who a setting reaches: **This phone** (Display; Details when logging; Siri,
+  on iPhone, which lists what to say; Add widget, on Android), **Shared** (Sharing; Caregivers, once sharing) and **Your data** (Export; Import), then Send feedback and About.
   Each row says what it is set to and opens a page of its own. What's about the baby is in the menu. About has the version, that Sprig isn't medical advice, the
   credits, and links to the privacy policy and support pages once the website's address is set
   (`expo.extra.siteUrl`). **Send feedback**, above About, opens an email to support@sprigbaby.app with Sprig's version
@@ -338,6 +344,6 @@ The full tour of what Sprig does, screen by screen. The [README](../README.md) h
   button shows what it does: ▶ starts a side, ⏸ pauses, ⇄ switches, ✓ Done saves the feed.
 - **During a feed**: on iPhone, a Live Activity on the Lock Screen and in the Dynamic Island (the
   side in use and its own time, even when another app's activity shares the island); on Android, an ongoing notification (a Live Update on Android 16). Both have side and Done buttons.
-- **Siri and Shortcuts** (iPhone): "Log pee in Sprig", "Start nursing on the left in Sprig",
+- **Siri and Shortcuts** (iPhone; Settings › Siri lists them): "Log pee in Sprig", "Start nursing on the left in Sprig",
   "Start nursing in Sprig" (the side up next), "Stop nursing in Sprig", Pause or Resume Nursing,
   "Baby fell asleep in Sprig" and "Baby woke up in Sprig".

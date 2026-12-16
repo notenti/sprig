@@ -1,4 +1,5 @@
-// Doctor, from the menu: what a checkup needs in one place. The next well-child checkup by age (src/data/wellVisits.ts)
+// Doctor, from the menu: what a checkup needs in one place. The pediatrician's contact card (features/doctor/PediatricianCard.tsx); the
+// next well-child checkup by age (src/data/wellVisits.ts)
 // with Log the visit; the questions still to ask, each with Asked, and the last few asked (Add opens Ask the doctor);
 // and the doctor report, a PDF of the shown baby's log for the days picked (src/report/report.ts).
 import { File, Paths } from 'expo-file-system';
@@ -14,6 +15,7 @@ import { tickedList, tickedMilestones } from '../data/milestones';
 import { startOfDay } from '../data/queries';
 import { asked, toAsk } from '../data/questions';
 import { nextWellVisit } from '../data/wellVisits';
+import { PediatricianCard } from '../features/doctor/PediatricianCard';
 import { QuestionRow } from '../features/doctor/QuestionRow';
 import { ScreenHeader, useHeaderDivider } from '../features/timeline/Clock';
 import { reportHTML } from '../report/report';
@@ -77,7 +79,9 @@ export default function Doctor() {
     <View style={{ flex: 1, backgroundColor: c.paper }}>
       <ScreenHeader divider={divider} title="Doctor" />
       <ScrollView {...scrollProps} contentContainerStyle={{ paddingHorizontal: 20, paddingBottom: 40 }}>
-        <Section title="Next checkup" sub={checkupLine(visit, current.birth, now)} top={4}>
+        <PediatricianCard />
+
+        <Section title="Next checkup" sub={checkupLine(visit, current.birth, now)}>
           {visit && (
             <LineButton
               onPress={() =>

@@ -257,11 +257,18 @@ export function entryToRow(entry: Entry): Row {
   return row;
 }
 
-/** Values: the baby, shared by the household. */
+/** Values, shared by the household: the first baby, and the pediatrician. */
 export const VALUES = {
   babyName: 'babyName',
   babyBirthDate: 'babyBirthDate',
   babySex: 'babySex',
+  doctorName: 'doctorName',
+  doctorPractice: 'doctorPractice',
+  doctorPhone: 'doctorPhone',
+  doctorAfterHours: 'doctorAfterHours',
+  doctorAddress: 'doctorAddress',
+  doctorWebsite: 'doctorWebsite',
+  doctorNotes: 'doctorNotes',
 } as const;
 /** Swift's BabySex raw values. */
 export type BabySex = 'girl' | 'boy';

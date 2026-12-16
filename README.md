@@ -32,8 +32,8 @@ Most baby trackers ask a lot of a tired parent. Sprig asks for one tap.
   both. Everything else is in one sheet.
 - **It answers the questions that matter at a glance.** How long since the last feed? Which side is next?
   When did she last poop?
-- **Your baby's data is yours.** It lives on your phone and works with no account. There are no ads and no
-  analytics. Sharing with a partner is optional and syncs only to your own household.
+- **Your baby's data is yours.** It lives on your phone and works offline, with no account. It's free, with no
+  ads, no subscription and no analytics. Sharing with a partner is optional and syncs only to your own household.
 - **The numbers are honest.** Units and periods are labelled, weeks are compared with weeks, and
   nothing is charted that wasn't logged.
 

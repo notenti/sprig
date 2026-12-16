@@ -1,7 +1,7 @@
 // A made-up log for screenshots (README, store listings), loaded in a debug build by opening sprig://demo.
 // Five weeks of a baby born about six weeks ago: nursing every two to three hours on alternating sides, a bottle
 // or two a day, diapers, naps and nights, tummy time, baths, vitamin D and a weekly weigh-in. Seeded, so every run
-// draws the same log, shifted to end now.
+// draws the same log, shifted to end now. It also has a made-up pediatrician.
 import {
   encodeBackup,
   entryToRow,
@@ -210,6 +210,14 @@ export function demoBackup(now = Date.now()): string {
       babyName: DEMO_BABY.name,
       babySex: DEMO_BABY.sex,
       babyBirthDate: `${birthDate.getFullYear()}-${pad(birthDate.getMonth() + 1)}-${pad(birthDate.getDate())}`,
+      // A made-up pediatrician (555-01xx numbers are reserved for fiction), for Doctor's contact card.
+      doctorName: 'Dr. Maya Lee',
+      doctorPractice: 'Riverside Pediatrics',
+      doctorPhone: '(555) 010-4200',
+      doctorAfterHours: '(555) 010-4299',
+      doctorAddress: '120 Riverside Drive, Suite 4\nSpringfield',
+      doctorWebsite: 'riversidepeds.example',
+      doctorNotes: 'Patient number 48213. Bring the insurance card.',
     },
     new Date(now),
   );
