@@ -325,9 +325,10 @@ The full tour of what Sprig does, screen by screen. The [README](../README.md) h
   account, in `loggedBy`), widget taps included; an edit never changes it, and entries from before, or from a
   phone that isn't signed in, stay unattributed.
 - **A caregiver's page** (`sprigbaby.app/c/<token>`), for someone with a caregiver link and no app or account:
-  the baby's name, Today's since strip (since feed, since diaper), **Log feed** (a bottle now: an amount in oz or
-  mL by the browser's language, or no amount) and **Log diaper** (pee, poop, both or dry), with Undo for ten
-  seconds, and Coming up: the household's reminders and scheduled medicine doses in the next 24 hours, a given dose
+  the baby's name, Today's since strip (since feed, since diaper), **Bottle** (a bottle now: an amount in oz or
+  mL by the browser's language, or no amount), **Diaper** (pee, poop, both or dry) and **Sleep** (asleep now, or 10,
+  20 or 30 minutes ago; while the baby sleeps, whoever started it, the tile shows how long and ends it with **Woke
+  up**), with Undo for ten seconds on what was logged, and Coming up: the household's reminders and scheduled medicine doses in the next 24 hours, a given dose
   checked off. Light and dark follow the phone. What a caregiver logs carries their name. A link that ended says
   so and shows nothing else.
 - **Caregivers** (Settings › Caregivers or Settings › Sharing › Caregivers, once sharing): a name (and the baby, with more than one) and
