@@ -10,9 +10,10 @@ import { findMedicine, lastDoseOf, useMedicines } from '../../data/medicines';
 import { useBabies } from '../../data/babies';
 import { useReminders } from '../../data/reminders';
 import { dueWellVisit } from '../../data/wellVisits';
-import { addDays, lastEvent, startOfDay, type CountedView, type DayCounts } from '../../data/queries';
+import { addDays, lastEvent, lastOther, startOfDay, type CountedView, type DayCounts } from '../../data/queries';
 import type { Entry, EventEntry, EventKind } from '../../data/schema';
 import { questionsCaption } from '../../data/questions';
+import { nameOf, type ShortcutKind } from '../../data/shortcuts';
 import { sleepTotals } from '../../data/sleep';
 import * as Tracker from '../../data/tracker';
 import { dueCaption, medicineGap, nextDoses, scheduledMedicines } from '../../reminders/medicine';
@@ -755,3 +756,11 @@ export const lastCaption = (last: EventEntry | undefined, now: number) => (last 
 /** A + sheet item's or shortcut's line: when it was last logged, or for Ask the doctor how many are still to ask. */
 export const kindCaption = (log: readonly Entry[], kind: EventKind, now: number) =>
   kind === 'question' ? questionsCaption(log) : lastCaption(lastEvent(log as Entry[], kind), now);
+
+/** Under a shortcut or a + sheet row: when it was last logged. Something else unnamed says what it's for. */
+export function shortcutCaption(log: readonly Entry[], kind: ShortcutKind, now: number) {
+  const name = nameOf(kind);
+  if (name !== null) return lastCaption(lastOther(log, name), now);
+  if (kind === 'other') return 'Anything you name';
+  return kindCaption(log, kind as EventKind, now);
+}

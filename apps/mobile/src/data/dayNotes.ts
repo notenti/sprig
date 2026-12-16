@@ -42,13 +42,3 @@ export function useDayNotes(): ReadonlyMap<string, DayNote> {
     return () => listeners.delete(l);
   }, dayNotes);
 }
-
-/** Every baby's notes, oldest day first, for the CSV. */
-export function allDayNotes(): DayNote[] {
-  const out: DayNote[] = [];
-  for (const id of store.getRowIds(DAY_NOTES)) {
-    const note = Shared.parseDayNote(id, store.getRow(DAY_NOTES, id));
-    if (note) out.push(note);
-  }
-  return out.sort((a, b) => a.day.localeCompare(b.day));
-}

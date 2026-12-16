@@ -1,10 +1,12 @@
-// Shortcuts: kinds from the + sheet this phone keeps on Today, two to a row under Diaper. Holding one in + adds it;
+// Shortcuts: kinds from the + sheet this phone keeps on Today, two to a row under Diaper. Something else the parent
+// named ("Nails") is a shortcut of its own, `other:Nails`, as it's a row of its own in the + sheet. Holding one in + adds it;
 // Edit on Today moves and removes them. Each phone keeps its own, like the rest of its settings: never synced and
 // never part of the log.
 import { router } from 'expo-router';
 import { useMemo } from 'react';
 import { haptic } from '../ui/haptics';
-import type { EventEntry } from './schema';
+import { KIND_TITLES } from './describe';
+import type { EventEntry, EventKind } from './schema';
 import { getSettings, updateSettings, useSettings } from './settings';
 import * as Tracker from './tracker';
 
@@ -19,7 +21,13 @@ export type ShortcutKind =
   | 'temperature'
   | 'growth'
   | 'vaccine'
-  | 'question';
+  | 'question'
+  | 'other'
+  | NamedKind;
+/** Something else with its name: "other:Nails". */
+export type NamedKind = `other:${string}`;
+/** The longest name a named shortcut keeps. */
+const MAX_NAME = 60;
 
 /** The + sheet's timers (big tiles) and its other kinds (rows), in its order. */
 export const TIMER_KINDS: TimerKind[] = ['tummyTime', 'sleep'];
@@ -33,16 +41,27 @@ export const ROW_KINDS: ShortcutKind[] = [
   'growth',
   'vaccine',
   'question',
+  'other',
 ];
 const ALL: readonly string[] = [...TIMER_KINDS, ...ROW_KINDS];
+
+export const namedKind = (name: string): NamedKind => `other:${name.trim()}`;
+export const isNamed = (kind: string): kind is NamedKind => kind.startsWith('other:');
+/** The name of a named shortcut ("Nails"), or null. */
+export const nameOf = (kind: ShortcutKind) => (isNamed(kind) ? kind.slice('other:'.length) : null);
+/** The kind of entry a shortcut logs: a named one logs something else. */
+export const entryKindOf = (kind: ShortcutKind): EventKind => (isNamed(kind) ? 'other' : kind);
+/** What a shortcut is called: its kind's title, or the name it was given. */
+export const shortcutTitle = (kind: ShortcutKind) => nameOf(kind) ?? KIND_TITLES[kind as EventKind];
+const isShortcut = (k: unknown): k is ShortcutKind =>
+  typeof k === 'string' &&
+  (ALL.includes(k) || (isNamed(k) && k.length > 'other:'.length && k.length <= 'other:'.length + MAX_NAME));
 
 export const isTimerKind = (kind: ShortcutKind): kind is TimerKind => kind === 'tummyTime' || kind === 'sleep';
 
 /** Known kinds only, each once: a newer build's kind or a repeat never reaches the screen. */
 export const cleanShortcuts = (list: unknown): ShortcutKind[] =>
-  Array.isArray(list)
-    ? (list.filter((k, i) => typeof k === 'string' && ALL.includes(k) && list.indexOf(k) === i) as ShortcutKind[])
-    : [];
+  Array.isArray(list) ? (list.filter((k, i) => isShortcut(k) && list.indexOf(k) === i) as ShortcutKind[]) : [];
 
 export function useShortcuts(): ShortcutKind[] {
   const saved = useSettings().shortcuts;
@@ -90,5 +109,7 @@ export function logNow(kind: ShortcutKind, running?: EventEntry) {
     return;
   }
   if (kind === 'question') return router.push('/question');
+  const name = nameOf(kind);
+  if (name !== null) return router.push({ pathname: '/event', params: { kind: 'other', name } });
   router.push({ pathname: '/event', params: { kind } });
 }

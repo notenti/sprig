@@ -33,13 +33,23 @@ import { clock } from '../../data/format';
 import { KIND_ORDER } from '../../data/groups';
 import { useEntries } from '../../data/log';
 import { elapsed } from '../../data/model';
-import { runningEvent } from '../../data/queries';
+import { otherNames, runningEvent } from '../../data/queries';
 import { inFreezer, useMilkBags } from '../../data/milkBags';
 import * as Units from '../../data/units';
 import type { EventKind } from '../../data/schema';
-import { isTimerKind, logNow, ROW_KINDS, TIMER_KINDS, type ShortcutKind, type TimerKind } from '../../data/shortcuts';
+import {
+  entryKindOf,
+  isTimerKind,
+  logNow,
+  namedKind,
+  ROW_KINDS,
+  shortcutTitle,
+  TIMER_KINDS,
+  type ShortcutKind,
+  type TimerKind,
+} from '../../data/shortcuts';
 import { HOLD_MS, SHORTCUTS_TITLE, TileFace } from '../today/Shortcuts';
-import { kindCaption } from '../today/Upcoming';
+import { shortcutCaption } from '../today/Upcoming';
 import { Hairline, useNow } from '../../ui/components';
 import { CORNER, Icon, kindColor, Text, TILE, usePalette, SPACE } from '../../ui/theme';
 import { badge } from '../../ui/palette';
@@ -83,6 +93,12 @@ export function LogNowSheet(props: {
   const c = usePalette();
   const insets = useSafeAreaInsets();
   const log = useEntries();
+  // Each name given to something else is a row of its own, just above Something else, so it can be held onto Today.
+  const names = useMemo(() => otherNames(log), [log]);
+  const rowKinds = useMemo<ShortcutKind[]>(
+    () => ROW_KINDS.flatMap((k) => (k === 'other' ? [...names.map(namedKind), k] : [k])),
+    [names],
+  );
   const now = useNow(60_000);
   const [root, setRoot] = useState({ width: 0, height: 0 });
   const [contentH, setContentH] = useState(0);
@@ -443,7 +459,7 @@ export function LogNowSheet(props: {
               ))}
             </View>
             <View style={{ height: SPACE.inset }} />
-            {ROW_KINDS.map((kind) => (
+            {rowKinds.map((kind) => (
               <View key={kind}>
                 <Rest hold={hold}>
                   <Hairline />
@@ -453,7 +469,7 @@ export function LogNowSheet(props: {
                   hold={hold}
                   pinned={props.shortcuts.includes(kind)}
                   busy={!!pinning}
-                  last={kindCaption(log, kind, now)}
+                  last={shortcutCaption(log, kind, now)}
                   register={register(kind)}
                   onPin={pin}
                   onLog={() => leave(() => logNow(kind))}
@@ -752,7 +768,7 @@ function KindRow({
   onLog: () => void;
 }) {
   const c = usePalette();
-  const title = KIND_TITLES[kind];
+  const title = shortcutTitle(kind);
   // The row's shadow is on its card (below), which has the wash to cast it.
   const style = useHoldStyle(kind, hold, false);
   const handlers = useHoldHandlers(kind, hold, { pinned, busy, onPin, onTap: onLog });
@@ -847,16 +863,16 @@ function RowFace({ kind, detail, right }: { kind: ShortcutKind; detail: React.Re
           width: 40,
           height: 40,
           borderRadius: 20,
-          backgroundColor: kindColor(c, kind) ? badge(c, kindColor(c, kind)!) : c.wash,
+          backgroundColor: kindColor(c, entryKindOf(kind)) ? badge(c, kindColor(c, entryKindOf(kind))!) : c.wash,
           alignItems: 'center',
           justifyContent: 'center',
         }}
       >
-        <Icon name={kind} role="lead" text="subheadline" color={c.ink} />
+        <Icon name={entryKindOf(kind)} role="lead" text="subheadline" color={c.ink} />
       </View>
       <View style={{ flex: 1, gap: SPACE.part }}>
-        <Text variant="subheadline" weight={600}>
-          {KIND_TITLES[kind]}
+        <Text variant="subheadline" weight={600} numberOfLines={1}>
+          {shortcutTitle(kind)}
         </Text>
         {detail}
       </View>

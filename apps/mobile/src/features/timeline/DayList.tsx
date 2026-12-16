@@ -15,6 +15,7 @@ import { nightMissed, usualNight } from './adding';
 import { kindTitle, type Adding, type AddKind } from './AddTray';
 import { AddedBadge, Flash, useFresh } from './JustAdded';
 import { DraftCard } from './DraftCard';
+import { DayNote } from './DayNote';
 import { entryDetail, entryTitle } from '../../data/describe';
 import { duration, time } from '../../data/format';
 import { endOf, isFeed } from '../../data/model';
@@ -151,6 +152,7 @@ export function DayList({
   if (lines.length === 0) {
     return (
       <View>
+        <DayNote day={day} />
         {missed && adding && <NightCard night={missed} onAdd={() => adding.begin({ kind: 'sleep', ...missed })} />}
         <Text variant="subheadline" tone="secondary" style={{ paddingVertical: SPACE.group }}>
           {model.isToday ? 'Nothing logged yet today.' : 'Nothing logged this day.'}
@@ -187,6 +189,7 @@ export function DayList({
           {counts.join(' · ')}
         </Text>
       )}
+      <DayNote day={day} />
       {missed && adding && <NightCard night={missed} onAdd={() => adding.begin({ kind: 'sleep', ...missed })} />}
       {flat.map((f) =>
         f.head !== undefined ? (
