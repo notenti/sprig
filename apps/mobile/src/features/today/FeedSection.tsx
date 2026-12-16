@@ -41,6 +41,7 @@ import type { Palette } from '../../ui/palette';
 import { TimerFace } from './TimerFace';
 import { EarlierPanel, StartedRuler, type Pick } from './Unfolds';
 import { Box, FoldGlyph, JoinedTo, Roll, UnderPanel, useHold, useLinger, type Surface } from '../../ui/unfold';
+import { entryTime } from '../../data/zone';
 
 type Props = {
   feed: FeedEntry | undefined;
@@ -81,9 +82,9 @@ export function FeedSection(p: Props) {
       </View>
     );
   }
-  const latest = Math.max(p.lastFeed?.at ?? 0, p.lastBottle?.at ?? 0);
+  const latest = (p.lastBottle?.at ?? 0) > (p.lastFeed?.at ?? 0) ? p.lastBottle : p.lastFeed;
   // While a feed runs, the since strip above names it ("Feeding · Left"): the heading says when it began.
-  const sub = p.feed ? `Started ${time(p.feed.at)}` : latest ? `Last fed at ${time(latest)}` : 'No feeds yet';
+  const sub = p.feed ? `Started ${time(p.feed.at)}` : latest ? `Last fed at ${entryTime(latest)}` : 'No feeds yet';
   const discard = () =>
     Alert.alert('Discard this feed?', undefined, [
       {

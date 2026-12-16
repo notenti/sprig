@@ -4,6 +4,7 @@ import { elapsed, isDiaper, isEvent, isFeed, pumpedML } from '../../data/model';
 import { addDays, splitFoods, startOfDay } from '../../data/queries';
 import type { BottleContents, Entry, Side } from '../../data/schema';
 import { isNight } from '../../data/sleep';
+import { instantOf } from '../../data/zone';
 
 export type Interval = { start: number; end: number };
 /** The Log shows a day, or a range of days. */
@@ -95,10 +96,16 @@ export type FeedRecord = {
   segments: SegmentRecord[];
   totalSeconds: number;
   firstSide: Side | null;
+  /**
+   * How far its clock is moved from when it happened (data/zone.ts): 0 unless it was logged on another clock. Times
+   * here are on the clock it was logged on, for days and hours; a gap between two is measured in real time.
+   */
+  shift?: number;
 };
-export type DiaperRecord = { at: number; pee: boolean; poop: boolean };
+export type DiaperRecord = { at: number; pee: boolean; poop: boolean; shift?: number };
 export type VolumeRecord = {
   at: number;
+  shift?: number;
   kind: 'bottle' | 'pump';
   contents: BottleContents | null;
   ml: number;
@@ -106,7 +113,7 @@ export type VolumeRecord = {
 export type CareRecord = { at: number; kind: 'tummyTime' | 'bath'; seconds: number };
 export type SolidsRecord = { at: number; foods: string[] };
 /** A sit on the potty or an accident, and what came of it. */
-export type PottyRecord = { at: number; accident: boolean; pee: boolean; poop: boolean };
+export type PottyRecord = { at: number; accident: boolean; pee: boolean; poop: boolean; shift?: number };
 
 /** The entries near the shown periods, reduced to what the charts need. */
 export type InsightData = {
@@ -144,15 +151,17 @@ export function insightData(log: readonly Entry[], window: Interval, now: number
         segments,
         totalSeconds: segments.reduce((t, s) => t + Math.max(0, s.end - s.start) / 1000, 0),
         firstSide: e.segments[0]?.side ?? null,
+        shift: e.at - instantOf(e),
       });
       continue;
     }
     if (e.at < window.start || e.at >= window.end) continue;
-    if (isDiaper(e)) data.diapers.push({ at: e.at, pee: e.pee, poop: e.poop });
+    if (isDiaper(e)) data.diapers.push({ at: e.at, pee: e.pee, poop: e.poop, shift: e.at - instantOf(e) });
     else if (isEvent(e)) {
       if (e.kind === 'bottle' && e.amountML !== null)
         data.volumes.push({
           at: e.at,
+          shift: e.at - instantOf(e),
           kind: 'bottle',
           contents: e.contents,
           ml: e.amountML,
@@ -164,6 +173,7 @@ export function insightData(log: readonly Entry[], window: Interval, now: number
       else if (e.kind === 'potty')
         data.potty.push({
           at: e.at,
+          shift: e.at - instantOf(e),
           accident: e.outcome === 'accident',
           pee: e.pee,
           poop: e.poop,
@@ -223,7 +233,7 @@ export const totalSec = (s: Summary) => s.leftSec + s.rightSec;
 export function summary(i: Interval, d: InsightData): Summary {
   const now = d.now;
   const inPeriod = d.feeds.filter((f) => contains(i, f.start)).sort((a, b) => a.start - b.start);
-  const bottlesIn = bottleTimes(d).filter((t) => contains(i, t));
+  const bottlesIn = d.volumes.filter((v) => v.kind === 'bottle' && contains(i, v.at));
   const s: Summary = {
     days: elapsedDays(i, now),
     nursing: inPeriod.length,
@@ -255,10 +265,11 @@ export function summary(i: Interval, d: InsightData): Summary {
   s.pee = all.filter((x) => x.pee).length;
   s.poop = all.filter((x) => x.poop).length;
   if (inPeriod.length) s.avgFeedSec = inPeriod.reduce((t, f) => t + f.totalSeconds, 0) / inPeriod.length;
-  // Every feed as a span; a bottle is an instant.
-  const spans = [...inPeriod.map((f) => [f.start, f.end] as const), ...bottlesIn.map((t) => [t, t] as const)].sort(
-    (a, b) => a[0] - b[0],
-  );
+  // Every feed as a span in real time (a bottle is an instant), with where its clock put it for day or night.
+  const spans = [
+    ...inPeriod.map((f) => [f.start - (f.shift ?? 0), f.end - (f.shift ?? 0), f.start] as const),
+    ...bottlesIn.map((v) => [v.at - (v.shift ?? 0), v.at - (v.shift ?? 0), v.at] as const),
+  ].sort((a, b) => a[0] - b[0]);
   if (spans.length > 1) {
     let gaps = 0;
     let longest = 0;
@@ -267,12 +278,12 @@ export function summary(i: Interval, d: InsightData): Summary {
     for (let k = 1; k < spans.length; k++) {
       const gap = spans[k][0] - spans[k - 1][0];
       gaps += gap;
-      const part = by[isNight(spans[k - 1][0]) ? 'night' : 'day'];
+      const part = by[isNight(spans[k - 1][2]) ? 'night' : 'day'];
       part[0] += gap;
       part[1]++;
       if (spans[k][0] - spans[k - 1][1] > longest) {
         longest = spans[k][0] - spans[k - 1][1];
-        longestAt = spans[k - 1][1];
+        longestAt = spans[k - 1][1] + (spans[k - 1][2] - spans[k - 1][0]);
       }
     }
     s.avgIntervalSec = gaps / (spans.length - 1) / 1000;
@@ -282,15 +293,17 @@ export function summary(i: Interval, d: InsightData): Summary {
     s.longestStretchAt = longestAt;
   }
   // Gaps that end in the period, starting from the last poop before it, plus the one still open.
+  // In real time, each kept with where its clock put it, for which period it ends in.
   const poops = wetsAndDirties(d)
     .filter((x) => x.poop)
-    .map((x) => x.at)
-    .sort((a, b) => a - b);
+    .map((x) => ({ real: x.at - (x.shift ?? 0), at: x.at }))
+    .sort((a, b) => a.real - b.real);
   const gaps: number[] = [];
-  for (let k = 1; k < poops.length; k++) if (contains(i, poops[k])) gaps.push(poops[k] - poops[k - 1]);
+  for (let k = 1; k < poops.length; k++) if (contains(i, poops[k].at)) gaps.push(poops[k].real - poops[k - 1].real);
   const openEnd = Math.min(i.end, now);
-  const last = [...poops].reverse().find((t) => t < openEnd);
-  if (openEnd > i.start && last !== undefined) gaps.push(openEnd - last);
+  const last = [...poops].reverse().find((t) => t.at < openEnd);
+  // The run still open is measured to now, in real time.
+  if (openEnd > i.start && last !== undefined) gaps.push(openEnd - (openEnd === now ? last.real : last.at));
   if (gaps.length) s.longestPoopGapSec = Math.max(...gaps) / 1000;
   return s;
 }
@@ -298,7 +311,10 @@ export function summary(i: Interval, d: InsightData): Summary {
 // MARK: Buckets
 
 /** Every pee and poop: diapers, potty sits and accidents. */
-const wetsAndDirties = (d: InsightData): { at: number; pee: boolean; poop: boolean }[] => [...d.diapers, ...d.potty];
+const wetsAndDirties = (d: InsightData): { at: number; pee: boolean; poop: boolean; shift?: number }[] => [
+  ...d.diapers,
+  ...d.potty,
+];
 /** A sit counts as in the potty when something came of it; a sit with nothing isn't one. */
 const inThePotty = (r: PottyRecord) => !r.accident && (r.pee || r.poop);
 

@@ -4,6 +4,10 @@ import { endOf, eventIsRunning, feedIsActive, isDiaper, isEvent, isFeed } from '
 import { uses24Hour } from '../../data/format';
 import { addDays } from '../../data/queries';
 import type { Entry } from '../../data/schema';
+import { instantOf, original } from '../../data/zone';
+
+/** What happened first: a stretch from the day before opens the day, then the instants. */
+const order = (i: Item) => (i.start > i.entry.at ? -Infinity : instantOf(i.entry));
 
 /** The hour scale shared by the day timeline and the rhythm. */
 export const CLOCK = {
@@ -101,7 +105,9 @@ export function dayModel(log: readonly Entry[], dayStart: number, now: number): 
     } else if (e.kind === 'bottle' && !running && contains(e.at)) feeds++;
   }
 
-  items.sort((a, b) => a.start - b.start);
+  // In the order they happened: on a day the clocks went back, a later entry can read an earlier time.
+  items.sort((a, b) => a.start - b.start || instantOf(a.entry) - instantOf(b.entry));
+  if (items.some((i) => i.entry !== original(i.entry))) items.sort((a, b) => order(a) - order(b));
   return {
     dayStart,
     dayEnd,

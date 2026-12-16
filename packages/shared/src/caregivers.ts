@@ -75,11 +75,12 @@ export type CaregiverLog =
       kind: 'bottle';
       id: EntryId;
       at?: number;
+      zone?: string;
       amountML?: number;
       contents?: 'breastMilk' | 'formula';
     }
-  | { kind: 'diaper'; id: EntryId; at?: number; pee: boolean; poop: boolean }
-  | { kind: 'sleep'; id: EntryId; at?: number };
+  | { kind: 'diaper'; id: EntryId; at?: number; zone?: string; pee: boolean; poop: boolean }
+  | { kind: 'sleep'; id: EntryId; at?: number; zone?: string };
 export type CaregiverLogged = { id: EntryId };
 /** Ends a running sleep: `id` is the sleep, `at` when the baby woke (defaults to now). */
 export type CaregiverWake = { id: EntryId; at?: number };
@@ -114,10 +115,12 @@ const isAmount = (value: unknown): value is number =>
 export function parseCaregiverLog(body: unknown): CaregiverLog | undefined {
   const fields = fieldsOf(body);
   if (!fields) return undefined;
-  const { kind, id, at, ...rest } = fields;
+  const { kind, id, at, zone, ...rest } = fields;
   if (typeof id !== 'string' || !isEntryId(id)) return undefined;
   if (at !== undefined && !(typeof at === 'number' && Number.isFinite(at) && at >= 0)) return undefined;
-  const when = at === undefined ? {} : { at };
+  // The caregiver's time zone, as their browser names it ("Europe/London"): kept with the entry, like a phone's.
+  if (zone !== undefined && !(typeof zone === 'string' && /^[A-Za-z0-9_+\-/]{1,64}$/.test(zone))) return undefined;
+  const when = { ...(at === undefined ? {} : { at }), ...(zone === undefined ? {} : { zone }) };
   if (kind === 'bottle') {
     const { amountML, contents, ...extra } = rest;
     if (Object.keys(extra).length > 0) return undefined;

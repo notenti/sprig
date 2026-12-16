@@ -342,6 +342,7 @@ const SCRIPT = String.raw`
 	function log(body, said) {
 		closeChoices();
 		body.id = uuid();
+		try { var zone = Intl.DateTimeFormat().resolvedOptions().timeZone; if (zone) body.zone = zone; } catch (e) {}
 		var entry = Object.assign({ at: Date.now(), deleted: false, note: "", loggedByName: view.caregiver }, body);
 		view.entries.push(entry);
 		render();

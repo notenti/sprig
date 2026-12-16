@@ -17,6 +17,7 @@ import {
   type PoopConsistency,
 } from '../../data/schema';
 import * as Tips from '../../data/tips';
+import { otherZone } from '../../data/zone';
 import * as Tracker from '../../data/tracker';
 import {
   DateTimeField,
@@ -94,7 +95,7 @@ export function DiaperForm({ params, existing }: { params: Params; existing: Dia
   const amounts = DIAPER_AMOUNTS.map((title, i) => ({ value: i as DiaperAmount, title }));
 
   return (
-    <Sheet title={existing ? 'Edit diaper' : 'Add diaper'} onSave={save}>
+    <Sheet zone={existing ? otherZone(existing) : null} title={existing ? 'Edit diaper' : 'Add diaper'} onSave={save}>
       <Section>
         <View
           style={{

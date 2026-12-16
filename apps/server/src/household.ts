@@ -283,7 +283,7 @@ export class Household extends WsServerDurableObject<Env> {
         : log.kind === 'diaper'
           ? { ...base, kind: 'diaper', pee: log.pee, poop: log.poop }
           : { ...base, kind: 'sleep' };
-    const row = { ...entryToRow(entry), loggedByName: link.name };
+    const row = { ...entryToRow(entry), loggedByName: link.name, ...(log.zone ? { zone: log.zone } : {}) };
     for (const [cellId, cell] of Object.entries(row)) {
       if (!isValidCell(table, log.id, cellId, cell) || this.tooLong(cell)) return { error: 'bad_request' };
     }

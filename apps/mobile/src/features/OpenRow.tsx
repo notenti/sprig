@@ -17,6 +17,7 @@ import { DiaperForm } from './editor/DiaperForm';
 import { EventForm } from './editor/EventForm';
 import { FeedForm } from './editor/FeedForm';
 import { InlineEdit } from './editor/Form';
+import { onClocks, original } from '../data/zone';
 import { showEntry } from './EntryRow';
 import { Line } from './today/Unfolds';
 
@@ -120,9 +121,12 @@ function Whole({
   inset: number;
   hold?: { onHold: () => void; label: string };
 }) {
-  const rows = D.contextRows(e, log as Entry[], now);
+  // Shown on the clock it was logged on, among the log on theirs (data/zone.ts); the editor gets the stored entry.
+  const clockLog = onClocks(log);
+  const shown = clockLog.find((x) => x.id === e.id) ?? e;
+  const rows = D.contextRows(shown, clockLog, now);
   const footnote = D.footnote(e);
-  const chart = D.weekChart(e, log as Entry[], now);
+  const chart = D.weekChart(shown, clockLog, now);
   return (
     <View style={{ paddingLeft: inset, paddingBottom: SPACE.section, gap: SPACE.near }}>
       {/* What holding the row does, in reach once it's open, so it needs no knowing. */}
@@ -149,7 +153,7 @@ function Whole({
       )}
       {chart && <WeekBars chart={chart} now={now} compact />}
       <InlineEdit.Provider value>
-        <Editor e={e} />
+        <Editor e={original(e)} />
       </InlineEdit.Provider>
     </View>
   );

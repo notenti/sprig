@@ -113,7 +113,7 @@ const COMMON_CELLS = {
  * have neither: unattributed. `loggedBy` is a household member's UserId (`google:<sub>` or `apple:<sub>`);
  * `loggedByName` is the name of someone without an account: a caregiver link's caregiver, or an imported "logged by".
  */
-const ATTRIBUTION_CELLS = { loggedBy: optional('string'), loggedByName: optional('string') };
+const ATTRIBUTION_CELLS = { loggedBy: optional('string'), loggedByName: optional('string'), zone: optional('string') };
 
 /**
  * Each kind's own cells. A feed's segments are one cell, so its sides never half-merge. `endAt` is absent or

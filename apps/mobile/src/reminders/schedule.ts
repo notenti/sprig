@@ -16,6 +16,7 @@ import { startOfDay } from '../data/queries';
 import { dueDoses, nextDoses } from './medicine';
 import { bottleRule, bottleUseBy } from '../data/milk';
 import { contentsTitle } from '../data/describe';
+import { onClocks } from '../data/zone';
 
 const PREFIX = 'sprig-reminder-';
 const CHANNEL = 'reminders';
@@ -90,7 +91,7 @@ export function plannedReminders(
         body: `${who} usually naps after ${duration(nap.shortMin * 60)}–${duration(nap.longMin * 60)} awake: from about ${time(nap.from)}.`,
       });
     }
-    const plan = sleepPlan(sleepTargetsOf(getSettings()), typicalDay(log, now));
+    const plan = sleepPlan(sleepTargetsOf(getSettings()), typicalDay(onClocks(log), now));
     if (plan) {
       let bed = startOfDay(now) + plan.bedtime * MIN;
       if (bed - r.windDown.minutes * MIN <= now) bed += 24 * 60 * MIN;

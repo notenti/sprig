@@ -67,6 +67,8 @@ type Base = {
   note: string;
   loggedBy?: string | null;
   loggedByName?: string | null;
+  /** The time zone it was logged in (data/zone.ts), set once with who logged it; absent or null on older entries. */
+  zone?: string | null;
 };
 
 /** `nextSide`: the side picked after Done for the next feed to start on; null, the next feed starts where this
@@ -151,6 +153,7 @@ export function parseEntry(id: string, row: Row): Entry | null {
     note: e.note,
     loggedBy: orNull(e.loggedBy),
     loggedByName: orNull(e.loggedByName),
+    zone: orNull(e.zone),
   };
   switch (e.kind) {
     case 'feed':
