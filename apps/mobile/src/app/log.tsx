@@ -164,14 +164,14 @@ export default function Log() {
     () =>
       rangeBuilt && (
         <>
-          <Summary log={log} trends={trends} onOpen={openTopic} openDay={openDay} openRange={openRange} />
+          <Summary log={log} first={first} trends={trends} onOpen={openTopic} openDay={openDay} openRange={openRange} />
           {whoDidWhat && <WhoDidWhat log={log} interval={shownRange} />}
           <Hairline />
           <View style={{ height: 18 }} />
           <PeriodRhythm log={log} interval={shownRange} now={now} openDay={openDay} />
         </>
       ),
-    [rangeBuilt, log, trends, shownRange, now, openTopic, openDay, openRange, whoDidWhat],
+    [rangeBuilt, log, first, trends, shownRange, now, openTopic, openDay, openRange, whoDidWhat],
   );
 
   const days = S.rangeDays(range);

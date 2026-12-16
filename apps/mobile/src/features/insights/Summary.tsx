@@ -29,7 +29,10 @@ export function Summary({
   onOpen,
   openDay,
   openRange,
+  first,
 }: {
+  /** When logging began (the first feed, diaper or sleep): that day is only part logged. */
+  first: number | null;
   log: readonly Entry[];
   trends: Trends;
   onOpen: (group: Group) => void;
@@ -55,8 +58,17 @@ export function Summary({
   const so = c.current.solids;
   const po = c.current.potty;
   const nap = lighter(p.ink, 0.55, p.paper);
-  const mini = (title: string, fmt: (v: number) => string, bars: Bars, avg?: number, avgFmt = fmt) => (
+  const mini = (
+    title: string,
+    fmt: (v: number) => string,
+    bars: Bars,
+    avg?: number,
+    avgFmt = fmt,
+    more: { keys?: { color: string; title: string }[]; right?: string } = {},
+  ) => (
     <MiniBars
+      keys={more.keys}
+      right={more.right}
       title={`${title} by ${weekly ? 'week, a day on average' : 'day'}`}
       fmt={fmt}
       avg={avg !== undefined && avg > 0 ? { value: avg, text: avgFmt(avg) } : undefined}
@@ -69,7 +81,8 @@ export function Summary({
   const count = (n: number) => String(Math.round(n));
   // The spread under a day's average: the fewest and most over the whole days so far that have that thing logged
   // (a day with none logged was more likely not logged than a day without), once there are three.
-  const whole = (day: number) => addDays(day, 1) <= now;
+  // Today so far and the day logging began are only part days, so they're left out.
+  const whole = (day: number) => addDays(day, 1) <= now && (first === null || day !== startOfDay(first));
   const spread = (values: number[], fmt: (v: number) => string) => {
     if (values.length < 3) return undefined;
     const lo = fmt(Math.min(...values));
@@ -163,6 +176,13 @@ export function Summary({
         })),
         per(s.feeds),
         number,
+        {
+          keys: [
+            { color: p.pine, title: 'Started left' },
+            { color: p.amber, title: 'Started right' },
+            ...(s.bottles > 0 ? [{ color: p.heather, title: 'Bottle' }] : []),
+          ],
+        },
       )}
       {mini(
         'Nursing time',
@@ -258,6 +278,9 @@ export function Summary({
             { value: d.poop, color: p.bark },
           ],
         })),
+        undefined,
+        undefined,
+        { right: `Average ${number(per(s.pee))} pee · ${number(per(s.poop))} poop` },
       )}
       {po.tries > 0 &&
         mini(
@@ -307,7 +330,7 @@ export function Summary({
       )}
       {slept &&
         mini(
-          'Night sleep and naps',
+          'Sleep',
           duration,
           trends.sleep.days.map((d) => ({
             day: d.day,
@@ -317,6 +340,13 @@ export function Summary({
             ],
           })),
           per(sleep.totalSec),
+          duration,
+          {
+            keys: [
+              { color: p.ink, title: 'Night' },
+              { color: nap, title: 'Naps' },
+            ],
+          },
         )}
 
       {care.tummySessions + care.baths > 0 && (
@@ -409,6 +439,8 @@ function MiniBars({
   title,
   fmt,
   avg,
+  keys,
+  right,
   bars,
   now,
   open,
@@ -417,6 +449,10 @@ function MiniBars({
   fmt: (v: number) => string;
   /** The tile's figure, a day on average, and how to write it. */
   avg?: { value: number; text: string };
+  /** What the stacks are, when their colors alone don't say. */
+  keys?: { color: string; title: string }[];
+  /** In place of "Most …" on the title row (pee and poop, where a bar's total adds two different things). */
+  right?: string;
   bars: Bar[];
   now: number;
   open: (bar: Bar) => void;
@@ -466,7 +502,7 @@ function MiniBars({
           {title}
         </Text>
         <Text variant="footnote" tone="secondary" figures>
-          {avg ? `Average ${avg.text} · most ${most}` : `Most ${most}`}
+          {right ?? (avg ? `Average ${avg.text} · most ${most}` : `Most ${most}`)}
         </Text>
       </View>
       <View style={{ height: MINI_HEIGHT }} onLayout={(e) => setWidth(e.nativeEvent.layout.width)}>
@@ -487,7 +523,6 @@ function MiniBars({
             ))}
             {avg && (
               <>
-                <AnimatedPath animatedProps={line} stroke={c.paper} strokeWidth={3} />
                 <AnimatedPath animatedProps={line} stroke={c.ink} strokeWidth={1.25} strokeDasharray="3 3" />
               </>
             )}
@@ -524,7 +559,7 @@ function MiniBars({
               <Text
                 key={b.day}
                 variant="caption"
-                weight={current ? 700 : 500}
+                weight={current ? 700 : 400}
                 figures
                 color={current ? c.ink : c.secondary}
                 numberOfLines={1}
@@ -543,6 +578,18 @@ function MiniBars({
             );
           })}
       </View>
+      {keys && (
+        <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 14, paddingTop: 2 }}>
+          {keys.map((k) => (
+            <View key={k.title} style={{ flexDirection: 'row', alignItems: 'center', gap: 5 }}>
+              <View style={{ width: 10, height: 10, borderRadius: 3, backgroundColor: k.color }} />
+              <Text variant="caption" tone="secondary">
+                {k.title}
+              </Text>
+            </View>
+          ))}
+        </View>
+      )}
     </View>
   );
 }
