@@ -169,7 +169,7 @@ export class Phone {
     this.household ??= (await this.parent.household()) ?? undefined;
     const response = await openSyncSocket(this.parent.session, this.household ?? null, headers, this.install);
     expect(response.status).toBe(101);
-    await this.sync(response.webSocket!);
+    await this.sync(response.webSocket);
   }
 
   /** Syncs over a socket that is already open. */

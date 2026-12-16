@@ -213,10 +213,20 @@ function SavedMark({ saved }: { saved: string | null }) {
 
 /**
  * A line of words that rolls to its new words when they change: the old line rolls up and out as the new one rolls up
- * from below, clipped to the line. Used for status lines, so a change made elsewhere ("Last fed at 7:23 PM") is seen.
+ * from below, clipped to the line. Used for status lines, so a change made elsewhere ("Last fed at 7:23 PM") is seen,
+ * and for Today's greeting.
  */
-export function Swap({ value, children }: { value: string; children: (line: string) => ReactNode }) {
-  const reduce = useReduceMotion();
+export function Swap({
+  value,
+  still,
+  children,
+}: {
+  value: string;
+  /** Change in place, without the roll (Midnight's quiet, as under Reduce Motion). */
+  still?: boolean;
+  children: (line: string) => ReactNode;
+}) {
+  const reduce = useReduceMotion() || !!still;
   const [faces, setFaces] = useState({ cur: value, prev: null as string | null, k: 0 });
   if (value !== faces.cur) setFaces({ cur: value, prev: faces.cur, k: faces.k + 1 });
   const pos = useSharedValue(0);

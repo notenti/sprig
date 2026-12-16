@@ -378,7 +378,7 @@ describe('who can reach the log', () => {
     );
     expect(raced.status).toBe(101);
     const phone = b.phone();
-    await phone.sync(raced.webSocket!);
+    await phone.sync(raced.webSocket);
     expect(await phone.closed).toBe(CLOSE_NOT_A_MEMBER);
   });
 });

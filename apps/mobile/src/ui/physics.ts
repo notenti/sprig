@@ -79,6 +79,8 @@ export const MS = {
   added: 1600,
   /** A just-added row's wash fading back to the page. */
   unmark: 500,
+  /** Today's greeting at Midnight: its sky and words fade in where they are, slowly, as nothing travels then. */
+  quiet: 600,
 } as const;
 
 /** How far something pressed gives: big tiles barely, small buttons a little more. */
