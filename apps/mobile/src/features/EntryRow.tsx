@@ -35,7 +35,7 @@ export function EntryGlyph({ e, ...fit }: GlyphFit & { e: Entry }) {
   return <Icon name={e.kind} {...fit} color={alert ? c.ink : kindColor(c, e.kind)} />;
 }
 
-/** An entry's glyph in a 44 pt round badge: tinted in the entry's color (pee, poop, bottle, diaper, potty), else on wash. */
+/** An entry's glyph in a 44 pt round badge: tinted in the entry's color (pee, poop, bottle, diaper, potty, sleep), else on wash. */
 export function EntryBadge({ e, size = 44 }: { e: Entry; size?: number }) {
   const c = usePalette();
   const kind = e.kind === 'diaper' ? diaperKind(e) : null;
@@ -50,7 +50,9 @@ export function EntryBadge({ e, size = 44 }: { e: Entry; size?: number }) {
           ? c.iris
           : e.kind === 'bottle'
             ? c.heather
-            : null;
+            : e.kind === 'sleep'
+              ? c.moon
+              : null;
   return (
     <View
       style={{

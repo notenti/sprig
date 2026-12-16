@@ -293,7 +293,7 @@ function NightCard({ night, onAdd }: { night: { start: number; end: number }; on
           justifyContent: 'center',
         }}
       >
-        <Icon name="sleep" role="solo" text="subheadline" color={c.ink} filled />
+        <Icon name="sleep" role="solo" text="subheadline" color={c.moon} filled />
       </View>
       <View style={{ flex: 1, gap: 2 }}>
         <Text variant="subheadline" weight={600}>

@@ -6,7 +6,7 @@ import UIKit
 /// Sprig's design system: warm charcoal on white, hairlines instead of cards, glyphs instead of
 /// emoji, and woodland colors that each stand for one thing and show up wherever that thing does.
 enum Theme {
-    // Clear sight (src/ui/palette.ts). Only left, right, pee, poop, bottle and diaper (with potty) get a color; the rest are ink.
+    // Clear sight (src/ui/palette.ts). Only left, right, pee, poop, bottle, diaper (with potty) and sleep get a color; the rest are ink.
     static let moss = dynamic(light: 0x15181C, dark: 0xF1F3F5, midnight: 0xCDB896)   // app accent, primary actions
     static let pine = dynamic(light: 0x007A5E, dark: 0x2FC79B, midnight: 0x4FA585)   // left side
     static let amber = dynamic(light: 0xB75905, dark: 0xF59749, midnight: 0xD88E57)  // right side
@@ -15,6 +15,7 @@ enum Theme {
     static let bark = dynamic(light: 0x6E5540, dark: 0xC4A182, midnight: 0xB09378)   // poop
     static let heather = dynamic(light: 0xA8457F, dark: 0xEE8FC6, midnight: 0xC98AB0) // bottle
     static let iris = dynamic(light: 0x4E388A, dark: 0xCFBCFF, midnight: 0xB7ABE0)    // diaper and potty
+    static let moon = dynamic(light: 0x7A5F00, dark: 0xE2C04E, midnight: 0xD9A83A)    // sleep
     static let clay = dynamic(light: 0x15181C, dark: 0xF1F3F5, midnight: 0xCDB896)   // pumping
 
     // Neutrals: near-black on white, near-white on charcoal.

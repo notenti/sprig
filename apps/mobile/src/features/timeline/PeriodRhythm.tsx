@@ -19,7 +19,7 @@ import { DayTaps } from '../insights/DayTaps';
 import * as S from '../insights/stats';
 import type { Interval } from '../insights/stats';
 
-/** Sleep is ink, muted, as on the day timeline. */
+/** Sleep is moon gold, muted. */
 const SLEEP_OPACITY = 0.3;
 const ASLEEP_H = 84;
 const FEEDS_H = 56;
@@ -81,7 +81,7 @@ export function PeriodRhythm({
               {[6, 12, 18].map((h) => (
                 <Rect key={h} x={x(h) - 0.5} y={0} width={1} height={ASLEEP_H} fill={c.hairline} />
               ))}
-              <AsleepArea tw={asleep} width={width} color={c.ink} />
+              <AsleepArea tw={asleep} width={width} color={c.moon} />
               <Rect x={0} y={ASLEEP_H - 1} width={width} height={1} fill={c.hairline} />
             </Svg>
           )}
@@ -120,7 +120,7 @@ export function PeriodRhythm({
             ))}
         </View>
         <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 14, paddingTop: 6 }}>
-          <Key color={c.ink} faded title="Asleep" />
+          <Key color={c.moon} faded title="Asleep" />
           <Key color={c.pine} title="Left" />
           <Key color={c.amber} title="Right" />
           {hasBottles && <Key color={c.heather} title="Bottle" />}

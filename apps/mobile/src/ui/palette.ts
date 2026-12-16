@@ -1,7 +1,7 @@
 // Sprig's colors (the iPhone widgets' copy is targets/widget/Theme.swift): Clear sight. Hues from
 // Okabe and Ito's set for color blindness, each darkened (or, in dark, lightened) until it also differs
-// from the others in lightness. Only six things get a color: pine left, amber right, rain pee, bark
-// poop, heather bottle, iris diaper and potty. Pumping (clay), a running timer (berry), actions (moss),
+// from the others in lightness. Only seven things get a color: pine left, amber right, rain pee, bark
+// poop, heather bottle, iris diaper and potty, moon sleep. Pumping (clay), a running timer (berry), actions (moss),
 // care and health are ink.
 // The names stay from the woodland palette so every screen keeps its meaning.
 
@@ -15,6 +15,8 @@ export type Palette = {
   heather: string;
   /** Diaper and potty: the act, not what came of it (that's rain and bark). */
   iris: string;
+  /** Sleep: moon gold, the hue furthest from the other six. */
+  moon: string;
   clay: string;
   ink: string;
   /** Secondary text: ink at reduced strength, as SwiftUI's .secondary. */
@@ -39,6 +41,7 @@ export const light: Palette = {
   bark: '#6E5540',
   heather: '#A8457F',
   iris: '#4E388A',
+  moon: '#7A5F00',
   clay: '#15181C',
   ink: '#15181C',
   secondary: '#5E656D',
@@ -60,6 +63,7 @@ export const dark: Palette = {
   bark: '#C4A182',
   heather: '#EE8FC6',
   iris: '#CFBCFF',
+  moon: '#E2C04E',
   clay: '#F1F3F5',
   ink: '#F1F3F5',
   secondary: '#A3AAB2',
@@ -88,6 +92,7 @@ export const midnight: Palette = {
   bark: '#B09378',
   heather: '#C98AB0',
   iris: '#B7ABE0',
+  moon: '#D9A83A',
   clay: '#CDB896',
   ink: '#CDB896',
   secondary: '#968670',

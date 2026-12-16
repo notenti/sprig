@@ -64,6 +64,9 @@ export function Summary({
   const so = c.current.solids;
   const po = c.current.potty;
   const nap = lighter(p.ink, 0.55, p.paper);
+  // Naps under night sleep in a paler moon; pumped milk in a paler heather (it's what fills the bottles).
+  const napMoon = lighter(p.moon, 0.55, p.paper);
+  const pumped = lighter(p.heather, 0.45, p.paper);
   const mini = (
     title: string,
     fmt: (v: number) => string,
@@ -268,7 +271,7 @@ export function Summary({
         <Compare
           title="Pumped and given in bottles, in all"
           rows={[
-            { value: v.pumpedML, color: nap, label: `${volume(v.pumpedML)} pumped` },
+            { value: v.pumpedML, color: pumped, label: `${volume(v.pumpedML)} pumped` },
             { value: bo.breastMilkML, color: p.heather, label: `${volume(bo.breastMilkML)} of breast milk in bottles` },
           ]}
         />
@@ -277,7 +280,7 @@ export function Summary({
         mini(
           'Pumped',
           volume,
-          vols.map((d) => ({ day: d.day, stacks: [{ value: d.pumpedML, color: nap }] })),
+          vols.map((d) => ({ day: d.day, stacks: [{ value: d.pumpedML, color: pumped }] })),
           per(v.pumpedML),
         )}
       {so.meals > 0 && (
@@ -360,12 +363,14 @@ export function Summary({
         <Stat
           value={slept ? duration(per(sleep.totalSec)) : '–'}
           label="Asleep"
+          color={p.moon}
           wide
           sub={slept ? `Night ${duration(per(sleep.nightSec))} · naps ${duration(per(sleep.napSec))}` : undefined}
         />
         <Stat
           value={longestSleep ? duration(longestSleep.sec) : '–'}
           label="Longest"
+          color={p.moon}
           wide
           sub={longestSleep ? `From ${when(longestSleep.at)}` : undefined}
         />
@@ -375,12 +380,14 @@ export function Summary({
           <Stat
             value={wake.length ? duration((wake.reduce((a, b) => a + b, 0) / wake.length) * 60) : '–'}
             label="Awake between naps"
+            color={p.moon}
             wide
             sub={wake.length ? `Longest ${duration(Math.max(...wake) * 60)}` : undefined}
           />
           <Stat
             value={number(per(sleep.naps))}
             label="Naps"
+            color={p.moon}
             sub={spread(
               sleptDays.map((d) => d.naps),
               count,
@@ -395,16 +402,16 @@ export function Summary({
           trends.sleep.days.map((d) => ({
             day: d.day,
             stacks: [
-              { value: d.nightSec, color: p.ink },
-              { value: d.napSec, color: nap },
+              { value: d.nightSec, color: p.moon },
+              { value: d.napSec, color: napMoon },
             ],
           })),
           per(sleep.totalSec),
           duration,
           {
             keys: [
-              { color: p.ink, title: 'Night' },
-              { color: nap, title: 'Naps' },
+              { color: p.moon, title: 'Night' },
+              { color: napMoon, title: 'Naps' },
             ],
           },
         )}
@@ -412,6 +419,7 @@ export function Summary({
       {shares.placed >= 5 && (
         <ShareBar
           title="Where"
+          color={p.moon}
           of={`Of ${shares.placed} sleeps with a place`}
           parts={shares.places.map((x) => ({ label: placeTitle(x.key).toLowerCase(), count: x.count }))}
         />
@@ -419,6 +427,7 @@ export function Summary({
       {shares.rated >= 5 && (
         <ShareBar
           title="How it went"
+          color={p.moon}
           of={`Of ${shares.rated} sleeps`}
           parts={shares.qualities.map((x) => ({ label: QUALITY_TITLES[x.key].toLowerCase(), count: x.count }))}
         />
@@ -755,8 +764,18 @@ function Compare({ title, rows }: { title: string; rows: { value: number; color:
   );
 }
 
-/** Shares of a whole as one bar in steps of ink, most first, then each part's percentage; past four, the rest is "other". */
-function ShareBar({ title, of, parts }: { title: string; of: string; parts: { label: string; count: number }[] }) {
+/** Shares of a whole as one bar in steps of its color, most first, then each part's percentage; past four, the rest is "other". */
+function ShareBar({
+  title,
+  of,
+  parts,
+  color,
+}: {
+  title: string;
+  of: string;
+  parts: { label: string; count: number }[];
+  color: string;
+}) {
   const c = usePalette();
   const total = parts.reduce((t, x) => t + x.count, 0);
   const shown =
@@ -781,7 +800,7 @@ function ShareBar({ title, of, parts }: { title: string; of: string; parts: { la
       </View>
       <View style={{ flexDirection: 'row', height: 16, gap: 2, borderRadius: 4, overflow: 'hidden' }}>
         {shown.map((x, k) => (
-          <View key={x.label} style={{ flex: x.count, backgroundColor: lighter(c.ink, steps[k], c.paper) }} />
+          <View key={x.label} style={{ flex: x.count, backgroundColor: lighter(color, steps[k], c.paper) }} />
         ))}
       </View>
       <View style={{ flexDirection: 'row', flexWrap: 'wrap', columnGap: 14, rowGap: 2, paddingTop: 6 }}>

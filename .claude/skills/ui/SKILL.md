@@ -12,7 +12,7 @@ Everything comes from `src/ui/palette.ts` and `src/ui/theme.tsx` (the iPhone wid
 `targets/widget/Theme.swift`, which must keep the same hex values). Never write a hex value, a
 font family or an `rgba()` in a screen. Glyphs: follow the `icons` skill.
 
-## 1. Color says what a thing is, and only six things have one
+## 1. Color says what a thing is, and only seven things have one
 
 | Color  | Means                           | Palette key |
 | ------ | ------------------------------- | ----------- |
@@ -22,9 +22,13 @@ font family or an `rgba()` in a screen. Glyphs: follow the `icons` skill.
 | Brown  | poop                            | `bark`      |
 | Pink   | bottle                          | `heather`   |
 | Violet | a diaper or the potty (the act) | `iris`      |
+| Gold   | sleep                           | `moon`      |
 
 Everything else is ink: actions, pumping, a running timer, care and health (tummy time, bath,
-medicine, temperature, growth, sleep), navigation, settings. The keys `moss`, `berry` and `clay`
+medicine, temperature, growth), navigation, settings. Sleep is gold where sleep is shown (its glyph,
+its badge, the Sleep count, its bars and the typical day's asleep area); a running sleep's card on Today
+stays ink, like every running timer. In History's charts, pumped milk is a pale heather (it's what fills
+bottles), not a seventh meaning. The keys `moss`, `berry` and `clay`
 still exist so old call sites keep working, but they are ink; don't reach for them to add color.
 Iris is the act, rain and bark what came of it: Today's Diaper and Potty tiles, a dry diaper, a
 sit on the potty, the Diapers and In the potty counts. A pee or poop diaper still shows its pee or
@@ -33,18 +37,18 @@ never iris. An accident is ink. The fever and poop-color warnings stay as they a
 
 Use a color only where the thing itself is shown: its button, its count, its glyph, its bar in a
 chart. Never for decoration, emphasis or "success". If you want something to stand out and it
-isn't one of the six, make it bigger or heavier, or make it solid ink.
+isn't one of the seven, make it bigger or heavier, or make it solid ink.
 
 ## 2. Four strengths of fill, from loudest to quietest
 
-| Strength    | How                                                                                         | Use it for                                                                                                                                                              |
-| ----------- | ------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| **Solid**   | `look={{ kind: 'solid', color }}`, label and glyph in `solid(c, color).ink`                 | The one tap that matters most for that thing: Start (the side up next), Pee, Poop, Done, a sheet's Save. At most one solid per thing on screen.                         |
-| **Tinted**  | `tint(color)` background (`look={{ kind: 'tinted', colors: [color] }}`), label in the color | The other choices of a colored thing (the other side, Bottle), a colored count tile, an entry badge. Only for the six colors: an ink tint is too close to wash to read. |
-| **Wash**    | `c.wash` background (`LineButton` default), ink label                                       | A neutral action or container: Both, an ink count tile (Feeds, Sleep), a badge for an ink kind, Segmented and Choices tracks, the header's round buttons.               |
-| **Outline** | a 1.5–2 pt border in the color on a tint                                                    | Live state only: the side that's running.                                                                                                                               |
+| Strength    | How                                                                                         | Use it for                                                                                                                                                                |
+| ----------- | ------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **Solid**   | `look={{ kind: 'solid', color }}`, label and glyph in `solid(c, color).ink`                 | The one tap that matters most for that thing: Start (the side up next), Pee, Poop, Done, a sheet's Save. At most one solid per thing on screen.                           |
+| **Tinted**  | `tint(color)` background (`look={{ kind: 'tinted', colors: [color] }}`), label in the color | The other choices of a colored thing (the other side, Bottle), a colored count tile, an entry badge. Only for the seven colors: an ink tint is too close to wash to read. |
+| **Wash**    | `c.wash` background (`LineButton` default), ink label                                       | A neutral action or container: Both, an ink count tile (Feeds, Sleep), a badge for an ink kind, Segmented and Choices tracks, the header's round buttons.                 |
+| **Outline** | a 1.5–2 pt border in the color on a tint                                                    | Live state only: the side that's running.                                                                                                                                 |
 
-Solid ink (`solid(c, c.ink)`) is the action color when the action isn't one of the six things:
+Solid ink (`solid(c, c.ink)`) is the action color when the action isn't one of the seven things:
 Done, Save, a page's one main button (Share PDF, Start sharing, Add), a switch that's on (track
 `solid(c, c.ink).fill`, thumb `solid(c, c.ink).ink`), and a selected chip in a row of filter or
 pick chips (foods); unselected chips are wash. A segmented control marks its
@@ -221,7 +225,7 @@ words and Midnight:
 
 ## Checklist for a new or changed piece of UI
 
-1. Does each color stand for one of the six things, and only where that thing is shown?
+1. Does each color stand for one of the seven things, and only where that thing is shown?
 2. Is there at most one solid per thing, and is it the tap people make most?
 3. Sections: hairline, `SectionHead` with a status sub, controls on the heading row?
 4. Targets 44 pt or more; main tiles 96 pt; corners `TILE`/`CORNER`?
