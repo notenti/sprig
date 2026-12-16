@@ -35,29 +35,33 @@ export default function PediatricianSheet() {
           textContentType="name"
           accessibilityLabel="Doctor’s name"
         />
+      </Section>
+      <Section header="Practice">
         <TextField
           value={d.practice}
           onChangeText={set('practice')}
-          placeholder="Practice, like Riverside Pediatrics"
+          placeholder="Riverside Pediatrics"
           autoCapitalize="words"
           textContentType="organizationName"
           accessibilityLabel="Practice"
         />
       </Section>
-      <Section header="Phone" footer="After hours is the nurse line or answering service, for nights and weekends.">
+      <Section header="Office phone">
         <TextField
           value={d.phone}
           onChangeText={set('phone')}
-          placeholder="Office"
+          placeholder="Phone number"
           keyboardType="phone-pad"
           textContentType="telephoneNumber"
           autoComplete="tel"
           accessibilityLabel="Office phone number"
         />
+      </Section>
+      <Section header="After hours" footer="The nurse line or answering service, for nights and weekends.">
         <TextField
           value={d.afterHours}
           onChangeText={set('afterHours')}
-          placeholder="After hours"
+          placeholder="Phone number"
           keyboardType="phone-pad"
           textContentType="telephoneNumber"
           accessibilityLabel="After-hours phone number"

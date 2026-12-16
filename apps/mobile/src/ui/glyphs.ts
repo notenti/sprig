@@ -201,6 +201,8 @@ export const GLYPH_PATHS = {
     },
     { d: 'M12 7a3 3 0 1 1 0 6 3 3 0 0 1 0-6Z' },
   ],
+  // A globe (Lucide's globe, ISC, at the 18 circle): a website.
+  globe: [{ d: 'M12 3a9 9 0 1 1 0 18 9 9 0 0 1 0-18Z' }, { d: 'M12 3a13 13 0 0 0 0 18 13 13 0 0 0 0-18M3 12h18' }],
   // A vaccine: a syringe on the diagonal, its plunger up and to the right.
   vaccine: [
     {
