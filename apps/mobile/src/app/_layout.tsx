@@ -101,6 +101,7 @@ export default function RootLayout() {
         <Stack.Screen name="settings/import" />
         <Stack.Screen name="settings/bring" />
         <Stack.Screen name="settings/about" />
+        <Stack.Screen name="settings/siri" />
         <Stack.Screen name="feed" options={sheet} />
         <Stack.Screen name="diaper" options={sheet} />
         <Stack.Screen name="event" options={sheet} />
@@ -114,6 +115,7 @@ export default function RootLayout() {
         <Stack.Screen name="medicines" />
         <Stack.Screen name="medicine" options={sheet} />
         <Stack.Screen name="question" options={sheet} />
+        <Stack.Screen name="pediatrician" options={sheet} />
         <Stack.Screen name="milestone" options={sheet} />
         <Stack.Screen name="freezer" />
         <Stack.Screen name="bag" options={sheet} />

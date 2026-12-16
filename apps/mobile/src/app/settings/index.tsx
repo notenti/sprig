@@ -1,4 +1,4 @@
-// Settings, grouped by who a setting reaches: this phone (Display, Details when logging, Android's widget), the
+// Settings, grouped by who a setting reaches: this phone (Display, Details when logging, Siri on iPhone, Android's widget), the
 // household you share with (Sharing, and Caregivers once sharing), and your data (Export, Import); then Send feedback
 // and About. Each
 // row shows what it's set to now, so most visits don't need to open anything. What's about the baby (Medicines,
@@ -34,8 +34,16 @@ export default function Settings() {
           title="Details when logging"
           value={detailsSummary(settings.askDetails)}
           onPress={() => router.push('/settings/details')}
-          last={!android}
         />
+        {!android && (
+          <SettingsRow
+            glyph="list"
+            title="Siri"
+            value="What to say"
+            onPress={() => router.push('/settings/siri')}
+            last
+          />
+        )}
         {android && (
           <SettingsRow
             glyph="plus"

@@ -282,13 +282,20 @@ export function EventForm({
     const v = parseNumber(temp);
     return v === null ? null : Units.storedTemperature(v);
   })();
+  const decimalPounds = !metric && /[.,]/.test(weight.a);
   const weightKG = (() => {
     if (weight.a === shown.weight.a && weight.oz === shown.weight.oz && existing) return existing.weightKG;
     if (metric) return parseNumber(weight.a);
     const lb = parseNumber(weight.a);
-    const oz = parseNumber(weight.oz);
+    // Pounds with a decimal ("12.4", as a home scale shows) is the whole weight: the ounces box steps aside.
+    const oz = decimalPounds ? null : parseNumber(weight.oz);
     return lb === null && oz === null ? null : Units.kgFromPounds((lb ?? 0) + (oz ?? 0) / 16);
   })();
+  // What a weight typed another way (decimal pounds, or 16 oz and more) comes to, in the pounds and ounces it's shown in.
+  const weightEcho =
+    !metric && weightKG !== null && (decimalPounds || (parseNumber(weight.oz) ?? 0) >= 16)
+      ? Units.weight(weightKG)
+      : undefined;
   const toCM = (t: string, was: string, stored: number | null | undefined) => {
     if (t === was && existing) return stored ?? null;
     const v = parseNumber(t);
@@ -686,7 +693,7 @@ export function EventForm({
               : 'Fill in whatever was measured.'
           }
         >
-          <Row label="Weight">
+          <Row label="Weight" sub={weightEcho}>
             {metric ? (
               <NumberInput
                 value={weight.a}
@@ -704,14 +711,17 @@ export function EventForm({
                   unit="lb"
                   autoFocus={!existing}
                   accessibilityLabel="Pounds"
+                  accessibilityHint="Whole pounds, with ounces next to it, or pounds with a decimal, as a scale shows"
                 />
-                <NumberInput
-                  width={56}
-                  value={weight.oz}
-                  onChangeText={(oz) => setWeight({ ...weight, oz })}
-                  unit="oz"
-                  accessibilityLabel="Ounces"
-                />
+                {!decimalPounds && (
+                  <NumberInput
+                    width={56}
+                    value={weight.oz}
+                    onChangeText={(oz) => setWeight({ ...weight, oz })}
+                    unit="oz"
+                    accessibilityLabel="Ounces"
+                  />
+                )}
               </View>
             )}
           </Row>
