@@ -33,4 +33,4 @@ The plan, with each step's detail and what's done: [docs/public-release.md](docs
 
 - [ ] Sick-day view: wet diapers in 24 hours, a temperature curve, medicine doses in 24 hours against a limit the parent sets
 - [ ] Siri and Shortcuts: log a bottle and a medicine dose
-- [ ] Twins: tandem feeds, and widgets that show both babies
+- [ ] Twins, phase 2: bottles for both at once; widgets, Live Activity and watch with both babies (taps naming their baby); per-baby feed reminders; History and trends together; caregiver links for both; To do naming its twin
