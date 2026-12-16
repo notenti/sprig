@@ -94,7 +94,6 @@ export default function Today() {
   }, [woke]);
   // A sleep set going again from Today so far: its card runs with Undo for 5 seconds, which ends it where it had.
   const [resumed, setResumed] = useState<Tracker.Resumed | null>(null);
-  useEffect(() => Tracker.onResumed(setResumed), []);
   useEffect(() => {
     if (!resumed) return;
     const t = setTimeout(() => setResumed(null), WOKE_UNDO_MS);
@@ -114,6 +113,16 @@ export default function Today() {
   const y = useSharedValue(0);
   const scrollY = useRef(0);
   const scroll = useAnimatedRef<Reanimated.ScrollView>();
+  // Its card is at the top of Today: scroll up to it, so the parent sees it's going again (and its Undo).
+  useEffect(
+    () =>
+      Tracker.onResumed((r) => {
+        setResumed(r);
+        scroll.current?.scrollTo({ y: 0, animated: !reduce });
+        scrollY.current = 0;
+      }),
+    [scroll, reduce],
+  );
   const onScroll = useAnimatedScrollHandler((e) => {
     y.value = e.contentOffset.y;
   });
@@ -236,8 +245,8 @@ export default function Today() {
                         }
                       : unresume
                         ? () => {
-                            endTimer(unresume.id);
                             Tracker.unresumeSleep(unresume);
+                            endTimer(unresume.id);
                             setResumed(null);
                           }
                         : undefined

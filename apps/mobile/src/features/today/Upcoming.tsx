@@ -1,7 +1,7 @@
 // Today's lower half: a sleep or tummy-time timer that's running, To do (medicine doses, checked off once given,
 // the household's one-off reminders and the next well-child checkup), and today so far. Everything else is logged from the + sheet.
 import { router } from 'expo-router';
-import { type ReactNode, useEffect, useState } from 'react';
+import { type ReactNode, useEffect, useRef, useState } from 'react';
 import { Pressable, View } from 'react-native';
 import { Press } from '../../ui/press';
 import { ago, duration, time, timeOnDay } from '../../data/format';
@@ -35,6 +35,8 @@ import { useOpenRows } from '../OpenRow';
 const HOUR = 3600_000;
 /** How long a sleep ended by a feed, a diaper or tummy time (or set going again) can be taken back with Undo on its card. */
 export const WOKE_UNDO_MS = 5000;
+/** How long after Undo goes away its button ignores a tap, so one aimed at Undo doesn't land on Woke up. */
+const UNDO_GRACE_MS = 1000;
 
 /** A sleep or tummy-time timer that's running: an ink card at the top of Today, with its clock and one tap to stop it.
  * Touch and hold it to change it as it happens: the card unfolds in place (when it started, and how the sleep is going
@@ -73,6 +75,18 @@ export function RunningTimer({
   const stop = kind === 'sleep' ? 'Woke up' : 'Stop';
   const reduce = useReduceMotion();
   const undoLeft = useCountdown(WOKE_UNDO_MS, !!onUndo);
+  // The button's middle word: Undo while it's offered, Done while the card is open. It keeps the last of them as it
+  // rolls away, so Undo never turns into Done on its way out.
+  const [middle, setMiddle] = useState<'undo' | 'done'>(onUndo ? 'undo' : 'done');
+  const wanted = onUndo ? 'undo' : open ? 'done' : middle;
+  if (wanted !== middle) setMiddle(wanted);
+  // Undo and Woke up share the button: a tap meant for Undo that lands just after it went away mustn't end the sleep.
+  const undoGoneAt = useRef(0);
+  const hadUndo = useRef(!!onUndo);
+  useEffect(() => {
+    if (hadUndo.current && !onUndo) undoGoneAt.current = Date.now();
+    hadUndo.current = !!onUndo;
+  }, [onUndo]);
   return (
     <View style={{ borderRadius: TILE, backgroundColor: card.fill, overflow: 'hidden' }}>
       <View
@@ -104,7 +118,7 @@ export function RunningTimer({
               haptic.undo();
               return onUndo();
             }
-            if (ended) return;
+            if (ended || Date.now() - undoGoneAt.current < UNDO_GRACE_MS) return;
             if (open) {
               // Done: everything in the half saved as it was changed.
               haptic.act();
@@ -153,7 +167,7 @@ export function RunningTimer({
               <Text key="stop" variant="body" weight={600} color={c.night ? card.ink : c.ink}>
                 {stop}
               </Text>,
-              onUndo ? (
+              middle === 'undo' ? (
                 // Undo, with a ring unwinding over the seconds it's there for.
                 <View key="undo" style={{ flexDirection: 'row', alignItems: 'center', gap: 7 }}>
                   {!reduce && <CountdownRing left={undoLeft} ink={c.night ? card.ink : c.ink} track={c.hairline} />}
