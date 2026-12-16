@@ -1,5 +1,6 @@
 import ExpoModulesCore
 import Foundation
+import UIKit
 
 /// The JS side of the nursing Live Activity (modules/live-activity/index.ts).
 public class LiveActivityModule: Module {
@@ -25,6 +26,22 @@ public class LiveActivityModule: Module {
         /// The JS wrote these queued taps: the intents waiting on them can return (LiveActivities.handOff).
         Function("written") { (ids: [String]) in
             LiveActivities.written(ids)
+        }
+
+        /// Keeps the app running after an intent returns, until `endBackgroundTask` (or iOS's own limit, about 30 s),
+        /// so the JS can send a Lock Screen tap to the household. Returns UIBackgroundTaskIdentifier.invalid's raw
+        /// value if iOS won't give the time.
+        Function("beginBackgroundTask") { () -> Int in
+            var id = UIBackgroundTaskIdentifier.invalid
+            id = UIApplication.shared.beginBackgroundTask(withName: "sprig-send") {
+                UIApplication.shared.endBackgroundTask(id)
+            }
+            return id.rawValue
+        }
+
+        Function("endBackgroundTask") { (id: Int) in
+            let task = UIBackgroundTaskIdentifier(rawValue: id)
+            if task != .invalid { UIApplication.shared.endBackgroundTask(task) }
         }
 
         /// The running feed as the ContentState JSON (Swift dates: seconds since 2001) and its

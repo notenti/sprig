@@ -8,6 +8,9 @@ type Native = {
   addListener(event: 'onPending', listener: () => void): EventSubscription;
   /** Missing from builds before it was added: their intents don't wait for it. */
   written?(ids: string[]): void;
+  /** Missing from builds before it was added. */
+  beginBackgroundTask?(): number;
+  endBackgroundTask?(id: number): void;
 };
 
 const native = Platform.OS === 'ios' ? requireOptionalNativeModule<Native>('SprigLiveActivity') : null;
@@ -24,4 +27,15 @@ export function onLiveActivityTap(listener: () => void) {
 /** The queued taps `ids` are in the log, saved and drawn: the intents waiting on them can return. */
 export function liveActivityTapsWritten(ids: string[]) {
   if (ids.length) native?.written?.(ids);
+}
+
+/**
+ * Keeps the app running in the background until the returned function is called (iOS gives it about 30 s), for work
+ * that must finish after an intent returns, such as sending a Lock Screen tap to the household.
+ */
+export function stayAwake(): () => void {
+  const id = native?.beginBackgroundTask?.();
+  return () => {
+    if (id != null) native?.endBackgroundTask?.(id);
+  };
 }

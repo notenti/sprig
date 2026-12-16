@@ -9,7 +9,8 @@
 //
 // A LiveActivityIntent keeps the app awake until this says the taps are written, saved and drawn
 // (`liveActivityTapsWritten`): iOS suspends a backgrounded app as soon as the intent returns, and a tap
-// left in the queue would wait for the app to be opened.
+// left in the queue would wait for the app to be opened. Then it sends them to the household
+// (`sendChanges`), holding the app awake for that, so the other phone gets them too.
 import { Alert, AppState, Platform } from 'react-native';
 import { entries } from '../data/log';
 import { DIAPER_KINDS, other, sideName, type DiaperKind } from '../data/model';
@@ -17,7 +18,8 @@ import { activeFeed, lastFinishedFeed, suggestedSide } from '../data/queries';
 import type { Side } from '../data/schema';
 import { flush } from '../data/store';
 import * as Tracker from '../data/tracker';
-import { liveActivityTapsWritten, onLiveActivityTap } from '../../modules/live-activity';
+import { liveActivityTapsWritten, onLiveActivityTap, stayAwake } from '../../modules/live-activity';
+import { sendChanges } from '../sync/session';
 import { storage } from './ios';
 import { publishNow } from './publish';
 
@@ -98,8 +100,11 @@ function apply(a: Action) {
   }
 }
 
-/** Writes the queued taps. Resolves once they're saved and the widgets and Live Activity show them. */
-export async function drainPending() {
+/**
+ * Writes the queued taps. Resolves once they're saved and the widgets and Live Activity show them, and (unless `send` is
+ * false: a partner's push syncs next anyway) sent to the household.
+ */
+export async function drainPending({ send = true } = {}) {
   if (!storage) return;
   const taken = read();
   if (taken.length === 0) return;
@@ -111,6 +116,8 @@ export async function drainPending() {
 
   const actions = taken.filter(valid).sort((a, b) => a.at - b.at);
   if (__DEV__ && actions.length < taken.length) console.warn('Skipped unknown widget actions', taken);
+  // Asked for before the intents return below, or iOS suspends the app before the taps are sent.
+  const release = send && actions.length > 0 ? stayAwake() : undefined;
   try {
     for (const a of actions) apply(a);
   } finally {
@@ -120,6 +127,12 @@ export async function drainPending() {
     liveActivityTapsWritten(
       taken.flatMap((a) => (typeof (a as { id?: unknown }).id === 'string' ? [(a as { id: string }).id] : [])),
     );
+  }
+  if (!release) return;
+  try {
+    await sendChanges();
+  } finally {
+    release();
   }
 }
 

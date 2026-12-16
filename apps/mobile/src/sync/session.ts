@@ -325,6 +325,19 @@ export async function resync(timeoutMs = 20_000): Promise<void> {
   });
 }
 
+/**
+ * After a write from a widget, the Lock Screen or Android's feed notification, with Sprig not on screen: sends it to
+ * the household now, so the other phone gets it without this one opening Sprig. A socket left open while the app was
+ * in the background may be dead, so this opens a fresh one (resync). Once it has synced, the server asks for what it
+ * lacks, a round trip or two later, so this stays a moment longer. Within `budgetMs` in all, for the task it runs in.
+ */
+export async function sendChanges(budgetMs = 7_000): Promise<void> {
+  if (AppState.currentState === 'active') return;
+  const grace = 1_500;
+  await resync(budgetMs - grace);
+  if (status === 'synced') await new Promise((r) => setTimeout(r, grace));
+}
+
 async function signedIn(next: Account) {
   await stopClient();
   account = next;
