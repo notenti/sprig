@@ -101,7 +101,7 @@ export const midnight: Palette = {
   bark: '#B09378',
   heather: '#C98AB0',
   iris: '#B7ABE0',
-  dusk: '#6A84E6',
+  dusk: '#6E80C8',
   tide: '#70B0B8',
   clay: '#CDB896',
   ink: '#CDB896',

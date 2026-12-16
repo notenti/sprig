@@ -115,8 +115,9 @@ export function Summary({
       : undefined;
   const wake = trends.sleep.wake;
   const bo = B.bottles(trends.interval, trends.data);
-  // Toward ink, where pumped goes toward the page: the two never share a shade.
-  const formula = over(p.ink, 0.35, p.heather);
+  // Toward ink, where pumped goes toward the page, so the two never share a shade. Midnight's warm ink would make it
+  // a rose beside breast milk's pink, so there it's a deeper step of the pink instead.
+  const formula = p.night ? lighter(p.heather, 0.5, p.paper) : over(p.ink, 0.35, p.heather);
   const shares = B.sleepShares(log, trends.interval);
   const weeks = S.rangeDays(trends.interval) >= 14 ? B.weeks(days, trends.sleep.days, birth, first, now) : [];
   const longestSleep = trends.sleep.longest;
@@ -834,7 +835,7 @@ function WeekByWeek({ weeks, now, open }: { weeks: B.Week[]; now: number; open: 
   const cols: { title: string; get: (w: B.Week) => string; color?: string }[] = [
     { title: 'Feeds', get: (w) => (w.feeds === null ? '–' : number(w.feeds)) },
     { title: 'Asleep', get: (w) => (w.asleepSec === null ? '–' : duration(w.asleepSec)), color: c.dusk },
-    { title: 'Longest sleep', get: (w) => (w.longestSec === null ? '–' : duration(w.longestSec)), color: c.dusk },
+    { title: 'Longest sleep', get: (w) => (w.longestSec === null ? '–' : duration(w.longestSec)) },
     { title: 'Pee', get: (w) => (w.pee === null ? '–' : number(w.pee)), color: c.rain },
     { title: 'Poop', get: (w) => (w.poop === null ? '–' : number(w.poop)), color: c.bark },
   ];
