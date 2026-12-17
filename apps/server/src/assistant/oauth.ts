@@ -103,7 +103,7 @@ function codePage(
 <p class="sub">${origin} Access goes to <strong>${escape(details.redirectHost)}</strong>.</p>
 ${details.redirectIsLoopback ? '<p class="warn">This sends access to an app on this computer. Go on only if you just started connecting from it.</p>' : ''}
 <hr>
-<p>On your phone, open <strong>Sprig › Settings › Assistants</strong>, tap <strong>Connect an assistant</strong> and type this code:</p>
+<p>On your phone, open <strong>Sprig › Settings › Assistants</strong> and type this code:</p>
 <p class="code" aria-label="${[...code].join(' ')}">${pretty}</p>
 <p class="sub" id="state">Waiting for your phone. The code works for 10 minutes.</p>
 <form method="post" id="done">
@@ -138,13 +138,13 @@ function page(title: string, body: string): string {
 <meta name="robots" content="noindex"><title>${title}</title>
 <style>
 @font-face { font-family: Allo; src: url('/fonts/AlloVariable.ttf') format('truetype'); font-weight: 100 900; font-display: swap; }
-:root { --ink: #15181c; --secondary: #5e656d; --paper: #ffffff; --hairline: #dfe2e5; --amber: #b75905; color-scheme: light dark; }
-@media (prefers-color-scheme: dark) { :root { --ink: #f1f3f5; --secondary: #a3aab2; --paper: #111316; --hairline: #2f343a; --amber: #f59749; } }
+:root { --ink: #15181c; --secondary: #5e656d; --paper: #ffffff; --hairline: #dfe2e5; color-scheme: light dark; }
+@media (prefers-color-scheme: dark) { :root { --ink: #f1f3f5; --secondary: #a3aab2; --paper: #111316; --hairline: #2f343a; } }
 body { margin: 0; background: var(--paper); color: var(--ink); font-family: Allo, ui-rounded, system-ui, sans-serif; font-size: 17px; line-height: 1.4; }
 main { width: min(520px, 100% - 40px); margin: 0 auto; padding: 40px 0 80px; }
 h1 { font-size: 28px; font-weight: 700; margin: 0 0 8px; }
 .sub { color: var(--secondary); font-size: 15px; margin: 4px 0; }
-.warn { color: var(--amber); font-size: 15px; }
+.warn { font-size: 15px; font-weight: 600; }
 hr { border: 0; height: 1px; background: var(--hairline); margin: 24px 0; }
 .code { font-size: 48px; font-weight: 700; letter-spacing: 0.08em; margin: 16px 0; font-variant-numeric: tabular-nums; }
 button { font: inherit; font-size: 17px; font-weight: 600; color: var(--paper); background: var(--ink); border: 0; border-radius: 12px; padding: 12px 20px; cursor: pointer; }

@@ -28,8 +28,10 @@ function who(e: Entry, caller: UserId): string | undefined {
 }
 
 export const feedIsRunning = (e: Entry) => e.kind === 'feed' && e.endAt === undefined;
+/** As the app's eventIsRunning: a sleep or tummy time with no length yet, a bottle with no amount yet. */
 const timerIsRunning = (e: Entry) =>
-  (e.kind === 'sleep' || e.kind === 'tummyTime' || e.kind === 'bottle') && e.durationSeconds === undefined;
+  ((e.kind === 'sleep' || e.kind === 'tummyTime') && e.durationSeconds === undefined) ||
+  (e.kind === 'bottle' && e.amountML === undefined);
 /** A bottle being timed has no amount yet, and isn't a feed until it has one. */
 const isFinishedBottle = (e: Entry) => e.kind === 'bottle' && e.amountML !== undefined;
 
@@ -60,7 +62,7 @@ export function describe(e: Entry, zone: string, now: number, caller: UserId): R
     if (e.durationSeconds === undefined) out.running = true;
     else out.endTime = isoIn(e.at + e.durationSeconds * 1000, zone);
   }
-  if (e.kind === 'bottle' && e.durationSeconds === undefined && e.amountML === undefined) out.running = true;
+  if (e.kind === 'bottle' && e.amountML === undefined) out.running = true;
   if (e.note) out.note = e.note;
   const by = who(e, caller);
   if (by) out.loggedBy = by;

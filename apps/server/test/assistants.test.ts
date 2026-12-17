@@ -290,6 +290,8 @@ describe('what an assistant reads', () => {
     await until(async () => expect((await tool(client, 'list_entries')).value.count).toBe(2));
 
     const s = (await tool(client, 'get_status')).value;
+    // A finished bottle (it has an amount) isn't a running timer.
+    expect(s.running).toEqual([]);
     expect(s.timeZone).toBe('America/New_York');
     expect(s.baby.name).toBe('Olive');
     expect(s.nextNursingSide).toBe('right');
