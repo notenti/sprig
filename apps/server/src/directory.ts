@@ -1,5 +1,8 @@
 import { DurableObject } from 'cloudflare:workers';
 import {
+  ASSISTANT_CODE_MS,
+  type AssistantRequest,
+  type AssistantScope,
   CAREGIVER_LINK_MS,
   INVITE_ALPHABET,
   INVITE_LENGTH,
@@ -140,6 +143,14 @@ export class Directory extends DurableObject<Env> {
 				expires_at INTEGER NOT NULL
 			);
 			CREATE INDEX IF NOT EXISTS caregiver_links_by_household ON caregiver_links (household_id);
+			CREATE TABLE IF NOT EXISTS assistant_codes (
+				secret_hash TEXT PRIMARY KEY,
+				code TEXT NOT NULL UNIQUE,
+				request TEXT NOT NULL,
+				expires_at INTEGER NOT NULL,
+				approved_by TEXT,
+				approved_scopes TEXT
+			);
 		`);
   }
 
@@ -250,12 +261,16 @@ export class Directory extends DurableObject<Env> {
     }
   }
 
+  /** Whether the user has typed MAX_FAILED_JOINS wrong codes (invites and assistants' alike) in the past hour. */
+  private tooManyFailures(user: UserId, now: number): boolean {
+    this.sql.exec('DELETE FROM failed_joins WHERE at <= ?', now - HOUR);
+    return this.sql.exec('SELECT 1 FROM failed_joins WHERE user_id = ?', user).toArray().length >= MAX_FAILED_JOINS;
+  }
+
   /** Uses a code once. Wrong and expired codes count against the caller, five an hour. */
   join(user: UserId, code: InviteCode): JoinResult {
     const now = Date.now();
-    this.sql.exec('DELETE FROM failed_joins WHERE at <= ?', now - HOUR);
-    const failures = this.sql.exec('SELECT 1 FROM failed_joins WHERE user_id = ?', user).toArray().length;
-    if (failures >= MAX_FAILED_JOINS) return { error: 'too_many_attempts' };
+    if (this.tooManyFailures(user, now)) return { error: 'too_many_attempts' };
 
     const invite = this.sql
       .exec<Invite>('SELECT household_id, expires_at FROM invites WHERE code = ?', code)
@@ -299,6 +314,7 @@ export class Directory extends DurableObject<Env> {
       this.sql.exec('DELETE FROM devices WHERE user_id = ?', user);
       this.sql.exec('DELETE FROM failed_joins WHERE user_id = ?', user);
       this.sql.exec('DELETE FROM created_households WHERE user_id = ?', user);
+      this.sql.exec('DELETE FROM assistant_codes WHERE approved_by = ?', user);
     });
   }
 
@@ -404,5 +420,119 @@ export class Directory extends DurableObject<Env> {
       name: row.name,
       expiresAt: row.expires_at,
     };
+  }
+
+  // MARK: Assistants
+
+  /**
+   * An assistant's authorize page is open: a code for the parent to type in the app, and the page's secret, which it
+   * polls with. Only the secret's hash is kept. Codes last ten minutes; expired ones are cleared as new ones are made.
+   */
+  async createAssistantCode(
+    request: Omit<AssistantRequest, 'expiresAt'>,
+    now = Date.now(),
+  ): Promise<{ secret: string; code: InviteCode; expiresAt: number }> {
+    const secret = randomToken();
+    const hash = await hashToken(secret);
+    const expiresAt = now + ASSISTANT_CODE_MS;
+    this.sql.exec('DELETE FROM assistant_codes WHERE expires_at <= ?', now);
+    for (;;) {
+      const code = randomInviteCode();
+      if (this.sql.exec('SELECT 1 FROM assistant_codes WHERE code = ?', code).toArray().length > 0) continue;
+      this.sql.exec(
+        'INSERT INTO assistant_codes (secret_hash, code, request, expires_at) VALUES (?, ?, ?, ?)',
+        hash,
+        code,
+        JSON.stringify(request),
+        expiresAt,
+      );
+      return { secret, code, expiresAt };
+    }
+  }
+
+  /** A live, unapproved code's row. A wrong one counts against the user, like a wrong invite code. */
+  private assistantCode(
+    user: UserId,
+    code: InviteCode,
+    now: number,
+  ): { request: AssistantRequest } | { error: 'too_many_attempts' | 'code_not_found' } {
+    if (this.tooManyFailures(user, now)) return { error: 'too_many_attempts' };
+    const row = this.sql
+      .exec<{ request: string; expires_at: number }>(
+        'SELECT request, expires_at FROM assistant_codes WHERE code = ? AND expires_at > ? AND approved_by IS NULL',
+        code,
+        now,
+      )
+      .toArray()[0];
+    if (!row) {
+      this.sql.exec('INSERT INTO failed_joins VALUES (?, ?)', user, now);
+      return { error: 'code_not_found' };
+    }
+    return { request: { ...(JSON.parse(row.request) as AssistantRequest), expiresAt: row.expires_at } };
+  }
+
+  /** What's asking, for the app to show before Allow. Needs a household: that's what the assistant would reach. */
+  checkAssistantCode(
+    user: UserId,
+    code: InviteCode,
+    now = Date.now(),
+  ): AssistantRequest | { error: 'no_household' | 'too_many_attempts' | 'code_not_found' } {
+    if (!this.householdOf(user)) return { error: 'no_household' };
+    const found = this.assistantCode(user, code, now);
+    return 'error' in found ? found : found.request;
+  }
+
+  /** The parent allowed it. The page, polling, finishes the sign-in as this user. */
+  approveAssistantCode(
+    user: UserId,
+    code: InviteCode,
+    scopes: AssistantScope[],
+    now = Date.now(),
+  ): { approved: true } | { error: 'no_household' | 'too_many_attempts' | 'code_not_found' } {
+    if (!this.householdOf(user)) return { error: 'no_household' };
+    const found = this.assistantCode(user, code, now);
+    if ('error' in found) return found;
+    this.sql.exec(
+      'UPDATE assistant_codes SET approved_by = ?, approved_scopes = ? WHERE code = ?',
+      user,
+      JSON.stringify(scopes),
+      code,
+    );
+    return { approved: true };
+  }
+
+  /** Whether the page's code was allowed yet. */
+  async assistantCodeStatus(secret: string, now = Date.now()): Promise<'waiting' | 'approved' | 'gone'> {
+    const row = this.sql
+      .exec<{ approved_by: string | null }>(
+        'SELECT approved_by FROM assistant_codes WHERE secret_hash = ? AND expires_at > ?',
+        await hashToken(secret),
+        now,
+      )
+      .toArray()[0];
+    return !row ? 'gone' : row.approved_by ? 'approved' : 'waiting';
+  }
+
+  /**
+   * Uses an allowed code once: who allowed it, with what, and the household they're in now. Undefined when it wasn't
+   * allowed, expired, was used, or the parent has no household any more.
+   */
+  async takeAssistantCode(
+    secret: string,
+    now = Date.now(),
+  ): Promise<{ user: UserId; household: HouseholdId; scopes: AssistantScope[] } | undefined> {
+    const hash = await hashToken(secret);
+    const row = this.sql
+      .exec<{ approved_by: string | null; approved_scopes: string | null }>(
+        'SELECT approved_by, approved_scopes FROM assistant_codes WHERE secret_hash = ? AND expires_at > ?',
+        hash,
+        now,
+      )
+      .toArray()[0];
+    if (!row?.approved_by || !row.approved_scopes) return undefined;
+    this.sql.exec('DELETE FROM assistant_codes WHERE secret_hash = ?', hash);
+    const user = row.approved_by as UserId;
+    const household = this.householdOf(user);
+    return household ? { user, household, scopes: JSON.parse(row.approved_scopes) as AssistantScope[] } : undefined;
   }
 }

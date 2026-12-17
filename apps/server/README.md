@@ -11,6 +11,7 @@ through the contract in [`packages/shared/src/api.ts`](../../packages/shared/src
 | `Directory`, `src/directory.ts`         | One Durable Object               | Which household each user is in, each household's invite code, and failed join attempts from the past hour. |
 | `Household`, `src/household.ts`         | One Durable Object per household | The log and the baby's name, sex and birth date, as a TinyBase MergeableStore in its SQLite.                |
 | Caregiver page, `src/caregiver-page.ts` | `GET /c/<token>`                 | Nothing: one static page; its font is in `public/` (static assets).                                         |
+| Assistants, `src/assistant/`            | `/mcp`, `/authorize`, `/oauth/*` | In KV (`OAUTH_KV`): assistants' OAuth clients, grants and hashed tokens. See below.                         |
 
 A user id is the sign-in provider's stable subject id, such as `google:1234`. The server stores no names, emails or
 profile photos. Deleting a household wipes its log for every member. The `Household` object then keeps one row with
@@ -24,7 +25,8 @@ So a stranger can't fill the server's storage or keep it busy. Each is far past 
 | ------------------------------------------------------ | ----------------------------------------- | ----------------------- |
 | 120 requests a minute per user, sync connects included | `Directory.admit` (in memory)             | 429 `too_many_requests` |
 | 10 households made a day per user                      | `Directory.createHousehold`               | 429 `too_many_requests` |
-| 5 wrong invite codes an hour per user                  | `Directory.join`                          | 429 `too_many_attempts` |
+| 5 wrong invite or assistant codes an hour per user     | `Directory.join`, `checkAssistantCode`    | 429 `too_many_attempts` |
+| 120 assistant sign-in pages a minute per IP address    | `authorize` (`Directory.admit`)           | 429                     |
 | 100,000 rows and 25 tables per household               | `Household.canWriteCell`                  | the write is refused    |
 | 4,000 characters in a text cell or value (`MAX_TEXT`)  | `Household.canWriteCell`, `canWriteValue` | the write is refused    |
 
@@ -81,6 +83,16 @@ at `MAX_TEXT` (`packages/shared/src/entries.ts`); the row and table limits are o
    (`src/apple.ts`). In the Apple Developer account, Keys › create a key with Sign in with Apple, configured for the
    app's App ID. Add `APPLE_SIGNIN_KEY` (the `.p8` contents, newlines as `\n`), `APPLE_SIGNIN_KEY_ID` and
    `APPLE_TEAM_ID`. Without them, accounts are still deleted; Apple's tokens just aren't revoked.
+
+### Assistants (MCP)
+
+`<worker>/mcp` is an MCP server (protocol 2026-07-28, and 2025-era clients statelessly) for AI assistants such as
+Claude: a parent adds it as a custom connector, types the code its sign-in page shows into Settings › Assistants, and
+allows it. Its OAuth is `@cloudflare/workers-oauth-provider`, which needs the `OAUTH_KV` namespace and the
+`global_fetch_strictly_public` compatibility flag (both in `cloudflare.config.ts`; the first deploy with them creates
+the namespace). Tokens last an hour; a connection lasts 30 days from its last refresh. `docs/architecture.md` ›
+Assistants has the flow. To try it against a local Worker (`npx cf dev --port 8787`), point an MCP client at
+`http://localhost:8787/mcp`; OAuth allows plain http only on localhost.
 
 ## Deploy
 

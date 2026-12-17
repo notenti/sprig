@@ -27,6 +27,7 @@ export function SettingsPage({
       <ScrollView
         {...scrollProps}
         contentInsetAdjustmentBehavior="automatic"
+        keyboardShouldPersistTaps="handled"
         style={{ flex: 1, backgroundColor: c.paper }}
         contentContainerStyle={{ paddingHorizontal: SPACE.screen, paddingBottom: SPACE.end }}
       >
