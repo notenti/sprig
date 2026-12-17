@@ -118,6 +118,7 @@ export function SleepSection(p: Props) {
       {p.running ? (
         <View style={{ flexDirection: 'row', gap: SPACE.near }}>
           <Press
+            key="running"
             give="none"
             onPress={() => setOpened((o) => (o === 'change' ? null : 'change'))}
             accessibilityRole="button"
@@ -156,6 +157,7 @@ export function SleepSection(p: Props) {
       ) : (
         <View style={{ flexDirection: 'row', gap: SPACE.near }}>
           <Press
+            key="rest"
             give="scale"
             fill={{ rest: solid(c, c.dusk).fill, pressed: pressedSolid(c, c.dusk) }}
             onPress={() => {
@@ -195,7 +197,7 @@ export function SleepSection(p: Props) {
             </View>
           </Press>
           <SmallTile
-            glyph="history"
+            glyph={opened === 'earlier' ? 'close' : 'history'}
             title={opened === 'earlier' ? 'Cancel' : 'Earlier'}
             onPress={() => setOpened((o) => (o === 'earlier' ? null : 'earlier'))}
             hint="Picks how many minutes ago the baby fell asleep"
@@ -208,7 +210,8 @@ export function SleepSection(p: Props) {
             marginTop: SPACE.near,
             borderRadius: TILE,
             backgroundColor: c.wash,
-            padding: SPACE.group,
+            // The Change panel brings its own inset; Earlier's picker gets the box's.
+            padding: opened === 'change' ? 0 : SPACE.group,
             gap: SPACE.inset,
           }}
         >
@@ -231,7 +234,7 @@ export function SleepSection(p: Props) {
 }
 
 /** Earlier, or Change: the smaller tile beside the big one, tinted sleep blue. */
-function SmallTile(p: { glyph: 'history' | 'edit'; title: string; onPress: () => void; hint: string }) {
+function SmallTile(p: { glyph: 'history' | 'edit' | 'close'; title: string; onPress: () => void; hint: string }) {
   const c = usePalette();
   return (
     <Press
@@ -276,12 +279,15 @@ export function sleepState(log: readonly Entry[], now: number) {
   const bed = tonight.length ? Math.min(...tonight.map((e) => e.at)) : null;
   const waking = night && bed !== null && woke !== null && now - woke < NIGHT_WAKING_MS;
   const start = waking ? 'Back to sleep' : night ? 'Bedtime' : 'Start nap';
-  const up = woke !== null && now - woke < TONIGHT_MS ? duration((now - woke) / 1000) : null;
-  const awake = up ? (waking ? `Up ${up}` : `Awake ${up}`) : null;
+  const upFor = woke !== null && now - woke < TONIGHT_MS ? now - woke : null;
+  const awake =
+    upFor === null ? null : upFor < 60_000 ? 'Just woke' : `${waking ? 'Up' : 'Awake'} ${duration(upFor / 1000)}`;
 
   let line: string;
-  if (waking) line = `Down at ${time(bed)}`;
-  else if (night) {
+  if (waking) {
+    const slept = tonight.reduce((sum, e) => sum + (e.durationSeconds ?? 0), 0);
+    line = slept >= 60 ? `Asleep ${duration(slept)} tonight` : `Down at ${time(bed)}`;
+  } else if (night) {
     const usual = typicalDay(log, now).bedtime;
     line = usual !== null ? `Bedtime usually ${clockTime(usual)}` : last ? lastLine(last) : 'Not logged yet';
   } else {

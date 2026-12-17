@@ -1,5 +1,5 @@
 // Sprig's building blocks (the `ui` skill): flat buttons, section headings, hairlines, the diaper glyph.
-import { useEffect, useRef, useState, type ComponentRef, type ReactNode } from 'react';
+import { Children, useEffect, useRef, useState, type ComponentRef, type ReactNode } from 'react';
 import { Pressable, StyleSheet, View, type PressableProps, type StyleProp, type ViewStyle } from 'react-native';
 import Reanimated, { useAnimatedStyle, useSharedValue, withDelay, withSpring } from 'react-native-reanimated';
 import type { DiaperKind } from '../data/model';
@@ -151,26 +151,27 @@ export function SectionHead({
           {title}
         </Text>
         <View style={{ flex: 1, flexDirection: 'row', alignItems: 'center', justifyContent: 'flex-end' }}>
-          {children ??
-            (sub && (
-              <>
-                <SavedMark saved={saved ?? null} />
-                <Swap value={sub} fit>
-                  {(line) => (
-                    // A one-off tip may take two lines; a status takes one.
-                    <Text
-                      variant="subheadline"
-                      tone="secondary"
-                      figures
-                      numberOfLines={2}
-                      style={{ textAlign: 'right' }}
-                    >
-                      {line}
-                    </Text>
-                  )}
-                </Swap>
-              </>
-            ))}
+          {Children.toArray(children).length > 0
+            ? children
+            : sub && (
+                <>
+                  <SavedMark saved={saved ?? null} />
+                  <Swap value={sub} fit>
+                    {(line) => (
+                      // A one-off tip may take two lines; a status takes one.
+                      <Text
+                        variant="subheadline"
+                        tone="secondary"
+                        figures
+                        numberOfLines={2}
+                        style={{ textAlign: 'right' }}
+                      >
+                        {line}
+                      </Text>
+                    )}
+                  </Swap>
+                </>
+              )}
         </View>
       </View>
     );

@@ -22,7 +22,7 @@ The full tour of what Sprig does, screen by screen. The [README](../README.md) h
   with too little logged, the last sleep. **Earlier** unfolds the time ruler to start it a few minutes back. A running
   sleep lives in the section, as a running feed does: its clock in an outlined tile ("Since 9:58 AM · crib"), Woke up on
   the heading where Feed has Done, and **Change** (or a tap on the clock) unfolds when it began, How it's going and
-  Where. Just after it ends, the heading says how long ("Nap · 1h 12m") with **Keep sleeping** for 5 seconds. **Feed** holds both kinds of feeding: nursing, where each feed starts
+  Where. Just after it ends, the heading says how long ("Nap · 1h 12m") with **Keep sleeping** for 10 seconds. **Feed** holds both kinds of feeding: nursing, where each feed starts
   on the side the last one finished on, or on the other side when the last feed used only one
   (a big Start button for that side, "Where you left off" or "Only left last time",
   and a smaller ▶ for the other, which asks before starting off-turn; each side keeps its place, Left
@@ -81,7 +81,7 @@ The full tour of what Sprig does, screen by screen. The [README](../README.md) h
   Stop rolls to Done, which folds it back. Tapping Stop saves it at once; the card stays a moment, saying how long it
   was, then folds away. Starting something the baby is awake for (a feed or bottle, a
   diaper or the potty from Today or a widget, tummy time) ends a running sleep then; Sleep's heading says how long it
-  was with Keep sleeping for 5 seconds, which sets the sleep going again. Entries saved from an editor, pumping,
+  was with Keep sleeping for 10 seconds, which sets the sleep going again. Entries saved from an editor, pumping,
   medicine and the rest leave it running. A start more than an hour back, or a note, goes in the editor
   once it has ended (tap its row). A sleep stopped by mistake goes on again: touch and hold its row in Today so far
   (or open the row and tap Keep sleeping) and it's running in Sleep again, from when it started, so the time
