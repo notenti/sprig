@@ -115,6 +115,8 @@ export function SleepSection(p: Props) {
   // (UnderPanel): awake, when the baby fell asleep (Feed's sides do the same for a feed); asleep, when it began, how it's
   // going and where. A tap on the running clock opens it too; while a half is open, a tap folds it.
   const joined = useLinger(opened);
+  // A sleep can't start before the last one ended: the rulers stop there.
+  const lastEnd = lastWake(p.log);
   const [pressing, setPressing] = useState(false);
   const [row, setRow] = useState(0);
   const growth = useSharedValue(0);
@@ -246,13 +248,14 @@ export function SleepSection(p: Props) {
             surface={look}
             label="Fell asleep"
             button={(at) => `Asleep since ${at}`}
+            max={lastEnd !== null ? Math.max(0, Math.floor((now - lastEnd) / 60_000)) : undefined}
             run={(at) => {
               Tracker.startTimer('sleep', at);
               setOpened(null);
             }}
           />
         )}
-        {joined === 'change' && p.running && <TimerUnfold running={p.running} surface={look} bare />}
+        {joined === 'change' && p.running && <TimerUnfold running={p.running} surface={look} bare floor={lastEnd} />}
       </UnderPanel>
     </View>
   );

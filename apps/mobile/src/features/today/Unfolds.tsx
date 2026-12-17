@@ -90,9 +90,12 @@ export function TimerUnfold({
   running,
   surface,
   bare,
+  floor,
 }: {
   running: EventEntry;
   surface: Surface;
+  /** The earliest it can have started (when the one before it ended), so the ruler can't make two overlap. */
+  floor?: number | null;
   /** Inside a panel that brings its own inset (`UnderPanel`): no padding of its own. */
   bare?: boolean;
 }) {
@@ -110,6 +113,7 @@ export function TimerUnfold({
         earlier={sleep ? 'Fell asleep earlier' : 'Started earlier'}
         onMove={(at) => Tracker.moveStart(running.id, at)}
         surface={surface}
+        max={floor ? Math.max(0, Math.floor((running.at - floor) / 60_000)) : undefined}
       />
       {sleep && (
         <>
