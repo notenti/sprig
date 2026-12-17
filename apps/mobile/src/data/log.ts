@@ -106,13 +106,20 @@ export const entry = (id: string) => active().entry(id);
  */
 export function forBaby<T>(babyId: string | null, fn: () => T): T {
   const before = scoped;
+  const beforeBaby = scopedTo;
   scoped = entriesTableOf(babyId);
+  scopedTo = { id: babyId };
   try {
     return fn();
   } finally {
     scoped = before;
+    scopedTo = beforeBaby;
   }
 }
+
+let scopedTo: { id: string | null } | undefined;
+/** Inside `forBaby`, the baby it runs for (so the medicines read are that baby's too); otherwise undefined. */
+export const scopedBaby = () => scopedTo;
 
 export function subscribe(listener: () => void) {
   listeners.add(listener);

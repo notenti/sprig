@@ -1,7 +1,7 @@
 // With twins together on Today, the + sheet, Shortcuts and the editors log for one of them: this row says which,
-// and a tap picks another. Chips like any row of picks: the picked one solid ink, the rest wash.
+// and a tap picks another, for as long as the sheet and what it opens are up (`pickForNow`). Chips like any row of picks: the picked one solid ink, the rest wash.
 import { View, type StyleProp, type ViewStyle } from 'react-native';
-import { pickFor, useBabies } from '../../data/babies';
+import { pickForNow, useBabies } from '../../data/babies';
 import { haptic } from '../../ui/haptics';
 import { Press } from '../../ui/press';
 import { solid, Text, usePalette, SPACE } from '../../ui/theme';
@@ -31,7 +31,7 @@ export function ForBaby({ style }: { style?: StyleProp<ViewStyle> }) {
             onPress={() => {
               if (on) return;
               haptic.select();
-              pickFor(b.id);
+              pickForNow(b.id);
             }}
             accessibilityRole="radio"
             accessibilityState={{ selected: on }}

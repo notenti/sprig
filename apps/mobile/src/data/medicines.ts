@@ -5,6 +5,7 @@ import * as Shared from '@sprig/shared';
 import { useSyncExternalStore } from 'react';
 import { babies, currentBaby, subscribeBabies } from './babies';
 import { time } from './format';
+import { scopedBaby } from './log';
 import { isEvent } from './model';
 import { entriesTableOf, parseEntry, type Entry, type EventEntry, type Row } from './schema';
 import { getSettings, updateSettings } from './settings';
@@ -18,7 +19,8 @@ export const MEDICINES = Shared.MEDICINES;
 export const medicineKey = (name: string) => name.trim().toLowerCase();
 
 let all: Medicine[] | undefined;
-let shown: Medicine[] | undefined;
+/** Each baby's list, by baby id ('' for the first baby), kept until a medicine or the babies change. */
+const byBaby = new Map<string, Medicine[]>();
 const listeners = new Set<() => void>();
 
 function compute(): Medicine[] {
@@ -32,26 +34,28 @@ function compute(): Medicine[] {
 
 function changed() {
   all = undefined;
-  shown = undefined;
+  byBaby.clear();
   for (const l of listeners) l();
 }
 store.addTableListener(MEDICINES, changed);
 subscribeBabies(changed);
 
 /**
- * The shown baby's medicines, oldest first, finished ones included. Two phones setting up the same name at once
- * (offline) make two rows: the older one is the medicine, so a name is listed once.
+ * The shown baby's medicines (inside `forBaby`, that baby's), oldest first, finished ones included. Two phones setting
+ * up the same name at once (offline) make two rows: the older one is the medicine, so a name is listed once.
  */
 export function medicines(): Medicine[] {
-  if (shown) return shown;
-  const baby = currentBaby().id;
+  const baby = (scopedBaby() ?? currentBaby()).id;
+  const cached = byBaby.get(baby ?? '');
+  if (cached) return cached;
   const seen = new Set<string>();
-  shown = (all ??= compute()).filter((m) => {
+  const list = (all ??= compute()).filter((m) => {
     if ((m.babyId ?? null) !== baby || seen.has(medicineKey(m.name))) return false;
     seen.add(medicineKey(m.name));
     return true;
   });
-  return shown;
+  byBaby.set(baby ?? '', list);
+  return list;
 }
 
 export function useMedicines(): Medicine[] {

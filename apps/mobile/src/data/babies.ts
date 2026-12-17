@@ -139,6 +139,23 @@ export const chooseBaby = (id: string | null) => updateSettings({ babyId: id, to
 /** With twins together on Today: the baby the + sheet, Shortcuts and the editors log for. Keeps them together. */
 export const pickFor = (id: string | null) => updateSettings({ babyId: id });
 
+/** The baby that was current before the + sheet's For picked another; undefined when it hasn't. */
+let pickedFrom: { id: string | null } | undefined;
+
+/** The + sheet's For: logs for this twin until Today is back on its own (`endPickFor`), then the baby that was
+ *  current before is again, so a pick there never moves Baby, History or Details to the other twin. */
+export function pickForNow(id: string | null) {
+  pickedFrom ??= { id: currentBaby().id };
+  pickFor(id);
+}
+
+/** Today is back with no sheet or editor over it: the + sheet's For pick (if any) is over. */
+export function endPickFor() {
+  const from = pickedFrom;
+  pickedFrom = undefined;
+  if (from && currentBaby().id !== from.id) pickFor(from.id);
+}
+
 /** Show the current baby's twins together on Today. */
 export const chooseTogether = () => updateSettings({ together: true });
 

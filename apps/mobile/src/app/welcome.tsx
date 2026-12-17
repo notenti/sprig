@@ -12,6 +12,7 @@ import {
   KeyboardAvoidingView,
   Platform,
   ScrollView,
+  StyleSheet,
   useColorScheme,
   View,
 } from 'react-native';
@@ -21,7 +22,7 @@ import { type BabySex } from '../data/schema';
 import { getSettings, updateSettings } from '../data/settings';
 import * as Tracker from '../data/tracker';
 import { DateTimeField, Row, TextField } from '../features/editor/Form';
-import { HeaderIcon } from '../features/timeline/Clock';
+import { HeaderIcon, useHeaderDivider } from '../features/timeline/Clock';
 import { Turn } from '../ui/arrive';
 import { ButtonLabel, LineButton, Segmented } from '../ui/components';
 import { type Glyph } from '../ui/glyphs';
@@ -179,21 +180,38 @@ function Baby({ onBack }: { onBack: () => void }) {
     router.push('/settings/bring');
   };
   const ORDER = ['First born', 'Second born', 'Third born'];
+  const { divider, scrollProps } = useHeaderDivider();
 
   return (
     <>
-      <View style={{ flexDirection: 'row' }}>
-        <HeaderIcon glyph="back" label="Back" onPress={onBack} />
+      {/* The title stays put under Back, as on every pushed screen, and what scrolls goes under a hairline. */}
+      <View style={{ gap: SPACE.near, paddingBottom: SPACE.near }}>
+        <View style={{ flexDirection: 'row' }}>
+          <HeaderIcon glyph="back" label="Back" onPress={onBack} />
+        </View>
+        <Text variant="largeTitle" weight={700} accessibilityRole="header" numberOfLines={1}>
+          {count === 1 ? 'Your baby' : count === 2 ? 'Your twins' : 'Your triplets'}
+        </Text>
+        {divider && (
+          <View
+            style={{
+              position: 'absolute',
+              left: -SPACE.screen,
+              right: -SPACE.screen,
+              bottom: 0,
+              height: StyleSheet.hairlineWidth,
+              backgroundColor: c.hairline,
+            }}
+          />
+        )}
       </View>
       <ScrollView
         keyboardShouldPersistTaps="handled"
         style={{ flex: 1 }}
-        contentContainerStyle={{ paddingTop: SPACE.group, paddingBottom: SPACE.apart }}
+        contentContainerStyle={{ paddingBottom: SPACE.apart }}
+        {...scrollProps}
       >
-        <Text variant="largeTitle" weight={700} accessibilityRole="header">
-          {count === 1 ? 'Your baby' : count === 2 ? 'Your twins' : 'Your triplets'}
-        </Text>
-        <Text variant="body" tone="secondary" style={{ paddingTop: SPACE.near, paddingBottom: SPACE.section }}>
+        <Text variant="body" tone="secondary" style={{ paddingBottom: SPACE.section }}>
           {count === 1 ? 'For their age' : 'For their ages'} and the growth charts. You can skip this and add it later
           in Baby › Details.
         </Text>

@@ -12,7 +12,7 @@ import Reanimated, {
 import { SPRINGS } from '../ui/physics';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useEntries } from '../data/log';
-import { Redirect } from 'expo-router';
+import { Redirect, useFocusEffect } from 'expo-router';
 import { useSettings } from '../data/settings';
 import {
   activeFeed,
@@ -40,7 +40,7 @@ import { RunningTimer, SoFar, ToDo, WOKE_UNDO_MS } from '../features/today/Upcom
 import * as Tracker from '../data/tracker';
 import { TodayHeader } from '../features/today/TodayHeader';
 import { TogetherDiaper, TogetherFeed, TogetherSoFar, TogetherStrip, TogetherTimers } from '../features/today/Together';
-import { useBabies } from '../data/babies';
+import { endPickFor, useBabies } from '../data/babies';
 import { WelcomeNote } from '../features/today/WelcomeNote';
 import { feedDue } from '../reminders/schedule';
 import { Hairline, useNow } from '../ui/components';
@@ -145,6 +145,15 @@ export default function Today() {
   const shortcuts = useShortcuts();
   const { height: screenH } = useWindowDimensions();
   const [adding, setAdding] = useState(false);
+  // The + sheet's For pick lasts while the sheet or an editor it opened is up: once Today is back on its own (a
+  // beat, so an editor the sheet is opening takes Today's focus first and this never runs under it), it's over.
+  useFocusEffect(
+    useCallback(() => {
+      if (adding) return;
+      const t = setTimeout(endPickFor, 400);
+      return () => clearTimeout(t);
+    }, [adding]),
+  );
   const [landing, setLanding] = useState<ShortcutKind | null>(null);
   // Where among the shortcuts it goes: the end, unless it's carried somewhere else.
   const [landingAt, setLandingAt] = useState<number | null>(null);
@@ -365,7 +374,7 @@ export default function Today() {
             />
           </View>,
         )}
-        {part(<ToDo log={log} now={now} />)}
+        {part(<ToDo log={log} now={now} babies={together} />)}
         {together.length > 1
           ? part(<TogetherSoFar babies={together} day={day} />, `sofar-${twinsKey}`)
           : part(

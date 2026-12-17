@@ -7,7 +7,10 @@ import { Press } from '../../ui/press';
 import { ago, duration, time, timeOnDay } from '../../data/format';
 import { elapsed } from '../../data/model';
 import { findMedicine, lastDoseOf, useMedicines } from '../../data/medicines';
-import { useBabies } from '../../data/babies';
+import { pickForNow, shortNames, useBabies, type Baby } from '../../data/babies';
+import { forBaby, useBabiesEntries } from '../../data/log';
+import { babyTitle } from '../babies/BabySwitcher';
+import { BabyMark } from '../babies/BabyMark';
 import { useReminders } from '../../data/reminders';
 import { dueWellVisit } from '../../data/wellVisits';
 import { addDays, lastEvent, lastOther, startOfDay, type CountedView, type DayCounts } from '../../data/queries';
@@ -237,6 +240,9 @@ type Item = {
   onPress: () => void;
   onLongPress?: () => void;
   at: number;
+  /** With twins together: whose it is, shown as their mark beside the title. */
+  baby?: Baby;
+  letters?: string;
 };
 
 /** A medicine given about once a day reads by the day ("Not yet today"); a shorter gap reads by the clock. */
@@ -314,11 +320,14 @@ function Struck({ done, children }: { done: boolean; children: ReactNode }) {
  * hold it for another time or dose.
  * (Sleep isn't here: it starts from the + sheet or a shortcut, and how long the baby's been awake is in Since last.)
  */
-export function ToDo({ log, now }: { log: Entry[]; now: number }) {
+export function ToDo({ log, now, babies }: { log: Entry[]; now: number; babies?: Baby[] }) {
   const c = usePalette();
   const reduce = useReduceMotion();
   const reminders = useReminders();
-  const { birth } = useBabies().current;
+  const { current } = useBabies();
+  const twins = babies && babies.length > 1 ? babies : null;
+  const logs = useBabiesEntries(twins ? twins.map((b) => b.id) : []);
+  const short = twins ? shortNames(twins, babyTitle) : [];
   useMedicines(); // Their hours between doses decide what's here.
   // The dose just logged here, which its row can take back for a few seconds.
   const [given, setGiven] = useState<{ key: string; id: string } | null>(null);
@@ -330,106 +339,142 @@ export function ToDo({ log, now }: { log: Entry[]; now: number }) {
   const items: Item[] = [];
   const today = startOfDay(now);
 
-  for (const d of nextDoses(log)) {
-    const gap = medicineGap(d.name) ?? 0;
-    const last = d.last.at;
-    const allowed = d.at <= now;
-    const base = { key: `medicine:${d.name.toLowerCase()}`, title: d.name, at: d.at };
-    const give = (caption: string) =>
-      items.push({
-        ...base,
-        glyph: 'medicine',
-        caption,
-        button: 'Gave it',
-        label: `Gave ${d.name}`,
-        hint: 'Logs a dose now. Touch and hold for another time or dose',
-        onPress: () => {
-          const m = findMedicine(d.name);
-          const id = Tracker.giveDose({
-            name: m?.name ?? d.name,
-            dose: m?.dose ?? d.last.dose,
+  // Each baby's own: their medicines and their next checkup. With twins together, every row carries the baby's mark
+  // and name, and its buttons write to (and its editors open for) that baby.
+  const forEach: { baby: Baby; log: Entry[]; name?: string; letters?: string }[] = twins
+    ? twins.map((b, i) => ({ baby: b, log: logs[i], name: babyTitle(b, i), letters: short[i].slice(0, 2) }))
+    : [{ baby: current, log }];
+  for (const { baby, log, name, letters } of forEach) {
+    const pre = twins ? `${baby.id ?? 'first'}:` : '';
+    const birth = baby.birth;
+    const act = <T,>(fn: () => T) => forBaby(baby.id, fn);
+    // An editor opened from here is for this baby, until Today is back (`endPickFor`).
+    const go = (fn: () => void) => {
+      if (twins) pickForNow(baby.id);
+      fn();
+    };
+    const add = (it: Item) => items.push(twins && name ? { ...it, baby, letters, label: `${it.label}, ${name}` } : it);
+    forBaby(baby.id, () => {
+      for (const d of nextDoses(log)) {
+        const gap = medicineGap(d.name) ?? 0;
+        const last = d.last.at;
+        const allowed = d.at <= now;
+        const base = { key: `${pre}medicine:${d.name.toLowerCase()}`, title: d.name, at: d.at };
+        const give = (caption: string) =>
+          add({
+            ...base,
+            glyph: 'medicine',
+            caption,
+            button: 'Gave it',
+            label: `Gave ${d.name}`,
+            hint: 'Logs a dose now. Touch and hold for another time or dose',
+            onPress: () => {
+              const id = act(() => {
+                const m = findMedicine(d.name);
+                return Tracker.giveDose({ name: m?.name ?? d.name, dose: m?.dose ?? d.last.dose });
+              });
+              haptic.logged();
+              setGiven({ key: base.key, id });
+            },
+            onLongPress: () =>
+              go(() => router.push({ pathname: '/event', params: { kind: 'medicine', name: d.name } })),
           });
-          haptic.logged();
-          setGiven({ key: base.key, id });
-        },
-        onLongPress: () => router.push({ pathname: '/event', params: { kind: 'medicine', name: d.name } }),
-      });
-    const justGiven = given?.key === base.key && given.id === d.last.id ? given : null;
-    const markGiven = (caption: string) =>
-      items.push({
-        ...base,
-        glyph: 'medicine',
-        done: true,
-        caption,
-        label: justGiven ? `Undo ${d.name}` : `${d.name}, ${caption}`,
-        hint: justGiven ? 'Takes back the dose just logged' : 'Opens the dose',
-        ...(justGiven && { button: 'Undo' }),
-        onPress: () => {
-          if (!justGiven) return showEntry(d.last);
-          Tracker.remove(justGiven.id);
-          setGiven(null);
-          haptic.undo();
-        },
-      });
+        const justGiven = given?.key === base.key && given.id === d.last.id ? given : null;
+        const markGiven = (caption: string) =>
+          add({
+            ...base,
+            glyph: 'medicine',
+            done: true,
+            caption,
+            label: justGiven ? `Undo ${d.name}` : `${d.name}, ${caption}`,
+            hint: justGiven ? 'Takes back the dose just logged' : 'Opens the dose',
+            ...(justGiven && { button: 'Undo' }),
+            onPress: () => {
+              if (!justGiven) return go(() => showEntry(d.last));
+              act(() => Tracker.remove(justGiven.id));
+              setGiven(null);
+              haptic.undo();
+            },
+          });
 
-    if (gap >= DAILY_GAP) {
-      // By the day: checked off from the dose until midnight, then "Not yet today" until the day after; then it drops off.
-      if (last >= today) markGiven(`Given at ${time(last)} · again tomorrow`);
-      else if (last >= addDays(today, -1))
-        give(allowed ? `Not yet today · last ${time(last)}` : `Not yet today · okay after ${time(d.at)}`);
-    } else if (!allowed) {
-      // By the clock: checked off until the next dose is allowed, then it can be given until 6 hours past that.
-      markGiven(`Given at ${time(last)} · again after ${time(d.at)}`);
-    } else if (d.at >= now - 6 * HOUR) {
-      give(`Okay to give now · last ${time(last)}`);
-    }
+        if (gap >= DAILY_GAP) {
+          // By the day: checked off from the dose until midnight, then "Not yet today" until the day after; then it drops off.
+          if (last >= today) markGiven(`Given at ${time(last)} · again tomorrow`);
+          else if (last >= addDays(today, -1))
+            give(allowed ? `Not yet today · last ${time(last)}` : `Not yet today · okay after ${time(d.at)}`);
+        } else if (!allowed) {
+          // By the clock: checked off until the next dose is allowed, then it can be given until 6 hours past that.
+          markGiven(`Given at ${time(last)} · again after ${time(d.at)}`);
+        } else if (d.at >= now - 6 * HOUR) {
+          give(`Okay to give now · last ${time(last)}`);
+        }
+      }
+
+      // On a schedule: the dose to give, or the one just given with when the next is due. A course that hasn't started
+      // shows from 2 hours before its first dose, as a dose due does.
+      for (const { medicine: m, state } of scheduledMedicines(log, now)) {
+        if (state.kind === 'starts' && state.due > now + 2 * HOUR) continue;
+        const key = `${pre}medicine:${m.name.toLowerCase()}`;
+        const caption = dueCaption(state, now);
+        const last = lastDoseOf(log, m.name);
+        if (state.kind === 'given' && last) {
+          const justGiven = given?.key === key && given.id === last.id ? given : null;
+          add({
+            key,
+            glyph: 'medicine',
+            title: m.name,
+            caption,
+            done: true,
+            label: justGiven ? `Undo ${m.name}` : `${m.name}, ${caption}`,
+            hint: justGiven ? 'Takes back the dose just logged' : 'Opens the dose',
+            ...(justGiven && { button: 'Undo' }),
+            onPress: () => {
+              if (!justGiven) return go(() => showEntry(last));
+              act(() => Tracker.remove(justGiven.id));
+              setGiven(null);
+              haptic.undo();
+            },
+            at: state.next ?? state.at,
+          });
+        } else {
+          add({
+            key,
+            glyph: 'medicine',
+            title: m.name,
+            caption,
+            button: 'Gave it',
+            label: `Gave ${m.name}`,
+            hint: 'Logs a dose now. Touch and hold for another time or dose',
+            onPress: () => {
+              const id = act(() => Tracker.giveDose({ name: m.name, dose: m.dose }));
+              haptic.logged();
+              setGiven({ key, id });
+            },
+            onLongPress: () =>
+              go(() => router.push({ pathname: '/event', params: { kind: 'medicine', name: m.name } })),
+            at: state.kind === 'given' ? state.at : state.due,
+          });
+        }
+      }
+      // The next well-child checkup, from a week before its age until a well visit is logged (from here or + › Growth).
+      const visit = dueWellVisit(log, birth, now);
+      if (visit) {
+        const day = new Date(visit.at).toLocaleDateString([], { month: 'short', day: 'numeric' });
+        add({
+          key: `${pre}visit:${visit.name}`,
+          glyph: 'doctor',
+          title: visit.name,
+          caption: visit.at >= today ? `Around ${day}, by age` : `Was around ${day}, by age`,
+          button: 'Log visit',
+          label: `Log the ${visit.name}`,
+          hint: 'Opens growth, marked as a well visit, for what was measured',
+          onPress: () => go(() => router.push({ pathname: '/event', params: { kind: 'growth', visit: '1' } })),
+          at: visit.at,
+        });
+      }
+    });
   }
 
-  // On a schedule: the dose to give, or the one just given with when the next is due. A course that hasn't started
-  // shows from 2 hours before its first dose, as a dose due does.
-  for (const { medicine: m, state } of scheduledMedicines(log, now)) {
-    if (state.kind === 'starts' && state.due > now + 2 * HOUR) continue;
-    const key = `medicine:${m.name.toLowerCase()}`;
-    const caption = dueCaption(state, now);
-    const last = lastDoseOf(log, m.name);
-    if (state.kind === 'given' && last) {
-      const justGiven = given?.key === key && given.id === last.id ? given : null;
-      items.push({
-        key,
-        glyph: 'medicine',
-        title: m.name,
-        caption,
-        done: true,
-        label: justGiven ? `Undo ${m.name}` : `${m.name}, ${caption}`,
-        hint: justGiven ? 'Takes back the dose just logged' : 'Opens the dose',
-        ...(justGiven && { button: 'Undo' }),
-        onPress: () => {
-          if (!justGiven) return showEntry(last);
-          Tracker.remove(justGiven.id);
-          setGiven(null);
-          haptic.undo();
-        },
-        at: state.next ?? state.at,
-      });
-    } else {
-      items.push({
-        key,
-        glyph: 'medicine',
-        title: m.name,
-        caption,
-        button: 'Gave it',
-        label: `Gave ${m.name}`,
-        hint: 'Logs a dose now. Touch and hold for another time or dose',
-        onPress: () => {
-          const id = Tracker.giveDose({ name: m.name, dose: m.dose });
-          haptic.logged();
-          setGiven({ key, id });
-        },
-        onLongPress: () => router.push({ pathname: '/event', params: { kind: 'medicine', name: m.name } }),
-        at: state.kind === 'given' ? state.at : state.due,
-      });
-    }
-  }
   // A one-off reminder, set on either phone, until it's done or an hour after it went off.
   for (const r of reminders.filter((x) => x.at >= now - HOUR && x.at <= now + 12 * HOUR)) {
     const title = r.title || 'Reminder';
@@ -452,23 +497,6 @@ export function ToDo({ log, now }: { log: Entry[]; now: number }) {
     });
   }
 
-  // The next well-child checkup, from a week before its age until a well visit is logged (from here or + › Growth).
-  const visit = dueWellVisit(log, birth, now);
-  if (visit) {
-    const day = new Date(visit.at).toLocaleDateString([], { month: 'short', day: 'numeric' });
-    items.push({
-      key: `visit:${visit.name}`,
-      glyph: 'doctor',
-      title: visit.name,
-      caption: visit.at >= today ? `Around ${day}, by age` : `Was around ${day}, by age`,
-      button: 'Log visit',
-      label: `Log the ${visit.name}`,
-      hint: 'Opens growth, marked as a well visit, for what was measured',
-      onPress: () => router.push({ pathname: '/event', params: { kind: 'growth', visit: '1' } }),
-      at: visit.at,
-    });
-  }
-
   // What's still to do first, soonest first; what's checked off after it.
   items.sort((a, b) => Number(!!a.done) - Number(!!b.done) || a.at - b.at);
 
@@ -487,11 +515,22 @@ export function ToDo({ log, now }: { log: Entry[]; now: number }) {
             <View style={{ flex: 1, gap: SPACE.part }}>
               {/* Done: the name is struck and faded so what's left stands out; the caption stays
                   readable, since when it was given is what you come looking for. */}
-              <Struck done={!!it.done}>
-                <Text variant="subheadline" weight={600} tone={it.done ? 'tertiary' : 'ink'} figures numberOfLines={1}>
-                  {it.title}
-                </Text>
-              </Struck>
+              <View style={{ flexDirection: 'row', alignItems: 'center', gap: SPACE.near }}>
+                {it.baby && <BabyMark baby={it.baby} letters={it.letters} role="lead" text="footnote" />}
+                <View style={{ flexShrink: 1 }}>
+                  <Struck done={!!it.done}>
+                    <Text
+                      variant="subheadline"
+                      weight={600}
+                      tone={it.done ? 'tertiary' : 'ink'}
+                      figures
+                      numberOfLines={1}
+                    >
+                      {it.title}
+                    </Text>
+                  </Struck>
+                </View>
+              </View>
               <Text variant="footnote" tone="secondary" figures numberOfLines={1}>
                 {it.caption}
               </Text>
