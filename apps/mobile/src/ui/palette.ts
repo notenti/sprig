@@ -174,3 +174,98 @@ export type BabyHue = keyof (typeof BABY_HUES)['light'];
 /** A baby's color in this palette. */
 export const babyHue = (c: Palette, hue: BabyHue): string =>
   BABY_HUES[c.night ? 'midnight' : c.paper === dark.paper ? 'dark' : 'light'][hue];
+
+/**
+ * A baby's face (src/features/babies/faceArt.ts): an illustration, so it keeps its own colors, in the order of
+ * `FACE_PARTS` (src/data/face.ts). Skin and hair are true to life; outfits are soft; backgrounds are dusty, none as loud
+ * as the meaning colors on Today, with a lighter copy for dark. At Midnight every one is dimmed (`faceTone`).
+ */
+export const FACE_ART = {
+  skin: ['#FDE7D8', '#F6CFB0', '#E9B48B', '#D09264', '#A86B45', '#7A4A2E', '#55321F', '#D3A97C', '#8E5A3A'],
+  hair: ['#231B17', '#4D3324', '#7D5030', '#B8622C', '#DCAA5C', '#F0D99E', '#D9935E', '#8C7B6B', '#F4ECDA'],
+  outfit: [
+    '#F6C9D0',
+    '#BFE3D0',
+    '#FFE08A',
+    '#A9D4F5',
+    '#F7B58A',
+    '#D7C6F5',
+    '#FFFFFF',
+    '#E86A5A',
+    '#3F6E8C',
+    '#B9D4A8',
+    '#E3B84B',
+    '#B9587A',
+    '#34466B',
+    '#ECE2CF',
+  ],
+  bg: {
+    light: [
+      '#8F85B9',
+      '#B77F8D',
+      '#36555A',
+      '#9A8A61',
+      '#7F9A84',
+      '#B5806A',
+      '#5F7898',
+      '#7D5A7A',
+      '#C29A52',
+      '#8FA9B0',
+      '#D99C84',
+      '#8A8378',
+      '#5E8C88',
+      '#A8697F',
+      '#6A6FA8',
+      '#8E8A55',
+    ],
+    dark: [
+      '#A795AF',
+      '#E9BFC9',
+      '#8E9EA1',
+      '#E9DCBE',
+      '#A9C2AD',
+      '#E2B5A0',
+      '#9FB2CC',
+      '#B795B3',
+      '#E6CB8F',
+      '#C3D5DA',
+      '#F2C8B6',
+      '#C4BDB2',
+      '#A7C9C4',
+      '#DDB0C0',
+      '#B3B6DD',
+      '#D3CF9E',
+    ],
+  },
+  /** Eyes, brows' base and the smile line. */
+  feature: '#2A1F1A',
+  mouth: '#7A2E34',
+  tongue: '#F27C86',
+  cheek: '#F27C86',
+  white: '#FFFFFF',
+  flower: '#FFD45E',
+  /** Mixed into skin for the nose and neck, and into hair for brows. */
+  shadow: '#7A3E2A',
+  freckle: '#5A2A14',
+  black: '#000000',
+  /** What Midnight mixes in after darkening: a little warmth, like the rest of Midnight. */
+  midnightWarm: '#3A2410',
+} as const;
+
+/** Mixes two colors: `k` of the way from `a` to `b`. */
+export function mixHex(a: string, b: string, k: number): string {
+  const p = (h: string) => [1, 3, 5].map((i) => parseInt(h.slice(i, i + 2), 16));
+  const x = p(a),
+    y = p(b);
+  return `#${x
+    .map((v, i) =>
+      Math.round(v * (1 - k) + y[i] * k)
+        .toString(16)
+        .padStart(2, '0'),
+    )
+    .join('')}`;
+}
+
+/** A face's color at Midnight: darker and a touch warmer, so a face doesn't light a dark room. */
+export const faceTone = (c: Palette, hex: string) =>
+  c.night ? mixHex(mixHex(hex, FACE_ART.black, 0.26), FACE_ART.midnightWarm, 0.08) : hex;

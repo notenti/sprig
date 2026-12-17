@@ -191,6 +191,12 @@ const BABY_CELLS = {
   sex: optional(BABY_SEXES),
   /** The color of the baby's mark (their initial on it): absent, a default by their place in the household. */
   color: optional(BABY_COLORS),
+  /**
+   * The baby's face, as the parent made it in Sprig (JSON of its parts, `{"v":1,"skin":2,…}`): absent, the mark is
+   * their initial on their color. The parts are kept, not a seed, so a later build never redraws a baby. An older build
+   * ignores it.
+   */
+  face: optional('string'),
   createdAt: required('number'),
   deleted: required('boolean'),
 } as const satisfies Record<string, CellSpec>;
@@ -271,6 +277,8 @@ const VALUES = {
   babyName: optional('string'),
   /** The first baby's mark color, as `color` on a further baby. */
   babyColor: optional(BABY_COLORS),
+  /** The first baby's face, as `face` on a further baby. */
+  babyFace: optional('string'),
   /**
    * The household's pediatrician, Doctor's contact card: as typed, each optional. Phones are dialled from their
    * digits; the address opens in Maps.
@@ -695,6 +703,7 @@ export const valuesSchema: Record<keyof typeof VALUES, SchemaCell> = {
   babySex: toSchema(VALUES.babySex, false),
   babyName: toSchema(VALUES.babyName, false),
   babyColor: toSchema(VALUES.babyColor, false),
+  babyFace: toSchema(VALUES.babyFace, false),
   doctorName: toSchema(VALUES.doctorName, false),
   doctorPractice: toSchema(VALUES.doctorPractice, false),
   doctorPhone: toSchema(VALUES.doctorPhone, false),

@@ -1,5 +1,5 @@
 import type { Glyph } from '../../ui/theme';
-import type { Appearance, AskDetails, TemperatureUnit, TimeFormat, UnitSystem } from '../../data/settings';
+import type { Appearance, AskDetails, Feeding, TemperatureUnit, TimeFormat, UnitSystem } from '../../data/settings';
 
 /** What Settings › Display shows for each choice, on its row and on its page. */
 export const APPEARANCE_TITLES: Record<Appearance, string> = {
@@ -46,7 +46,15 @@ export const UNIT_SUMMARY: Record<UnitSystem, string> = {
 };
 
 /** What the Settings row says: "Off", or what's asked ("Poop color", "Pee and poop amounts, color"). */
-export function detailsSummary(a: AskDetails) {
+const FEEDING_TITLES: Record<Feeding, string> = { nursing: 'Nursing', bottles: 'Bottles', both: 'Nursing and bottles' };
+
+/** Settings' Details when logging row: how the baby is fed, then the diaper details asked for, if any. */
+export function detailsSummary(a: AskDetails, feeding: Feeding = 'both') {
+  const diaper = diaperSummary(a);
+  return diaper === 'Off' ? FEEDING_TITLES[feeding] : `${FEEDING_TITLES[feeding]} · ${diaper}`;
+}
+
+function diaperSummary(a: AskDetails) {
   const amounts =
     a.peeAmount && a.poopAmount
       ? 'Pee and poop amounts'

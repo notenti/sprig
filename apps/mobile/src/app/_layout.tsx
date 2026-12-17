@@ -56,7 +56,9 @@ export default function RootLayout() {
       void Promise.race([startSharing(), new Promise((r) => setTimeout(r, 2000))]).then(() => {
         const baby = currentBaby();
         const fresh = entries().length === 0 && !baby.name && baby.birth == null && !sharingState().user;
-        if (!fresh && !getSettings().welcomed) updateSettings({ welcomed: true });
+        // Closed partway through Welcome's questions (which may already have kept the baby): back to them instead.
+        const { welcomed, welcomeDraft } = getSettings();
+        if (!fresh && !welcomed && !welcomeDraft) updateSettings({ welcomed: true });
         setReady(true);
         SplashScreen.hideAsync().catch(() => undefined);
       });

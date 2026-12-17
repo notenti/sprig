@@ -2,11 +2,22 @@
 
 The full tour of what Sprig does, screen by screen. The [README](../README.md) has the short version with pictures.
 
-- **Welcome**, on a fresh install only: **Get started** or **Join my partner** (which opens Sharing; Back returns to Welcome until the phone joins), then,
-  when starting fresh, the baby's name, birth date and sex, all skippable, and **Bring your history from another
-  app**, which keeps what's filled in and opens Settings › Import › From another app (Back returns to Welcome; an import goes on to Today). Asking which first keeps details typed
-  here from overwriting a partner's when the two phones merge. A phone that already has entries, a baby's details
-  or an account never sees it. Afterwards, an empty Today has a one-line hint on how to log the first thing.
+- **Welcome**, on a fresh install only: **Get started** or **Join my partner** (which opens Sharing; Back returns to
+  Welcome until the phone joins). Asking which first keeps details typed here from overwriting a partner's when the
+  two phones merge. Get started walks through one question a screen, with a progress line, Back, and a quiet Skip or
+  Not now on each: who are we keeping track of (one baby, twins or triplets: a tap goes on), their names (a face made
+  with every letter), Meet them (the face, New face and every part), when they were born (Today, Yesterday or another
+  day, and "Born early?" for the due date), how they're fed (Nursing, Bottles or Both, which shapes Today's Feed row,
+  and Pumping too, which puts Pumping on Today), their size (at birth for a newborn, otherwise now: a growth entry)
+  and sex for the growth charts' curves (or Prefer not to say), the pediatrician (name, practice, phone, after-hours
+  phone, address), what else they do most days (Today's Shortcuts), a feed reminder (every 2 to 4 hours, 3 suggested;
+  notifications are asked for when it's turned on), what a diaper asks (newborns only), a sleep routine (from 4
+  months), three things worth knowing (the Lock Screen, or for bottles only the widget; Midnight; Bedside) with
+  **Bring your history** (keeps what's filled in and opens Settings › Import › From another app), and last, sharing
+  with a partner (sign in, then a QR code their camera opens, or send the link; a partner's phone gets everything logged on it, babies, size and pediatrician included, on its first sync; **Not now**, or **Start
+  tracking** once sharing, goes to Today). The answers are kept as they change, so a phone closed partway through
+  comes back to the same question. A phone that already has entries, a baby's details or an account never sees it. Afterwards, an empty Today has a one-line hint
+  on how to log the first thing.
 - **Today** answers three things: how long since the last feed and the last diaper, each with when it
   was (or, with the feed reminder on, when the next is due), the side to start next, and which kind the
   diaper was (sleep isn't there: it's logged as it happens or not at all, and Sleep below says how long the baby has
@@ -27,7 +38,9 @@ The full tour of what Sprig does, screen by screen. The [README](../README.md) h
   (a big Start button for that side, "Where you left off" or "Only left last time",
   and a smaller ▶ for the other, which asks before starting off-turn; each side keeps its place, Left
   always left of Right), and a Bottle button whose
-  sheet picks breast milk or formula and the amount. While nursing, each side keeps its own clock
+  sheet picks breast milk or formula and the amount. How the baby is fed (Welcome asks; Settings › Details when
+  logging changes it, on each phone) shapes the row: Nursing drops the Bottle button (bottles are still in +),
+  Bottles makes **Bottle** the big tap with a small **Nurse** beside it, and Both is the row above. While nursing, each side keeps its own clock
   (tap a side to switch, the running side to pause) and **Done** saves the feed. For 8 seconds after Done, its place
   shows the side up next (**Next: Right**, a ring unwinding); a tap swaps it, and the pick is saved with the feed
   (`nextSide`), so Today ("Picked after last feed"), Bedside, the widgets and the other phone start there until the
@@ -166,7 +179,18 @@ The full tour of what Sprig does, screen by screen. The [README](../README.md) h
   with their clock (tap pauses that baby; hold turns it to their other side and "Done for Ben"), Swap sides, Pause
   both and one Done; a diaper row each (Pee, Poop, Pee + poop) with "Pee for Ben · Undo"; each twin's running sleep;
   and Today so far for each (never added together). The + sheet says who it logs for. Each baby has a **mark**, their
-  initial on their own color (lilac, rose, slate or sand, picked in Details), beside their name.
+  face, beside their name.
+- **Baby faces**: every baby gets a flat, drawn face (Soft classic). On Welcome it's made as the name is typed, a
+  new face with every letter (a random number picked once per baby plus the name, so Backspace brings the last one
+  back and no two Olives look alike); **New face** rolls again and **Change face** unfolds the parts in place: skin,
+  hair and its color, eyes and brows, mouth, nose and cheeks, a hat, bonnet, bow or flowers, neckline and outfit
+  color, and one of 16 soft background colors. Each part has back and next buttons to flip through it one tap at a
+  time while watching the face, as well as its row of choices. Twins each have a face beside their name; a tap
+  unfolds theirs, and twins keep backgrounds of different color families. The current baby's face is Today's menu
+  button (with a small menu badge) and heads the menu, where a tap opens their details. Parts picked by hand stay through New face. Baby › Details changes it later (New face there keeps the
+  skin and hair color). The parts are saved (`babies.face`, the first baby's `babyFace`), never a seed, so a later
+  build never redraws a baby; a baby from before faces shows one made from their id until a parent changes it, and
+  an older build shows their initial on their color.
 - **Timers left running**: a feed, bottle, tummy time or sleep timer that's gone on much longer than usual (90, 45
   and 30 minutes, 14 hours) gets a question on Today: Still going (asks again in half an hour) or It ended…, which
   stops it at the time picked. Nothing changes until answered.
@@ -364,9 +388,11 @@ The full tour of what Sprig does, screen by screen. The [README](../README.md) h
   half an hour when the app is closed), and so does the Live Activity at its next update. Lock Screen
   widgets are drawn by iOS in its own tint, so they stay as they are.
 - **Sharing** (optional): Settings › Sharing says how it works in three steps, then signs in with Apple or
-  Google. **Start sharing** makes a household and goes straight on to the invite: a short code and **Send invite**,
-  which shares a link (`sprigbaby.app/join/ABC-234`) with the code beside it. Opening the link (or Welcome's
-  **Join my partner**) lands on the join step, the code already filled in after sign-in. Both phones log offline and sync when they can. When a shared baby has been out of step for
+  Google. **Start sharing** makes a household and goes straight on to the invite: a QR code of the join link
+  (`sprigbaby.app/join/ABC-234`), shown at once for a partner next to you, the short code under it, and **Send
+  link**, which shares the link with the code beside it. Opening the link, or scanning the QR code with the phone's
+  camera (or Welcome's **Join my partner**) lands on the join step, the code already filled in after sign-in. The join
+  step also has **Scan QR code**: the camera unfolds in place and the first invite it sees joins. Both phones log offline and sync when they can. When a shared baby has been out of step for
   over five minutes, Today says so under the clocks ("Not synced since 9:40"); Sharing shows the last sync.
   **Delete account** leaves the household (deleting it with its shared entries if no one else is in it), forgets
   the user on the server and signs out; everything stays on the phone. An Apple account confirms with Apple once more,

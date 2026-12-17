@@ -3,6 +3,7 @@
 // in `entries:<id>` (@sprig/shared). Which baby is shown is this phone's choice (settings), not the household's.
 import * as Shared from '@sprig/shared';
 import { useSyncExternalStore } from 'react';
+import { apartFrom, faceFromCell, makeFace, type Face } from './face';
 import { BABIES, BABY_COLORS, dateFromKey, entriesTableOf, VALUES, type BabyColor, type BabySex } from './schema';
 import { getSettings, subscribeSettings, updateSettings } from './settings';
 import { store } from './store';
@@ -17,9 +18,14 @@ export type Baby = {
   sex: BabySex | null;
   /** The color of the baby's mark (their initial on it), beside their name wherever twins are shown together. */
   color: BabyColor;
+  /** Their face, as made in Sprig. A baby from before faces gets one made from their id (never saved until a parent
+   *  changes it), apart from their twins'. */
+  face: Face;
+  /** Whether `face` was made and saved by a parent, not the one Sprig shows until then. */
+  faceSaved: boolean;
 };
 
-type Stored = Omit<Baby, 'color'> & { color: BabyColor | null };
+type Stored = Omit<Baby, 'color' | 'face' | 'faceSaved'> & { color: BabyColor | null; face: Face | null };
 
 const isColor = (v: unknown): v is BabyColor => (BABY_COLORS as readonly unknown[]).includes(v);
 
@@ -31,12 +37,15 @@ const isColor = (v: unknown): v is BabyColor => (BABY_COLORS as readonly unknown
 function withMarks(list: Stored[]): Baby[] {
   const picked = new Set(list.map((b) => b.color).filter(Boolean));
   const used = new Set(picked);
+  const faces: Face[] = list.flatMap((b) => (b.face ? [b.face] : []));
   return list.map((b, i) => {
-    if (b.color) return { ...b, color: b.color };
     const own = BABY_COLORS[i % BABY_COLORS.length];
-    const color = !picked.has(own) ? own : (BABY_COLORS.find((x) => !used.has(x)) ?? own);
+    const color = b.color ?? (!picked.has(own) ? own : (BABY_COLORS.find((x) => !used.has(x)) ?? own));
     used.add(color);
-    return { ...b, color };
+    if (b.face) return { ...b, color, face: b.face, faceSaved: true };
+    const face = apartFrom(makeFace(`baby:${b.id ?? 'first'}`), faces);
+    faces.push(face);
+    return { ...b, color, face, faceSaved: false };
   });
 }
 
@@ -50,6 +59,7 @@ function firstBaby(): Stored {
     due: dateFromKey(store.getValue(VALUES.babyDueDate)),
     sex: sex === 'girl' || sex === 'boy' ? sex : null,
     color: isColor(color) ? color : null,
+    face: faceFromCell(store.getValue(VALUES.babyFace)),
   };
 }
 
@@ -65,6 +75,7 @@ function furtherBabies(): Stored[] {
         due: dateFromKey(b.dueDate ?? null),
         sex: b.sex ?? null,
         color: b.color ?? null,
+        face: faceFromCell(b.face),
         createdAt: b.createdAt,
       });
   }

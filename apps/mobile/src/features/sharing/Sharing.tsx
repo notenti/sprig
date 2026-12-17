@@ -10,6 +10,8 @@ import { canSignInWithGoogle } from '../../../modules/google-sign-in';
 import { dateTime } from '../../data/format';
 import { SERVER_URL } from '../../sync/config';
 import { SITE_URL } from '../settings/about';
+import { QrCode } from './QrCode';
+import { ScanInvite } from './ScanInvite';
 import {
   createHousehold,
   createInvite,
@@ -80,7 +82,7 @@ export function Sharing({ code, join }: { code?: InviteCode; join?: boolean }) {
         code
           ? 'Join your partner with their code.'
           : joining
-            ? 'Enter the code your partner sent you.'
+            ? 'Scan the QR code on your partner’s phone, or enter its code.'
             : 'Start sharing, or join your partner.',
       ]
     : s.status === 'offline' && s.syncedAt
@@ -196,13 +198,13 @@ function SignIn({ code, joining }: { code?: InviteCode; joining: boolean }) {
         <View>
           <SectionHead title="How it works" />
           <View style={{ gap: SPACE.near }}>
-            <Step n={1}>You each sign in with Apple or Google. Sprig doesn’t keep your name or email.</Step>
+            <Step n={1}>You each sign in with {PROVIDERS}. Sprig doesn’t keep your name or email.</Step>
             <Step n={2}>
               {joining
                 ? 'Your partner starts sharing and sends you an invite.'
                 : 'One of you starts sharing and sends the other an invite.'}
             </Step>
-            <Step n={3}>Open the invite or enter its code, and you both see the same baby.</Step>
+            <Step n={3}>Scan its QR code, open its link or enter its code, and you’re both in.</Step>
           </View>
         </View>
       )}
@@ -214,6 +216,9 @@ function SignIn({ code, joining }: { code?: InviteCode; joining: boolean }) {
     </View>
   );
 }
+
+/** The accounts this phone can sign in with, as How it works names them. */
+const PROVIDERS = Platform.OS === 'ios' ? (canSignInWithGoogle ? 'Apple or Google' : 'Apple') : 'Google';
 
 function SignInButtons() {
   const dark = useColorScheme() === 'dark';
@@ -306,7 +311,13 @@ function NoHousehold({
         onStarted(await createInvite());
       }),
     );
-  const joinNow = () => confirmReplace(replacesLog, () => attempt(() => joinHousehold(code)));
+  const joinWith = (typed: string) => confirmReplace(replacesLog, () => attempt(() => joinHousehold(typed)));
+  const joinNow = () => joinWith(code);
+  // A scanned invite joins at once: scanning it was the tap.
+  const scanned = (c: InviteCode) => {
+    setCode(formatInviteCode(c));
+    joinWith(c);
+  };
   const solidInk = { kind: 'solid', color: c.ink } as const;
   const codeField = (
     <TextField
@@ -322,10 +333,13 @@ function NoHousehold({
   if (joining)
     return (
       <View style={{ gap: SPACE.near }}>
-        {codeField}
-        <LineButton look={solidInk} disabled={!parsed} onPress={joinNow}>
-          <ButtonLabel title="Join" color={solid(c, c.ink).ink} center />
-        </LineButton>
+        <ScanInvite onCode={scanned} solid={!code} />
+        <View style={{ flexDirection: 'row', alignItems: 'center', gap: SPACE.near }}>
+          <View style={{ flex: 1 }}>{codeField}</View>
+          <LineButton compact look={code ? solidInk : undefined} disabled={!parsed} onPress={joinNow}>
+            <ButtonLabel title="Join" color={code ? solid(c, c.ink).ink : undefined} />
+          </LineButton>
+        </View>
         <LineButton onPress={start} style={{ marginTop: SPACE.near }}>
           <ButtonLabel title="Start sharing instead" center />
         </LineButton>
@@ -337,8 +351,9 @@ function NoHousehold({
         <ButtonLabel title="Start sharing" color={solid(c, c.ink).ink} center />
       </LineButton>
       <Text variant="footnote" tone="secondary" style={{ paddingTop: SPACE.near }}>
-        Or join with your partner’s code:
+        Or join your partner: scan the QR code on their phone, or enter its code.
       </Text>
+      <ScanInvite onCode={scanned} />
       <View style={{ flexDirection: 'row', alignItems: 'center', gap: SPACE.near }}>
         <View style={{ flex: 1 }}>{codeField}</View>
         <LineButton compact disabled={!parsed} onPress={joinNow}>
@@ -348,6 +363,9 @@ function NoHousehold({
     </View>
   );
 }
+
+/** The link alone, for the QR code: null without a website to hand it over. */
+const inviteLink = (code: InviteCode) => (SITE_URL ? `${SITE_URL}/join/${formatInviteCode(code)}` : null);
 
 /** The link a partner opens to join (the website hands it to Sprig), with the code to type as well. */
 function inviteMessage(code: InviteCode) {
@@ -367,6 +385,7 @@ function Household({
   linkIgnored: boolean;
 }) {
   const c = usePalette();
+  const link = invite ? inviteLink(invite.code) : null;
   return (
     <View style={{ gap: SPACE.near }}>
       {linkIgnored && !invite && (
@@ -376,23 +395,36 @@ function Household({
       )}
       {invite ? (
         <View style={{ gap: SPACE.near, paddingVertical: SPACE.near }}>
+          {link && (
+            <View style={{ alignItems: 'center', paddingBottom: SPACE.near }}>
+              <QrCode
+                value={link}
+                size={220}
+                label={`QR code of the invite link, code ${formatInviteCode(invite.code)}`}
+              />
+            </View>
+          )}
           <Text
             variant="largeTitle"
             weight={600}
             figures
             selectable
+            style={{ textAlign: 'center' }}
             accessibilityLabel={`Invite code ${[...invite.code].join(' ')}`}
           >
             {formatInviteCode(invite.code)}
           </Text>
-          <Text variant="footnote" tone="secondary">
-            Your partner opens the link, or enters the code in Settings › Sharing. It works once, for 48 hours.
+          <Text variant="footnote" tone="secondary" style={{ textAlign: 'center' }}>
+            {link
+              ? 'Your partner scans this with their phone’s camera, or you send them the link. Or they enter the code in Sprig.'
+              : 'Your partner enters the code in Sprig.'}{' '}
+            It works once, for 48 hours.
           </Text>
           <LineButton
             look={{ kind: 'solid', color: c.ink }}
             onPress={() => Share.share({ message: inviteMessage(invite.code) })}
           >
-            <ButtonLabel title="Send invite" glyph="share" color={solid(c, c.ink).ink} center />
+            <ButtonLabel title="Send link" glyph="share" color={solid(c, c.ink).ink} center />
           </LineButton>
         </View>
       ) : (
@@ -429,7 +461,11 @@ function confirmDeleteAccount(inHousehold: boolean) {
     `${inHousehold ? 'You leave the household. If no one else is in it, its shared copy is deleted from the server too. ' : ''}Sprig forgets your account and signs you out. It can’t be undone. Everything on this phone stays.`,
     [
       { text: 'Cancel', style: 'cancel' },
-      { text: 'Delete account', style: 'destructive', onPress: () => attempt(deleteAccount) },
+      {
+        text: 'Delete account',
+        style: 'destructive',
+        onPress: () => attempt(deleteAccount),
+      },
     ],
   );
 }

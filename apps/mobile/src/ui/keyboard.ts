@@ -34,3 +34,18 @@ export function useKeyboardRoom(scroll: () => Scroll | null | undefined, offset:
   }, [scroll, offset]);
   return room;
 }
+
+/** Whether the keyboard is up: from when it starts to come up on iOS (so a layout can make room as it slides in). */
+export function useKeyboardUp(): boolean {
+  const [up, setUp] = useState(() => Keyboard.isVisible());
+  useEffect(() => {
+    const ios = Platform.OS === 'ios';
+    const shown = Keyboard.addListener(ios ? 'keyboardWillShow' : 'keyboardDidShow', () => setUp(true));
+    const hidden = Keyboard.addListener(ios ? 'keyboardWillHide' : 'keyboardDidHide', () => setUp(false));
+    return () => {
+      shown.remove();
+      hidden.remove();
+    };
+  }, []);
+  return up;
+}

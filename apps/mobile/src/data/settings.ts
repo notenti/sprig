@@ -41,6 +41,13 @@ export type AskDetails = {
   poopColor: boolean;
 };
 
+/**
+ * How the baby is fed, which shapes Today's Feed row on this phone: nursing (the sides, no Bottle tile), bottles
+ * (Bottle is the big tap, with a small Nurse beside it) or both (the sides and Bottle, as before this existed).
+ */
+export type Feeding = 'nursing' | 'bottles' | 'both';
+export const FEEDINGS: readonly Feeding[] = ['nursing', 'bottles', 'both'];
+
 export type Settings = {
   unitSystem: UnitSystem;
   temperatureUnit: TemperatureUnit;
@@ -68,8 +75,11 @@ export type Settings = {
   /** Kinds from the + sheet this phone keeps on Today, in order (data/shortcuts.ts). */
   shortcuts: string[];
   askDetails: AskDetails;
+  feeding: Feeding;
   /** The first-launch Welcome is done (app/welcome.tsx), or this phone had a log before it existed. */
   welcomed: boolean;
+  /** Welcome's answers so far, while its questions are under way: a relaunch picks up there (features/welcome). */
+  welcomeDraft: Record<string, unknown> | null;
   /** History's Range shows night feeds and diaper changes by who logged them (data/who.ts). Off unless turned on. */
   whoDidWhat: boolean;
   /** Today's title says hello at each new part of the day, with its sky (features/today/Greeting.tsx). On unless turned off. */
@@ -109,7 +119,9 @@ const DEFAULTS: Settings = {
   babySleepTargets: {},
   shortcuts: [],
   askDetails: { peeAmount: false, poopAmount: false, poopColor: false },
+  feeding: 'both',
   welcomed: false,
+  welcomeDraft: null,
   whoDidWhat: false,
   greeting: true,
   tips: {},
@@ -147,6 +159,7 @@ try {
         feed: { ...DEFAULTS.reminders.feed, ...saved.reminders?.feed },
       },
       askDetails: { ...DEFAULTS.askDetails, ...saved.askDetails },
+      feeding: FEEDINGS.includes(saved.feeding as Feeding) ? (saved.feeding as Feeding) : DEFAULTS.feeding,
     };
   }
 } catch {

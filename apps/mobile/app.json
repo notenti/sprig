@@ -60,6 +60,14 @@
       "./plugins/withMaterialTheme",
       "expo-apple-authentication",
       [
+        "expo-camera",
+        {
+          "cameraPermission": "Sprig uses the camera to scan your partner’s invite code.",
+          "microphonePermission": false,
+          "recordAudioAndroid": false
+        }
+      ],
+      [
         "react-native-android-widget",
         {
           "widgets": [

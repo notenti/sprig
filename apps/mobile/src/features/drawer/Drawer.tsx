@@ -1,4 +1,5 @@
-// The menu drawer: slides in from the left over Today, from the menu button at its top left.
+// The menu drawer: slides in from the left over Today, from the menu button at its top left. At its top, the baby's
+// face and name (a tap opens their details).
 // It lists the places beyond Today in three groups split by hairlines (the baby's record; the care you keep up with,
 // Freezer only once the household has a bag; Bedside), with Settings at the foot. Tap the shade, swipe it left or
 // press Back to close it.
@@ -11,6 +12,7 @@ import { SPRINGS } from '../../ui/physics';
 import { Press } from '../../ui/press';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useBabies } from '../../data/babies';
+import { BabyFace } from '../babies/BabyFace';
 import { useMilkBags } from '../../data/milkBags';
 import { Hairline } from '../../ui/components';
 import { tint } from '../../ui/palette';
@@ -101,7 +103,7 @@ export function DrawerProvider({ children }: { children: ReactNode }) {
     transform: [{ translateX: -width * (1 - Math.min(1, progress.value)) }],
   }));
 
-  const { name } = useBabies().current;
+  const { name, face } = useBabies().current;
   // Freezer is a place only for a household that freezes milk: it shows once there's a bag, used or not.
   const care = useMilkBags().length > 0 ? [...CARE, FREEZER] : CARE;
   const places = (list: Dest[]) =>
@@ -137,15 +139,30 @@ export function DrawerProvider({ children }: { children: ReactNode }) {
                 sheet,
               ]}
             >
-              <Text
-                variant="title2"
-                weight={700}
-                accessibilityRole="header"
-                numberOfLines={1}
-                style={{ paddingHorizontal: SPACE.apart, marginBottom: SPACE.group }}
+              {/* The baby, face and name; a tap opens their details, where the face can change. */}
+              <Press
+                give="none"
+                onPress={() => go('/babies')}
+                accessibilityRole="button"
+                accessibilityLabel={name || 'Your baby'}
+                accessibilityHint="Opens your baby’s details"
+                fill={{ rest: `${c.wash}00`, pressed: c.wash }}
+                style={{
+                  flexDirection: 'row',
+                  alignItems: 'center',
+                  gap: SPACE.inset,
+                  marginHorizontal: SPACE.inset,
+                  paddingHorizontal: SPACE.inset,
+                  paddingVertical: SPACE.near,
+                  marginBottom: SPACE.inset,
+                  borderRadius: CORNER,
+                }}
               >
-                {name || 'Sprig'}
-              </Text>
+                <BabyFace face={face} size={48} />
+                <Text variant="title2" weight={700} accessibilityRole="header" numberOfLines={1} style={{ flex: 1 }}>
+                  {name || 'Sprig'}
+                </Text>
+              </Press>
               <Place title="Today" glyph="today" selected onPress={() => close()} />
               {places(RECORD)}
               <View style={{ paddingVertical: SPACE.near, paddingHorizontal: SPACE.apart }}>

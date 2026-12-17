@@ -27,6 +27,7 @@ import { authorCells } from './author';
 import { zoneCells } from './zone';
 import { currentBaby } from './babies';
 import { DOCTOR_FIELDS, DOCTOR_VALUES, type DoctorDetails } from './doctor';
+import { faceToCell, type Face } from './face';
 import {
   dateKey,
   entryToRow,
@@ -497,11 +498,14 @@ export function setBaby(
     dueDate?: number | null;
     sex?: BabySex | null;
     color?: BabyColor;
+    face?: Face;
   },
   babyId: string | null = null,
 ) {
   if (babyId !== null) {
     const row: Record<string, string | null> = {};
+    // Like a color, a face is only ever set.
+    if (values.face !== undefined) row.face = faceToCell(values.face);
     // A mark color is only ever set, never cleared: a Worker from before the cells refuses them, and null is never needed.
     if (values.color !== undefined) row.color = values.color;
     if (values.name !== undefined) row.name = values.name;
@@ -519,6 +523,7 @@ export function setBaby(
       store.setValue(VALUES.babyDueDate, values.dueDate == null ? null : dateKey(values.dueDate));
     if (values.sex !== undefined) store.setValue(VALUES.babySex, values.sex);
     if (values.color !== undefined) store.setValue(VALUES.babyColor, values.color);
+    if (values.face !== undefined) store.setValue(VALUES.babyFace, faceToCell(values.face));
   });
 }
 
@@ -537,6 +542,7 @@ export function addBaby(
     dueDate?: number | null;
     sex?: BabySex | null;
     createdAt?: number;
+    face?: Face;
   } = {},
 ) {
   const id = newId();
@@ -545,6 +551,7 @@ export function addBaby(
     birthDate: birthDate == null ? null : dateKey(birthDate),
     sex: more.sex ?? null,
     ...(more.dueDate != null ? { dueDate: dateKey(more.dueDate) } : null),
+    ...(more.face ? { face: faceToCell(more.face) } : null),
     createdAt: more.createdAt ?? Date.now(),
     deleted: false,
   } as Record<string, unknown> as Record<string, never>);

@@ -273,6 +273,7 @@ export const VALUES = {
   babyDueDate: 'babyDueDate',
   babySex: 'babySex',
   babyColor: 'babyColor',
+  babyFace: 'babyFace',
   doctorName: 'doctorName',
   doctorPractice: 'doctorPractice',
   doctorPhone: 'doctorPhone',
