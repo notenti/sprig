@@ -1,0 +1,24 @@
+{
+ "step": "3 twins",
+ "whatsNew": 1,
+ "feeding": "both",
+ "babyFace(Robin)": null,
+ "babyBirthDate": "2026-11-03",
+ "babies": {
+  "babyName": "Robin",
+  "babySex": "girl",
+  "babyBirthDate": "2026-11-03"
+ },
+ "otherTables": {
+  "babies": {
+   "60d8c298-b756-443a-a3c0-23e7ce229f3c": {
+    "name": "Sage",
+    "birthDate": "2026-11-03",
+    "sex": null,
+    "createdAt": 1797543808213,
+    "deleted": false,
+    "face": "{\"v\":1,\"skin\":8,\"hair\":13,\"hairColor\":0,\"eyes\":6,\"brows\":2,\"nose\":0,\"mouth\":5,\"cheeks\":2,\"hat\":0,\"neck\":3,\"outfit\":3,\"bg\":8,\"width\":0.27,\"ears\":0.9,\"eyeGap\":0.02,\"eyeSize\":0.45}"
+   }
+  }
+ }
+}

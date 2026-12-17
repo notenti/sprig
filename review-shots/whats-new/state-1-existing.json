@@ -1,0 +1,21 @@
+{
+ "step": "1 existing user after Not now + relaunch",
+ "whatsNew": 1,
+ "welcomed": true,
+ "feeding": "bottles",
+ "shortcuts": [
+  "pump"
+ ],
+ "babyFace": "{\"v\":1,\"skin\":0,\"hair\":16,\"hairColor\":2,\"eyes\":0,\"brows\":0,\"nose\":2,\"mouth\":2,\"cheeks\":1,\"hat\":0,\"neck\":5,\"outfit\":9,\"bg\":2,\"width\":0.97,\"ears\":0.93,\"eyeGap\":0.65,\"eyeSize\":0.36}",
+ "babyName": "Robin",
+ "sharing": {
+  "user": null,
+  "label": null,
+  "household": null,
+  "status": "off",
+  "syncedAt": 1797542502764,
+  "logFromAnotherHousehold": true
+ },
+ "error": null,
+ "entries": 1008
+}
