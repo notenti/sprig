@@ -148,42 +148,6 @@ export function faceSvg(t: Face, c: Palette): string {
     }
   }
 
-  // Hats.
-  const band = (y: number) =>
-    `<rect x="${f(cx - rx - 3)}" y="${y}" width="${f(2 * rx + 6)}" height="9" rx="4.5" fill="${outDeep}"/>`;
-  const dome = `<path d="M${f(cx - rx - 2)} 45A${f(rx + 2)} 31 0 0 1 ${f(cx + rx + 2)} 45Z" fill="${out}"/>`;
-  if (hat === 'beanie')
-    s +=
-      dome +
-      band(40) +
-      [-15, -5, 5, 15]
-        .map((d) => `<rect x="${50 + d - 0.7}" y="41.5" width="1.4" height="6" rx=".7" fill="${out}" opacity=".6"/>`)
-        .join('');
-  if (hat === 'bobble')
-    s +=
-      dome +
-      `<path d="M${f(cx - rx + 1)} 33H${f(cx + rx - 1)}M${f(cx - rx + 6)} 25H${f(cx + rx - 6)}" stroke="${white}" stroke-width="3.4"/>` +
-      band(40) +
-      `<circle cx="50" cy="${f(top - 4)}" r="6" fill="${white}"/>`;
-  if (hat === 'sunhat')
-    s += `<path d="M${f(cx - rx * 0.8)} 39A${f(rx * 0.8)} 22 0 0 1 ${f(cx + rx * 0.8)} 39Z" fill="${out}"/><ellipse cx="50" cy="39" rx="${f(rx + 12)}" ry="6.5" fill="${out}"/><rect x="${f(cx - rx * 0.8)}" y="33.5" width="${f(rx * 1.6)}" height="4" fill="${outDeep}"/>`;
-  if (hat === 'bucket')
-    s += `<path d="M${f(cx - rx * 0.78)} 41L${f(cx - rx * 0.64)} 22Q50 18 ${f(cx + rx * 0.64)} 22L${f(cx + rx * 0.78)} 41Z" fill="${out}"/><path d="M${f(cx - rx - 6)} 46L${f(cx - rx * 0.8)} 39H${f(cx + rx * 0.8)}L${f(cx + rx + 6)} 46Q50 41 ${f(cx - rx - 6)} 46Z" fill="${outDeep}"/>`;
-  if (hat === 'cap')
-    s += `<path d="M${f(cx - rx - 1)} 44A${f(rx + 1)} 29 0 0 1 ${f(cx + rx + 1)} 44Z" fill="${out}"/><path d="M${f(cx - rx - 1)} 44Q${f(cx - rx - 12)} 43 ${f(cx - rx - 14)} 48Q${f(cx - rx - 4)} 49 ${f(cx - rx + 4)} 46Z" fill="${outDeep}"/><circle cx="50" cy="${f(top + 1)}" r="2" fill="${outDeep}"/>`;
-  if (hat === 'bow')
-    s += `<g transform="translate(${f(cx + rx * 0.55)} ${f(top + 5)}) rotate(18)"><path d="M0 0L-8.5 -5.5V5.5Z M0 0L8.5 -5.5V5.5Z" fill="${out}" stroke="${out}" stroke-width="2.4" stroke-linejoin="round"/><circle r="2.8" fill="${outDeep}"/></g>`;
-  if (hat === 'headband')
-    s +=
-      `<path d="M${f(cx - rx + 2)} 40A${f(rx)} ${ry} 0 0 1 ${f(cx + rx - 2)} 40" fill="none" stroke="${out}" stroke-width="4"/><g transform="translate(${f(cx - rx * 0.55)} 30)">` +
-      [0, 72, 144, 216, 288]
-        .map(
-          (a) =>
-            `<circle cx="${f(3.6 * Math.cos((a * Math.PI) / 180))}" cy="${f(3.6 * Math.sin((a * Math.PI) / 180))}" r="3" fill="${trim}"/>`,
-        )
-        .join('') +
-      `<circle r="2.2" fill="${tone(A.flower)}"/></g>`;
-
   // Eyes and brows.
   const gap = lerp(9.6, 11.6, t.eyeGap),
     es = lerp(3.2, 4, t.eyeSize),
@@ -259,5 +223,41 @@ export function faceSvg(t: Face, c: Palette): string {
     const shield = A.outfit[(t.outfit + 2) % A.outfit.length];
     s += `<ellipse cx="50" cy="${my + 1}" rx="8.5" ry="5" fill="${tone(shield)}"/><circle cx="50" cy="${my + 1.4}" r="3.3" fill="none" stroke="${tone(mixHex(shield, A.black, 0.3))}" stroke-width="1.9"/>`;
   }
+  // Hats, last: a hat's band covers the brows under it.
+  const band = (y: number) =>
+    `<rect x="${f(cx - rx - 3)}" y="${y}" width="${f(2 * rx + 6)}" height="9" rx="4.5" fill="${outDeep}"/>`;
+  const dome = `<path d="M${f(cx - rx - 2)} 45A${f(rx + 2)} 31 0 0 1 ${f(cx + rx + 2)} 45Z" fill="${out}"/>`;
+  if (hat === 'beanie')
+    s +=
+      dome +
+      band(40) +
+      [-15, -5, 5, 15]
+        .map((d) => `<rect x="${50 + d - 0.7}" y="41.5" width="1.4" height="6" rx=".7" fill="${out}" opacity=".6"/>`)
+        .join('');
+  if (hat === 'bobble')
+    s +=
+      dome +
+      `<path d="M${f(cx - rx + 1)} 33H${f(cx + rx - 1)}M${f(cx - rx + 6)} 25H${f(cx + rx - 6)}" stroke="${white}" stroke-width="3.4"/>` +
+      band(40) +
+      `<circle cx="50" cy="${f(top - 4)}" r="6" fill="${white}"/>`;
+  if (hat === 'sunhat')
+    s += `<path d="M${f(cx - rx * 0.8)} 39A${f(rx * 0.8)} 22 0 0 1 ${f(cx + rx * 0.8)} 39Z" fill="${out}"/><ellipse cx="50" cy="39" rx="${f(rx + 12)}" ry="6.5" fill="${out}"/><rect x="${f(cx - rx * 0.8)}" y="33.5" width="${f(rx * 1.6)}" height="4" fill="${outDeep}"/>`;
+  if (hat === 'bucket')
+    s += `<path d="M${f(cx - rx * 0.78)} 41L${f(cx - rx * 0.64)} 22Q50 18 ${f(cx + rx * 0.64)} 22L${f(cx + rx * 0.78)} 41Z" fill="${out}"/><path d="M${f(cx - rx - 6)} 46L${f(cx - rx * 0.8)} 39H${f(cx + rx * 0.8)}L${f(cx + rx + 6)} 46Q50 41 ${f(cx - rx - 6)} 46Z" fill="${outDeep}"/>`;
+  if (hat === 'cap')
+    s += `<path d="M${f(cx - rx - 1)} 44A${f(rx + 1)} 29 0 0 1 ${f(cx + rx + 1)} 44Z" fill="${out}"/><path d="M${f(cx - rx - 1)} 44Q${f(cx - rx - 12)} 43 ${f(cx - rx - 14)} 48Q${f(cx - rx - 4)} 49 ${f(cx - rx + 4)} 46Z" fill="${outDeep}"/><circle cx="50" cy="${f(top + 1)}" r="2" fill="${outDeep}"/>`;
+  if (hat === 'bow')
+    s += `<g transform="translate(${f(cx + rx * 0.55)} ${f(top + 5)}) rotate(18)"><path d="M0 0L-8.5 -5.5V5.5Z M0 0L8.5 -5.5V5.5Z" fill="${out}" stroke="${out}" stroke-width="2.4" stroke-linejoin="round"/><circle r="2.8" fill="${outDeep}"/></g>`;
+  if (hat === 'headband')
+    s +=
+      `<path d="M${f(cx - rx + 2)} 40A${f(rx)} ${ry} 0 0 1 ${f(cx + rx - 2)} 40" fill="none" stroke="${out}" stroke-width="4"/><g transform="translate(${f(cx - rx * 0.55)} 30)">` +
+      [0, 72, 144, 216, 288]
+        .map(
+          (a) =>
+            `<circle cx="${f(3.6 * Math.cos((a * Math.PI) / 180))}" cy="${f(3.6 * Math.sin((a * Math.PI) / 180))}" r="3" fill="${trim}"/>`,
+        )
+        .join('') +
+      `<circle r="2.2" fill="${tone(A.flower)}"/></g>`;
+
   return s + '</g></g></svg>';
 }

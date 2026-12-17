@@ -245,4 +245,4 @@ export function mixHex(a: string, b: string, k: number): string {
 
 /** A face's color at Midnight: darker and a touch warmer, so a face doesn't light a dark room. */
 export const faceTone = (c: Palette, hex: string) =>
-  c.night ? mixHex(mixHex(hex, FACE_ART.black, 0.36), FACE_ART.midnightWarm, 0.1) : hex;
+  c.night ? mixHex(mixHex(hex, FACE_ART.black, 0.26), FACE_ART.midnightWarm, 0.08) : hex;

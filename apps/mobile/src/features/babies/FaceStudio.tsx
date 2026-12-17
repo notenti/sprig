@@ -2,7 +2,7 @@
 // (ui skill §9) into the parts, each choice drawn as the baby's own face with that part, so there's nothing to read.
 // Welcome uses it for one baby (`FaceStudio`) and, beside each name, for twins (`FaceChip` and `FacePanel`); Baby ›
 // Details uses `FaceStudio`.
-import { useEffect, useState, type ReactNode } from 'react';
+import { useEffect, useRef, useState, type ComponentRef, type ReactNode } from 'react';
 import { ScrollView, View } from 'react-native';
 import Reanimated, { useAnimatedStyle, useSharedValue, withSpring } from 'react-native-reanimated';
 import { FACE_PARTS, faceToCell, type Face, type FacePart } from '../../data/face';
@@ -106,6 +106,32 @@ function Choice({
   );
 }
 
+/**
+ * A row of choices that scrolls sideways, opening on the one picked (a hair style far along the row is in view).
+ * Taps land while the keyboard is still going away.
+ */
+function ChoiceRow({ at, step, label, children }: { at: number; step: number; label?: string; children: ReactNode }) {
+  const ref = useRef<ComponentRef<typeof ScrollView>>(null);
+  const placed = useRef(false);
+  return (
+    <ScrollView
+      ref={ref}
+      horizontal
+      showsHorizontalScrollIndicator={false}
+      keyboardShouldPersistTaps="handled"
+      accessibilityLabel={label}
+      onLayout={(e) => {
+        if (placed.current) return;
+        placed.current = true;
+        const width = e.nativeEvent.layout.width;
+        ref.current?.scrollTo({ x: Math.max(0, at * step - width / 2 + step / 2), animated: false });
+      }}
+    >
+      <View style={{ flexDirection: 'row', gap: SPACE.part }}>{children}</View>
+    </ScrollView>
+  );
+}
+
 /** Words for a choice, read by VoiceOver: "Hair: curls". */
 const say = (part: FacePart, i: number) =>
   `${LABEL[part]}: ${FACE_PARTS[part][i].replace(/([A-Z])/g, ' $1').toLowerCase()}`;
@@ -138,19 +164,22 @@ export function FacePanel({
       {top}
       <Segmented<Tab> label="Part of the face" value={tab} onChange={setTab} options={TABS} compact={false} />
       {rows.faces?.map((part) => (
-        <ScrollView key={part} horizontal showsHorizontalScrollIndicator={false} accessibilityLabel={LABEL[part]}>
-          <View style={{ flexDirection: 'row', gap: SPACE.part }}>
-            {FACE_PARTS[part].map((_, i) => (
-              <Choice key={i} size={MINI} on={face[part] === i} label={say(part, i)} onPress={() => pick(part, i)}>
-                <BabyFace face={shown(part, i)} size={MINI} />
-              </Choice>
-            ))}
-          </View>
-        </ScrollView>
+        <ChoiceRow key={`${tab}-${part}`} at={face[part]} step={MINI + 8 + SPACE.part} label={LABEL[part]}>
+          {FACE_PARTS[part].map((_, i) => (
+            <Choice key={i} size={MINI} on={face[part] === i} label={say(part, i)} onPress={() => pick(part, i)}>
+              <BabyFace face={shown(part, i)} size={MINI} />
+            </Choice>
+          ))}
+        </ChoiceRow>
       ))}
       {rows.swatches && (
-        <ScrollView horizontal showsHorizontalScrollIndicator={false}>
-          <View style={{ flexDirection: 'row', gap: SPACE.part }}>
+        <ChoiceRow
+          key={`${tab}-swatches`}
+          at={face[rows.swatches.part]}
+          step={(rows.swatches.part === 'skin' ? 40 : 32) + 8 + SPACE.part}
+          label={LABEL[rows.swatches.part]}
+        >
+          <>
             {rows.swatches.colors.map((hex, i) => {
               const part = rows.swatches!.part;
               const d = part === 'skin' ? 40 : 32;
@@ -169,8 +198,8 @@ export function FacePanel({
                 </Choice>
               );
             })}
-          </View>
-        </ScrollView>
+          </>
+        </ChoiceRow>
       )}
     </View>
   );
@@ -200,14 +229,21 @@ export function FaceStudio({
   face,
   onRoll,
   onPick,
+  onOpenChange,
   size = 120,
 }: {
   face: Face;
   onRoll: () => void;
   onPick: (part: FacePart, value: number) => void;
+  /** Told when Change face opens or folds the parts (Welcome makes room for them). */
+  onOpenChange?: (open: boolean) => void;
   size?: number;
 }) {
-  const [open, setOpen] = useState(false);
+  const [open, setOpenState] = useState(false);
+  const setOpen = (v: boolean) => {
+    setOpenState(v);
+    onOpenChange?.(v);
+  };
   const roll = () => {
     haptic.select();
     onRoll();

@@ -4,7 +4,7 @@
 // phone has a household. Today sends a phone here only until `welcomed` is set, and the root layout sets
 // it at launch on any phone that already has a log, a baby's details or an account, so nobody updating sees it.
 import { router, useFocusEffect } from 'expo-router';
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useRef, useState, type ComponentRef } from 'react';
 import {
   BackHandler,
   Image,
@@ -134,6 +134,21 @@ function Baby({ onBack }: { onBack: () => void }) {
   const [rolls, setRolls] = useState([0, 0, 0]);
   const [kept, setKept] = useState<Partial<Face>[]>([{}, {}, {}]);
   const [faceOpen, setFaceOpen] = useState<number | null>(null);
+  const [studioOpen, setStudioOpen] = useState(false);
+  // Where each baby's row sits in the scroll, so a name being typed or a face being changed is brought into view
+  // (above the keyboard, or with the parts under it) rather than left under the keyboard or the buttons.
+  const scroll = useRef<ComponentRef<typeof ScrollView>>(null);
+  const formY = useRef(0);
+  const rowY = useRef<number[]>([]);
+  const bringIntoView = (i: number) =>
+    setTimeout(
+      () =>
+        scroll.current?.scrollTo({
+          y: Math.max(0, formY.current + (rowY.current[i] ?? 0) - SPACE.near),
+          animated: true,
+        }),
+      320,
+    );
   const faces: Face[] = [];
   for (let i = 0; i < 3; i++)
     faces.push(apartFrom(makeFace(`${salts[i]}|${names[i].trim()}#${rolls[i]}`, kept[i]), faces, kept[i]));
@@ -223,6 +238,7 @@ function Baby({ onBack }: { onBack: () => void }) {
         )}
       </View>
       <ScrollView
+        ref={scroll}
         keyboardShouldPersistTaps="handled"
         style={{ flex: 1 }}
         contentContainerStyle={{ paddingBottom: SPACE.apart }}
@@ -235,17 +251,33 @@ function Baby({ onBack }: { onBack: () => void }) {
         <Segmented<1 | 2 | 3>
           label="How many babies"
           value={count}
-          onChange={setCount}
+          onChange={(n) => {
+            setCount(n);
+            setStudioOpen(false);
+            setFaceOpen(null);
+          }}
           options={[
             { value: 1, title: 'One baby' },
             { value: 2, title: 'Twins' },
             { value: 3, title: 'Triplets' },
           ]}
         />
-        <View style={{ paddingTop: SPACE.section }}>
+        <View style={{ paddingTop: SPACE.section }} onLayout={(e) => (formY.current = e.nativeEvent.layout.y)}>
           {count === 1 && (
             <View style={{ paddingBottom: SPACE.group }}>
-              <FaceStudio face={faces[0]} onRoll={() => roll(0)} onPick={pickPart(0)} />
+              <FaceStudio
+                face={faces[0]}
+                onRoll={() => roll(0)}
+                onPick={pickPart(0)}
+                onOpenChange={(open) => {
+                  setStudioOpen(open);
+                  if (open) {
+                    Keyboard.dismiss();
+                    rowY.current[0] = 0;
+                    bringIntoView(0);
+                  }
+                }}
+              />
             </View>
           )}
           {count === 1 && (
@@ -296,7 +328,11 @@ function Baby({ onBack }: { onBack: () => void }) {
             </View>
           ) : (
             Array.from({ length: count }, (_, i) => (
-              <View key={i} style={{ paddingTop: SPACE.section, gap: SPACE.near }}>
+              <View
+                key={i}
+                style={{ paddingTop: SPACE.section, gap: SPACE.near }}
+                onLayout={(e) => (rowY.current[i] = e.nativeEvent.layout.y)}
+              >
                 <Text variant="footnote" weight={600} tone="secondary">
                   {ORDER[i]}
                 </Text>
@@ -308,13 +344,17 @@ function Baby({ onBack }: { onBack: () => void }) {
                     onPress={() => {
                       Keyboard.dismiss();
                       setFaceOpen(faceOpen === i ? null : i);
+                      if (faceOpen !== i) bringIntoView(i);
                     }}
                   />
                   <View style={{ flex: 1 }}>
                     <TextField
                       value={names[i]}
                       onChangeText={(t) => setNames(setAt(names, i, t))}
-                      onFocus={() => setFaceOpen(null)}
+                      onFocus={() => {
+                        setFaceOpen(null);
+                        bringIntoView(i);
+                      }}
                       placeholder="Name"
                       accessibilityLabel={`${ORDER[i]} baby's name`}
                       autoCapitalize="words"
@@ -343,7 +383,8 @@ function Baby({ onBack }: { onBack: () => void }) {
           )}
         </View>
       </ScrollView>
-      <View style={{ gap: SPACE.near, display: typing ? 'none' : 'flex' }}>
+      {/* Out of the way while typing, and while a face's parts are open (their Done is the one to tap then). */}
+      <View style={{ gap: SPACE.near, display: typing || studioOpen || faceOpen !== null ? 'none' : 'flex' }}>
         <LineButton
           onPress={bring}
           style={{ minHeight: 52 }}

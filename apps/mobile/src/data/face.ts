@@ -62,6 +62,12 @@ function hash(s: string) {
     h ^= ch.codePointAt(0)!;
     h = Math.imul(h, 16777619);
   }
+  // Seeds that differ only in their last letter (Oli, Oliv) must still land far apart: mix the bits (murmur's fmix32).
+  h ^= h >>> 16;
+  h = Math.imul(h, 0x85ebca6b);
+  h ^= h >>> 13;
+  h = Math.imul(h, 0xc2b2ae35);
+  h ^= h >>> 16;
   return h >>> 0;
 }
 
@@ -99,10 +105,19 @@ export function makeFace(seed: string, keep: Partial<Face> = {}): Face {
   return { ...face, ...keep };
 }
 
-/** Twins and triplets never share a background: a baby whose made face takes one a sibling has moves along. */
+/** Backgrounds that look alike side by side, by index into `FACE_PARTS.bg`: violets, pinks, greys and greens, sands. */
+const BG_FAMILY = [0, 1, 2, 3, 2, 1, 0, 0, 3, 2, 1, 3];
+
+/** Twins and triplets never share a background, or one that looks like it: a made face that would moves along. */
 export function apartFrom(face: Face, others: readonly Face[], kept: Partial<Face> = {}): Face {
-  if (kept.bg !== undefined) return face;
+  if (kept.bg !== undefined || others.length === 0) return face;
   const n = FACE_PARTS.bg.length;
+  const taken = new Set(others.map((o) => BG_FAMILY[o.bg]));
+  for (let i = 0; i < n; i++) {
+    const bg = (face.bg + i * 5) % n;
+    if (!taken.has(BG_FAMILY[bg])) return { ...face, bg };
+  }
+  // Four or more: different, if not unlike.
   let bg = face.bg;
   for (let i = 0; i < n && others.some((o) => o.bg === bg); i++) bg = (bg + 5) % n;
   return { ...face, bg };
