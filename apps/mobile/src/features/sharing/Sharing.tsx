@@ -10,6 +10,8 @@ import { canSignInWithGoogle } from '../../../modules/google-sign-in';
 import { dateTime } from '../../data/format';
 import { SERVER_URL } from '../../sync/config';
 import { SITE_URL } from '../settings/about';
+import { Roll, Unfold } from '../../ui/unfold';
+import { QrCode } from './QrCode';
 import {
   createHousehold,
   createInvite,
@@ -349,6 +351,9 @@ function NoHousehold({
   );
 }
 
+/** The link alone, for the QR code: null without a website to hand it over. */
+const inviteLink = (code: InviteCode) => (SITE_URL ? `${SITE_URL}/join/${formatInviteCode(code)}` : null);
+
 /** The link a partner opens to join (the website hands it to Sprig), with the code to type as well. */
 function inviteMessage(code: InviteCode) {
   const typed = formatInviteCode(code);
@@ -367,6 +372,8 @@ function Household({
   linkIgnored: boolean;
 }) {
   const c = usePalette();
+  const [qr, setQr] = useState(false);
+  const link = invite ? inviteLink(invite.code) : null;
   return (
     <View style={{ gap: SPACE.near }}>
       {linkIgnored && !invite && (
@@ -386,14 +393,41 @@ function Household({
             {formatInviteCode(invite.code)}
           </Text>
           <Text variant="footnote" tone="secondary">
-            Your partner opens the link, or enters the code in Settings › Sharing. It works once, for 48 hours.
+            Your partner opens the link, scans the code with their camera, or enters the code in Settings › Sharing. It
+            works once, for 48 hours.
           </Text>
           <LineButton
             look={{ kind: 'solid', color: c.ink }}
             onPress={() => Share.share({ message: inviteMessage(invite.code) })}
           >
-            <ButtonLabel title="Send invite" glyph="share" color={solid(c, c.ink).ink} center />
+            <ButtonLabel title="Send link" glyph="share" color={solid(c, c.ink).ink} center />
           </LineButton>
+          {link && (
+            <LineButton
+              onPress={() => setQr(!qr)}
+              accessibilityState={{ expanded: qr }}
+              accessibilityHint="For your partner to scan with their phone’s camera"
+            >
+              <Roll
+                index={qr ? 1 : 0}
+                items={[
+                  <ButtonLabel key="show" title="Show QR code" center />,
+                  <ButtonLabel key="hide" title="Hide QR code" center />,
+                ]}
+              />
+            </LineButton>
+          )}
+          {link && (
+            <Unfold open={qr}>
+              <View style={{ alignItems: 'center', paddingTop: SPACE.group }}>
+                <QrCode
+                  value={link}
+                  size={220}
+                  label={`QR code of the invite link, code ${formatInviteCode(invite.code)}`}
+                />
+              </View>
+            </Unfold>
+          )}
         </View>
       ) : (
         <LineButton

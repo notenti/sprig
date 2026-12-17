@@ -31,6 +31,7 @@ import {
   totalSeconds,
 } from '../../data/model';
 import { volume } from '../../data/units';
+import { useSettings, type Feeding } from '../../data/settings';
 import type { EventEntry, FeedEntry, Side } from '../../data/schema';
 import { useTip } from '../../data/tips';
 import * as Tracker from '../../data/tracker';
@@ -227,17 +228,27 @@ type Mode = 'idle' | 'active';
 type FeedTile =
   | { key: string; kind: 'start'; side: Side; line: string }
   | { key: string; kind: 'other'; side: Side }
-  | { key: string; kind: 'bottle' }
+  | { key: string; kind: 'bottle'; big?: boolean }
+  | { key: string; kind: 'nurse'; side: Side }
   | { key: string; kind: 'side'; side: Side; running: boolean; seconds: number };
 
 const heightOf = (_m: Mode) => TILE_H;
 
-/** The idle row: each side keeps its place, Left's tile left of Right's, so Start Right sits right of the small Left. */
-function idleTiles(next: Side, line: string): FeedTile[] {
+/**
+ * The idle row: each side keeps its place, Left's tile left of Right's, so Start Right sits right of the small Left.
+ * How the baby is fed (Settings › Details when logging) shapes it: nursing only drops Bottle (it's still in +), and
+ * bottles make Bottle the big tap, with a small Nurse that starts the side up next.
+ */
+function idleTiles(next: Side, line: string, feeding: Feeding): FeedTile[] {
+  if (feeding === 'bottles')
+    return [
+      { key: 'bottle', kind: 'bottle', big: true },
+      { key: `nurse-${next}`, kind: 'nurse', side: next },
+    ];
   const sides: FeedTile[] = SIDES.map((s) =>
     s === next ? { key: `start-${s}`, kind: 'start', side: s, line } : { key: `other-${s}`, kind: 'other', side: s },
   );
-  return [...sides, { key: 'bottle', kind: 'bottle' }];
+  return feeding === 'nursing' ? sides : [...sides, { key: 'bottle', kind: 'bottle' }];
 }
 const activeTiles = (feed: FeedEntry, now: number): FeedTile[] => {
   const running = runningSide(feed);
@@ -249,7 +260,7 @@ const activeTiles = (feed: FeedEntry, now: number): FeedTile[] => {
     seconds: sideSeconds(feed, s, now),
   }));
 };
-const weightOf = (t: FeedTile) => (t.kind === 'start' ? 2.2 : 1);
+const weightOf = (t: FeedTile) => (t.kind === 'start' || (t.kind === 'bottle' && t.big) ? 2.2 : 1);
 
 type Move = { spec: BeltSpec; tiles: FeedTile[]; to: Mode };
 
@@ -266,6 +277,7 @@ function FeedBlock({
   const reduce = useReduceMotion();
   const now = useNow(1000);
   const mode: Mode = feed ? 'active' : 'idle';
+  const feeding = useSettings().feeding;
   // The idle row, held while a feed runs: the block leaves from it and comes back to it.
   const suggested = Tracker.suggested();
   const [next, setNext] = useState(suggested);
@@ -307,8 +319,8 @@ function FeedBlock({
 
   useEffect(() => {
     if (mode === shown || move || reduce || !width || !held) return;
-    const from = shown === 'idle' ? idleTiles(next, line) : activeTiles(held.feed, held.now);
-    const into = mode === 'idle' ? idleTiles(next, line) : activeTiles(held.feed, held.now);
+    const from = shown === 'idle' ? idleTiles(next, line, feeding) : activeTiles(held.feed, held.now);
+    const into = mode === 'idle' ? idleTiles(next, line, feeding) : activeTiles(held.feed, held.now);
     const wFrom = beltWidths(from.map(weightOf), width);
     const wTo = beltWidths(into.map(weightOf), width);
     const leaving = from.map((t, i) => ({
@@ -369,7 +381,7 @@ function FeedBlock({
     !move && width
       ? shown === 'active' && shownFeed
         ? activeTiles(shownFeed.feed, shownFeed.now)
-        : idleTiles(next, line)
+        : idleTiles(next, line, feeding)
       : [];
   const ws = beltWidths(tiles.map(weightOf), width);
   const h = heightOf(shown);
@@ -379,7 +391,7 @@ function FeedBlock({
     if (opened) return setOpened(null);
     if (t.kind === 'start') start(t.side);
     else if (t.kind === 'other') startOther();
-    else if (t.kind === 'side') start(t.side);
+    else if (t.kind === 'side' || t.kind === 'nurse') start(t.side);
     else router.push({ pathname: '/event', params: { kind: 'bottle' } });
   };
   const a11y = (t: FeedTile) => {
@@ -396,6 +408,11 @@ function FeedBlock({
       return {
         accessibilityLabel: `Start ${sideName(t.side).toLowerCase()} side instead`,
         accessibilityHint: lastFeed ? `Asks first, since ${sideName(next).toLowerCase()} is up next` : undefined,
+      };
+    if (t.kind === 'nurse')
+      return {
+        accessibilityLabel: `Nurse, starting ${sideName(t.side).toLowerCase()}`,
+        accessibilityHint: lastFeed ? `${sideName(t.side)} is up next` : undefined,
       };
     if (t.kind === 'side')
       return {
@@ -513,7 +530,8 @@ function SideHalf({ feed, side, surface, pick }: { feed: FeedEntry; side: Side; 
 
 /** A side tile's fill and the ink on it: solid for Start and the running side, otherwise its tint. */
 function tileLook(c: Palette, t: FeedTile): Surface {
-  if (t.kind === 'bottle') return { fill: tint(c.heather), ink: c.heather };
+  if (t.kind === 'bottle') return t.big ? solid(c, c.heather) : { fill: tint(c.heather), ink: c.heather };
+  if (t.kind === 'nurse') return { fill: tint(sideColor(c, t.side)), ink: sideColor(c, t.side) };
   const color = sideColor(c, t.side);
   return t.kind === 'start' || (t.kind === 'side' && t.running) ? solid(c, color) : { fill: tint(color), ink: color };
 }
@@ -589,6 +607,23 @@ function FeedFace({
     justifyContent: 'center' as const,
     gap: SPACE.part,
   };
+  if (t.kind === 'bottle' && t.big) {
+    const { fill, ink } = solid(c, c.heather);
+    return (
+      <Box
+        style={[
+          box,
+          { backgroundColor: fill, borderWidth: night ? 1.5 : 0, borderColor: c.heather },
+          { flexDirection: 'row', justifyContent: 'flex-start', gap: SPACE.near, paddingHorizontal: SPACE.group },
+        ]}
+      >
+        <Icon name="bottle" role="lead" color={ink} />
+        <Text size={19} weight={600} color={ink} numberOfLines={1}>
+          Bottle
+        </Text>
+      </Box>
+    );
+  }
   if (t.kind === 'bottle')
     return (
       <Box style={[box, { backgroundColor: tint(c.heather) }]}>
@@ -598,6 +633,13 @@ function FeedFace({
     );
   const color = sideColor(c, t.side);
   const { fill, ink } = solid(c, color);
+  if (t.kind === 'nurse')
+    return (
+      <Box style={[box, { backgroundColor: tint(color) }]}>
+        <Glyphs names={['play', 'fold']} index={open ? 1 : 0} role="solo" text="subheadline" color={color} />
+        <Text variant="subheadline">Nurse</Text>
+      </Box>
+    );
   // At Midnight both sides are tints, so the solid one also gets an outline.
   const solidBox = { backgroundColor: fill, borderWidth: night ? 1.5 : 0, borderColor: color };
   if (t.kind === 'other')

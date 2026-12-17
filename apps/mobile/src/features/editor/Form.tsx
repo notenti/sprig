@@ -5,7 +5,16 @@ import { MAX_TEXT } from '@sprig/shared';
 import NativeDateTimePicker from '@react-native-community/datetimepicker';
 import { router } from 'expo-router';
 import { shiftOf, shortZone } from '../../data/zone';
-import { createContext, useContext, useEffect, useRef, useState, type ReactNode } from 'react';
+import {
+  createContext,
+  useContext,
+  useEffect,
+  useRef,
+  useState,
+  type ComponentRef,
+  type ReactNode,
+  type Ref,
+} from 'react';
 import { clockLocale, clockOptions, uses24Hour } from '../../data/format';
 import {
   Alert,
@@ -485,7 +494,7 @@ export function NumberInput({
 }
 
 /** A text field. It stops at MAX_TEXT: the server refuses longer text, and a refused write is undone on the phone. */
-export function TextField(props: TextInputProps) {
+export function TextField(props: TextInputProps & { ref?: Ref<ComponentRef<typeof TextInput>> }) {
   const c = usePalette();
   const inline = useInline();
   return (
