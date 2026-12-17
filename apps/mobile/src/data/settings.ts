@@ -163,6 +163,11 @@ export function updateSettings(change: Partial<Settings>) {
   for (const l of listeners) l();
 }
 
+/** Every setting back to a fresh install's: the debug-only reset (`src/app/dev.tsx`), so a check starts from the same place. */
+export function resetSettings() {
+  updateSettings(DEFAULTS);
+}
+
 export function subscribeSettings(listener: () => void) {
   listeners.add(listener);
   return () => listeners.delete(listener);

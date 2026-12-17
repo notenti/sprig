@@ -73,7 +73,7 @@ the log's tables and values, the settings, the sharing state, and `error` if the
 | Link                                     | Does                                                                 |
 | ---------------------------------------- | -------------------------------------------------------------------- |
 | `sprig://dev?do=state`                   | Only writes the state file                                           |
-| `sprig://dev?do=reset`                   | Signs out, empties the log, shows the Welcome                        |
+| `sprig://dev?do=reset`                   | Signs out, empties the log, default settings, shows the Welcome      |
 | `sprig://dev?do=signin&server=…&token=…` | Signs in with a session, past the Welcome                            |
 | `sprig://dev?do=share`                   | Starts a household                                                   |
 | `sprig://dev?do=signout`                 | Signs out                                                            |

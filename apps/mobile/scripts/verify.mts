@@ -14,7 +14,7 @@
 //                           `from` to `to` seconds in; prints the sheet's and the video's paths
 //   appearance light|dark   the simulator's appearance
 //   state [jq-ish path]     what the app holds (log tables, settings, sharing), as JSON
-//   reset                   sign out, empty the log, back to the Welcome; deletes the local household too
+//   reset                   sign out, empty the log, default settings, back to the Welcome; deletes the local household too
 //   demo                    reset, then load the made-up five weeks (sprig://demo)
 //   signin [user]           sign the app in to the local Worker as google:<user> (default: parent-a)
 //   share                   start a household for the signed-in app

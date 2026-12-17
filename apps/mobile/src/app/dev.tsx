@@ -2,7 +2,8 @@
 // the app to set it up and check what it holds, without tapping through screens. Does nothing in a release build.
 //
 //   sprig://dev?do=state                         write what the app holds to Documents/verify-state.json
-//   sprig://dev?do=reset                         sign out, empty the log, and show the Welcome again
+//   sprig://dev?do=reset                         sign out, empty the log, settings back to a fresh install's, and
+//                                                show the Welcome again
 //   sprig://dev?do=signin&server=…&token=…       sign in with a session from a local Worker (past the Welcome)
 //   sprig://dev?do=share                         start a household (signed in, not in one yet)
 //   sprig://dev?do=signout
@@ -16,7 +17,7 @@ import { File, Paths } from 'expo-file-system';
 import { router, useLocalSearchParams } from 'expo-router';
 import { useEffect } from 'react';
 import { greetAgain, type DayPart } from '../data/greeting';
-import { getSettings, updateSettings } from '../data/settings';
+import { getSettings, resetSettings, updateSettings } from '../data/settings';
 import { resetLog, store } from '../data/store';
 import { createHousehold, sharingState, signInWithSession, signOut } from '../sync/session';
 
@@ -39,7 +40,7 @@ async function act(p: Params) {
     case 'reset':
       if (sharingState().user) await signOut();
       await resetLog();
-      updateSettings({ welcomed: false });
+      resetSettings();
       return;
     case 'signin':
       if (!p.server || !p.token) throw new Error('signin needs server and token');
