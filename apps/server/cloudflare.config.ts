@@ -9,6 +9,9 @@ export default defineConfig({
     // addresses (the library requires it for CIMD).
     compatibilityFlags: ['global_fetch_strictly_public'],
     entrypoint,
+    // The app, caregiver links and assistants (…/mcp) all reach it here; the workers.dev address is off.
+    domains: ['api.sprigbaby.app'],
+    workersDev: false,
     env: {
       // Comma-separated OAuth client ids a Google ID token's `aud` may be: the web client id Android passes as
       // serverClientId, and the iOS client id. Empty turns Google sign-in off.

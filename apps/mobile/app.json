@@ -2,7 +2,7 @@
   "expo": {
     "name": "Sprig",
     "slug": "sprig",
-    "version": "2.15.0",
+    "version": "2.16.0",
     "orientation": "portrait",
     "icon": "./assets/icon.png",
     "userInterfaceStyle": "automatic",
@@ -171,7 +171,7 @@
       "typedRoutes": false
     },
     "extra": {
-      "serverUrl": "https://sprig-sync.otenti-nate.workers.dev",
+      "serverUrl": "https://api.sprigbaby.app",
       "siteUrl": "https://sprigbaby.app",
       "googleServerClientId": "667127667767-rgn4pbah3gun2kulsbg96ruvmp0sucdd.apps.googleusercontent.com"
     }

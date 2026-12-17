@@ -115,10 +115,11 @@ Run these from `apps/server`. The first deploy creates the Worker `sprig-sync` a
 
    Pass the same secrets file on every deploy.
 
-3. Check that the Worker answers. Use the `workers.dev` address from the deploy output:
+3. Check that the Worker answers. It's at `api.sprigbaby.app` (`domains` in `cloudflare.config.ts`, a custom
+   domain on the sprigbaby.app zone; its workers.dev address is off). A fork changes `domains` to its own zone:
 
    ```bash
-   curl -i https://sprig-sync.<your-subdomain>.workers.dev/me
+   curl -i https://api.sprigbaby.app/me
    ```
 
    You see `401` and `{"error":"unauthorized"}`.
