@@ -3,9 +3,9 @@
 // Log entries on or off. Connected assistants are listed with Disconnect. An assistant acts as the parent who allowed
 // it: what it logs is theirs, and it can't edit or delete anyone's entries (only undo its own).
 import { useFocusEffect } from 'expo-router';
-import { useCallback, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { MenuView } from '@react-native-menu/menu';
-import { Alert, Share, View } from 'react-native';
+import { Alert, AppState, Share, View } from 'react-native';
 import { useBabies } from '../../data/babies';
 import { TextField } from '../../features/editor/Form';
 import { SettingsPage } from '../../features/settings/Page';
@@ -64,6 +64,13 @@ export default function Assistants() {
       .catch(() => setFailed(true));
   }, [sharing.household]);
   useFocusEffect(load);
+  // Coming back from the assistant (another app or the browser) shows what it finished connecting meanwhile.
+  useEffect(() => {
+    const sub = AppState.addEventListener('change', (s) => s === 'active' && load());
+    return () => sub.remove();
+  }, [load]);
+  const later = useRef<ReturnType<typeof setTimeout>[]>([]);
+  useEffect(() => () => later.current.forEach(clearTimeout), []);
 
   const run = async (step: () => Promise<void>) => {
     setBusy(true);
@@ -89,8 +96,9 @@ export default function Assistants() {
       setAsking(null);
       setCode('');
       Alert.alert('Allowed', 'Go back to your assistant: it finishes connecting by itself.');
-      // The assistant finishes on its own page a moment later; the list catches up on the next visit.
-      setTimeout(load, 4000);
+      // The assistant finishes on its own page a little later: look again a few times, and on coming back to the app.
+      later.current.forEach(clearTimeout);
+      later.current = [4, 10, 20, 40].map((s) => setTimeout(load, s * 1000));
     });
 
   if (!sharing.household)
@@ -173,7 +181,7 @@ export default function Assistants() {
         </Section>
       )}
       {(list?.length ?? 0) > 0 && (
-        <Section title="Connected" sub={`${list!.length}`}>
+        <Section title="Connected" sub={`${list!.length} ${list!.length === 1 ? 'assistant' : 'assistants'}`}>
           {list!.map((a, i) => (
             <View key={a.id}>
               {i > 0 && <Hairline />}
