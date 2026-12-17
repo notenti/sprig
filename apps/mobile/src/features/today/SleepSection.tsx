@@ -298,5 +298,8 @@ export function sleepState(log: readonly Entry[], now: number) {
   return { start, awake, line };
 }
 
-/** The last sleep in a few words: "Last nap 1h 12m". */
-const lastLine = (e: EventEntry) => `Last ${sleepName(e).toLowerCase()} ${duration(e.durationSeconds ?? 0)}`;
+/** The last sleep in a few words: "Last nap 1h 12m", "Slept 2h 23m last night". */
+const lastLine = (e: EventEntry) =>
+  isNight(e.at)
+    ? `Slept ${duration(e.durationSeconds ?? 0)} last night`
+    : `Last nap ${duration(e.durationSeconds ?? 0)}`;
