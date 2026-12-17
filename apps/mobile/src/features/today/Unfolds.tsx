@@ -26,14 +26,18 @@ export function StartedRuler({
   onMove,
   surface,
   max = RULER_MINUTES,
+  floor,
 }: {
   at: number;
   earlier: string;
   onMove: (at: number) => void;
   surface?: Surface;
   max?: number;
+  /** The earliest it can go back to, counted from where the ruler opened (so a drag doesn't shrink it). */
+  floor?: number | null;
 }) {
   const [origin] = useState(at);
+  if (floor) max = Math.min(max, Math.max(0, Math.floor((origin - floor) / 60_000)));
   const [back, setBack] = useState(0);
   return (
     <View>
@@ -86,17 +90,34 @@ export function Line({ left, right, surface }: { left: string; right?: string; s
 
 /** The running card's lower half, on the card itself with nothing between: when it started, and for a sleep how it's going
  * and where. */
-export function TimerUnfold({ running, surface }: { running: EventEntry; surface: Surface }) {
+export function TimerUnfold({
+  running,
+  surface,
+  bare,
+  floor,
+}: {
+  running: EventEntry;
+  surface: Surface;
+  /** The earliest it can have started (when the one before it ended), so the ruler can't make two overlap. */
+  floor?: number | null;
+  /** Inside a panel that brings its own inset (`UnderPanel`): no padding of its own. */
+  bare?: boolean;
+}) {
   const sleep = running.kind === 'sleep';
   return (
     <View
-      style={{ paddingHorizontal: SPACE.group, paddingTop: SPACE.part, paddingBottom: SPACE.group, gap: SPACE.inset }}
+      style={
+        bare
+          ? { gap: SPACE.inset }
+          : { paddingHorizontal: SPACE.group, paddingTop: SPACE.part, paddingBottom: SPACE.group, gap: SPACE.inset }
+      }
     >
       <StartedRuler
         at={running.at}
         earlier={sleep ? 'Fell asleep earlier' : 'Started earlier'}
         onMove={(at) => Tracker.moveStart(running.id, at)}
         surface={surface}
+        floor={floor}
       />
       {sleep && (
         <>

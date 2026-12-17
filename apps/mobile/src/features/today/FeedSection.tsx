@@ -25,9 +25,12 @@ import {
   nextStartSide,
   other,
   runningSide,
+  runs,
   sideName,
   sideSeconds,
+  totalSeconds,
 } from '../../data/model';
+import { volume } from '../../data/units';
 import type { EventEntry, FeedEntry, Side } from '../../data/schema';
 import { useTip } from '../../data/tips';
 import * as Tracker from '../../data/tracker';
@@ -36,12 +39,22 @@ import { ButtonLabel, LineButton, SectionHead, useNow } from '../../ui/component
 import { CountdownRing } from '../../ui/countdown';
 import { haptic } from '../../ui/haptics';
 import { tint } from '../../ui/palette';
-import { Icon, sideColor, solid, Text, TILE, usePalette, useReduceMotion, type Glyph, SPACE } from '../../ui/theme';
+import {
+  Icon,
+  sideColor,
+  solid,
+  Text,
+  TILE,
+  TILE_H,
+  usePalette,
+  useReduceMotion,
+  type Glyph,
+  SPACE,
+} from '../../ui/theme';
 import type { Palette } from '../../ui/palette';
 import { TimerFace } from './TimerFace';
 import { EarlierPanel, StartedRuler, type Pick } from './Unfolds';
 import { Box, FoldGlyph, JoinedTo, Roll, UnderPanel, useHold, useLinger, type Surface } from '../../ui/unfold';
-import { entryTime } from '../../data/zone';
 
 type Props = {
   feed: FeedEntry | undefined;
@@ -70,7 +83,7 @@ export function FeedSection(p: Props) {
       ]);
     return (
       <View>
-        <SectionHead title="Feed" sub={`Started ${time(bottle.at)}`}>
+        <SectionHead title="Feed" inline>
           <RunningActions
             onDone={() => router.push({ pathname: '/event', params: { id: bottle.id } })}
             doneHint="Stops the timer and asks how much was fed"
@@ -82,9 +95,8 @@ export function FeedSection(p: Props) {
       </View>
     );
   }
-  const latest = (p.lastBottle?.at ?? 0) > (p.lastFeed?.at ?? 0) ? p.lastBottle : p.lastFeed;
-  // While a feed runs, the since strip above names it ("Feeding · Left"): the heading says when it began.
-  const sub = p.feed ? `Started ${time(p.feed.at)}` : latest ? `Last fed at ${entryTime(latest)}` : 'No feeds yet';
+  // The since strip says when the last feed was; the heading says what it was (while one runs, Done takes its place).
+  const sub = lastFeedLine(p.lastFeed, p.lastBottle);
   const discard = () =>
     Alert.alert('Discard this feed?', undefined, [
       {
@@ -97,7 +109,7 @@ export function FeedSection(p: Props) {
   return (
     <View>
       {/* A feed just finished, here or on the other phone: the check lands in front of "Last fed at". */}
-      <SectionHead title="Feed" sub={tip.line ?? sub} saved={p.lastFeed?.id ?? null}>
+      <SectionHead title="Feed" sub={tip.line ?? sub} saved={p.lastFeed?.id ?? null} inline>
         {p.feed && (
           <RunningActions
             onDone={() => {
@@ -118,6 +130,16 @@ export function FeedSection(p: Props) {
   );
 }
 
+/** What the last feed was, for the heading: "Last one 18m, left then right", "Last one a 90 mL bottle". */
+export function lastFeedLine(feed: FeedEntry | undefined, bottle: EventEntry | undefined, now = Date.now()) {
+  if (bottle && bottle.at > (feed?.at ?? 0))
+    return bottle.amountML !== null ? `Last one a ${volume(bottle.amountML)} bottle` : 'Last one a bottle';
+  if (!feed) return 'No feeds yet';
+  const sides = runs(feed, now).map((r) => sideName(r.side).toLowerCase());
+  const where = sides.length === 1 ? `${sides[0]} only` : sides.join(' then ');
+  return `Last one ${duration(totalSeconds(feed, now))}, ${where}`;
+}
+
 /** Done and Discard, on the Feed heading's row while a feed (nursing or a bottle) is running. */
 function RunningActions(p: { onDone: () => void; doneHint: string; onDiscard: () => void; discardLabel: string }) {
   const c = usePalette();
@@ -125,14 +147,14 @@ function RunningActions(p: { onDone: () => void; doneHint: string; onDiscard: ()
     <View style={{ flexDirection: 'row', gap: SPACE.near }}>
       <LineButton
         look={{ kind: 'solid', color: c.ink }}
-        style={{ minHeight: 44, paddingHorizontal: SPACE.group, borderRadius: 10 }}
+        style={{ height: 44, paddingVertical: 0, paddingHorizontal: SPACE.group, borderRadius: 10 }}
         onPress={p.onDone}
         accessibilityHint={p.doneHint}
       >
         <ButtonLabel title="Done" glyph="check" color={solid(c, c.ink).ink} />
       </LineButton>
       <LineButton
-        style={{ minHeight: 44, width: 44, borderRadius: 10, alignItems: 'center' }}
+        style={{ height: 44, width: 44, paddingVertical: 0, borderRadius: 10, alignItems: 'center' }}
         onPress={p.onDiscard}
         accessibilityLabel={p.discardLabel}
       >
@@ -172,7 +194,7 @@ function NextSide({ lastFeed, onGone }: { lastFeed: FeedEntry; onGone: () => voi
   return (
     <LineButton
       look={{ kind: 'tinted', colors: [sideColor(c, side)] }}
-      style={{ minHeight: 44, paddingHorizontal: SPACE.group, borderRadius: 10 }}
+      style={{ height: 44, paddingVertical: 0, paddingHorizontal: SPACE.group, borderRadius: 10 }}
       onPress={swap}
       accessibilityLabel={`Next feed starts on ${sideName(side).toLowerCase()}`}
       accessibilityHint={`Switches the next feed to ${sideName(other(side)).toLowerCase()}`}
@@ -199,7 +221,6 @@ function start(side: Side) {
 // the tile now running.
 
 // Idle and nursing are one height, the big tap tiles', so starting or finishing a feed never moves anything under it.
-const TILE_H = 96;
 const SIDES: Side[] = ['left', 'right'];
 
 type Mode = 'idle' | 'active';
@@ -649,10 +670,10 @@ function TileFace({
         flexDirection: 'row',
         alignItems: 'center',
         paddingHorizontal: SPACE.group,
-        paddingVertical: SPACE.inset,
+        paddingVertical: SPACE.near,
       }}
     >
-      <TimerFace glyph="nursing" title={sideName(side)} seconds={seconds} ink={ink} />
+      <TimerFace glyph="nursing" title={sideName(side)} seconds={seconds} ink={ink} size={28} />
       <View style={{ opacity: open ? 1 : 0.8 }}>
         <Glyphs names={[glyph, 'fold']} index={open ? 1 : 0} role="solo" text="footnote" color={ink} />
       </View>
@@ -730,23 +751,31 @@ function BottleTile({ bottle }: { bottle: EventEntry }) {
               flexDirection: 'row',
               alignItems: 'center',
               paddingHorizontal: SPACE.group,
-              paddingVertical: SPACE.inset,
+              paddingVertical: SPACE.near,
             }}
           >
             <View style={{ flex: 1 }}>
-              <TimerFace glyph="bottle" title={title} seconds={seconds} ink={ink} />
-              {useBy && (
-                <Text
-                  variant="footnote"
-                  weight={600}
-                  figures
-                  color={ink}
-                  numberOfLines={1}
-                  style={{ opacity: c.night ? 1 : 0.85 }}
-                >
-                  {useBy}
-                </Text>
-              )}
+              <TimerFace
+                glyph="bottle"
+                title={title}
+                seconds={seconds}
+                ink={ink}
+                size={28}
+                aside={
+                  useBy && (
+                    <Text
+                      variant="footnote"
+                      weight={600}
+                      figures
+                      color={ink}
+                      numberOfLines={1}
+                      style={{ opacity: c.night ? 1 : 0.85 }}
+                    >
+                      {useBy}
+                    </Text>
+                  )
+                }
+              />
             </View>
             <Roll
               index={open ? 1 : 0}

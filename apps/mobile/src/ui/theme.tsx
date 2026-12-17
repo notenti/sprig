@@ -129,6 +129,9 @@ export const POOP_SWATCH_INK: Record<PoopColor, string> = {
 export const CORNER = 10;
 /** Today's big tiles (Feed, Diaper): rounder than controls. */
 export const TILE = 16;
+/** Height of Today's big tap tiles (Feed, Diaper, Sleep): well over a 44 pt target, slim enough that three
+ *  sections stack without the top of Today feeling heavy. */
+export const TILE_H = 76;
 
 export { SPACE };
 export type { Space } from './space';

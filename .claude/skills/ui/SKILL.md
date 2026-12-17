@@ -26,7 +26,7 @@ Everything comes from `src/ui/palette.ts` and `src/ui/theme.tsx` (the iPhone wid
 | Aqua      | care and play: tummy time, bath (lighter than pine and rain) | `tide`      |
 
 Health (medicine, temperature, growth, vaccines, questions), actions, a running timer, navigation and settings
-are ink. A running sleep's card on Today stays ink, like every running timer. The keys `moss`, `berry` and `clay`
+are ink. A running tummy-time card on Today stays ink; a running sleep lives in Today's Sleep section, outlined in its blue, as a running feed is in Feed. The keys `moss`, `berry` and `clay`
 still exist so old call sites keep working, but they are ink; don't reach for them to add color.
 Iris is the act, rain and bark what came of it: Today's Diaper and Potty tiles, a dry diaper, a
 sit on the potty, the Diapers and In the potty counts. A pee or poop diaper still shows its pee or
@@ -76,6 +76,11 @@ before the next hairline (§4).
   "Since midnight"). The sub is a status line, not a description of the section.
 - The section's own controls sit on the heading row, right-aligned (Done and Discard while
   nursing). Don't float buttons over content.
+- Today's Feed, Diaper and Sleep put the status on the title's own line, at the right (`SectionHead inline`): titles
+  line up down the left, status down the right, and a control takes the status's place. Each line there has one job,
+  never repeated: the since strip says how long since (the past), the heading's status what's worth knowing next
+  ("Last one 18m, left then right", "Last poop 5h ago", "Nap likely 10:05–10:35"), and a big tile's second line why
+  that button or what it does ("Where you left off", "Then what was in it", "Awake 1h 50m").
 - Rounded containers are for things you tap or for one figure (tiles, badges). A list of rows is
   never boxed: rows are separated by hairlines.
 - Settings-like pages use `src/features/settings/Page.tsx`; sheets use
@@ -134,7 +139,7 @@ is chosen by how closely the two things it separates belong together.
   space back is a token too (`-SPACE.screen` to run a strip to the screen's edge).
 - **Dense isn't a reason for odd numbers.** Something denser steps down the scale (a compact control uses `near` where
   the full one uses `inset`); it never goes to 6 or 10.
-- **Not space:** sizes (a 44 pt target, a 96 pt tile, a badge), corners (`TILE`, `CORNER`) and the marks inside a
+- **Not space:** sizes (a 44 pt target, a `TILE_H` tile, a badge), corners (`TILE`, `CORNER`) and the marks inside a
   drawing, which follow the drawing's own grid (the sides bar's 2 pt seams, the since strip's tiny bar chart, a
   glyph's parts in the `icons` skill). A line that lays out a drawing says so with a `/* drawn: … */` comment.
 - **Everywhere Sprig draws.** The same scale runs through all of it:
@@ -156,7 +161,8 @@ kind of relationship needs it, and say which in `space.ts`.
 
 - Corner `TILE` (16) for tiles, `CORNER` (10) for ordinary buttons and segmented tracks, a full
   circle for badges. Tiles in a row are `SPACE.near` (8) apart.
-- Big tap tiles are at least 96 pt tall (the Feed block's, Pee and Poop); a secondary bar is
+- Today's big tap tiles are `TILE_H` (76 pt: Feed, Diaper, Sleep), and their sections sit `SPACE.group` from the
+  hairlines, so three stack without the top feeling heavy; a secondary bar is
   52 pt (Both); nothing tappable is under 44 × 44.
 - A tile's label: glyph (`role="solo"` or `"lead"`) plus a short word, `title3` weight 600 for
   a big tile, `body` 600 for a bar.
@@ -310,7 +316,7 @@ words and Midnight:
 2. Is there at most one solid per thing, and is it the tap people make most?
 3. Sections: hairline with `section` either side, `SectionHead` with a status sub, controls on the heading row?
 4. Every space a `SPACE` token, chosen by how closely the two things belong together, smaller inside than around?
-5. Targets 44 pt or more; main tiles 96 pt; corners `TILE`/`CORNER`?
+5. Targets 44 pt or more; main tiles `TILE_H`; corners `TILE`/`CORNER`?
 6. Rows: badge, title, detail, time on the right, hairlines between?
 7. Only palette keys, `Text` variants and `Icon` glyphs; no hex, emoji or system icons?
 8. Looked at in light, dark and Midnight, on iPhone and Android?

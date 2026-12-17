@@ -18,7 +18,8 @@ import { PRESS_SCALE } from '../../ui/physics';
 import { Press } from '../../ui/press';
 import Reanimated, { Easing, useSharedValue, withTiming } from 'react-native-reanimated';
 import { CountdownRing } from '../../ui/countdown';
-import { capitalize } from '../../data/format';
+import { ago, capitalize } from '../../data/format';
+import { lastPoop } from '../../data/queries';
 import { hasPee, hasPoop, type DiaperKind } from '../../data/model';
 import {
   POOP_COLORS,
@@ -33,7 +34,7 @@ import { useTip } from '../../data/tips';
 import * as Tracker from '../../data/tracker';
 import type { ToiletAct } from '../../data/tracker';
 import { DIAPER_AMOUNTS } from '../../data/describe';
-import { ButtonLabel, LineButton, SectionHead } from '../../ui/components';
+import { ButtonLabel, LineButton, SectionHead, useNow } from '../../ui/components';
 import { haptic } from '../../ui/haptics';
 import { Box, FoldGlyph, JoinedTo, Roll, UnderPanel, useHold, useLinger, type Surface } from '../../ui/unfold';
 import { EarlierPanel } from './Unfolds';
@@ -41,13 +42,13 @@ import type { Palette } from '../../ui/palette';
 import { BELT_GAP as GAP, type BeltSpec, beltWidths, Moving, useBelt } from '../../ui/belt';
 import type { Glyph } from '../../ui/glyphs';
 import { light, tint } from '../../ui/palette';
-import { Icon, POOP_SWATCH, solid, Text, TILE, usePalette, useReduceMotion, SPACE } from '../../ui/theme';
+import { Icon, POOP_SWATCH, solid, Text, TILE, TILE_H, usePalette, useReduceMotion, SPACE } from '../../ui/theme';
 import { editEntry } from '../EntryRow';
 import { entryTime } from '../../data/zone';
 
 // The acts and the results are one height, Pee and Poop's (the big tap tiles'), so flipping between them never
 // moves anything under the row. Details share that height between their lanes, and a little more.
-const ROW_H = 96;
+const ROW_H = TILE_H;
 /** How long the heading offers Edit for the entry just logged. */
 const EDIT_MS = 30_000;
 /** How long the details wait for a pick before the row goes back on its own; each pick starts it again. */
@@ -121,7 +122,7 @@ const detailTiles = (f: Field): Tile[] =>
 /** Each lane's tiles, top to bottom. */
 const lanesOf = (s: Shown, r: Row): Tile[][] =>
   s.kind === 'acts' ? [actTiles(r)] : s.kind === 'results' ? [resultTiles(s.act)] : s.fields.map(detailTiles);
-/** A lane's height: one row of tiles is the big tiles' 96; two or three detail lanes share a little more. */
+/** A lane's height: one row of tiles is the big tiles' height; two or three detail lanes share a little more. */
 const laneH = (s: Shown) => (s.kind !== 'details' || s.fields.length === 1 ? ROW_H : s.fields.length === 2 ? 72 : 60);
 
 const widths = (tiles: Tile[], width: number) =>
@@ -160,6 +161,8 @@ export function ToiletSection(p: {
   last: DiaperEntry | EventEntry | undefined;
 }) {
   const reduce = useReduceMotion();
+  // The heading's "Last poop 5h ago" moves on by the minute.
+  const now = useNow(60_000);
   const { askDetails } = useSettings();
   // Once, after a diaper's time was moved back in the editor: how holding a result does it.
   const tip = useTip('diaper');
@@ -326,7 +329,7 @@ export function ToiletSection(p: {
       ? 'What happened?'
       : target.kind === 'details'
         ? `Saved. ${askLine(target.fields)}`
-        : (tip.line ?? lastLine(p.last));
+        : (tip.line ?? poopLine(p.log, now));
   const title =
     target.kind === 'results'
       ? ACT_TITLES[target.act]
@@ -352,7 +355,7 @@ export function ToiletSection(p: {
 
   return (
     <View>
-      <SectionHead title={title} sub={sub} saved={logged?.id ?? null}>
+      <SectionHead title={title} sub={sub} saved={logged?.id ?? null} inline>
         {target.kind === 'results' ? (
           <LineButton
             style={{ minHeight: 44, paddingHorizontal: SPACE.group, borderRadius: 10 }}
@@ -631,7 +634,6 @@ function Face({
   tile,
   act,
   row,
-  log,
   height,
   entry,
   picked = false,
@@ -670,7 +672,6 @@ function Face({
     const color = a === 'accident' ? null : c.iris;
     if (a === row.lead) {
       const { fill, ink } = solid(c, color ?? c.ink);
-      const last = lastOf(log, a);
       return (
         <Box
           style={[
@@ -690,7 +691,7 @@ function Face({
               {ACT_TITLES[a]}
             </Text>
             <Text variant="footnote" color={ink} style={{ opacity: c.night ? 1 : 0.8 }} numberOfLines={1}>
-              {last ? `Last at ${entryTime(last)}` : 'Not yet today'}
+              {a === 'diaper' ? 'Then what was in it' : 'Then what happened'}
             </Text>
           </View>
         </Box>
@@ -786,13 +787,13 @@ function lastOf(log: Entry[], act: ToiletAct) {
   );
 }
 
-/** The heading's line: the last thing logged here, in words. */
-function lastLine(e: DiaperEntry | EventEntry | undefined) {
-  if (!e) return 'Not logged yet';
-  const what = e.pee && e.poop ? 'Pee and poop' : e.pee ? 'Pee' : e.poop ? 'Poop' : null;
-  if (e.kind === 'diaper') return `${what ?? 'Dry diaper'} at ${entryTime(e)}`;
-  if (e.outcome === 'accident') return `Accident${what ? `, ${what.toLowerCase()}` : ''} at ${entryTime(e)}`;
-  return what ? `${what} in the potty at ${entryTime(e)}` : `Sat on the potty at ${entryTime(e)}`;
+/**
+ * The heading's line: how long since the last poop (in a diaper, the potty or an accident). The since strip above
+ * already says when the last change was, of any kind; how long a baby has gone without a poop is worth its own line.
+ */
+function poopLine(log: Entry[], now: number) {
+  const e = lastPoop(log);
+  return e ? `Last poop ${ago(e.at, now)}` : 'No poop logged yet';
 }
 
 function a11y(t: Tile, act: ToiletAct | null, row: Row, log: Entry[], entry?: DiaperEntry) {

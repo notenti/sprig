@@ -35,6 +35,7 @@ import { SyncNote } from '../features/today/SyncNote';
 import { StaleTimerNote } from '../features/today/StaleTimerNote';
 import { SinceStrip } from '../features/today/Sections';
 import { ToiletSection } from '../features/today/ToiletSection';
+import { SleepSection } from '../features/today/SleepSection';
 import { GAP, Shortcuts, TILE_HEIGHT } from '../features/today/Shortcuts';
 import { RunningTimer, SoFar, ToDo, WOKE_UNDO_MS } from '../features/today/Upcoming';
 import * as Tracker from '../data/tracker';
@@ -67,8 +68,9 @@ export default function Today() {
     const today = onDay(log, day);
     return {
       today,
-      // A sleep or tummy-time timer comes to the top of Today while it runs.
-      timers: [runningEvent(log, 'sleep'), runningEvent(log, 'tummyTime')].filter((e) => !!e),
+      // A tummy-time timer comes to the top of Today while it runs (a sleep runs in its own section).
+      timers: [runningEvent(log, 'tummyTime')].filter((e) => !!e),
+      sleep: runningEvent(log, 'sleep'),
       active: activeFeed(log),
       lastFeed: lastFinishedFeed(log),
       lastBottle: lastEvent(log, 'bottle'),
@@ -91,18 +93,17 @@ export default function Today() {
     setEnding((x) => [...x, id]);
     setTimeout(() => setEnding((x) => x.filter((i) => i !== id)), ENDED_MS + FOLD_AWAY_MS + 100);
   };
-  // A sleep just ended by a feed, a bottle, a diaper or tummy time: its card stays ended, with Undo and its ring, for 5 seconds.
+  // A sleep just ended (Woke up, or a feed, a bottle, a diaper or tummy time): Sleep's heading says how long, with Keep
+  // sleeping, for 10 seconds: long enough to notice a sleep ended by a feed or diaper.
+  const KEEP_SLEEPING_MS = 10_000;
   const [woke, setWoke] = useState<Tracker.Woke | null>(null);
   useEffect(() => Tracker.onWoke(setWoke), []);
   useEffect(() => {
     if (!woke) return;
-    const t = setTimeout(() => {
-      endTimer(woke.id);
-      setWoke(null);
-    }, WOKE_UNDO_MS);
+    const t = setTimeout(() => setWoke(null), KEEP_SLEEPING_MS);
     return () => clearTimeout(t);
   }, [woke]);
-  // A sleep set going again from Today so far: its card runs with Undo for 5 seconds, which ends it where it had.
+  // A sleep set going again from Today so far: Sleep's heading offers Undo for 5 seconds, which ends it where it had.
   const [resumed, setResumed] = useState<Tracker.Resumed | null>(null);
   useEffect(() => {
     if (!resumed) return;
@@ -111,19 +112,19 @@ export default function Today() {
   }, [resumed]);
   const timers = [
     ...t.timers,
-    ...[...ending, ...(woke && !ending.includes(woke.id) ? [woke.id] : [])]
+    ...ending
       .filter((id) => !t.timers.some((r) => r.id === id))
       .flatMap((id) => {
         const e = log.find((x) => x.id === id);
-        return e && (e.kind === 'sleep' || e.kind === 'tummyTime') ? [e] : [];
+        return e && e.kind === 'tummyTime' ? [e] : [];
       }),
-  ].sort((a, b) => (a.kind === b.kind ? 0 : a.kind === 'sleep' ? -1 : 1));
+  ];
 
   const reduce = useReduceMotion();
   const y = useSharedValue(0);
   const scrollY = useRef(0);
   const scroll = useAnimatedRef<Reanimated.ScrollView>();
-  // Its card is at the top of Today: scroll up to it, so the parent sees it's going again (and its Undo).
+  // Back to the top of Today, where Sleep (under Feed and Diaper) shows it going again, with Undo on its heading.
   useEffect(
     () =>
       Tracker.onResumed((r) => {
@@ -268,14 +269,14 @@ export default function Today() {
             <SyncNote />
             <Hairline />
             {part(
-              <View style={{ paddingVertical: SPACE.section }}>
+              <View style={{ paddingVertical: SPACE.group }}>
                 <TogetherFeed key={twinsKey} babies={together} />
               </View>,
               `feed-${twinsKey}`,
             )}
             <Hairline />
             {part(
-              <View style={{ paddingVertical: SPACE.section }}>
+              <View style={{ paddingVertical: SPACE.group }}>
                 <TogetherDiaper babies={together} />
               </View>,
               `diaper-${twinsKey}`,
@@ -285,30 +286,10 @@ export default function Today() {
           <>
             {timers.map((r) => {
               const ended = !t.timers.some((x) => x.id === r.id);
-              const undoable = ended && woke?.id === r.id ? woke : null;
-              const unresume = !ended && resumed?.id === r.id ? resumed : null;
               return part(
-                <FoldAway gone={ended && !undoable}>
+                <FoldAway gone={ended}>
                   <View style={{ paddingTop: SPACE.near }}>
-                    <RunningTimer
-                      running={r}
-                      ended={ended}
-                      onEnd={() => endTimer(r.id)}
-                      onUndo={
-                        undoable
-                          ? () => {
-                              Tracker.keepSleeping(undoable);
-                              setWoke(null);
-                            }
-                          : unresume
-                            ? () => {
-                                Tracker.unresumeSleep(unresume);
-                                endTimer(unresume.id);
-                                setResumed(null);
-                              }
-                            : undefined
-                      }
-                    />
+                    <RunningTimer running={r} ended={ended} onEnd={() => endTimer(r.id)} />
                   </View>
                 </FoldAway>,
                 r.id,
@@ -340,7 +321,7 @@ export default function Today() {
             {/* Each section under its heading, with a hairline above it. */}
             <Hairline />
             {part(
-              <View style={{ paddingVertical: SPACE.section }}>
+              <View style={{ paddingVertical: SPACE.group }}>
                 <FeedSection
                   feed={t.active}
                   lastFeed={t.lastFeed}
@@ -351,8 +332,28 @@ export default function Today() {
             )}
             <Hairline />
             {part(
-              <View style={{ paddingVertical: SPACE.section }}>
+              <View style={{ paddingVertical: SPACE.group }}>
                 <ToiletSection log={log} lead={t.toilet.lead} training={t.toilet.training} last={t.toilet.last} />
+              </View>,
+            )}
+            <Hairline />
+            {part(
+              <View style={{ paddingVertical: SPACE.group }}>
+                <SleepSection
+                  log={log}
+                  running={t.sleep}
+                  woke={woke}
+                  onWoke={setWoke}
+                  onKeepSleeping={() => {
+                    if (woke) Tracker.keepSleeping(woke);
+                    setWoke(null);
+                  }}
+                  resumed={resumed && t.sleep?.id === resumed.id ? resumed : null}
+                  onUnresume={() => {
+                    if (resumed) Tracker.unresumeSleep(resumed);
+                    setResumed(null);
+                  }}
+                />
               </View>,
             )}
           </>

@@ -9,10 +9,20 @@ The full tour of what Sprig does, screen by screen. The [README](../README.md) h
   or an account never sees it. Afterwards, an empty Today has a one-line hint on how to log the first thing.
 - **Today** answers three things: how long since the last feed and the last diaper, each with when it
   was (or, with the feed reminder on, when the next is due), the side to start next, and which kind the
-  diaper was (sleep isn't there: it's logged as it happens or not at all, and a running sleep has its timer
-  at the top; while a feed runs, its first column is how long: seconds through the first minute, then whole
-  minutes, so from then only the side's own clock ticks seconds); what to tap now (Feed and
-  Diaper, one block of big buttons with no headings); and what's coming up. **Feed** holds both kinds of feeding: nursing, where each feed starts
+  diaper was (sleep isn't there: it's logged as it happens or not at all, and Sleep below says how long the baby has
+  been awake; while a feed runs, its first column is how long: seconds through the first minute, then whole
+  minutes, so from then only the side's own clock ticks seconds); what to tap now (Feed, Diaper and Sleep); and what's
+  coming up. Feed, Diaper and Sleep each have their status on the title's line, at the right, and it never repeats
+  the since strip: Feed says what the last feed was ("Last one 18m, left then right", "Last one a 90 mL bottle"),
+  Diaper how long since the last poop (the strip counts any diaper), Sleep what's next. **Sleep** knows whether the
+  next sleep is a nap or the night: its big tile is **Start nap** by day, **Bedtime** from 7 PM and **Back to sleep**
+  within four hours of a night waking (the same nap-or-night rule History uses; the entry is an ordinary sleep), with
+  how long the baby has been awake (or up). Its status is when a nap is likely, from this baby's own wake windows over
+  the last week (25th to 75th percentile, once there are four), the usual bedtime, or when tonight's sleep began;
+  with too little logged, the last sleep. Touch and hold it to unfold the time ruler and start it a few minutes back, as Feed's sides do. A running
+  sleep lives in the section, as a running feed does: its clock in an outlined tile ("Since 9:58 AM · crib"), Woke up on
+  the heading where Feed has Done, and a tap or touch and hold on the clock unfolds (growing out of it, as Feed's halves do) when it began, How it's going and
+  Where. Just after it ends, the heading says how long ("Nap · 1h 12m") with **Keep sleeping** for 10 seconds. **Feed** holds both kinds of feeding: nursing, where each feed starts
   on the side the last one finished on, or on the other side when the last feed used only one
   (a big Start button for that side, "Where you left off" or "Only left last time",
   and a smaller ▶ for the other, which asks before starting off-turn; each side keeps its place, Left
@@ -65,18 +75,17 @@ The full tour of what Sprig does, screen by screen. The [README](../README.md) h
   The schedule isn't stored: a growth entry marked `wellVisit` (CSV `well_visit`) in a visit's window takes care of it,
   so both phones agree. What's still to do comes
   first; tap something checked off to see the dose. Sleep starts
-  from the + sheet or a shortcut (its timer keeps running with the app closed). A running sleep or
-  tummy-time timer moves to the top of Today as an ink card with its clock and Woke up or Stop. Touch and hold
-  the card to change it as it happens: it unfolds in place, growing a lower half with when it started (the
-  time ruler, up to an hour back) and for a sleep How it’s going and Where, saved the moment they change, while
-  Woke up rolls to Done, which folds it back. Tapping Woke up (or Stop) saves it at once; the card stays a moment,
-  saying how long it was ("Slept from 1:40 PM", ✓ 1h 7m), then folds away. Starting something the baby is awake for (a feed or bottle, a
-  diaper or the potty from Today or a widget, tummy time) ends a running sleep then; the card stays ended with Undo
-  for 5 seconds (a ring in it unwinds as they go), which sets the sleep going again. Entries saved from an editor, pumping, medicine and the rest leave it
-  running. A start more than an hour back, or a note, goes in the editor
+  from its section, the + sheet or a shortcut (its timer keeps running with the app closed). A running
+  tummy-time timer moves to the top of Today as an ink card with its clock and Stop (a sleep runs in Sleep).
+  Touch and hold the card to change when it started (the time ruler, up to an hour back): it unfolds in place, while
+  Stop rolls to Done, which folds it back. Tapping Stop saves it at once; the card stays a moment, saying how long it
+  was, then folds away. Starting something the baby is awake for (a feed or bottle, a
+  diaper or the potty from Today or a widget, tummy time) ends a running sleep then; Sleep's heading says how long it
+  was with Keep sleeping for 10 seconds, which sets the sleep going again. Entries saved from an editor, pumping,
+  medicine and the rest leave it running. A start more than an hour back, or a note, goes in the editor
   once it has ended (tap its row). A sleep stopped by mistake goes on again: touch and hold its row in Today so far
-  (or open the row and tap Keep sleeping) and its card is back at the top, running from when it started, so the time
-  since it was stopped counts as asleep; the card shows Undo for 5 seconds, which ends it where it had. Only the latest
+  (or open the row and tap Keep sleeping) and it's running in Sleep again, from when it started, so the time
+  since it was stopped counts as asleep; Sleep's heading shows Undo for 5 seconds, which ends it where it had. Only the latest
   sleep can. Anything logged since stays (a feed started while the baby slept on, say). It's the same sleep, so the
   partner's phone sees it running too. **Today so far**
   counts feeds, pee, poop (in a diaper or the potty) and sleep since midnight, and while potty training
