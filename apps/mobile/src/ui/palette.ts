@@ -157,11 +157,16 @@ export function pressedSolid(c: Palette, color: string): string {
  * chart that compares twins: never a button, tile or badge, which keep their family's color. No green or orange, which
  * are the left and right sides (and sit beside a twin's name as "left next"); the defaults go in order (lilac, then
  * rose). The initial on the mark tells twins apart where color can't.
+ *
+ * Dusty shades, so a mark never reads as one of the families it sits beside (lilac as iris's diaper, rose as heather's
+ * bottle, sand as bark's poop): in each palette every one is at least ΔE2000 15 from every family color and from the
+ * others, keeps its name's hue, and holds its initial (3:1 on white in light; 6.5:1 and 5:1 on the page in dark and
+ * Midnight). The names are stored and synced; only these shades may change.
  */
 const BABY_HUES = {
-  light: { lilac: '#8A6FCC', rose: '#D9789C', slate: '#5D6B78', sand: '#A8855C' },
-  dark: { lilac: '#B9A2F0', rose: '#F4A9C4', slate: '#C3CEDA', sand: '#D9B88E' },
-  midnight: { lilac: '#A493CC', rose: '#C98FA6', slate: '#A8A49A', sand: '#B59A78' },
+  light: { lilac: '#8F85B9', rose: '#B77F8D', slate: '#36555A', sand: '#9A8A61' },
+  dark: { lilac: '#A795AF', rose: '#FBD7DF', slate: '#8E9EA1', sand: '#E9DCBE' },
+  midnight: { lilac: '#877595', rose: '#BA616E', slate: '#6B8084', sand: '#8B7C41' },
 } as const;
 
 export type BabyHue = keyof (typeof BABY_HUES)['light'];

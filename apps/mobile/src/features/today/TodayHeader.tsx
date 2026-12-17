@@ -1,7 +1,8 @@
 // Today's header: menu, title and +, pinned above the scrolling page so they never leave the screen. The title says
 // hello at each new part of the day, with its sky in front (Greeting.tsx), and on a day worth a word a line under it;
 // a note about clocks (a new time zone, the baby on another clock) takes that line while it's there (ZoneNote.tsx).
-// Once the page scrolls under it, the title eases small and a hairline fades in.
+// Once the page scrolls under it, the title eases small, the line and the baby switcher under it fold away (no empty
+// band where they were) and a hairline fades in.
 import { View } from 'react-native';
 import { Press } from '../../ui/press';
 import Reanimated, {
@@ -10,6 +11,7 @@ import Reanimated, {
   type SharedValue,
   useAnimatedStyle,
   useDerivedValue,
+  useSharedValue,
   withSpring,
 } from 'react-native-reanimated';
 import { SPRINGS } from '../../ui/physics';
@@ -46,8 +48,12 @@ export function TodayHeader({
   const title = useAnimatedStyle(() => ({
     transform: [{ scale: interpolate(under.value, [0, 1], [1, SMALL]) }],
   }));
+  // The line and switcher's own height, measured where the fold can't squeeze it (they're laid out on their own, over
+  // it), so they fold to nothing rather than leave a blank band, and open back to their full height.
+  const below = useSharedValue(0);
   const switcher = useAnimatedStyle(() => ({
     opacity: interpolate(under.value, [0, 0.5], [1, 0], Extrapolation.CLAMP),
+    height: interpolate(under.value, [0, 1], [below.value, 0], Extrapolation.CLAMP),
   }));
 
   return (
@@ -84,9 +90,14 @@ export function TodayHeader({
               </Text>
             )}
           </Reanimated.View>
-          <Reanimated.View style={switcher}>
-            {zone ? <ZoneLine note={zone} /> : g.day && <DayLine line={g.day.line} />}
-            <BabySwitcher />
+          <Reanimated.View style={[{ overflow: 'hidden' }, switcher]}>
+            <View
+              style={{ position: 'absolute', top: 0, left: 0, right: 0 }}
+              onLayout={(e) => (below.value = e.nativeEvent.layout.height)}
+            >
+              {zone ? <ZoneLine note={zone} /> : g.day && <DayLine line={g.day.line} />}
+              <BabySwitcher />
+            </View>
           </Reanimated.View>
         </View>
         <Press
