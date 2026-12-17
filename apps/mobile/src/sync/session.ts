@@ -27,7 +27,7 @@ import { signInWithGoogle, signOutOfGoogle } from '../../modules/google-sign-in'
 import { setAuthor } from '../data/author';
 import { resetLog, store } from '../data/store';
 import { startSync, type SyncClient, type SyncStatus } from './client';
-import { GOOGLE_SERVER_CLIENT_ID, SERVER_URL } from './config';
+import { GOOGLE_SERVER_CLIENT_ID, OLD_SERVER, SERVER_URL } from './config';
 import { onPushToken, pushToken, type PushToken } from './pushToken';
 
 const KEY = 'sprig.session';
@@ -278,7 +278,8 @@ async function start() {
     const session = raw ? (JSON.parse(raw) as Partial<Saved>) : null;
     if (session?.server && session.token && session.user) {
       account = {
-        server: session.server,
+        // Sprig's server moved from its workers.dev address to api.sprigbaby.app (2.16.0); the old address is off.
+        server: session.server === OLD_SERVER ? SERVER_URL : session.server,
         token: session.token,
         user: session.user,
         label: session.label ?? session.user,
