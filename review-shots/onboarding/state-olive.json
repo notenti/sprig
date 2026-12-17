@@ -1,0 +1,96 @@
+{
+  "nonce": "8180c8c4-f6bf-4b15-aab7-89359eaf2706",
+  "action": "state",
+  "error": null,
+  "writtenAt": "2026-12-17T21:00:09.172Z",
+  "sharing": {
+    "user": null,
+    "label": null,
+    "household": null,
+    "status": "off",
+    "syncedAt": null,
+    "logFromAnotherHousehold": false
+  },
+  "settings": {
+    "unitSystem": "automatic",
+    "temperatureUnit": "automatic",
+    "timeFormat": "automatic",
+    "appearance": "system",
+    "midnightAtNight": true,
+    "midnightFrom": 1320,
+    "midnightTo": 360,
+    "rhythmOnDay": false,
+    "logRange": {
+      "last": 7
+    },
+    "babyId": null,
+    "together": true,
+    "reminders": {
+      "feed": {
+        "on": true,
+        "minutes": 180,
+        "lead": 0
+      },
+      "medicine": {
+        "on": false
+      },
+      "windDown": {
+        "on": false,
+        "minutes": 15
+      },
+      "custom": []
+    },
+    "medicineGaps": {},
+    "sleepTargets": {
+      "wakeUp": null,
+      "bedtime": null,
+      "naps": null
+    },
+    "babySleepTargets": {},
+    "shortcuts": [
+      "pump",
+      "tummyTime"
+    ],
+    "askDetails": {
+      "peeAmount": false,
+      "poopAmount": false,
+      "poopColor": false
+    },
+    "feeding": "bottles",
+    "welcomed": true,
+    "whoDidWhat": false,
+    "greeting": true,
+    "tips": {},
+    "homeZone": null,
+    "zoneSeen": null,
+    "zoneSince": null
+  },
+  "values": {
+    "babyName": "Olive",
+    "babyBirthDate": "2026-12-16",
+    "babySex": "girl",
+    "babyFace": "{\"v\":1,\"skin\":5,\"hair\":11,\"hairColor\":2,\"eyes\":1,\"brows\":2,\"nose\":1,\"mouth\":2,\"cheeks\":3,\"hat\":0,\"neck\":3,\"outfit\":13,\"bg\":7,\"width\":0.48,\"ears\":0.79,\"eyeGap\":0.27,\"eyeSize\":1}",
+    "doctorName": "Dr. Rivera",
+    "doctorPractice": null,
+    "doctorPhone": "5551234567",
+    "doctorAfterHours": null,
+    "doctorAddress": null,
+    "doctorWebsite": null,
+    "doctorNotes": null
+  },
+  "tables": {
+    "entries": {
+      "d3dda08e-3db2-432a-ab18-011c26c37811": {
+        "kind": "growth",
+        "at": 1797397200000,
+        "deleted": false,
+        "note": "",
+        "weightKG": 3.2885485934083882,
+        "lengthCM": 49.53,
+        "headCM": null,
+        "wellVisit": null,
+        "zone": "America/New_York"
+      }
+    }
+  }
+}
