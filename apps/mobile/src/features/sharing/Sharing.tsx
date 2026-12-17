@@ -82,7 +82,7 @@ export function Sharing({ code, join }: { code?: InviteCode; join?: boolean }) {
         code
           ? 'Join your partner with their code.'
           : joining
-            ? 'Enter the code your partner sent you.'
+            ? 'Scan the QR code on your partner’s phone, or enter its code.'
             : 'Start sharing, or join your partner.',
       ]
     : s.status === 'offline' && s.syncedAt
@@ -204,7 +204,7 @@ function SignIn({ code, joining }: { code?: InviteCode; joining: boolean }) {
                 ? 'Your partner starts sharing and sends you an invite.'
                 : 'One of you starts sharing and sends the other an invite.'}
             </Step>
-            <Step n={3}>Open the invite or enter its code, and you’re both in.</Step>
+            <Step n={3}>Scan its QR code, open its link or enter its code, and you’re both in.</Step>
           </View>
         </View>
       )}
@@ -333,11 +333,13 @@ function NoHousehold({
   if (joining)
     return (
       <View style={{ gap: SPACE.near }}>
-        {codeField}
-        <LineButton look={solidInk} disabled={!parsed} onPress={joinNow}>
-          <ButtonLabel title="Join" color={solid(c, c.ink).ink} center />
-        </LineButton>
-        <ScanInvite onCode={scanned} />
+        <ScanInvite onCode={scanned} solid={!code} />
+        <View style={{ flexDirection: 'row', alignItems: 'center', gap: SPACE.near }}>
+          <View style={{ flex: 1 }}>{codeField}</View>
+          <LineButton compact look={code ? solidInk : undefined} disabled={!parsed} onPress={joinNow}>
+            <ButtonLabel title="Join" color={code ? solid(c, c.ink).ink : undefined} />
+          </LineButton>
+        </View>
         <LineButton onPress={start} style={{ marginTop: SPACE.near }}>
           <ButtonLabel title="Start sharing instead" center />
         </LineButton>

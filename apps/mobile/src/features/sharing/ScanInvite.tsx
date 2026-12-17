@@ -5,7 +5,7 @@ import { CameraView, useCameraPermissions } from 'expo-camera';
 import { useRef, useState } from 'react';
 import { Linking, View } from 'react-native';
 import { ButtonLabel, LineButton } from '../../ui/components';
-import { CORNER, SPACE, Text } from '../../ui/theme';
+import { CORNER, solid, SPACE, Text, usePalette } from '../../ui/theme';
 import { Roll, Unfold } from '../../ui/unfold';
 
 /** The invite code in a scanned QR code: the last part of an invite link (`…/join/ABC-234`), or the code alone. */
@@ -14,7 +14,9 @@ export function scannedInvite(data: string): InviteCode | undefined {
   return parseInviteCode(match ? decodeURIComponent(match[1]) : data);
 }
 
-export function ScanInvite({ onCode }: { onCode: (code: InviteCode) => void }) {
+/** `solid`: scanning is the screen's main tap (came to join, no code typed yet). */
+export function ScanInvite({ onCode, solid: main }: { onCode: (code: InviteCode) => void; solid?: boolean }) {
+  const c = usePalette();
   const [open, setOpen] = useState(false);
   const [permission, ask] = useCameraPermissions();
   const [wrong, setWrong] = useState(false);
@@ -34,6 +36,7 @@ export function ScanInvite({ onCode }: { onCode: (code: InviteCode) => void }) {
   return (
     <View>
       <LineButton
+        look={main && !open ? { kind: 'solid', color: c.ink } : undefined}
         onPress={toggle}
         accessibilityLabel={open ? 'Stop scanning' : 'Scan QR code'}
         accessibilityState={{ expanded: open }}
@@ -42,7 +45,12 @@ export function ScanInvite({ onCode }: { onCode: (code: InviteCode) => void }) {
         <Roll
           index={open ? 1 : 0}
           items={[
-            <ButtonLabel key="scan" title="Scan QR code" center />,
+            <ButtonLabel
+              key="scan"
+              title="Scan QR code"
+              center
+              color={main && !open ? solid(c, c.ink).ink : undefined}
+            />,
             <ButtonLabel key="stop" title="Stop scanning" center />,
           ]}
         />
