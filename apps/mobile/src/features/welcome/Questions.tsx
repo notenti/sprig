@@ -466,7 +466,11 @@ export function Questions({
       page = (
         <Question
           {...q}
-          title={newborn ? `How big was ${who} at birth?` : `How big is ${who} now?`}
+          title={
+            newborn
+              ? `How big ${count > 1 ? 'were' : 'was'} ${who} at birth?`
+              : `How big ${count > 1 ? 'are' : 'is'} ${who} now?`
+          }
           sub="The first point on the growth charts. Fill in whatever you know."
           main={{ title: 'Next', onPress: next }}
           quiet={notNow}
@@ -1319,8 +1323,9 @@ function SwitchRow({
 }) {
   const c = usePalette();
   return (
-    <View
-      accessible
+    // The words flip it too, not only the switch.
+    <Press
+      onPress={() => onChange(!on)}
       accessibilityRole="switch"
       accessibilityLabel={say ?? title}
       accessibilityHint={sub}
@@ -1347,6 +1352,6 @@ function SwitchRow({
         )}
       </View>
       <Switch value={on} onValueChange={onChange} {...switchColors(c, on)} />
-    </View>
+    </Press>
   );
 }
