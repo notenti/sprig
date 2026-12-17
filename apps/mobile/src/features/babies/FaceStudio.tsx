@@ -175,8 +175,11 @@ function Flip({ part, at, onPick }: { part: FacePart; at: number; onPick: (value
 }
 
 /** Words for a choice, read by VoiceOver: "Hair: curls". */
-const say = (part: FacePart, i: number) =>
-  `${LABEL[part]}: ${FACE_PARTS[part][i].replace(/([A-Z])/g, ' $1').toLowerCase()}`;
+const WORDS: Record<string, string> = { vneck: 'V-neck', blushFreckles: 'blush and freckles' };
+const say = (part: FacePart, i: number) => {
+  const name: string = FACE_PARTS[part][i];
+  return `${LABEL[part]}: ${WORDS[name] ?? name.replace(/([A-Z])/g, ' $1').toLowerCase()}`;
+};
 
 /**
  * The parts, a tab at a time. `top` sits above the tabs (twins: New face and Done). A part picked here goes to

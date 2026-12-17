@@ -130,9 +130,11 @@ function Baby({ onBack }: { onBack: () => void }) {
   const [due, setDue] = useState<number | null>(null);
   // Each baby's face: made from a random number picked once for them here and the name as typed, so every letter gives
   // a new face, Backspace the last one, and no two Olives look alike. New face rolls again; parts picked by hand stay.
+  // Once a parent picks a part, the face stops following the name (it's theirs now): only New face changes it.
   const [salts] = useState(() => [faceSalt(), faceSalt(), faceSalt()]);
   const [rolls, setRolls] = useState([0, 0, 0]);
   const [kept, setKept] = useState<Partial<Face>[]>([{}, {}, {}]);
+  const [heldName, setHeldName] = useState<(string | null)[]>([null, null, null]);
   const [faceOpen, setFaceOpen] = useState<number | null>(null);
   const [studioOpen, setStudioOpen] = useState(false);
   // Where each baby's row sits in the scroll, so a name being typed or a face being changed is brought into view
@@ -151,12 +153,14 @@ function Baby({ onBack }: { onBack: () => void }) {
     );
   // One baby: any background. Twins and triplets: each keeps a color family of its own (see inFamily).
   const faces = [0, 1, 2].map((i) => {
-    const face = makeFace(`${salts[i]}|${names[i].trim()}#${rolls[i]}`, kept[i]);
+    const face = makeFace(`${salts[i]}|${(heldName[i] ?? names[i]).trim()}#${rolls[i]}`, kept[i]);
     return count === 1 ? face : inFamily(face, i, salts[0], kept[i]);
   });
   const roll = (i: number) => setRolls(rolls.map((r, j) => (j === i ? r + 1 : r)));
-  const pickPart = (i: number) => (part: FacePart, value: number) =>
+  const pickPart = (i: number) => (part: FacePart, value: number) => {
     setKept(kept.map((k, j) => (j === i ? withPick(faces[i], k, part, value) : k)));
+    if (heldName[i] === null) setHeldName(heldName.map((h, j) => (j === i ? names[i] : h)));
+  };
   // The further babies already added (Bring, then Back, then Done keeps twice): changed, never added again.
   const added = useRef<string[]>([]);
   // While typing a name, the buttons step aside so they never cover the field.
@@ -341,7 +345,7 @@ function Baby({ onBack }: { onBack: () => void }) {
                 <View style={{ flexDirection: 'row', alignItems: 'center', gap: SPACE.inset }}>
                   <FaceChip
                     face={faces[i]}
-                    name={names[i]}
+                    name={names[i].trim() || ORDER[i]}
                     open={faceOpen === i}
                     onPress={() => {
                       Keyboard.dismiss();
