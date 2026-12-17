@@ -147,14 +147,14 @@ function RunningActions(p: { onDone: () => void; doneHint: string; onDiscard: ()
     <View style={{ flexDirection: 'row', gap: SPACE.near }}>
       <LineButton
         look={{ kind: 'solid', color: c.ink }}
-        style={{ minHeight: 44, paddingHorizontal: SPACE.group, borderRadius: 10 }}
+        style={{ height: 44, paddingVertical: 0, paddingHorizontal: SPACE.group, borderRadius: 10 }}
         onPress={p.onDone}
         accessibilityHint={p.doneHint}
       >
         <ButtonLabel title="Done" glyph="check" color={solid(c, c.ink).ink} />
       </LineButton>
       <LineButton
-        style={{ minHeight: 44, width: 44, borderRadius: 10, alignItems: 'center' }}
+        style={{ height: 44, width: 44, paddingVertical: 0, borderRadius: 10, alignItems: 'center' }}
         onPress={p.onDiscard}
         accessibilityLabel={p.discardLabel}
       >
@@ -194,7 +194,7 @@ function NextSide({ lastFeed, onGone }: { lastFeed: FeedEntry; onGone: () => voi
   return (
     <LineButton
       look={{ kind: 'tinted', colors: [sideColor(c, side)] }}
-      style={{ minHeight: 44, paddingHorizontal: SPACE.group, borderRadius: 10 }}
+      style={{ height: 44, paddingVertical: 0, paddingHorizontal: SPACE.group, borderRadius: 10 }}
       onPress={swap}
       accessibilityLabel={`Next feed starts on ${sideName(side).toLowerCase()}`}
       accessibilityHint={`Switches the next feed to ${sideName(other(side)).toLowerCase()}`}
@@ -755,19 +755,27 @@ function BottleTile({ bottle }: { bottle: EventEntry }) {
             }}
           >
             <View style={{ flex: 1 }}>
-              <TimerFace glyph="bottle" title={title} seconds={seconds} ink={ink} size={28} />
-              {useBy && (
-                <Text
-                  variant="footnote"
-                  weight={600}
-                  figures
-                  color={ink}
-                  numberOfLines={1}
-                  style={{ opacity: c.night ? 1 : 0.85 }}
-                >
-                  {useBy}
-                </Text>
-              )}
+              <TimerFace
+                glyph="bottle"
+                title={title}
+                seconds={seconds}
+                ink={ink}
+                size={28}
+                aside={
+                  useBy && (
+                    <Text
+                      variant="footnote"
+                      weight={600}
+                      figures
+                      color={ink}
+                      numberOfLines={1}
+                      style={{ opacity: c.night ? 1 : 0.85 }}
+                    >
+                      {useBy}
+                    </Text>
+                  )
+                }
+              />
             </View>
             <Roll
               index={open ? 1 : 0}

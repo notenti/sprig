@@ -69,7 +69,7 @@ export function SleepSection(p: Props) {
       <View style={{ flexDirection: 'row', gap: SPACE.near }}>
         {p.resumed && (
           <LineButton
-            style={{ minHeight: 44, paddingHorizontal: SPACE.group, borderRadius: 10 }}
+            style={{ height: 44, paddingVertical: 0, paddingHorizontal: SPACE.group, borderRadius: 10 }}
             onPress={() => {
               haptic.undo();
               p.onUnresume();
@@ -81,7 +81,7 @@ export function SleepSection(p: Props) {
         )}
         <LineButton
           look={{ kind: 'solid', color: c.ink }}
-          style={{ minHeight: 44, paddingHorizontal: SPACE.group, borderRadius: 10 }}
+          style={{ height: 44, paddingVertical: 0, paddingHorizontal: SPACE.group, borderRadius: 10 }}
           onPress={woke}
           accessibilityLabel="Baby woke up"
           accessibilityHint={`Ends the sleep, started ${time(p.running.at)}`}
@@ -96,7 +96,7 @@ export function SleepSection(p: Props) {
       inline
     >
       <LineButton
-        style={{ minHeight: 44, paddingHorizontal: SPACE.group, borderRadius: 10 }}
+        style={{ height: 44, paddingVertical: 0, paddingHorizontal: SPACE.group, borderRadius: 10 }}
         onPress={() => {
           haptic.undo();
           p.onKeepSleeping();
@@ -292,7 +292,7 @@ export function sleepState(log: readonly Entry[], now: number) {
   } else {
     const nap = nextNap(log, now);
     if (nap && now <= nap.to) line = `Nap likely ${time(nap.from)}–${time(nap.to)}`;
-    else if (nap) line = `Usual nap time was ${time(nap.from)}–${time(nap.to)}`;
+    else if (nap) line = `Usually naps ${time(nap.from)}–${time(nap.to)}`;
     else line = last ? lastLine(last) : 'Not logged yet';
   }
   return { start, awake, line };
