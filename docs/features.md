@@ -14,7 +14,7 @@ The full tour of what Sprig does, screen by screen. The [README](../README.md) h
   notifications are asked for when it's turned on), what a diaper asks (newborns only), a sleep routine (from 4
   months), three things worth knowing (the Lock Screen, or for bottles only the widget; Midnight; Bedside) with
   **Bring your history** (keeps what's filled in and opens Settings › Import › From another app), and last, sharing
-  with a partner (sign in, then send the link or show a QR code their camera opens; **Not now**, or **Start
+  with a partner (sign in, then a QR code their camera opens, or send the link; a partner's phone gets everything logged on it, babies, size and pediatrician included, on its first sync; **Not now**, or **Start
   tracking** once sharing, goes to Today). The answers are kept as they change, so a phone closed partway through
   comes back to the same question. A phone that already has entries, a baby's details or an account never sees it. Afterwards, an empty Today has a one-line hint
   on how to log the first thing.
@@ -388,9 +388,11 @@ The full tour of what Sprig does, screen by screen. The [README](../README.md) h
   half an hour when the app is closed), and so does the Live Activity at its next update. Lock Screen
   widgets are drawn by iOS in its own tint, so they stay as they are.
 - **Sharing** (optional): Settings › Sharing says how it works in three steps, then signs in with Apple or
-  Google. **Start sharing** makes a household and goes straight on to the invite: a short code and **Send invite**,
-  which shares a link (`sprigbaby.app/join/ABC-234`) with the code beside it. Opening the link (or Welcome's
-  **Join my partner**) lands on the join step, the code already filled in after sign-in. Both phones log offline and sync when they can. When a shared baby has been out of step for
+  Google. **Start sharing** makes a household and goes straight on to the invite: a QR code of the join link
+  (`sprigbaby.app/join/ABC-234`), shown at once for a partner next to you, the short code under it, and **Send
+  link**, which shares the link with the code beside it. Opening the link, or scanning the QR code with the phone's
+  camera (or Welcome's **Join my partner**) lands on the join step, the code already filled in after sign-in. The join
+  step also has **Scan QR code**: the camera unfolds in place and the first invite it sees joins. Both phones log offline and sync when they can. When a shared baby has been out of step for
   over five minutes, Today says so under the clocks ("Not synced since 9:40"); Sharing shows the last sync.
   **Delete account** leaves the household (deleting it with its shared entries if no one else is in it), forgets
   the user on the server and signs out; everything stays on the phone. An Apple account confirms with Apple once more,

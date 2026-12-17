@@ -10,8 +10,8 @@ import { canSignInWithGoogle } from '../../../modules/google-sign-in';
 import { dateTime } from '../../data/format';
 import { SERVER_URL } from '../../sync/config';
 import { SITE_URL } from '../settings/about';
-import { Roll, Unfold } from '../../ui/unfold';
 import { QrCode } from './QrCode';
+import { ScanInvite } from './ScanInvite';
 import {
   createHousehold,
   createInvite,
@@ -311,7 +311,13 @@ function NoHousehold({
         onStarted(await createInvite());
       }),
     );
-  const joinNow = () => confirmReplace(replacesLog, () => attempt(() => joinHousehold(code)));
+  const joinWith = (typed: string) => confirmReplace(replacesLog, () => attempt(() => joinHousehold(typed)));
+  const joinNow = () => joinWith(code);
+  // A scanned invite joins at once: scanning it was the tap.
+  const scanned = (c: InviteCode) => {
+    setCode(formatInviteCode(c));
+    joinWith(c);
+  };
   const solidInk = { kind: 'solid', color: c.ink } as const;
   const codeField = (
     <TextField
@@ -331,6 +337,7 @@ function NoHousehold({
         <LineButton look={solidInk} disabled={!parsed} onPress={joinNow}>
           <ButtonLabel title="Join" color={solid(c, c.ink).ink} center />
         </LineButton>
+        <ScanInvite onCode={scanned} />
         <LineButton onPress={start} style={{ marginTop: SPACE.near }}>
           <ButtonLabel title="Start sharing instead" center />
         </LineButton>
@@ -342,8 +349,9 @@ function NoHousehold({
         <ButtonLabel title="Start sharing" color={solid(c, c.ink).ink} center />
       </LineButton>
       <Text variant="footnote" tone="secondary" style={{ paddingTop: SPACE.near }}>
-        Or join with your partner’s code:
+        Or join your partner: scan the QR code on their phone, or enter its code.
       </Text>
+      <ScanInvite onCode={scanned} />
       <View style={{ flexDirection: 'row', alignItems: 'center', gap: SPACE.near }}>
         <View style={{ flex: 1 }}>{codeField}</View>
         <LineButton compact disabled={!parsed} onPress={joinNow}>
@@ -375,7 +383,6 @@ function Household({
   linkIgnored: boolean;
 }) {
   const c = usePalette();
-  const [qr, setQr] = useState(false);
   const link = invite ? inviteLink(invite.code) : null;
   return (
     <View style={{ gap: SPACE.near }}>
@@ -386,18 +393,30 @@ function Household({
       )}
       {invite ? (
         <View style={{ gap: SPACE.near, paddingVertical: SPACE.near }}>
+          {link && (
+            <View style={{ alignItems: 'center', paddingBottom: SPACE.near }}>
+              <QrCode
+                value={link}
+                size={220}
+                label={`QR code of the invite link, code ${formatInviteCode(invite.code)}`}
+              />
+            </View>
+          )}
           <Text
             variant="largeTitle"
             weight={600}
             figures
             selectable
+            style={{ textAlign: 'center' }}
             accessibilityLabel={`Invite code ${[...invite.code].join(' ')}`}
           >
             {formatInviteCode(invite.code)}
           </Text>
-          <Text variant="footnote" tone="secondary">
-            Your partner opens the link, scans the code with their camera, or enters the code in Settings › Sharing. It
-            works once, for 48 hours.
+          <Text variant="footnote" tone="secondary" style={{ textAlign: 'center' }}>
+            {link
+              ? 'Your partner scans this with their phone’s camera, or you send them the link. Or they enter the code in Sprig.'
+              : 'Your partner enters the code in Sprig.'}{' '}
+            It works once, for 48 hours.
           </Text>
           <LineButton
             look={{ kind: 'solid', color: c.ink }}
@@ -405,33 +424,6 @@ function Household({
           >
             <ButtonLabel title="Send link" glyph="share" color={solid(c, c.ink).ink} center />
           </LineButton>
-          {link && (
-            <LineButton
-              onPress={() => setQr(!qr)}
-              accessibilityLabel={qr ? 'Hide QR code' : 'Show QR code'}
-              accessibilityState={{ expanded: qr }}
-              accessibilityHint="For your partner to scan with their phone’s camera"
-            >
-              <Roll
-                index={qr ? 1 : 0}
-                items={[
-                  <ButtonLabel key="show" title="Show QR code" center />,
-                  <ButtonLabel key="hide" title="Hide QR code" center />,
-                ]}
-              />
-            </LineButton>
-          )}
-          {link && (
-            <Unfold open={qr}>
-              <View style={{ alignItems: 'center', paddingTop: SPACE.group }}>
-                <QrCode
-                  value={link}
-                  size={220}
-                  label={`QR code of the invite link, code ${formatInviteCode(invite.code)}`}
-                />
-              </View>
-            </Unfold>
-          )}
         </View>
       ) : (
         <LineButton
