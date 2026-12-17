@@ -120,6 +120,7 @@ export default function Today() {
       }),
   ];
 
+  const [quietAtOpen] = useState(() => !!(t.active || t.sleep || t.runningBottle || t.timers.length || c.night));
   const reduce = useReduceMotion();
   const y = useSharedValue(0);
   const scrollY = useRef(0);
@@ -221,10 +222,10 @@ export default function Today() {
 
   // A fresh install starts on the Welcome (app/welcome.tsx); it sets `welcomed` before coming back.
   if (!settings.welcomed) return <Redirect href="/welcome" />;
-  // A phone that had Sprig before the last What's new goes through it once (app/whats-new.tsx): never while something
-  // runs or at Midnight, when a parent opened Sprig to log, not to look around.
-  const busy = !!(t.active || t.sleep || t.runningBottle || t.timers.length);
-  if (settings.whatsNew < WHATS_NEW && !busy && !c.night) return <Redirect href="/whats-new" />;
+  // A phone that had Sprig before the last What's new goes through it once (app/whats-new.tsx), decided as Today opens:
+  // not if something was running or it was Midnight (a parent there to log, not to look around), and not the moment a
+  // feed ends either, but the next time Sprig opens.
+  if (settings.whatsNew < WHATS_NEW && !quietAtOpen) return <Redirect href="/whats-new" />;
 
   // The header stays put; the page scrolls under it, never under the status bar. iOS adds the home
   // indicator's inset itself (contentInsetAdjustmentBehavior); Android draws edge to edge, so the
