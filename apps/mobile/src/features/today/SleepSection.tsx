@@ -18,7 +18,7 @@ import { ButtonLabel, LineButton, SectionHead, useNow } from '../../ui/component
 import { haptic } from '../../ui/haptics';
 import { pressedSolid, tint } from '../../ui/palette';
 import { Press } from '../../ui/press';
-import { Unfold } from '../../ui/unfold';
+import { Unfold, useHold } from '../../ui/unfold';
 import { Icon, solid, Text, TILE, TILE_H, usePalette, SPACE } from '../../ui/theme';
 import { EarlierPanel, TimerUnfold } from './Unfolds';
 
@@ -110,6 +110,8 @@ export function SleepSection(p: Props) {
     <SectionHead title="Sleep" sub={s.line} inline />
   );
 
+  // Touch and hold the running sleep, as on the old sleep card, opens the same panel as a tap (the hold's haptic says so).
+  const changeHold = useHold(() => setOpened((o) => (o === 'change' ? null : 'change')));
   const wash = { fill: c.wash, ink: c.ink };
   return (
     <View>
@@ -120,9 +122,10 @@ export function SleepSection(p: Props) {
             key="running"
             give="none"
             onPress={() => setOpened((o) => (o === 'change' ? null : 'change'))}
+            {...changeHold}
             accessibilityRole="button"
             accessibilityLabel={`${isNight(p.running.at) ? 'Night sleep' : 'Napping'}, ${duration(elapsed(p.running, now))}`}
-            accessibilityHint="Changes when it began, how it's going and where"
+            accessibilityHint="Tap or touch and hold to change when it began, how it's going and where"
             style={{
               flex: 2.2,
               height: TILE_H,
