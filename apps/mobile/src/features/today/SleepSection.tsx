@@ -8,7 +8,7 @@
 // ended (here, or by a feed or a diaper), the heading says how long for a few seconds, with Keep sleeping.
 import { useState } from 'react';
 import { Pressable, View } from 'react-native';
-import { useSharedValue } from 'react-native-reanimated';
+import { interpolateColor, useAnimatedStyle, useSharedValue } from 'react-native-reanimated';
 import { clock, duration, time } from '../../data/format';
 import { elapsed } from '../../data/model';
 import type { Entry, EventEntry } from '../../data/schema';
@@ -19,7 +19,7 @@ import { ButtonLabel, LineButton, SectionHead, useNow } from '../../ui/component
 import { haptic } from '../../ui/haptics';
 import { pressedSolid, tint } from '../../ui/palette';
 import { Press } from '../../ui/press';
-import { Box, JoinedTo, UnderPanel, useHold, useLinger } from '../../ui/unfold';
+import { Box, FoldGlyph, JoinedTo, Roll, UnderPanel, useHold, useLinger } from '../../ui/unfold';
 import { Icon, solid, Text, TILE, TILE_H, usePalette, SPACE } from '../../ui/theme';
 import { EarlierPanel, TimerUnfold } from './Unfolds';
 
@@ -133,9 +133,14 @@ export function SleepSection(p: Props) {
     joined === 'earlier' || (!joined && pressing === 'earlier') ? 'earlier' : joined || pressing ? 'clock' : null;
   const smallLeft = bigW + SPACE.near;
   const smallW = Math.max(0, row - smallLeft);
-  const half = { fill: tint(c.dusk), ink: c.night ? c.dusk : c.ink };
-  // The outline says it's live; where the clock's half grows out of it, the two are one tinted shape.
-  const outline = joinedAt === 'clock' ? 'transparent' : c.dusk;
+  // Its controls take the sleep's color, as Feed's half takes its side's.
+  const half = { fill: tint(c.dusk), ink: c.dusk };
+  // The outline says it's live; as the clock's half grows out of it, it fades on the frames the corners square off, so
+  // the two end as one tinted shape.
+  const clockJoined = joinedAt === 'clock';
+  const outline = useAnimatedStyle(() => ({
+    borderColor: interpolateColor(clockJoined ? growth.value : 0, [0, TILE], [c.dusk, c.dusk + '00']),
+  }));
 
   return (
     <View>
@@ -146,13 +151,10 @@ export function SleepSection(p: Props) {
             <View key="running" style={{ flex: 2.2 }} onLayout={(e) => setBigW(e.nativeEvent.layout.width)}>
               <JoinedTo growth={joinedAt === 'clock' ? growth : null}>
                 <Box
-                  style={{
-                    height: TILE_H,
-                    borderRadius: TILE,
-                    borderWidth: 2,
-                    borderColor: outline,
-                    backgroundColor: tint(c.dusk),
-                  }}
+                  style={[
+                    { height: TILE_H, borderRadius: TILE, borderWidth: 2, backgroundColor: tint(c.dusk) },
+                    outline,
+                  ]}
                 >
                   <Pressable
                     onPress={() => toggle('change')}
@@ -169,7 +171,14 @@ export function SleepSection(p: Props) {
                       paddingHorizontal: SPACE.group,
                     }}
                   >
-                    <Icon name="sleep" role="lead" text="title3" color={c.dusk} />
+                    {/* The moon rolls to the fold chevron while its half is open, as Feed's play does. */}
+                    <Roll
+                      index={opened === 'change' ? 1 : 0}
+                      items={[
+                        <Icon key="sleep" name="sleep" role="lead" text="title3" color={c.dusk} />,
+                        <FoldGlyph key="fold" role="lead" text="title3" color={c.dusk} />,
+                      ]}
+                    />
                     <View style={{ flexShrink: 1 }}>
                       <Text size={28} weight={600} figures color={c.dusk} numberOfLines={1}>
                         {clock(elapsed(p.running, now))}

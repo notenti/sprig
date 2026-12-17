@@ -210,7 +210,10 @@ export function JoinedTo({ growth, children }: { growth: SharedValue<number> | n
 }
 
 /** A tile's face. Joined to a half (`JoinedTo`), its bottom corners square off on the same frames as the half drops. */
-export function Box({ style, ...rest }: ViewProps) {
+export function Box({
+  style,
+  ...rest
+}: Omit<ViewProps, 'style'> & { style?: ComponentProps<typeof Reanimated.View>['style'] }) {
   const growth = useContext(Joined);
   const corners = useAnimatedStyle(() => {
     const k = growth ? cornerAt(growth.value) : TILE;
