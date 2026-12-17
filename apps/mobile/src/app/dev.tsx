@@ -10,6 +10,7 @@
 //   sprig://dev?do=crash                         throw while drawing, to show the crash screen
 //   sprig://dev?do=zone&seen=Europe/London[&home=…]  as if the phone last saw that zone: Today's new-zone note shows
 //   sprig://dev?do=greet[&part=evening]          play Today's greeting again (as morning, afternoon, evening or night)
+//   sprig://dev?do=whatsnew                      as a phone from before the last What's new: Today opens it
 //
 // Every action ends by writing the state file, with `nonce` echoed and `error` set if it failed, then goes to `to`
 // (a route such as /log; Today when absent).
@@ -17,7 +18,7 @@ import { File, Paths } from 'expo-file-system';
 import { router, useLocalSearchParams } from 'expo-router';
 import { useEffect } from 'react';
 import { greetAgain, type DayPart } from '../data/greeting';
-import { getSettings, resetSettings, updateSettings } from '../data/settings';
+import { getSettings, resetSettings, updateSettings, WHATS_NEW } from '../data/settings';
 import { resetLog, store } from '../data/store';
 import { createHousehold, sharingState, signInWithSession, signOut } from '../sync/session';
 
@@ -45,7 +46,7 @@ async function act(p: Params) {
     case 'signin':
       if (!p.server || !p.token) throw new Error('signin needs server and token');
       // Past the Welcome, as a parent who signed in would be.
-      updateSettings({ welcomed: true });
+      updateSettings({ whatsNew: WHATS_NEW, welcomed: true });
       return signInWithSession(p.server, p.token);
     case 'share':
       return createHousehold();
@@ -55,6 +56,9 @@ async function act(p: Params) {
       return;
     case 'zone':
       updateSettings({ zoneSeen: p.seen ?? 'Europe/London', ...(p.home ? { homeZone: p.home } : null) });
+      return;
+    case 'whatsnew':
+      updateSettings({ whatsNew: 0 });
       return;
     case 'greet':
       return greetAgain((p.part as DayPart | undefined) ?? null);

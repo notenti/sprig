@@ -703,7 +703,7 @@ function Names({
   );
 }
 
-function FaceStep({
+export function FaceStep({
   count,
   names,
   faces,
@@ -863,7 +863,7 @@ function Badge({ glyph, color, size = 44 }: { glyph: Glyph; color: string | null
   );
 }
 
-function FeedingStep({
+export function FeedingStep({
   feeding,
   onFeeding,
   pumping,

@@ -3,7 +3,7 @@
 import { parseInviteCode } from '@sprig/shared';
 import { router, useLocalSearchParams } from 'expo-router';
 import { useEffect, useState } from 'react';
-import { updateSettings, useSettings } from '../../data/settings';
+import { updateSettings, useSettings, WHATS_NEW } from '../../data/settings';
 import { useSharing } from '../../sync/session';
 import { Section } from '../../ui/components';
 import { Sharing } from '../../features/sharing/Sharing';
@@ -17,7 +17,7 @@ export default function SharingSettings() {
   // then Welcome is done and Back goes to Today.
   const [fromWelcome] = useState(() => !welcomed);
   useEffect(() => {
-    if (fromWelcome && household && !welcomed) updateSettings({ welcomed: true });
+    if (fromWelcome && household && !welcomed) updateSettings({ whatsNew: WHATS_NEW, welcomed: true });
   }, [fromWelcome, household, welcomed]);
   const toToday = () => {
     router.dismissAll();

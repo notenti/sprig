@@ -13,7 +13,7 @@ import { SPRINGS } from '../ui/physics';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useEntries } from '../data/log';
 import { Redirect, useFocusEffect } from 'expo-router';
-import { useSettings } from '../data/settings';
+import { useSettings, WHATS_NEW } from '../data/settings';
 import {
   activeFeed,
   dayCounts,
@@ -120,6 +120,7 @@ export default function Today() {
       }),
   ];
 
+  const [quietAtOpen] = useState(() => !!(t.active || t.sleep || t.runningBottle || t.timers.length || c.night));
   const reduce = useReduceMotion();
   const y = useSharedValue(0);
   const scrollY = useRef(0);
@@ -221,6 +222,10 @@ export default function Today() {
 
   // A fresh install starts on the Welcome (app/welcome.tsx); it sets `welcomed` before coming back.
   if (!settings.welcomed) return <Redirect href="/welcome" />;
+  // A phone that had Sprig before the last What's new goes through it once (app/whats-new.tsx), decided as Today opens:
+  // not if something was running or it was Midnight (a parent there to log, not to look around), and not the moment a
+  // feed ends either, but the next time Sprig opens.
+  if (settings.whatsNew < WHATS_NEW && !quietAtOpen) return <Redirect href="/whats-new" />;
 
   // The header stays put; the page scrolls under it, never under the status bar. iOS adds the home
   // indicator's inset itself (contentInsetAdjustmentBehavior); Android draws edge to edge, so the

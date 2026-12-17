@@ -6,7 +6,7 @@ import { Appearance, useColorScheme } from 'react-native';
 import { watchForeground } from '../data/away';
 import { currentBaby } from '../data/babies';
 import { entries } from '../data/log';
-import { getSettings, updateSettings, useSettings } from '../data/settings';
+import { getSettings, updateSettings, useSettings, WHATS_NEW } from '../data/settings';
 import { moveLocalGaps } from '../data/medicines';
 import { moveLocalReminders } from '../data/reminders';
 import { settleZones } from '../data/zone';
@@ -59,6 +59,8 @@ export default function RootLayout() {
         // Closed partway through Welcome's questions (which may already have kept the baby): back to them instead.
         const { welcomed, welcomeDraft } = getSettings();
         if (!fresh && !welcomed && !welcomeDraft) updateSettings({ welcomed: true });
+        // A fresh install meets all of it in Welcome, so What's new is only for a phone that had Sprig before.
+        if (fresh && !welcomed && getSettings().whatsNew < WHATS_NEW) updateSettings({ whatsNew: WHATS_NEW });
         setReady(true);
         SplashScreen.hideAsync().catch(() => undefined);
       });
@@ -89,6 +91,7 @@ export default function RootLayout() {
       >
         <Stack.Screen name="index" />
         <Stack.Screen name="welcome" options={{ gestureEnabled: false, animation: 'fade' }} />
+        <Stack.Screen name="whats-new" options={{ gestureEnabled: false, animation: 'fade' }} />
         <Stack.Screen name="log" />
         <Stack.Screen name="trends" />
         <Stack.Screen name="counted" />
