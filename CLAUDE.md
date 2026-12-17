@@ -6,7 +6,7 @@ pull against each other:
 
 1. **Simplicity.** A tired parent, one hand, 3 a.m. The common actions (start a feed, log a diaper)
    are one tap. Don't add a setting, screen or field when a good default will do. New log types go
-   in the + sheet, not as new permanent Today sections (Today is since-strip, Feed, Diaper (a diaper change, a sit on the potty or an accident, then what happened), Shortcuts, To do,
+   in the + sheet, not as new permanent Today sections (Today is since-strip, Feed, Diaper (a diaper change, a sit on the potty or an accident, then what happened), Sleep (a nap, bedtime or back to sleep), Shortcuts, To do,
    Today so far). Shortcuts is the parent's own: anything held in the + sheet, and empty until they add one.
 2. **Usability.** Big targets, clear state (what's running, which side is next, how long since the
    last feed), nothing that needs explaining. Every widget/Live Activity button says what it does.

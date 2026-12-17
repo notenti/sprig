@@ -26,7 +26,7 @@ Everything comes from `src/ui/palette.ts` and `src/ui/theme.tsx` (the iPhone wid
 | Aqua      | care and play: tummy time, bath (lighter than pine and rain) | `tide`      |
 
 Health (medicine, temperature, growth, vaccines, questions), actions, a running timer, navigation and settings
-are ink. A running sleep's card on Today stays ink, like every running timer. The keys `moss`, `berry` and `clay`
+are ink. A running tummy-time card on Today stays ink; a running sleep lives in Today's Sleep section, outlined in its blue, as a running feed is in Feed. The keys `moss`, `berry` and `clay`
 still exist so old call sites keep working, but they are ink; don't reach for them to add color.
 Iris is the act, rain and bark what came of it: Today's Diaper and Potty tiles, a dry diaper, a
 sit on the potty, the Diapers and In the potty counts. A pee or poop diaper still shows its pee or
@@ -76,6 +76,11 @@ before the next hairline (§4).
   "Since midnight"). The sub is a status line, not a description of the section.
 - The section's own controls sit on the heading row, right-aligned (Done and Discard while
   nursing). Don't float buttons over content.
+- Today's Feed, Diaper and Sleep put the status on the title's own line, at the right (`SectionHead inline`): titles
+  line up down the left, status down the right, and a control takes the status's place. Each line there has one job,
+  never repeated: the since strip says how long since (the past), the heading's status what's worth knowing next
+  ("Last one 18m, left then right", "Last poop 5h ago", "Nap likely 10:05–10:35"), and a big tile's second line why
+  that button or what it does ("Where you left off", "Then what was in it", "Awake 1h 50m").
 - Rounded containers are for things you tap or for one figure (tiles, badges). A list of rows is
   never boxed: rows are separated by hairlines.
 - Settings-like pages use `src/features/settings/Page.tsx`; sheets use

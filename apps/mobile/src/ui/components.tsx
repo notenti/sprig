@@ -123,13 +123,57 @@ export function SectionHead({
   title,
   sub,
   saved,
+  inline,
   children,
 }: {
   title: string;
   sub?: string;
   saved?: string | null;
+  /**
+   * The status on the title's own line, at the right (Today's Feed, Diaper and Sleep): titles line up down the left,
+   * what's worth knowing next down the right. The section's own controls, when it has them, take the status's place.
+   */
+  inline?: boolean;
   children?: ReactNode;
 }) {
+  if (inline)
+    return (
+      <View
+        style={{
+          flexDirection: 'row',
+          alignItems: 'center',
+          gap: SPACE.group,
+          minHeight: 44,
+          marginBottom: SPACE.inset,
+        }}
+      >
+        <Text variant="title2" weight={700} accessibilityRole="header" numberOfLines={1}>
+          {title}
+        </Text>
+        <View style={{ flex: 1, flexDirection: 'row', alignItems: 'center', justifyContent: 'flex-end' }}>
+          {children ??
+            (sub && (
+              <>
+                <SavedMark saved={saved ?? null} />
+                <Swap value={sub} fit>
+                  {(line) => (
+                    // A one-off tip may take two lines; a status takes one.
+                    <Text
+                      variant="subheadline"
+                      tone="secondary"
+                      figures
+                      numberOfLines={2}
+                      style={{ textAlign: 'right' }}
+                    >
+                      {line}
+                    </Text>
+                  )}
+                </Swap>
+              </>
+            ))}
+        </View>
+      </View>
+    );
   return (
     <View
       style={{
@@ -220,6 +264,7 @@ export function Swap({
   value,
   still,
   spring = SPRINGS.digit,
+  fit,
   children,
 }: {
   value: string;
@@ -227,6 +272,8 @@ export function Swap({
   still?: boolean;
   /** The roll's spring: `digit` unless something calmer is wanted (Today's greeting rolls on `arrive`). */
   spring?: (typeof SPRINGS)[keyof typeof SPRINGS];
+  /** As wide as its words, not the whole row: for a line set at the right of its row. */
+  fit?: boolean;
   children: (line: string) => ReactNode;
 }) {
   const reduce = useReduceMotion() || !!still;
@@ -246,7 +293,7 @@ export function Swap({
     transform: [{ translateY: line.value > 0 ? (faces.k - pos.value) * line.value : 0 }],
   }));
   return (
-    <View style={{ flex: 1, overflow: 'hidden' }}>
+    <View style={fit ? { flexShrink: 1, overflow: 'hidden' } : { flex: 1, overflow: 'hidden' }}>
       <Reanimated.View style={curStyle} onLayout={(e) => line.set(e.nativeEvent.layout.height)}>
         {children(faces.cur)}
       </Reanimated.View>
