@@ -269,14 +269,14 @@ export default function Today() {
             <SyncNote />
             <Hairline />
             {part(
-              <View style={{ paddingVertical: SPACE.section }}>
+              <View style={{ paddingVertical: SPACE.group }}>
                 <TogetherFeed key={twinsKey} babies={together} />
               </View>,
               `feed-${twinsKey}`,
             )}
             <Hairline />
             {part(
-              <View style={{ paddingVertical: SPACE.section }}>
+              <View style={{ paddingVertical: SPACE.group }}>
                 <TogetherDiaper babies={together} />
               </View>,
               `diaper-${twinsKey}`,
@@ -321,7 +321,7 @@ export default function Today() {
             {/* Each section under its heading, with a hairline above it. */}
             <Hairline />
             {part(
-              <View style={{ paddingVertical: SPACE.section }}>
+              <View style={{ paddingVertical: SPACE.group }}>
                 <FeedSection
                   feed={t.active}
                   lastFeed={t.lastFeed}
@@ -332,13 +332,13 @@ export default function Today() {
             )}
             <Hairline />
             {part(
-              <View style={{ paddingVertical: SPACE.section }}>
+              <View style={{ paddingVertical: SPACE.group }}>
                 <ToiletSection log={log} lead={t.toilet.lead} training={t.toilet.training} last={t.toilet.last} />
               </View>,
             )}
             <Hairline />
             {part(
-              <View style={{ paddingVertical: SPACE.section }}>
+              <View style={{ paddingVertical: SPACE.group }}>
                 <SleepSection
                   log={log}
                   running={t.sleep}

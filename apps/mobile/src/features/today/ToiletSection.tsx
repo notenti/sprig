@@ -42,13 +42,13 @@ import type { Palette } from '../../ui/palette';
 import { BELT_GAP as GAP, type BeltSpec, beltWidths, Moving, useBelt } from '../../ui/belt';
 import type { Glyph } from '../../ui/glyphs';
 import { light, tint } from '../../ui/palette';
-import { Icon, POOP_SWATCH, solid, Text, TILE, usePalette, useReduceMotion, SPACE } from '../../ui/theme';
+import { Icon, POOP_SWATCH, solid, Text, TILE, TILE_H, usePalette, useReduceMotion, SPACE } from '../../ui/theme';
 import { editEntry } from '../EntryRow';
 import { entryTime } from '../../data/zone';
 
 // The acts and the results are one height, Pee and Poop's (the big tap tiles'), so flipping between them never
 // moves anything under the row. Details share that height between their lanes, and a little more.
-const ROW_H = 96;
+const ROW_H = TILE_H;
 /** How long the heading offers Edit for the entry just logged. */
 const EDIT_MS = 30_000;
 /** How long the details wait for a pick before the row goes back on its own; each pick starts it again. */
@@ -122,7 +122,7 @@ const detailTiles = (f: Field): Tile[] =>
 /** Each lane's tiles, top to bottom. */
 const lanesOf = (s: Shown, r: Row): Tile[][] =>
   s.kind === 'acts' ? [actTiles(r)] : s.kind === 'results' ? [resultTiles(s.act)] : s.fields.map(detailTiles);
-/** A lane's height: one row of tiles is the big tiles' 96; two or three detail lanes share a little more. */
+/** A lane's height: one row of tiles is the big tiles' height; two or three detail lanes share a little more. */
 const laneH = (s: Shown) => (s.kind !== 'details' || s.fields.length === 1 ? ROW_H : s.fields.length === 2 ? 72 : 60);
 
 const widths = (tiles: Tile[], width: number) =>

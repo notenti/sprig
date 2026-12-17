@@ -39,7 +39,18 @@ import { ButtonLabel, LineButton, SectionHead, useNow } from '../../ui/component
 import { CountdownRing } from '../../ui/countdown';
 import { haptic } from '../../ui/haptics';
 import { tint } from '../../ui/palette';
-import { Icon, sideColor, solid, Text, TILE, usePalette, useReduceMotion, type Glyph, SPACE } from '../../ui/theme';
+import {
+  Icon,
+  sideColor,
+  solid,
+  Text,
+  TILE,
+  TILE_H,
+  usePalette,
+  useReduceMotion,
+  type Glyph,
+  SPACE,
+} from '../../ui/theme';
 import type { Palette } from '../../ui/palette';
 import { TimerFace } from './TimerFace';
 import { EarlierPanel, StartedRuler, type Pick } from './Unfolds';
@@ -210,7 +221,6 @@ function start(side: Side) {
 // the tile now running.
 
 // Idle and nursing are one height, the big tap tiles', so starting or finishing a feed never moves anything under it.
-const TILE_H = 96;
 const SIDES: Side[] = ['left', 'right'];
 
 type Mode = 'idle' | 'active';
@@ -660,10 +670,10 @@ function TileFace({
         flexDirection: 'row',
         alignItems: 'center',
         paddingHorizontal: SPACE.group,
-        paddingVertical: SPACE.inset,
+        paddingVertical: SPACE.near,
       }}
     >
-      <TimerFace glyph="nursing" title={sideName(side)} seconds={seconds} ink={ink} />
+      <TimerFace glyph="nursing" title={sideName(side)} seconds={seconds} ink={ink} size={28} />
       <View style={{ opacity: open ? 1 : 0.8 }}>
         <Glyphs names={[glyph, 'fold']} index={open ? 1 : 0} role="solo" text="footnote" color={ink} />
       </View>
@@ -741,11 +751,11 @@ function BottleTile({ bottle }: { bottle: EventEntry }) {
               flexDirection: 'row',
               alignItems: 'center',
               paddingHorizontal: SPACE.group,
-              paddingVertical: SPACE.inset,
+              paddingVertical: SPACE.near,
             }}
           >
             <View style={{ flex: 1 }}>
-              <TimerFace glyph="bottle" title={title} seconds={seconds} ink={ink} />
+              <TimerFace glyph="bottle" title={title} seconds={seconds} ink={ink} size={28} />
               {useBy && (
                 <Text
                   variant="footnote"

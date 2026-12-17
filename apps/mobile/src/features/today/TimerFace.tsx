@@ -12,11 +12,14 @@ export function TimerFace({
   title,
   seconds,
   ink,
+  size = 32,
 }: {
   glyph: Glyph;
   title: string;
   seconds: number;
   ink: string;
+  /** The clock's size: 28 inside Today's slimmer tiles. */
+  size?: number;
 }) {
   return (
     <View style={{ flex: 1, gap: SPACE.part }}>
@@ -26,7 +29,7 @@ export function TimerFace({
           {title}
         </Text>
       </View>
-      <Rolling value={clock(seconds)} n={seconds} ticking size={32} weight={600} figures color={ink} fit />
+      <Rolling value={clock(seconds)} n={seconds} ticking size={size} weight={600} figures color={ink} fit />
     </View>
   );
 }

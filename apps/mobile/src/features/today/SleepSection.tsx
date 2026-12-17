@@ -19,11 +19,10 @@ import { haptic } from '../../ui/haptics';
 import { pressedSolid, tint } from '../../ui/palette';
 import { Press } from '../../ui/press';
 import { Unfold } from '../../ui/unfold';
-import { Icon, solid, Text, TILE, usePalette, SPACE } from '../../ui/theme';
+import { Icon, solid, Text, TILE, TILE_H, usePalette, SPACE } from '../../ui/theme';
 import { EarlierPanel, TimerUnfold } from './Unfolds';
 
 /** The big tap tiles' height, as Feed's and Diaper's. */
-const TILE_H = 96;
 /** How long ago a night sleep can have ended and still make this "back to sleep" rather than bedtime. */
 const NIGHT_WAKING_MS = 4 * 3600_000;
 /** How far back to look for tonight's bedtime. */

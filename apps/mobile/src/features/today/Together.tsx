@@ -37,7 +37,7 @@ import { DiaperGlyph, Hairline, LineButton, SectionHead, useNow } from '../../ui
 import { haptic } from '../../ui/haptics';
 import { Press } from '../../ui/press';
 import { PRESS_SCALE } from '../../ui/physics';
-import { Icon, sideColor, solid, Text, TILE, usePalette, SPACE } from '../../ui/theme';
+import { Icon, sideColor, solid, Text, TILE, TILE_H, usePalette, SPACE } from '../../ui/theme';
 import { tint } from '../../ui/palette';
 import { BabyMark } from '../babies/BabyMark';
 import { babyTitle } from '../babies/BabySwitcher';
@@ -410,7 +410,7 @@ function StartTile({ baby, title, side }: { baby: Baby; title: string; side: Sid
       accessibilityLabel={`Start ${title} on the ${side}`}
       style={{
         flex: 1,
-        minHeight: 96,
+        minHeight: TILE_H,
         borderRadius: TILE,
         padding: SPACE.inset,
         flexDirection: 'row',
@@ -725,7 +725,7 @@ function DiaperTile({
       accessibilityLabel={`${label} for ${who}`}
       style={{
         flex: 1,
-        minHeight: 96,
+        minHeight: TILE_H,
         borderRadius: TILE,
         alignItems: 'center',
         justifyContent: 'center',

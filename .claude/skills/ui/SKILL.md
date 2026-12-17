@@ -139,7 +139,7 @@ is chosen by how closely the two things it separates belong together.
   space back is a token too (`-SPACE.screen` to run a strip to the screen's edge).
 - **Dense isn't a reason for odd numbers.** Something denser steps down the scale (a compact control uses `near` where
   the full one uses `inset`); it never goes to 6 or 10.
-- **Not space:** sizes (a 44 pt target, a 96 pt tile, a badge), corners (`TILE`, `CORNER`) and the marks inside a
+- **Not space:** sizes (a 44 pt target, a `TILE_H` tile, a badge), corners (`TILE`, `CORNER`) and the marks inside a
   drawing, which follow the drawing's own grid (the sides bar's 2 pt seams, the since strip's tiny bar chart, a
   glyph's parts in the `icons` skill). A line that lays out a drawing says so with a `/* drawn: … */` comment.
 - **Everywhere Sprig draws.** The same scale runs through all of it:
@@ -161,7 +161,8 @@ kind of relationship needs it, and say which in `space.ts`.
 
 - Corner `TILE` (16) for tiles, `CORNER` (10) for ordinary buttons and segmented tracks, a full
   circle for badges. Tiles in a row are `SPACE.near` (8) apart.
-- Big tap tiles are at least 96 pt tall (the Feed block's, Pee and Poop); a secondary bar is
+- Today's big tap tiles are `TILE_H` (76 pt: Feed, Diaper, Sleep), and their sections sit `SPACE.group` from the
+  hairlines, so three stack without the top feeling heavy; a secondary bar is
   52 pt (Both); nothing tappable is under 44 × 44.
 - A tile's label: glyph (`role="solo"` or `"lead"`) plus a short word, `title3` weight 600 for
   a big tile, `body` 600 for a bar.
@@ -315,7 +316,7 @@ words and Midnight:
 2. Is there at most one solid per thing, and is it the tap people make most?
 3. Sections: hairline with `section` either side, `SectionHead` with a status sub, controls on the heading row?
 4. Every space a `SPACE` token, chosen by how closely the two things belong together, smaller inside than around?
-5. Targets 44 pt or more; main tiles 96 pt; corners `TILE`/`CORNER`?
+5. Targets 44 pt or more; main tiles `TILE_H`; corners `TILE`/`CORNER`?
 6. Rows: badge, title, detail, time on the right, hairlines between?
 7. Only palette keys, `Text` variants and `Icon` glyphs; no hex, emoji or system icons?
 8. Looked at in light, dark and Midnight, on iPhone and Android?
