@@ -1,12 +1,23 @@
 // One question of Welcome's walk-through (src/features/welcome/Questions.tsx): Back and how far along it is, a large
 // question, what answers it, and at the foot the main button with a quiet way past it. The foot sits on the keyboard
-// (Welcome avoids it), so a name being typed is never under it.
-import { type ReactNode } from 'react';
-import { ScrollView, StyleSheet, View } from 'react-native';
+// (Welcome avoids it), so a name being typed is never under it; the quiet way past steps aside while it's up, and the
+// field being typed in is scrolled into the room that's left (`useReveal`).
+import { createContext, useCallback, useContext, type ComponentRef, useEffect, useRef, type ReactNode } from 'react';
+import {
+  Keyboard,
+  ScrollView,
+  StyleSheet,
+  TextInput,
+  View,
+  type NativeScrollEvent,
+  type NativeSyntheticEvent,
+} from 'react-native';
 import { HeaderIcon, useHeaderDivider } from '../timeline/Clock';
 import { LineButton } from '../../ui/components';
+import { useKeyboardUp } from '../../ui/keyboard';
 import { Press } from '../../ui/press';
 import { type Glyph } from '../../ui/glyphs';
+import { pressedSolid } from '../../ui/palette';
 import { Icon, solid, SPACE, Text, usePalette } from '../../ui/theme';
 
 /** How far along the questions are: a short line per question, the ones done in ink. */
@@ -20,7 +31,15 @@ function Progress({ at, of }: { at: number; of: number }) {
       style={{ flex: 1, flexDirection: 'row', gap: SPACE.part }}
     >
       {Array.from({ length: of }, (_, i) => (
-        <View key={i} style={{ flex: 1, height: 4, borderRadius: 2, backgroundColor: i <= at ? c.ink : c.hairline }} />
+        <View
+          key={i}
+          style={{
+            flex: 1,
+            height: 4,
+            borderRadius: 2,
+            backgroundColor: i <= at ? c.ink : c.hairline,
+          }}
+        />
       ))}
     </View>
   );
@@ -31,7 +50,14 @@ export function Big({ title, glyph, color }: { title: string; glyph?: Glyph; col
   const c = usePalette();
   const ink = color ?? c.ink;
   return (
-    <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: SPACE.near }}>
+    <View
+      style={{
+        flexDirection: 'row',
+        alignItems: 'center',
+        justifyContent: 'center',
+        gap: SPACE.near,
+      }}
+    >
       {glyph && <Icon name={glyph} text="body" color={ink} />}
       <Text variant="body" weight={600} color={ink}>
         {title}
@@ -49,7 +75,12 @@ export function Quiet({ title, onPress, hint }: { title: string; onPress: () => 
       accessibilityRole="button"
       accessibilityHint={hint}
       fill={{ rest: `${c.wash}00`, pressed: c.wash }}
-      style={{ minHeight: 48, borderRadius: 24, alignItems: 'center', justifyContent: 'center' }}
+      style={{
+        minHeight: 48,
+        borderRadius: 24,
+        alignItems: 'center',
+        justifyContent: 'center',
+      }}
     >
       <Text variant="body" weight={600} tone="secondary">
         {title}
@@ -57,6 +88,11 @@ export function Quiet({ title, onPress, hint }: { title: string; onPress: () => 
     </Press>
   );
 }
+
+const Reveal = createContext<() => void>(() => undefined);
+
+/** For a field's onFocus: scrolls it into what's left above the keyboard once that's settled. */
+export const useReveal = () => useContext(Reveal);
 
 export function Question({
   at,
@@ -82,6 +118,37 @@ export function Question({
 }) {
   const c = usePalette();
   const { divider, scrollProps } = useHeaderDivider();
+  const keyboard = useKeyboardUp();
+  const scroller = useRef<ComponentRef<typeof ScrollView>>(null);
+  const offset = useRef(0);
+  const reveal = useCallback(() => {
+    // After the keyboard and Welcome's room for it have settled.
+    setTimeout(() => {
+      const field = TextInput.State.currentlyFocusedInput();
+      const view = scroller.current;
+      if (!field || !view) return;
+      view.measureInWindow((_x, top, _w, height) =>
+        field.measureInWindow((_fx, y, _fw, h) => {
+          const below = y + h + SPACE.group - (top + height);
+          const above = top + SPACE.near - y;
+          if (below > 0) view.scrollTo({ y: offset.current + below, animated: true });
+          else if (above > 0)
+            view.scrollTo({
+              y: Math.max(0, offset.current - above),
+              animated: true,
+            });
+        }),
+      );
+    }, 300);
+  }, []);
+  useEffect(() => {
+    const sub = Keyboard.addListener('keyboardDidShow', reveal);
+    return () => sub.remove();
+  }, [reveal]);
+  const onScroll = (e: NativeSyntheticEvent<NativeScrollEvent>) => {
+    offset.current = e.nativeEvent.contentOffset.y;
+    scrollProps.onScroll(e);
+  };
   const body = (
     <>
       <Text variant="largeTitle" weight={700} accessibilityRole="header" style={{ paddingTop: SPACE.group }}>
@@ -97,7 +164,14 @@ export function Question({
   );
   return (
     <>
-      <View style={{ flexDirection: 'row', alignItems: 'center', gap: SPACE.inset, paddingBottom: SPACE.near }}>
+      <View
+        style={{
+          flexDirection: 'row',
+          alignItems: 'center',
+          gap: SPACE.inset,
+          paddingBottom: SPACE.near,
+        }}
+      >
         <HeaderIcon glyph="back" label="Back" onPress={onBack} />
         <Progress at={at} of={of} />
         <View style={{ width: 44 }} />
@@ -116,12 +190,16 @@ export function Question({
       </View>
       {scroll ? (
         <ScrollView
+          ref={scroller}
           keyboardShouldPersistTaps="handled"
           style={{ flex: 1 }}
-          contentContainerStyle={{ paddingBottom: SPACE.apart }}
+          contentContainerStyle={{
+            paddingBottom: keyboard ? SPACE.group : SPACE.apart,
+          }}
           {...scrollProps}
+          onScroll={onScroll}
         >
-          {body}
+          <Reveal.Provider value={reveal}>{body}</Reveal.Provider>
         </ScrollView>
       ) : (
         <View style={{ flex: 1 }}>{body}</View>
@@ -137,7 +215,7 @@ export function Question({
             <Big title={main.title} color={main.disabled ? c.tertiary : solid(c, c.ink).ink} />
           </LineButton>
         )}
-        {quiet && <Quiet {...quiet} />}
+        {quiet && !keyboard && <Quiet {...quiet} />}
       </View>
     </>
   );
@@ -158,13 +236,18 @@ export function Answer({
   onPress: () => void;
 }) {
   const c = usePalette();
+  // Picked is solid in ink, as a picked chip is (`Choices`); the rest sit on the wash.
+  const picked = solid(c, c.ink);
   return (
     <Press
       onPress={onPress}
       accessibilityRole="radio"
       accessibilityState={{ selected: !!on }}
       accessibilityLabel={sub ? `${title}, ${sub}` : title}
-      fill={{ rest: on ? c.paper : c.wash, pressed: c.hairline }}
+      fill={{
+        rest: on ? picked.fill : c.wash,
+        pressed: on ? pressedSolid(c, c.ink) : c.hairline,
+      }}
       style={{
         flexDirection: 'row',
         alignItems: 'center',
@@ -173,18 +256,16 @@ export function Answer({
         paddingHorizontal: SPACE.group,
         paddingVertical: SPACE.inset,
         borderRadius: 18,
-        borderWidth: 2,
-        borderColor: on ? c.ink : 'transparent',
         marginBottom: SPACE.inset,
       }}
     >
       {lead}
       <View style={{ flex: 1, gap: SPACE.part }}>
-        <Text variant="body" weight={600}>
+        <Text variant="body" weight={600} color={on ? picked.ink : undefined}>
           {title}
         </Text>
         {sub && (
-          <Text variant="footnote" tone="secondary">
+          <Text variant="footnote" tone={on ? undefined : 'secondary'} color={on ? picked.ink : undefined}>
             {sub}
           </Text>
         )}

@@ -11,6 +11,7 @@ import { getSettings, updateSettings } from '../data/settings';
 import { Big } from '../features/welcome/Question';
 import { Questions } from '../features/welcome/Questions';
 import { Turn } from '../ui/arrive';
+import { useKeyboardUp } from '../ui/keyboard';
 import { LineButton } from '../ui/components';
 import { solid, Text, usePalette, SPACE } from '../ui/theme';
 
@@ -20,14 +21,17 @@ const MARK = {
 };
 
 const finish = () => {
-  updateSettings({ welcomed: true });
+  updateSettings({ welcomed: true, welcomeDraft: null });
   router.replace('/');
 };
 
 export default function Welcome() {
   const c = usePalette();
   const insets = useSafeAreaInsets();
-  const [step, setStep] = useState<'choose' | 'baby'>('choose');
+  // Back on the questions after a relaunch partway through them (`welcomeDraft`).
+  const [step, setStep] = useState<'choose' | 'baby'>(() => (getSettings().welcomeDraft ? 'baby' : 'choose'));
+  // With the keyboard up the foot sits right on it: the home indicator's room is under the keyboard.
+  const keyboard = useKeyboardUp();
 
   // Swiped back from Sharing after joining there: Welcome is done, so go on to Today.
   useFocusEffect(
@@ -45,7 +49,7 @@ export default function Welcome() {
         style={{
           flex: 1,
           paddingTop: insets.top + SPACE.near,
-          paddingBottom: insets.bottom + SPACE.group,
+          paddingBottom: keyboard ? SPACE.near : insets.bottom + SPACE.group,
           paddingHorizontal: SPACE.screen,
         }}
       >
@@ -55,7 +59,10 @@ export default function Welcome() {
             <Choose onNew={() => setStep('baby')} />
           ) : (
             <Questions
-              onBack={() => setStep('choose')}
+              onBack={() => {
+                updateSettings({ welcomeDraft: null });
+                setStep('choose');
+              }}
               onDone={finish}
               onBring={() => router.push('/settings/bring')}
             />
@@ -73,7 +80,14 @@ function Choose({ onNew }: { onNew: () => void }) {
   const join = () => router.push({ pathname: '/settings/sharing', params: { join: '1' } });
   return (
     <>
-      <View style={{ flex: 1, justifyContent: 'center', alignItems: 'center', gap: SPACE.inset }}>
+      <View
+        style={{
+          flex: 1,
+          justifyContent: 'center',
+          alignItems: 'center',
+          gap: SPACE.inset,
+        }}
+      >
         <Image
           source={scheme === 'dark' ? MARK.dark : MARK.light}
           style={{ width: 112, height: 112 }}

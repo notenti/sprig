@@ -12,10 +12,11 @@ The full tour of what Sprig does, screen by screen. The [README](../README.md) h
   and sex for the growth charts' curves (or Prefer not to say), the pediatrician (name, practice, phone, after-hours
   phone, address), what else they do most days (Today's Shortcuts), a feed reminder (every 2 to 4 hours, 3 suggested;
   notifications are asked for when it's turned on), what a diaper asks (newborns only), a sleep routine (from 4
-  months), three things that help at night (the Lock Screen, Midnight, Bedside), and last, sharing with a partner
-  (sign in, then send the link or show a QR code their camera opens). **Start tracking** goes to Today; **Bring your
-  history from another app** keeps what's filled in and opens Settings › Import › From another app. A phone that
-  already has entries, a baby's details or an account never sees it. Afterwards, an empty Today has a one-line hint
+  months), three things worth knowing (the Lock Screen, or for bottles only the widget; Midnight; Bedside) with
+  **Bring your history** (keeps what's filled in and opens Settings › Import › From another app), and last, sharing
+  with a partner (sign in, then send the link or show a QR code their camera opens; **Not now**, or **Start
+  tracking** once sharing, goes to Today). The answers are kept as they change, so a phone closed partway through
+  comes back to the same question. A phone that already has entries, a baby's details or an account never sees it. Afterwards, an empty Today has a one-line hint
   on how to log the first thing.
 - **Today** answers three things: how long since the last feed and the last diaper, each with when it
   was (or, with the feed reminder on, when the next is due), the side to start next, and which kind the

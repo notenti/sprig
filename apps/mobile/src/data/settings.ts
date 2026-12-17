@@ -78,6 +78,8 @@ export type Settings = {
   feeding: Feeding;
   /** The first-launch Welcome is done (app/welcome.tsx), or this phone had a log before it existed. */
   welcomed: boolean;
+  /** Welcome's answers so far, while its questions are under way: a relaunch picks up there (features/welcome). */
+  welcomeDraft: Record<string, unknown> | null;
   /** History's Range shows night feeds and diaper changes by who logged them (data/who.ts). Off unless turned on. */
   whoDidWhat: boolean;
   /** Today's title says hello at each new part of the day, with its sky (features/today/Greeting.tsx). On unless turned off. */
@@ -119,6 +121,7 @@ const DEFAULTS: Settings = {
   askDetails: { peeAmount: false, poopAmount: false, poopColor: false },
   feeding: 'both',
   welcomed: false,
+  welcomeDraft: null,
   whoDidWhat: false,
   greeting: true,
   tips: {},

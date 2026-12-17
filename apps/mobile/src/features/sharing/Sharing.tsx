@@ -198,13 +198,13 @@ function SignIn({ code, joining }: { code?: InviteCode; joining: boolean }) {
         <View>
           <SectionHead title="How it works" />
           <View style={{ gap: SPACE.near }}>
-            <Step n={1}>You each sign in with Apple or Google. Sprig doesn’t keep your name or email.</Step>
+            <Step n={1}>You each sign in with {PROVIDERS}. Sprig doesn’t keep your name or email.</Step>
             <Step n={2}>
               {joining
                 ? 'Your partner starts sharing and sends you an invite.'
                 : 'One of you starts sharing and sends the other an invite.'}
             </Step>
-            <Step n={3}>Open the invite or enter its code, and you both see the same baby.</Step>
+            <Step n={3}>Open the invite or enter its code, and you’re both in.</Step>
           </View>
         </View>
       )}
@@ -216,6 +216,9 @@ function SignIn({ code, joining }: { code?: InviteCode; joining: boolean }) {
     </View>
   );
 }
+
+/** The accounts this phone can sign in with, as How it works names them. */
+const PROVIDERS = Platform.OS === 'ios' ? (canSignInWithGoogle ? 'Apple or Google' : 'Apple') : 'Google';
 
 function SignInButtons() {
   const dark = useColorScheme() === 'dark';
@@ -405,6 +408,7 @@ function Household({
           {link && (
             <LineButton
               onPress={() => setQr(!qr)}
+              accessibilityLabel={qr ? 'Hide QR code' : 'Show QR code'}
               accessibilityState={{ expanded: qr }}
               accessibilityHint="For your partner to scan with their phone’s camera"
             >
@@ -463,7 +467,11 @@ function confirmDeleteAccount(inHousehold: boolean) {
     `${inHousehold ? 'You leave the household. If no one else is in it, its shared copy is deleted from the server too. ' : ''}Sprig forgets your account and signs you out. It can’t be undone. Everything on this phone stays.`,
     [
       { text: 'Cancel', style: 'cancel' },
-      { text: 'Delete account', style: 'destructive', onPress: () => attempt(deleteAccount) },
+      {
+        text: 'Delete account',
+        style: 'destructive',
+        onPress: () => attempt(deleteAccount),
+      },
     ],
   );
 }
