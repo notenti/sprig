@@ -18,7 +18,7 @@ import {
 } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { currentBaby } from '../data/babies';
-import { apartFrom, faceSalt, makeFace, withPick, type Face, type FacePart } from '../data/face';
+import { faceSalt, inFamily, makeFace, withPick, type Face, type FacePart } from '../data/face';
 import { type BabySex } from '../data/schema';
 import { getSettings, updateSettings } from '../data/settings';
 import * as Tracker from '../data/tracker';
@@ -149,9 +149,11 @@ function Baby({ onBack }: { onBack: () => void }) {
         }),
       320,
     );
-  const faces: Face[] = [];
-  for (let i = 0; i < 3; i++)
-    faces.push(apartFrom(makeFace(`${salts[i]}|${names[i].trim()}#${rolls[i]}`, kept[i]), faces, kept[i]));
+  // One baby: any background. Twins and triplets: each keeps a color family of its own (see inFamily).
+  const faces = [0, 1, 2].map((i) => {
+    const face = makeFace(`${salts[i]}|${names[i].trim()}#${rolls[i]}`, kept[i]);
+    return count === 1 ? face : inFamily(face, i, salts[0], kept[i]);
+  });
   const roll = (i: number) => setRolls(rolls.map((r, j) => (j === i ? r + 1 : r)));
   const pickPart = (i: number) => (part: FacePart, value: number) =>
     setKept(kept.map((k, j) => (j === i ? withPick(faces[i], k, part, value) : k)));

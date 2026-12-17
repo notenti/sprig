@@ -123,6 +123,22 @@ export function apartFrom(face: Face, others: readonly Face[], kept: Partial<Fac
   return { ...face, bg };
 }
 
+/**
+ * Twins and triplets being named: each baby's background stays in a color family of its own, chosen by the
+ * household's first salt, so typing one baby's name only changes that baby's shade and never moves a sibling's.
+ */
+export function inFamily(face: Face, slot: number, salt: string, kept: Partial<Face> = {}): Face {
+  if (kept.bg !== undefined) return face;
+  const order = [0, 1, 2, 3];
+  const r = random(hash(`family:${salt}`));
+  for (let i = order.length - 1; i > 0; i--) {
+    const j = Math.floor(r() * (i + 1));
+    [order[i], order[j]] = [order[j], order[i]];
+  }
+  const members = BG_FAMILY.flatMap((f, bg) => (f === order[slot % order.length] ? [bg] : []));
+  return { ...face, bg: members[face.bg % members.length] };
+}
+
 export const faceToCell = (face: Face): string => JSON.stringify({ v: 1, ...face });
 
 /**

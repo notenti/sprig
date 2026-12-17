@@ -11,6 +11,19 @@ const lum = (h: string) => {
   return 0.2126 * v[0] + 0.7152 * v[1] + 0.0722 * v[2];
 };
 
+/** WCAG contrast between two colors, from their relative luminance. */
+const ratio = (a: string, b: string) => {
+  const rel = (h: string) => {
+    const [r, g, bl] = [1, 3, 5].map((i) => {
+      const v = parseInt(h.slice(i, i + 2), 16) / 255;
+      return v <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4;
+    });
+    return 0.2126 * r + 0.7152 * g + 0.0722 * bl;
+  };
+  const [x, y] = [rel(a), rel(b)];
+  return (Math.max(x, y) + 0.05) / (Math.min(x, y) + 0.05);
+};
+
 let ids = 0;
 
 /** The face as an SVG document, in this palette's light, dark or Midnight. */
@@ -22,7 +35,11 @@ export function faceSvg(t: Face, c: Palette): string {
   const skinRaw = A.skin[t.skin];
   const skin = tone(skinRaw);
   const shade = tone(mixHex(skinRaw, A.shadow, 0.22));
-  const hairRaw = A.hair[t.hairColor];
+  // Dark hair on the deepest skin would melt into it: such hair goes darker still, or lighter hair lighter still.
+  let hairRaw: string = A.hair[t.hairColor];
+  if (ratio(hairRaw, skinRaw) < 1.7) {
+    hairRaw = lum(hairRaw) < lum(skinRaw) ? mixHex(hairRaw, A.black, 0.65) : mixHex(hairRaw, A.hair[4], 0.4);
+  }
   const hair = tone(hairRaw);
   const ink = tone(A.feature);
   const white = tone(A.white);
