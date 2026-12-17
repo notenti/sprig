@@ -120,7 +120,7 @@ The full tour of what Sprig does, screen by screen. The [README](../README.md) h
   (`freezer_bag` rows) and the Sprig file.
 - **Shortcuts**: holding anything in the + sheet adds it to a Shortcuts section on Today, under
   Diaper, two tiles to a row. While it's held the item rises and its line says "Adding to
-  Shortcuts", the rest of the sheet steps back and the sheet leans down toward Today, with soft
+  Shortcuts", the rest of the sheet steps back, with soft
   taps that build to a firm one as it lets go; then the sheet dissolves, leaving the item over Today,
   and it flies down into its new slot, becoming the tile on the way. It lands without a
   bounce. Keep holding and the tile stays under the finger: carry it over Shortcuts and the slot
