@@ -3,7 +3,7 @@
 // in `entries:<id>` (@sprig/shared). Which baby is shown is this phone's choice (settings), not the household's.
 import * as Shared from '@sprig/shared';
 import { useSyncExternalStore } from 'react';
-import { BABIES, dateFromKey, entriesTableOf, VALUES, type BabySex } from './schema';
+import { BABIES, BABY_COLORS, dateFromKey, entriesTableOf, VALUES, type BabyColor, type BabySex } from './schema';
 import { getSettings, subscribeSettings, updateSettings } from './settings';
 import { store } from './store';
 
@@ -15,21 +15,46 @@ export type Baby = {
   /** The day the baby was due, for a baby born early (corrected age). */
   due: number | null;
   sex: BabySex | null;
+  /** The color of the baby's mark (their initial on it), beside their name wherever twins are shown together. */
+  color: BabyColor;
 };
 
-function firstBaby(): Baby {
+type Stored = Omit<Baby, 'color'> & { color: BabyColor | null };
+
+const isColor = (v: unknown): v is BabyColor => (BABY_COLORS as readonly unknown[]).includes(v);
+
+/**
+ * Gives every baby without a color of their own the one for their place in the household (the first baby lilac, the
+ * second rose…), so a twin's mark never changes because the other picked one. Only when another baby picked that very
+ * color does a baby take the next one nobody has.
+ */
+function withMarks(list: Stored[]): Baby[] {
+  const picked = new Set(list.map((b) => b.color).filter(Boolean));
+  const used = new Set(picked);
+  return list.map((b, i) => {
+    if (b.color) return { ...b, color: b.color };
+    const own = BABY_COLORS[i % BABY_COLORS.length];
+    const color = !picked.has(own) ? own : (BABY_COLORS.find((x) => !used.has(x)) ?? own);
+    used.add(color);
+    return { ...b, color };
+  });
+}
+
+function firstBaby(): Stored {
   const sex = store.getValue(VALUES.babySex);
+  const color = store.getValue(VALUES.babyColor);
   return {
     id: null,
     name: ((store.getValue(VALUES.babyName) as string | undefined) ?? '').trim(),
     birth: dateFromKey(store.getValue(VALUES.babyBirthDate)),
     due: dateFromKey(store.getValue(VALUES.babyDueDate)),
     sex: sex === 'girl' || sex === 'boy' ? sex : null,
+    color: isColor(color) ? color : null,
   };
 }
 
-function furtherBabies(): Baby[] {
-  const out: (Baby & { createdAt: number })[] = [];
+function furtherBabies(): Stored[] {
+  const out: (Stored & { createdAt: number })[] = [];
   for (const id of store.getRowIds(BABIES)) {
     const b = Shared.parseBaby(id, store.getRow(BABIES, id));
     if (b)
@@ -39,21 +64,41 @@ function furtherBabies(): Baby[] {
         birth: dateFromKey(b.birthDate ?? null),
         due: dateFromKey(b.dueDate ?? null),
         sex: b.sex ?? null,
+        color: b.color ?? null,
         createdAt: b.createdAt,
       });
   }
   return out.sort((a, b) => a.createdAt - b.createdAt).map(({ createdAt: _c, ...b }) => b);
 }
 
-let cache: { babies: Baby[]; current: Baby; table: string } | undefined;
+type State = {
+  babies: Baby[];
+  current: Baby;
+  table: string;
+  /** The babies Today shows side by side: twins (or more) born the same day, when this phone shows them together.
+   *  Empty when Today shows one baby. */
+  together: Baby[];
+  /** The current baby's twins, whether or not this phone shows them together: the choices in the switcher. */
+  twins: Baby[];
+};
+let cache: State | undefined;
 const listeners = new Set<() => void>();
 
-function compute() {
-  const babies = [firstBaby(), ...furtherBabies()];
-  const chosen = getSettings().babyId;
+const bornKey = (b: Baby) => (b.birth === null ? 'none' : new Date(b.birth).toDateString());
+
+function compute(): State {
+  const babies = withMarks([firstBaby(), ...furtherBabies()]);
+  const { babyId: chosen, together: on } = getSettings();
   // A baby removed on another phone falls back to the first.
   const current = babies.find((b) => b.id === chosen) ?? babies[0];
-  return { babies, current, table: entriesTableOf(current.id) };
+  const twins = babies.filter((b) => bornKey(b) === bornKey(current));
+  return {
+    babies,
+    current,
+    table: entriesTableOf(current.id),
+    twins: twins.length > 1 ? twins : [],
+    together: on && twins.length > 1 ? twins : [],
+  };
 }
 
 function changed() {
@@ -85,5 +130,27 @@ export function useBabies() {
   return useSyncExternalStore(subscribeBabies, state);
 }
 
-/** Show and log for another baby on this phone. */
-export const chooseBaby = (id: string | null) => updateSettings({ babyId: id });
+/** The twins Today shows together, or empty when it shows one baby. */
+export const togetherBabies = () => state().together;
+
+/** Show and log for another baby on this phone (and only them). */
+export const chooseBaby = (id: string | null) => updateSettings({ babyId: id, together: false });
+
+/** With twins together on Today: the baby the + sheet, Shortcuts and the editors log for. Keeps them together. */
+export const pickFor = (id: string | null) => updateSettings({ babyId: id });
+
+/** Show the current baby's twins together on Today. */
+export const chooseTogether = () => updateSettings({ together: true });
+
+/** The shortest start of each baby's name that no other baby's name shares ("Mia", "Max" stay whole; "Ava", "Ben"
+ *  become "A", "B"), for where only a letter or two fits. */
+export function shortNames(list: Baby[], title: (b: Baby, i: number) => string): string[] {
+  const names = list.map(title);
+  return names.map((n, i) => {
+    for (let k = 1; k <= n.length; k++) {
+      const p = n.slice(0, k).toLowerCase();
+      if (names.every((o, j) => j === i || !o.toLowerCase().startsWith(p))) return n.slice(0, k);
+    }
+    return n;
+  });
+}

@@ -1,9 +1,12 @@
 // The baby's name, birth date and sex (shared by the household, used by the growth charts), and the household's
 // other babies: set once, so they live on a settings page of their own, off the Baby page.
 import { useState } from 'react';
-import { View } from 'react-native';
-import { useBabies } from '../data/babies';
-import { type BabySex } from '../data/schema';
+import { Pressable, View } from 'react-native';
+import { useBabies, type Baby } from '../data/babies';
+import { BABY_COLORS, type BabyColor, type BabySex } from '../data/schema';
+import { BabyMark } from '../features/babies/BabyMark';
+import { haptic } from '../ui/haptics';
+import { Text, usePalette } from '../ui/theme';
 import * as Tracker from '../data/tracker';
 import { BabyList } from '../features/babies/BabyList';
 import { DateTimeField, Row, TextField } from '../features/editor/Form';
@@ -35,7 +38,7 @@ export default function Babies() {
 }
 
 function Details() {
-  const { current } = useBabies();
+  const { current, babies } = useBabies();
   const { name, birth, due, sex, id } = current;
   const [draft, setDraft] = useState(name);
   return (
@@ -97,9 +100,60 @@ function Details() {
           ]}
         />
       </View>
+      {babies.length > 1 && <ColorPick baby={current} />}
     </View>
   );
 }
+
+/** With more than one baby: the color of this baby's mark, their initial on it, as it shows beside their name. */
+function ColorPick({ baby }: { baby: Baby }) {
+  const c = usePalette();
+  return (
+    <View style={{ paddingTop: SPACE.section, gap: SPACE.near }}>
+      <Text variant="subheadline" weight={600}>
+        Color
+      </Text>
+      <Text variant="footnote" tone="secondary">
+        Their initial on it marks {baby.name || 'this baby'} beside their name, so twins are told apart at a glance.
+      </Text>
+      <View style={{ flexDirection: 'row', gap: SPACE.group, paddingTop: SPACE.near }}>
+        {BABY_COLORS.map((color) => {
+          const on = color === baby.color;
+          return (
+            <Pressable
+              key={color}
+              onPress={() => {
+                haptic.select();
+                Tracker.setBaby({ color }, baby.id);
+              }}
+              accessibilityRole="radio"
+              accessibilityState={{ selected: on }}
+              accessibilityLabel={COLOR_NAMES[color]}
+              style={{
+                width: 48,
+                height: 48,
+                borderRadius: 24,
+                borderWidth: 2,
+                borderColor: on ? c.ink : 'transparent',
+                alignItems: 'center',
+                justifyContent: 'center',
+              }}
+            >
+              <BabyMark baby={{ ...baby, color }} size={38} />
+            </Pressable>
+          );
+        })}
+      </View>
+    </View>
+  );
+}
+
+const COLOR_NAMES: Record<BabyColor, string> = {
+  lilac: 'Lilac',
+  rose: 'Rose',
+  slate: 'Slate',
+  sand: 'Sand',
+};
 
 /** How the birth fell against the due date, counted in calendar days: "1 week early", "6 days late", "On the due date". */
 export function earlyOrLate(birth: number, due: number): string {

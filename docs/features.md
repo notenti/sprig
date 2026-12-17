@@ -150,6 +150,14 @@ The full tour of what Sprig does, screen by screen. The [README](../README.md) h
 - **More than one baby**: Baby › Babies adds another baby, with a log of its own. Today's title
   then switches between them (each phone picks which it shows); widgets, reminders, exports and
   reports follow the baby shown.
+- **Twins and triplets**: Welcome asks One baby / Twins / Triplets; twins share a birth date (and a due date, if
+  early) and each has a name and sex. Babies born the same day show **together** on Today (the pill says "Ava & Ben";
+  its menu also has Only Ava and Only Ben): a since feed and since diaper row each, with their next side; **Start
+  both**, each on their own next side (never both on one breast), or a tile to start one; while feeding, a tile each
+  with their clock (tap pauses that baby; hold turns it to their other side and "Done for Ben"), Swap sides, Pause
+  both and one Done; a diaper row each (Pee, Poop, Pee + poop) with "Pee for Ben · Undo"; each twin's running sleep;
+  and Today so far for each (never added together). The + sheet says who it logs for. Each baby has a **mark**, their
+  initial on their own color (lilac, rose, slate or sand, picked in Details), beside their name.
 - **Timers left running**: a feed, bottle, tummy time or sleep timer that's gone on much longer than usual (90, 45
   and 30 minutes, 14 hours) gets a question on Today: Still going (asks again in half an hour) or It ended…, which
   stops it at the time picked. Nothing changes until answered.

@@ -64,6 +64,8 @@ export const POOP_CONSISTENCIES = ['runny', 'loose', 'seedy', 'soft', 'hard', 'm
 export const BOTTLE_CONTENTS = ['breastMilk', 'formula'] as const;
 export const TEMPERATURE_METHODS = ['rectal', 'armpit', 'ear', 'forehead'] as const;
 export const BABY_SEXES = ['girl', 'boy'] as const;
+/** A baby's own color, for the mark beside their name (never a button or tile: those keep their family's color). */
+export const BABY_COLORS = ['lilac', 'rose', 'slate', 'sand'] as const;
 export const SLEEP_PLACES = ['crib', 'bassinet', 'bed', 'arms', 'carrier', 'stroller', 'car'] as const;
 /** How a sleep went: settled, fussy, or woke a lot. */
 export const SLEEP_QUALITIES = ['settled', 'fussy', 'wokeOften'] as const;
@@ -76,6 +78,7 @@ export const MILK_BAG_OUTS = ['used', 'thrownOut'] as const;
 export type Kind = (typeof KINDS)[number];
 export type Side = (typeof SIDES)[number];
 export type BabySex = (typeof BABY_SEXES)[number];
+export type BabyColor = (typeof BABY_COLORS)[number];
 
 /** A row id: a lowercase UUID. Always lowercase. */
 export type EntryId = string & { readonly __brand: 'EntryId' };
@@ -186,6 +189,8 @@ const BABY_CELLS = {
   /** The day the baby was due, for a baby born early: shown as a corrected age beside the real one. */
   dueDate: optional('date'),
   sex: optional(BABY_SEXES),
+  /** The color of the baby's mark (their initial on it): absent, a default by their place in the household. */
+  color: optional(BABY_COLORS),
   createdAt: required('number'),
   deleted: required('boolean'),
 } as const satisfies Record<string, CellSpec>;
@@ -264,6 +269,8 @@ const VALUES = {
   babyDueDate: optional('date'),
   babySex: optional(BABY_SEXES),
   babyName: optional('string'),
+  /** The first baby's mark color, as `color` on a further baby. */
+  babyColor: optional(BABY_COLORS),
   /**
    * The household's pediatrician, Doctor's contact card: as typed, each optional. Phones are dialled from their
    * digits; the address opens in Maps.
@@ -687,6 +694,7 @@ export const valuesSchema: Record<keyof typeof VALUES, SchemaCell> = {
   babyDueDate: toSchema(VALUES.babyDueDate, false),
   babySex: toSchema(VALUES.babySex, false),
   babyName: toSchema(VALUES.babyName, false),
+  babyColor: toSchema(VALUES.babyColor, false),
   doctorName: toSchema(VALUES.doctorName, false),
   doctorPractice: toSchema(VALUES.doctorPractice, false),
   doctorPhone: toSchema(VALUES.doctorPhone, false),

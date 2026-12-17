@@ -33,6 +33,7 @@ import {
   isEntryId,
   BABIES,
   VALUES,
+  type BabyColor,
   type BabySex,
   type BottleContents,
   type DiaperEntry,
@@ -92,7 +93,9 @@ export function blankEvent(kind: EventKind, at = Date.now()): EventEntry {
   };
 }
 
-export type DiaperFields = Omit<DiaperEntry, 'id' | 'kind' | 'pee' | 'poop'> & { type: DiaperKind };
+export type DiaperFields = Omit<DiaperEntry, 'id' | 'kind' | 'pee' | 'poop'> & {
+  type: DiaperKind;
+};
 
 // MARK: Diapers
 
@@ -488,11 +491,19 @@ export function importEntries(
 
 /** Changes a baby's details: the first baby's are the store values, a further baby's its row of `babies`. */
 export function setBaby(
-  values: { name?: string; birthDate?: number | null; dueDate?: number | null; sex?: BabySex | null },
+  values: {
+    name?: string;
+    birthDate?: number | null;
+    dueDate?: number | null;
+    sex?: BabySex | null;
+    color?: BabyColor;
+  },
   babyId: string | null = null,
 ) {
   if (babyId !== null) {
     const row: Record<string, string | null> = {};
+    // A mark color is only ever set, never cleared: a Worker from before the cells refuses them, and null is never needed.
+    if (values.color !== undefined) row.color = values.color;
     if (values.name !== undefined) row.name = values.name;
     if (values.birthDate !== undefined) row.birthDate = values.birthDate == null ? null : dateKey(values.birthDate);
     if (values.dueDate !== undefined) row.dueDate = values.dueDate == null ? null : dateKey(values.dueDate);
@@ -507,6 +518,7 @@ export function setBaby(
     if (values.dueDate !== undefined)
       store.setValue(VALUES.babyDueDate, values.dueDate == null ? null : dateKey(values.dueDate));
     if (values.sex !== undefined) store.setValue(VALUES.babySex, values.sex);
+    if (values.color !== undefined) store.setValue(VALUES.babyColor, values.color);
   });
 }
 
@@ -518,13 +530,22 @@ export function setDoctor(details: DoctorDetails) {
 }
 
 /** Adds a baby to the household, with its own empty log. Returns its id. */
-export function addBaby(name: string, birthDate: number | null = null) {
+export function addBaby(
+  name: string,
+  birthDate: number | null = null,
+  more: {
+    dueDate?: number | null;
+    sex?: BabySex | null;
+    createdAt?: number;
+  } = {},
+) {
   const id = newId();
   store.setPartialRow(BABIES, id, {
     name: name.trim(),
     birthDate: birthDate == null ? null : dateKey(birthDate),
-    sex: null,
-    createdAt: Date.now(),
+    sex: more.sex ?? null,
+    ...(more.dueDate != null ? { dueDate: dateKey(more.dueDate) } : null),
+    createdAt: more.createdAt ?? Date.now(),
     deleted: false,
   } as Record<string, unknown> as Record<string, never>);
   return id;
@@ -630,8 +651,17 @@ export function removeBag(id: string) {
 
 /** On a schedule: its times of day (minutes after midnight), the course's first day (local midnight) and how many
  * days it lasts (null: ongoing). Null: as needed. */
-export type MedicineSchedule = { times: number[]; startDay: number; days: number | null };
-type MedicineFields = { name: string; dose: string; gapHours: number | null; schedule?: MedicineSchedule | null };
+export type MedicineSchedule = {
+  times: number[];
+  startDay: number;
+  days: number | null;
+};
+type MedicineFields = {
+  name: string;
+  dose: string;
+  gapHours: number | null;
+  schedule?: MedicineSchedule | null;
+};
 
 /** The cells a schedule (or as needed, for null) is written as. */
 const scheduleCells = (s: MedicineSchedule | null) => ({

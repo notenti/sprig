@@ -38,7 +38,7 @@ type Show = { faces: string[]; at: number[]; key: number; moment: string };
 /** Today's part of the day and its line, kept current as the app comes back and Today comes into view. */
 export function useGreeting() {
   const settings = useSettings();
-  const { current: baby } = useBabies();
+  const { current: baby, together } = useBabies();
   const [now, setNow] = useState(() => new Date());
   const [focused, setFocused] = useState(true);
   useFocusEffect(
@@ -57,11 +57,15 @@ export function useGreeting() {
       clearInterval(id);
     };
   }, []);
-  const name = baby.name?.trim() || null;
+  // Twins share the day: "Ava and Ben are 3 weeks old today".
+  const names = (together.length > 1 ? together : [baby]).map((b) => b.name?.trim() ?? '');
+  const name = names.every(Boolean)
+    ? names.join(names.length > 2 ? ', ' : ' and ').replace(/, ([^,]*)$/, ' and $1')
+    : null;
   const debug = debugGreeting();
   const part = debug.part ?? dayPart(now, settings.midnightFrom, settings.midnightTo);
   const moment = momentKey(now, part) + (debug.n ? `#${debug.n}` : '');
-  const day = dayLine(baby.birth, now, name);
+  const day = dayLine(baby.birth, now, name, names.length > 1);
   return { now, part, moment, name, day, focused, on: settings.greeting };
 }
 
