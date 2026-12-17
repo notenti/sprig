@@ -1,0 +1,93 @@
+{
+  "nonce": "b72dc182-4b0f-4663-8c81-9eb61c2ffd88",
+  "action": "state",
+  "error": null,
+  "writtenAt": "2026-12-17T21:21:35.069Z",
+  "sharing": {
+    "user": null,
+    "label": null,
+    "household": null,
+    "status": "off",
+    "syncedAt": 1797541471997,
+    "logFromAnotherHousehold": true
+  },
+  "settings": {
+    "unitSystem": "automatic",
+    "temperatureUnit": "automatic",
+    "timeFormat": "automatic",
+    "appearance": "system",
+    "midnightAtNight": true,
+    "midnightFrom": 1320,
+    "midnightTo": 360,
+    "rhythmOnDay": false,
+    "logRange": {
+      "last": 7
+    },
+    "babyId": null,
+    "together": true,
+    "reminders": {
+      "feed": {
+        "on": true,
+        "minutes": 180,
+        "lead": 0
+      },
+      "medicine": {
+        "on": false
+      },
+      "windDown": {
+        "on": false,
+        "minutes": 15
+      },
+      "custom": []
+    },
+    "medicineGaps": {},
+    "sleepTargets": {
+      "wakeUp": null,
+      "bedtime": null,
+      "naps": null
+    },
+    "babySleepTargets": {},
+    "shortcuts": ["tummyTime", "bath"],
+    "askDetails": {
+      "peeAmount": false,
+      "poopAmount": false,
+      "poopColor": false
+    },
+    "feeding": "bottles",
+    "welcomed": true,
+    "welcomeDraft": null,
+    "whoDidWhat": false,
+    "greeting": true,
+    "tips": {},
+    "homeZone": "America/New_York",
+    "zoneSeen": "America/New_York",
+    "zoneSince": 1797542351714
+  },
+  "values": {
+    "babyName": "Juniper",
+    "babyBirthDate": "2026-12-16",
+    "babyFace": "{\"v\":1,\"skin\":7,\"hair\":18,\"hairColor\":6,\"eyes\":0,\"brows\":1,\"nose\":0,\"mouth\":0,\"cheeks\":0,\"hat\":0,\"neck\":3,\"outfit\":10,\"bg\":0,\"width\":0.08,\"ears\":0.62,\"eyeGap\":0.1,\"eyeSize\":0.86}",
+    "doctorName": "Dr Test",
+    "doctorPractice": null,
+    "doctorPhone": null,
+    "doctorAfterHours": null,
+    "doctorAddress": null,
+    "doctorWebsite": null,
+    "doctorNotes": null
+  },
+  "tables": {
+    "entries": {
+      "02d9bc1c-d5a2-40ff-96cb-0d952a04637a": {
+        "kind": "growth",
+        "at": 1797397200000,
+        "deleted": false,
+        "note": "",
+        "weightKG": null,
+        "lengthCM": null,
+        "headCM": 34.29,
+        "wellVisit": null,
+        "zone": "America/New_York"
+      }
+    }
+  }
+}

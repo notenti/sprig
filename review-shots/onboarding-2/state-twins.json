@@ -1,0 +1,117 @@
+{
+  "nonce": "ee7183a5-c5fc-4298-962f-643caaa22a85",
+  "action": "state",
+  "error": null,
+  "writtenAt": "2026-12-17T21:25:25.080Z",
+  "sharing": {
+    "user": null,
+    "label": null,
+    "household": null,
+    "status": "off",
+    "syncedAt": 1797542502764,
+    "logFromAnotherHousehold": true
+  },
+  "settings": {
+    "unitSystem": "automatic",
+    "temperatureUnit": "automatic",
+    "timeFormat": "automatic",
+    "appearance": "system",
+    "midnightAtNight": true,
+    "midnightFrom": 1320,
+    "midnightTo": 360,
+    "rhythmOnDay": false,
+    "logRange": {
+      "last": 7
+    },
+    "babyId": null,
+    "together": true,
+    "reminders": {
+      "feed": {
+        "on": false,
+        "minutes": 180,
+        "lead": 0
+      },
+      "medicine": {
+        "on": false
+      },
+      "windDown": {
+        "on": false,
+        "minutes": 15
+      },
+      "custom": []
+    },
+    "medicineGaps": {},
+    "sleepTargets": {
+      "wakeUp": null,
+      "bedtime": null,
+      "naps": null
+    },
+    "babySleepTargets": {},
+    "shortcuts": [],
+    "askDetails": {
+      "peeAmount": false,
+      "poopAmount": false,
+      "poopColor": false
+    },
+    "feeding": "both",
+    "welcomed": true,
+    "welcomeDraft": null,
+    "whoDidWhat": false,
+    "greeting": true,
+    "tips": {},
+    "homeZone": "America/New_York",
+    "zoneSeen": "America/New_York",
+    "zoneSince": 1797542649006
+  },
+  "values": {
+    "babyName": "Bea",
+    "babyBirthDate": "2026-12-17",
+    "babyFace": "{\"v\":1,\"skin\":4,\"hair\":7,\"hairColor\":3,\"eyes\":6,\"brows\":2,\"nose\":0,\"mouth\":3,\"cheeks\":0,\"hat\":10,\"neck\":2,\"outfit\":12,\"bg\":1,\"width\":0.27,\"ears\":0.12,\"eyeGap\":0.14,\"eyeSize\":0.83}",
+    "doctorName": null,
+    "doctorPractice": null,
+    "doctorPhone": null,
+    "doctorAfterHours": null,
+    "doctorAddress": null,
+    "doctorWebsite": null,
+    "doctorNotes": null
+  },
+  "tables": {
+    "babies": {
+      "0cdb9e10-1565-437c-bf5c-866fa075d601": {
+        "name": "Ada",
+        "birthDate": "2026-12-17",
+        "sex": null,
+        "face": "{\"v\":1,\"skin\":4,\"hair\":1,\"hairColor\":3,\"eyes\":5,\"brows\":0,\"nose\":0,\"mouth\":2,\"cheeks\":2,\"hat\":5,\"neck\":0,\"outfit\":6,\"bg\":14,\"width\":0.67,\"ears\":0.03,\"eyeGap\":0.23,\"eyeSize\":1}",
+        "createdAt": 1797542693513,
+        "deleted": false,
+        "dueDate": null
+      }
+    },
+    "entries": {
+      "51790afa-908f-4be8-9fa7-4442275fea88": {
+        "kind": "growth",
+        "at": 1797483600000,
+        "deleted": false,
+        "note": "",
+        "weightKG": 2.7215574566138385,
+        "lengthCM": null,
+        "headCM": null,
+        "wellVisit": null,
+        "zone": "America/New_York"
+      },
+      "60751ed6-95b5-4ef1-b578-3c1a72372e15": {
+        "kind": "diaper",
+        "at": 1797542718603,
+        "deleted": false,
+        "note": "",
+        "pee": false,
+        "poop": true,
+        "peeAmount": null,
+        "poopAmount": null,
+        "poopColor": null,
+        "poopConsistency": null,
+        "zone": "America/New_York"
+      }
+    }
+  }
+}
