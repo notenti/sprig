@@ -1,0 +1,339 @@
+// Making a baby's face (src/data/face.ts): the face, New face to roll again, and Change face, which unfolds in place
+// (ui skill §9) into the parts, each choice drawn as the baby's own face with that part, so there's nothing to read.
+// Welcome uses it for one baby (`FaceStudio`) and, beside each name, for twins (`FaceChip` and `FacePanel`); Baby ›
+// Details uses `FaceStudio`.
+import { useEffect, useState, type ReactNode } from 'react';
+import { ScrollView, View } from 'react-native';
+import Reanimated, { useAnimatedStyle, useSharedValue, withSpring } from 'react-native-reanimated';
+import { FACE_PARTS, faceToCell, type Face, type FacePart } from '../../data/face';
+import { haptic } from '../../ui/haptics';
+import { FACE_ART, faceTone } from '../../ui/palette';
+import { SPRINGS } from '../../ui/physics';
+import { Press } from '../../ui/press';
+import { ButtonLabel, LineButton, Segmented } from '../../ui/components';
+import { Roll, Unfold } from '../../ui/unfold';
+import { Icon, SPACE, usePalette, useReduceMotion } from '../../ui/theme';
+import { BabyFace } from './BabyFace';
+
+/** A face that settles in when it changes: the new one grows from a little smaller, a touch over and back. */
+export function PoppingFace({ face, size }: { face: Face; size: number }) {
+  const reduce = useReduceMotion();
+  const scale = useSharedValue(1);
+  const key = faceToCell(face);
+  useEffect(() => {
+    if (reduce) return;
+    scale.set(0.88);
+    scale.set(withSpring(1, SPRINGS.tile));
+  }, [key, reduce, scale]);
+  const style = useAnimatedStyle(() => ({ transform: [{ scale: scale.get() }] }));
+  return (
+    <Reanimated.View style={style}>
+      <BabyFace face={face} size={size} />
+    </Reanimated.View>
+  );
+}
+
+type Tab = 'skin' | 'hair' | 'eyes' | 'mouth' | 'extras' | 'color';
+const TABS: { value: Tab; title: string }[] = [
+  { value: 'skin', title: 'Skin' },
+  { value: 'hair', title: 'Hair' },
+  { value: 'eyes', title: 'Eyes' },
+  { value: 'mouth', title: 'Mouth' },
+  { value: 'extras', title: 'Extras' },
+  { value: 'color', title: 'Color' },
+];
+
+/** What each tab holds: a row of faces (a part drawn on the baby) and maybe a row of colors. */
+const ROWS: Record<Tab, { faces?: FacePart[]; swatches?: { part: FacePart; colors: readonly string[] } }> = {
+  skin: { swatches: { part: 'skin', colors: FACE_ART.skin } },
+  hair: { faces: ['hair'], swatches: { part: 'hairColor', colors: FACE_ART.hair } },
+  eyes: { faces: ['eyes', 'brows'] },
+  mouth: { faces: ['mouth', 'nose', 'cheeks'] },
+  extras: { faces: ['hat', 'neck'], swatches: { part: 'outfit', colors: FACE_ART.outfit } },
+  color: { faces: ['bg'] },
+};
+
+const LABEL: Record<FacePart, string> = {
+  skin: 'Skin',
+  hair: 'Hair',
+  hairColor: 'Hair color',
+  eyes: 'Eyes',
+  brows: 'Brows',
+  nose: 'Nose',
+  mouth: 'Mouth',
+  cheeks: 'Cheeks',
+  hat: 'Hat',
+  neck: 'Neckline',
+  outfit: 'Outfit',
+  bg: 'Background',
+};
+
+const MINI = 48;
+
+/** A choice in a row: the thing itself, with an ink ring when it's the one picked. */
+function Choice({
+  on,
+  label,
+  onPress,
+  children,
+  size,
+}: {
+  on: boolean;
+  label: string;
+  onPress: () => void;
+  children: ReactNode;
+  size: number;
+}) {
+  const c = usePalette();
+  return (
+    <Press
+      onPress={onPress}
+      accessibilityRole="radio"
+      accessibilityState={{ selected: on }}
+      accessibilityLabel={label}
+      style={{
+        width: size + 8,
+        height: size + 8,
+        borderRadius: (size + 8) / 2,
+        borderWidth: 2,
+        borderColor: on ? c.ink : 'transparent',
+        alignItems: 'center',
+        justifyContent: 'center',
+      }}
+    >
+      {children}
+    </Press>
+  );
+}
+
+/** Words for a choice, read by VoiceOver: "Hair: curls". */
+const say = (part: FacePart, i: number) =>
+  `${LABEL[part]}: ${FACE_PARTS[part][i].replace(/([A-Z])/g, ' $1').toLowerCase()}`;
+
+/**
+ * The parts, a tab at a time. `top` sits above the tabs (twins: New face and Done). A part picked here goes to
+ * `onPick`; the face shown in each choice is `face` with that one part changed.
+ */
+export function FacePanel({
+  face,
+  onPick,
+  top,
+}: {
+  face: Face;
+  onPick: (part: FacePart, value: number) => void;
+  top?: ReactNode;
+}) {
+  const c = usePalette();
+  const [tab, setTab] = useState<Tab>('skin');
+  const rows = ROWS[tab];
+  const pick = (part: FacePart, value: number) => {
+    haptic.select();
+    onPick(part, value);
+  };
+  // A hair choice is shown without a hat over it, so the hair can be seen.
+  const shown = (part: FacePart, i: number): Face =>
+    part === 'hair' ? { ...face, hair: i, hat: 0 } : { ...face, [part]: i };
+  return (
+    <View style={{ paddingTop: SPACE.group, gap: SPACE.inset }}>
+      {top}
+      <Segmented<Tab> label="Part of the face" value={tab} onChange={setTab} options={TABS} compact={false} />
+      {rows.faces?.map((part) => (
+        <ScrollView key={part} horizontal showsHorizontalScrollIndicator={false} accessibilityLabel={LABEL[part]}>
+          <View style={{ flexDirection: 'row', gap: SPACE.part }}>
+            {FACE_PARTS[part].map((_, i) => (
+              <Choice key={i} size={MINI} on={face[part] === i} label={say(part, i)} onPress={() => pick(part, i)}>
+                <BabyFace face={shown(part, i)} size={MINI} />
+              </Choice>
+            ))}
+          </View>
+        </ScrollView>
+      ))}
+      {rows.swatches && (
+        <ScrollView horizontal showsHorizontalScrollIndicator={false}>
+          <View style={{ flexDirection: 'row', gap: SPACE.part }}>
+            {rows.swatches.colors.map((hex, i) => {
+              const part = rows.swatches!.part;
+              const d = part === 'skin' ? 40 : 32;
+              return (
+                <Choice key={i} size={d} on={face[part] === i} label={say(part, i)} onPress={() => pick(part, i)}>
+                  <View
+                    style={{
+                      width: d,
+                      height: d,
+                      borderRadius: d / 2,
+                      backgroundColor: faceTone(c, hex),
+                      borderWidth: hex === FACE_ART.white ? 1 : 0,
+                      borderColor: c.hairline,
+                    }}
+                  />
+                </Choice>
+              );
+            })}
+          </View>
+        </ScrollView>
+      )}
+    </View>
+  );
+}
+
+/** A pill with a glyph and a word, as wide as it needs. */
+function Pill({
+  glyph,
+  title,
+  onPress,
+  hint,
+}: {
+  glyph: 'repeat' | 'edit' | 'check';
+  title: string;
+  onPress: () => void;
+  hint?: string;
+}) {
+  return (
+    <LineButton compact onPress={onPress} accessibilityLabel={title} accessibilityHint={hint}>
+      <ButtonLabel title={title} glyph={glyph} />
+    </LineButton>
+  );
+}
+
+/** One baby's face, big, with New face and Change face; Change face unfolds the parts under it and becomes Done. */
+export function FaceStudio({
+  face,
+  onRoll,
+  onPick,
+  size = 120,
+}: {
+  face: Face;
+  onRoll: () => void;
+  onPick: (part: FacePart, value: number) => void;
+  size?: number;
+}) {
+  const [open, setOpen] = useState(false);
+  const roll = () => {
+    haptic.select();
+    onRoll();
+  };
+  return (
+    <View>
+      <View style={{ alignItems: 'center', gap: SPACE.inset }}>
+        <PoppingFace face={face} size={size} />
+        <View style={{ flexDirection: 'row', gap: SPACE.near }}>
+          <Pill glyph="repeat" title="New face" onPress={roll} hint="Makes another face" />
+          <LineButton
+            compact
+            onPress={() => {
+              haptic.act();
+              setOpen(!open);
+            }}
+            accessibilityLabel={open ? 'Done' : 'Change face'}
+            accessibilityHint={open ? 'Folds the face parts away' : 'Shows the parts of the face to change'}
+          >
+            <Roll
+              index={open ? 1 : 0}
+              items={[
+                <ButtonLabel key="change" title="Change face" glyph="edit" />,
+                <ButtonLabel key="done" title="Done" glyph="check" />,
+              ]}
+            />
+          </LineButton>
+        </View>
+      </View>
+      <Unfold open={open}>
+        <FacePanel face={face} onPick={onPick} />
+      </Unfold>
+    </View>
+  );
+}
+
+/** A twin's face beside their name, with a pencil on it: a tap unfolds their parts under the row. */
+export function FaceChip({
+  face,
+  name,
+  open,
+  onPress,
+  size = 56,
+}: {
+  face: Face;
+  name: string;
+  open: boolean;
+  onPress: () => void;
+  size?: number;
+}) {
+  const c = usePalette();
+  return (
+    <Press
+      onPress={() => {
+        haptic.act();
+        onPress();
+      }}
+      accessibilityRole="button"
+      accessibilityLabel={`${name || 'Baby'}’s face`}
+      accessibilityState={{ expanded: open }}
+      accessibilityHint={open ? 'Folds the face parts away' : 'Shows the parts of the face to change'}
+      style={{ width: size, height: size }}
+    >
+      <PoppingFace face={face} size={size} />
+      <View
+        style={{
+          position: 'absolute',
+          right: -SPACE.part,
+          bottom: -SPACE.part,
+          width: 24,
+          height: 24,
+          borderRadius: 12,
+          backgroundColor: c.wash,
+          borderWidth: 2,
+          borderColor: c.paper,
+          alignItems: 'center',
+          justifyContent: 'center',
+        }}
+      >
+        <Icon name={open ? 'check' : 'edit'} text={12} color={c.ink} />
+      </View>
+    </Press>
+  );
+}
+
+/** Under a twin's row: New face and Done, then the parts. */
+export function TwinFacePanel({
+  open,
+  face,
+  onRoll,
+  onPick,
+  onDone,
+}: {
+  open: boolean;
+  face: Face;
+  onRoll: () => void;
+  onPick: (part: FacePart, value: number) => void;
+  onDone: () => void;
+}) {
+  return (
+    <Unfold open={open}>
+      <FacePanel
+        face={face}
+        onPick={onPick}
+        top={
+          <View style={{ flexDirection: 'row', justifyContent: 'space-between' }}>
+            <Pill
+              glyph="repeat"
+              title="New face"
+              onPress={() => {
+                haptic.select();
+                onRoll();
+              }}
+              hint="Makes another face"
+            />
+            <Pill
+              glyph="check"
+              title="Done"
+              onPress={() => {
+                haptic.act();
+                onDone();
+              }}
+            />
+          </View>
+        }
+      />
+    </Unfold>
+  );
+}

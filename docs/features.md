@@ -166,7 +166,16 @@ The full tour of what Sprig does, screen by screen. The [README](../README.md) h
   with their clock (tap pauses that baby; hold turns it to their other side and "Done for Ben"), Swap sides, Pause
   both and one Done; a diaper row each (Pee, Poop, Pee + poop) with "Pee for Ben · Undo"; each twin's running sleep;
   and Today so far for each (never added together). The + sheet says who it logs for. Each baby has a **mark**, their
-  initial on their own color (lilac, rose, slate or sand, picked in Details), beside their name.
+  face, beside their name.
+- **Baby faces**: every baby gets a flat, drawn face (Soft classic). On Welcome it's made as the name is typed, a
+  new face with every letter (a random number picked once per baby plus the name, so Backspace brings the last one
+  back and no two Olives look alike); **New face** rolls again and **Change face** unfolds the parts in place: skin,
+  hair and its color, eyes and brows, mouth, nose and cheeks, a hat or bow, neckline and outfit color, and one of 12
+  soft background colors. Twins each have a face beside their name; a tap unfolds theirs, and twins never share a
+  background. Parts picked by hand stay through New face. Baby › Details changes it later (New face there keeps the
+  skin and hair color). The parts are saved (`babies.face`, the first baby's `babyFace`), never a seed, so a later
+  build never redraws a baby; a baby from before faces shows one made from their id until a parent changes it, and
+  an older build shows their initial on their color.
 - **Timers left running**: a feed, bottle, tummy time or sleep timer that's gone on much longer than usual (90, 45
   and 30 minutes, 14 hours) gets a question on Today: Still going (asks again in half an hour) or It ended…, which
   stops it at the time picked. Nothing changes until answered.

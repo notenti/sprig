@@ -18,9 +18,11 @@ import {
 } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { currentBaby } from '../data/babies';
+import { apartFrom, faceSalt, makeFace, withPick, type Face, type FacePart } from '../data/face';
 import { type BabySex } from '../data/schema';
 import { getSettings, updateSettings } from '../data/settings';
 import * as Tracker from '../data/tracker';
+import { FaceChip, FaceStudio, TwinFacePanel } from '../features/babies/FaceStudio';
 import { DateTimeField, Row, TextField } from '../features/editor/Form';
 import { HeaderIcon, useHeaderDivider } from '../features/timeline/Clock';
 import { Turn } from '../ui/arrive';
@@ -126,6 +128,18 @@ function Baby({ onBack }: { onBack: () => void }) {
   const [sexes, setSexes] = useState<(BabySex | null)[]>([null, null, null]);
   const [birth, setBirth] = useState<number | null>(null);
   const [due, setDue] = useState<number | null>(null);
+  // Each baby's face: made from a random number picked once for them here and the name as typed, so every letter gives
+  // a new face, Backspace the last one, and no two Olives look alike. New face rolls again; parts picked by hand stay.
+  const [salts] = useState(() => [faceSalt(), faceSalt(), faceSalt()]);
+  const [rolls, setRolls] = useState([0, 0, 0]);
+  const [kept, setKept] = useState<Partial<Face>[]>([{}, {}, {}]);
+  const [faceOpen, setFaceOpen] = useState<number | null>(null);
+  const faces: Face[] = [];
+  for (let i = 0; i < 3; i++)
+    faces.push(apartFrom(makeFace(`${salts[i]}|${names[i].trim()}#${rolls[i]}`, kept[i]), faces, kept[i]));
+  const roll = (i: number) => setRolls(rolls.map((r, j) => (j === i ? r + 1 : r)));
+  const pickPart = (i: number) => (part: FacePart, value: number) =>
+    setKept(kept.map((k, j) => (j === i ? withPick(faces[i], k, part, value) : k)));
   // The further babies already added (Bring, then Back, then Done keeps twice): changed, never added again.
   const added = useRef<string[]>([]);
   // While typing a name, the buttons step aside so they never cover the field.
@@ -146,9 +160,11 @@ function Baby({ onBack }: { onBack: () => void }) {
   const setAt = <T,>(list: T[], i: number, v: T) => list.map((x, j) => (j === i ? v : x));
 
   const keep = () => {
-    if (!filled) return;
+    // The face they saw is the one they keep, even when they skip the rest.
+    if (!filled) return Tracker.setBaby({ face: faces[0] }, currentBaby().id);
     Tracker.setBaby(
       {
+        face: faces[0],
         ...(names[0].trim() && { name: names[0].trim() }),
         ...(birth != null && { birthDate: birth }),
         ...(due != null && { dueDate: due }),
@@ -158,11 +174,12 @@ function Baby({ onBack }: { onBack: () => void }) {
     );
     for (let i = 1; i < count; i++) {
       const id = added.current[i - 1];
-      if (id) Tracker.setBaby({ name: names[i].trim(), birthDate: birth, dueDate: due, sex: sexes[i] }, id);
+      if (id)
+        Tracker.setBaby({ name: names[i].trim(), birthDate: birth, dueDate: due, sex: sexes[i], face: faces[i] }, id);
       // In birth order: the household lists babies by when they were added.
       else
         added.current.push(
-          Tracker.addBaby(names[i], birth, { dueDate: due, sex: sexes[i], createdAt: Date.now() + i }),
+          Tracker.addBaby(names[i], birth, { dueDate: due, sex: sexes[i], createdAt: Date.now() + i, face: faces[i] }),
         );
     }
     for (const id of added.current.slice(count - 1)) Tracker.removeBaby(id);
@@ -227,6 +244,11 @@ function Baby({ onBack }: { onBack: () => void }) {
         />
         <View style={{ paddingTop: SPACE.section }}>
           {count === 1 && (
+            <View style={{ paddingBottom: SPACE.group }}>
+              <FaceStudio face={faces[0]} onRoll={() => roll(0)} onPick={pickPart(0)} />
+            </View>
+          )}
+          {count === 1 && (
             <TextField
               value={names[0]}
               onChangeText={(t) => setNames(setAt(names, 0, t))}
@@ -278,13 +300,34 @@ function Baby({ onBack }: { onBack: () => void }) {
                 <Text variant="footnote" weight={600} tone="secondary">
                   {ORDER[i]}
                 </Text>
-                <TextField
-                  value={names[i]}
-                  onChangeText={(t) => setNames(setAt(names, i, t))}
-                  placeholder="Name"
-                  accessibilityLabel={`${ORDER[i]} baby's name`}
-                  autoCapitalize="words"
-                  returnKeyType="done"
+                <View style={{ flexDirection: 'row', alignItems: 'center', gap: SPACE.inset }}>
+                  <FaceChip
+                    face={faces[i]}
+                    name={names[i]}
+                    open={faceOpen === i}
+                    onPress={() => {
+                      Keyboard.dismiss();
+                      setFaceOpen(faceOpen === i ? null : i);
+                    }}
+                  />
+                  <View style={{ flex: 1 }}>
+                    <TextField
+                      value={names[i]}
+                      onChangeText={(t) => setNames(setAt(names, i, t))}
+                      onFocus={() => setFaceOpen(null)}
+                      placeholder="Name"
+                      accessibilityLabel={`${ORDER[i]} baby's name`}
+                      autoCapitalize="words"
+                      returnKeyType="done"
+                    />
+                  </View>
+                </View>
+                <TwinFacePanel
+                  open={faceOpen === i}
+                  face={faces[i]}
+                  onRoll={() => roll(i)}
+                  onPick={pickPart(i)}
+                  onDone={() => setFaceOpen(null)}
                 />
                 <Segmented<BabySex>
                   label={`${ORDER[i]} baby's sex, for the growth charts`}
