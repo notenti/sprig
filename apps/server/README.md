@@ -115,15 +115,16 @@ Run these from `apps/server`. The first deploy creates the Worker `sprig-sync` a
 
    Pass the same secrets file on every deploy.
 
-3. Check that the Worker answers. Use the `workers.dev` address from the deploy output:
+3. Check that the Worker answers at its domain (`domains` in `cloudflare.config.ts`; the first deploy with it makes the
+   DNS record and the certificate):
 
    ```bash
-   curl -i https://sprig-sync.<your-subdomain>.workers.dev/me
+   curl -i https://api.sprigbaby.app/me
    ```
 
    You see `401` and `{"error":"unauthorized"}`.
 
-The phones need that address. A custom domain is optional and changes nothing in the Worker.
+The phones use that address (`expo.extra.serverUrl` in `apps/mobile/app.json`), and assistants connect to `/mcp` on it.
 
 ## Test
 

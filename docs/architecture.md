@@ -68,7 +68,8 @@ a session, kept in the secure store. Then:
   the same household keeps syncing; none stops; a different one empties a log that synced with
   another household first (asking before, when it's the person's own step). A 401 signs out quietly.
 
-The server is `expo.extra.serverUrl` in `app.json`, the deployed Worker; its set-up and deploy are
+The server is `expo.extra.serverUrl` in `app.json`, the deployed Worker at https://api.sprigbaby.app (a phone signed in
+at its old `workers.dev` address moves there at launch); its set-up and deploy are
 in `apps/server/README.md`. Google sign-in works with an account that is one of the OAuth consent
 screen's test users, in a build whose signing key's SHA-1 is on the Android OAuth client.
 

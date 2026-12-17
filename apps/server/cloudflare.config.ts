@@ -5,6 +5,12 @@ export default defineConfig({
   worker: {
     name: 'sprig-sync',
     compatibilityDate: '2026-11-27',
+    // The phones' server and the address assistants connect to (https://api.sprigbaby.app/mcp). The zone is on this
+    // account; the first deploy with it makes the DNS record and certificate.
+    domains: ['api.sprigbaby.app'],
+    // Kept on while phones signed in at the old address update (they move at launch); turn off once both run a build
+    // that has api.sprigbaby.app.
+    workersDev: true,
     // The OAuth provider fetches assistants' Client ID Metadata Documents; this keeps those fetches off private
     // addresses (the library requires it for CIMD).
     compatibilityFlags: ['global_fetch_strictly_public'],

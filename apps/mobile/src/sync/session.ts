@@ -27,7 +27,7 @@ import { signInWithGoogle, signOutOfGoogle } from '../../modules/google-sign-in'
 import { setAuthor } from '../data/author';
 import { resetLog, store } from '../data/store';
 import { startSync, type SyncClient, type SyncStatus } from './client';
-import { GOOGLE_SERVER_CLIENT_ID, SERVER_URL } from './config';
+import { GOOGLE_SERVER_CLIENT_ID, OLD_SERVER_URL, SERVER_URL } from './config';
 import { onPushToken, pushToken, type PushToken } from './pushToken';
 
 const KEY = 'sprig.session';
@@ -277,13 +277,16 @@ async function start() {
   try {
     const session = raw ? (JSON.parse(raw) as Partial<Saved>) : null;
     if (session?.server && session.token && session.user) {
+      // Signed in at the Worker's workers.dev address: the same Worker, so the session holds at its own name.
+      const moved = session.server.replace(/\/$/, '') === OLD_SERVER_URL;
       account = {
-        server: session.server,
+        server: moved ? SERVER_URL : session.server,
         token: session.token,
         user: session.user,
         label: session.label ?? session.user,
       };
       household = session.household ?? null;
+      if (moved) await save().catch(() => undefined);
       if (household) run(household);
     } else if (raw) {
       // A session from before sign-in (no user) can't be checked: drop it.
