@@ -26,14 +26,18 @@ export function StartedRuler({
   onMove,
   surface,
   max = RULER_MINUTES,
+  floor,
 }: {
   at: number;
   earlier: string;
   onMove: (at: number) => void;
   surface?: Surface;
   max?: number;
+  /** The earliest it can go back to, counted from where the ruler opened (so a drag doesn't shrink it). */
+  floor?: number | null;
 }) {
   const [origin] = useState(at);
+  if (floor) max = Math.min(max, Math.max(0, Math.floor((origin - floor) / 60_000)));
   const [back, setBack] = useState(0);
   return (
     <View>
@@ -113,7 +117,7 @@ export function TimerUnfold({
         earlier={sleep ? 'Fell asleep earlier' : 'Started earlier'}
         onMove={(at) => Tracker.moveStart(running.id, at)}
         surface={surface}
-        max={floor ? Math.max(0, Math.floor((running.at - floor) / 60_000)) : undefined}
+        floor={floor}
       />
       {sleep && (
         <>
