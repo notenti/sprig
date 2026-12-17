@@ -95,3 +95,26 @@ The link opens `sprigbaby.app/c/<token>`, which the website redirects to the syn
 token from the address and asks `/c/<token>/data`. Allo comes from the Worker's static assets (`apps/server/public`,
 links to the website's font). Coming up works out a scheduled medicine's due times in the caregiver's browser, by
 the same windows as `packages/shared/src/doses.ts`.
+
+## Assistants (MCP)
+
+An AI assistant reaches the household through the sync Worker's MCP endpoint, `/mcp` (`apps/server/src/assistant/`,
+`packages/shared/src/assistants.ts`). It speaks MCP 2026-07-28, which is stateless: each request builds a fresh
+`McpServer` (`@modelcontextprotocol/server`'s `createMcpHandler`, which also answers 2025-era clients statelessly)
+with the tools in `tools.ts`, over the Household's `assistant*` methods. Reading is pure (`view.ts`, `time.ts`): Today's
+status, entries described for a model, daily totals on the household's clock.
+
+OAuth 2.1 comes from `@cloudflare/workers-oauth-provider`, which wraps the Worker's whole `fetch`: it serves the
+discovery documents, `/oauth/token` and `/oauth/register` (Dynamic Client Registration, beside Client ID Metadata
+Documents), checks tokens on `/mcp`, and hands every other request to the app's routes unchanged. Clients, grants and
+tokens live in KV (`OAUTH_KV`), tokens only as hashes and each grant's props (user, household, connection id)
+encrypted with its token. Sprig has no web sign-in, so `/authorize` (`oauth.ts`) signs no one in: it shows a code kept
+in the Directory (`assistant_codes`, 10 minutes, only the page secret's hash), the parent allows it from the app with
+their session (`POST /assistants/approve`, wrong codes counted with wrong invite codes), and the page, polling
+`/authorize/status`, finishes the authorization as that parent. The provider's user id is the SHA-256 of the Sprig
+user id (it refuses `:`, and stores it in the clear).
+
+Each MCP request checks that the grant's user is still in the household it was allowed for, and counts against their
+requests a minute. Writes go through the same checks as a phone's change (`isValidCell`, the household's limits),
+with `loggedBy` set to that user; the Household remembers what each connection logged for 48 hours
+(`sprig_assistant_entries`), so it can undo its own and nothing else.

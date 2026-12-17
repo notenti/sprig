@@ -318,7 +318,7 @@ The full tour of what Sprig does, screen by screen. The [README](../README.md) h
   leaves earlier doses under the old name. Each phone's hours between doses from before moved here
   at the first launch.
 - **Settings**: a short list grouped by who a setting reaches: **This phone** (Display; Details when logging; Siri,
-  on iPhone, which lists what to say; Add widget, on Android), **Shared** (Sharing; Caregivers, once sharing) and **Your data** (Export; Import), then Send feedback and About.
+  on iPhone, which lists what to say; Add widget, on Android), **Shared** (Sharing; Caregivers and Assistants, once sharing) and **Your data** (Export; Import), then Send feedback and About.
   Each row says what it is set to and opens a page of its own. What's about the baby is in the menu. About has the version, that Sprig isn't medical advice, the
   credits, and links to the privacy policy and support pages once the website's address is set
   (`expo.extra.siteUrl`). **Send feedback**, above About, opens an email to support@sprigbaby.app with Sprig's version
@@ -385,6 +385,22 @@ The full tour of what Sprig does, screen by screen. The [README](../README.md) h
   menu sends it again (from the phone that made it, which keeps the link), renews it for 30 days, or turns it off at
   once. What a caregiver logs stays, with "By Grandma" on its row in History, "logged by Grandma" in the entry
   details, and a `logged_by` column in the CSV export.
+- **Assistants** (Settings › Assistants or Settings › Sharing › Assistants, once sharing): connects an AI assistant,
+  such as Claude, through Sprig's MCP server (`<server>/mcp`, on the sync Worker). The screen shows that address
+  (**Send address**) for the assistant's custom connector. The assistant's sign-in page shows a code like `ABC-234`
+  (10 minutes, works once); the parent types it, sees what's asking (its name, its domain when it publishes one, where
+  the access goes, a warning for an app on a computer), picks **See and log** or **See only**, and taps **Allow**; the
+  page then finishes by itself. **Connected** lists the parent's own assistants (what each can do, since when) with
+  **Disconnect** in the menu, which ends it at once. Leaving the household or deleting the account disconnects them
+  all. An assistant acts as the parent who allowed it: what it logs is theirs (`loggedBy`), shows on every phone at
+  once and wakes the others like any change. Its tools: `get_status` (Today: what's running, the last feed and how
+  long ago, the next nursing side, the last diaper and sleep, the baby's age), `list_entries` (by time and kind),
+  `get_summary` (totals per day on the household's clock, with days with nothing logged marked, not counted as zero),
+  `log_entry` (any kind; something logged now ends a running sleep, as a tap on Today does), `start_timer` and
+  `stop_timer` (nursing on a side, switching sides, and sleep, like Today's buttons) and `undo_entry` (only what that
+  assistant logged, in the last 48 hours). It can't edit or delete anyone's entries, change settings, invite people or
+  make caregiver links. Times go out in the zone of the household's latest entry unless the assistant names one;
+  amounts in metric, with the unit in the name.
 - **Widgets**. iPhone: "Since last feed" (small, medium with buttons, and the Lock Screen sizes; the rectangular
   Lock Screen one adds the time since the last pump when there was one in the last day) and
   "Quick Log" (start the side up next, or log a pee, poop or both), plus Control Center controls

@@ -5,6 +5,9 @@ export default defineConfig({
   worker: {
     name: 'sprig-sync',
     compatibilityDate: '2026-11-27',
+    // The OAuth provider fetches assistants' Client ID Metadata Documents; this keeps those fetches off private
+    // addresses (the library requires it for CIMD).
+    compatibilityFlags: ['global_fetch_strictly_public'],
     entrypoint,
     env: {
       // Comma-separated OAuth client ids a Google ID token's `aud` may be: the web client id Android passes as
@@ -27,6 +30,9 @@ export default defineConfig({
       APPLE_SIGNIN_KEY: bindings.secret(),
       APPLE_SIGNIN_KEY_ID: bindings.secret(),
       APPLE_TEAM_ID: bindings.secret(),
+      // Assistants' OAuth clients, grants and tokens (src/assistant/oauth.ts): tokens only as hashes, each grant's props
+      // encrypted with its token.
+      OAUTH_KV: bindings.kv(),
     },
     exports: {
       // One instance: who is in which household, and the invite codes.

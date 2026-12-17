@@ -1,5 +1,7 @@
 import {
+  ASSISTANT_UNDO_MS,
   BABIES,
+  babyOfTable,
   CAREGIVER_WINDOW_MS,
   CLOSE_NOT_A_MEMBER,
   entriesTableOf,
@@ -19,11 +21,13 @@ import {
   type CaregiverView,
   type Entry,
   type HouseholdId,
+  type Side,
   type UserId,
 } from '@sprig/shared';
 import { createMergeableStore, type MergeableStore } from 'tinybase';
 import { createDurableObjectSqlStoragePersister } from 'tinybase/persisters/persister-durable-object-sql-storage';
 import { WsServerDurableObject } from 'tinybase/synchronizers/synchronizer-ws-server-durable-object';
+import { feedIsRunning, type BabyInfo } from './assistant/view.ts';
 import { DIRECTORY, type LiveLink } from './directory.ts';
 import { parsePushConfig, wake } from './push.ts';
 
@@ -55,6 +59,8 @@ const MUTED = {
   toArray: () => [],
   [Symbol.iterator]: () => [][Symbol.iterator](),
 } as unknown as SqlStorageCursor<never>;
+/** What the baby is awake for: one of these logged now ends a running sleep, as on Today. */
+const AWAKE_KINDS = new Set<Entry['kind']>(['feed', 'bottle', 'diaper', 'potty', 'tummyTime']);
 /** How far ahead of the server's clock a caregiver's entry may be: a phone's clock a little fast. */
 const CLOCK_SLACK_MS = 5 * 60_000;
 
@@ -88,6 +94,10 @@ export class Household extends WsServerDurableObject<Env> {
     // Which entries each caregiver link logged, so it can undo its own and nothing else. Kept 48 hours.
     ctx.storage.sql.exec(
       'CREATE TABLE IF NOT EXISTS sprig_caregiver_entries (link_id TEXT NOT NULL, table_id TEXT NOT NULL, row_id TEXT NOT NULL, at INTEGER NOT NULL, PRIMARY KEY (table_id, row_id))',
+    );
+    // Which entries each assistant connection logged, so it can undo its own and nothing else. Kept 48 hours.
+    ctx.storage.sql.exec(
+      'CREATE TABLE IF NOT EXISTS sprig_assistant_entries (connection_id TEXT NOT NULL, table_id TEXT NOT NULL, row_id TEXT NOT NULL, at INTEGER NOT NULL, PRIMARY KEY (table_id, row_id))',
     );
     this.deleted = ctx.storage.sql.exec('SELECT 1 FROM sprig_deleted').toArray().length > 0;
   }
@@ -351,6 +361,215 @@ export class Household extends WsServerDurableObject<Env> {
       this.store.setCell(table, id, 'deleted', true);
       this.changedFrom();
     }
+    return { ok: true };
+  }
+
+  // MARK: Assistants (MCP). The Worker has checked the token, and that its user is still in this household. An
+  // assistant acts as that member: what it logs is theirs (`loggedBy`), checked as a phone's change is.
+
+  /** The household's babies: the first (id null), then the rest, in the order they were added. */
+  babies(): BabyInfo[] {
+    if (this.deleted) return [];
+    const text = (v: unknown) => (typeof v === 'string' && v.trim() ? v.trim() : null);
+    const first: BabyInfo = {
+      id: null,
+      name: text(this.store.getValue('babyName')),
+      birthDate: text(this.store.getValue('babyBirthDate')),
+      dueDate: text(this.store.getValue('babyDueDate')),
+      sex: text(this.store.getValue('babySex')),
+    };
+    const rest = Object.entries(this.store.getTable(BABIES))
+      .map(([id, row]) => parseBaby(id, row))
+      .filter((b) => b !== null && !b.deleted)
+      .sort((a, b) => a!.createdAt - b!.createdAt)
+      .map((b) => ({
+        id: b!.id as string,
+        name: b!.name.trim() || null,
+        birthDate: b!.birthDate ?? null,
+        dueDate: b!.dueDate ?? null,
+        sex: b!.sex ?? null,
+      }));
+    return [first, ...rest];
+  }
+
+  /** A baby's entries that started in [since, until), deleted ones left out, newest first. Null: no such baby. */
+  assistantEntries(baby: string | null, since: number, until: number): Entry[] | null {
+    const table = this.tableFor(baby);
+    if (table === null) return null;
+    return this.entriesOf(table).filter((e) => e.at >= since && e.at < until);
+  }
+
+  /** The zone the newest entry with one was logged in, across the babies: where the household is, most likely. */
+  latestZone(): string | null {
+    let latest: { at: number; zone: string } | null = null;
+    for (const table of this.store.getTableIds()) {
+      if (babyOfTable(table) === undefined) continue;
+      for (const row of Object.values(this.store.getTable(table))) {
+        const { at, zone, deleted } = row;
+        if (typeof at === 'number' && typeof zone === 'string' && !deleted && (!latest || at > latest.at))
+          latest = { at, zone };
+      }
+    }
+    return latest?.zone ?? null;
+  }
+
+  private entriesOf(table: string): Entry[] {
+    const entries: Entry[] = [];
+    for (const [id, row] of Object.entries(this.store.getTable(table))) {
+      const parsed = parseEntry(id, row);
+      if (parsed.ok && !parsed.entry.deleted) entries.push(parsed.entry);
+    }
+    return entries.sort((a, b) => b.at - a.at);
+  }
+
+  /** Writes cells of one row as a phone's change would be checked: each valid, within the limits. */
+  private writeChecked(table: string, id: string, cells: Record<string, string | number | boolean | null>): boolean {
+    for (const [cellId, cell] of Object.entries(cells)) {
+      if (!isValidCell(table, id, cellId, cell) || this.tooLong(cell)) return false;
+    }
+    if (!this.roomFor(table, id)) return false;
+    this.store.setPartialRow(table, id, cells);
+    this.changedFrom();
+    return true;
+  }
+
+  /** The baby is awake from `at` (a feed, a bottle, a diaper, the potty or tummy time just now): a sleep running
+   *  since before then ends there, as a tap on Today ends it. */
+  private wake(table: string, at: number) {
+    const sleep = this.entriesOf(table).find((e) => e.kind === 'sleep' && e.durationSeconds === undefined);
+    if (!sleep || at <= sleep.at) return;
+    this.writeChecked(table, sleep.id, { durationSeconds: Math.max(1, Math.round((at - sleep.at) / 1000)) });
+  }
+
+  private remember(connection: string, table: string, id: string, now: number) {
+    const sql = this.ctx.storage.sql;
+    sql.exec('DELETE FROM sprig_assistant_entries WHERE at < ?', now - ASSISTANT_UNDO_MS);
+    sql.exec('INSERT OR REPLACE INTO sprig_assistant_entries VALUES (?, ?, ?, ?)', connection, table, id, now);
+  }
+
+  /**
+   * A new entry from an assistant, as `user`. `live`: it's happening now (no time was given), so a feed, a bottle, a
+   * diaper, the potty or tummy time ends a running sleep, as a tap on Today does; one logged from earlier doesn't.
+   */
+  assistantLog(
+    connection: string,
+    user: UserId,
+    baby: string | null,
+    entry: Entry,
+    options: { live: boolean; zone: string | null },
+    now = Date.now(),
+  ): { id: string } | { error: string } {
+    const table = this.tableFor(baby);
+    if (table === null) return { error: 'That baby is no longer in the household.' };
+    if (this.store.hasRow(table, entry.id)) return { error: 'An entry with that id already exists.' };
+    const entries = this.entriesOf(table);
+    if (entry.kind === 'feed' && entry.endAt === undefined && entries.some(feedIsRunning))
+      return { error: 'A feed is already running. Stop it first with stop_timer.' };
+    if ((entry.kind === 'sleep' || entry.kind === 'tummyTime') && entry.durationSeconds === undefined) {
+      if (entries.some((e) => e.kind === entry.kind && e.durationSeconds === undefined))
+        return { error: `A ${entry.kind === 'sleep' ? 'sleep' : 'tummy time'} is already running.` };
+    }
+    const row = { ...entryToRow(entry), loggedBy: user, ...(options.zone ? { zone: options.zone } : {}) };
+    let ok = false;
+    this.store.transaction(() => {
+      ok = this.writeChecked(table, entry.id, row);
+      if (!ok) return;
+      this.remember(connection, table, entry.id, now);
+      if (options.live && AWAKE_KINDS.has(entry.kind)) this.wake(table, entry.at);
+    });
+    return ok ? { id: entry.id } : { error: 'Sprig refused that entry: a value is out of range or too long.' };
+  }
+
+  /**
+   * Starts nursing on a side (or switches the running feed to it), or a sleep, as Today's buttons do. Returns the
+   * entry it started or changed.
+   */
+  assistantStart(
+    connection: string,
+    user: UserId,
+    baby: string | null,
+    timer: { kind: 'nursing'; side: Side } | { kind: 'sleep' },
+    zone: string | null,
+    now = Date.now(),
+  ): { id: string; switched?: boolean; already?: boolean } | { error: string } {
+    const table = this.tableFor(baby);
+    if (table === null) return { error: 'That baby is no longer in the household.' };
+    const entries = this.entriesOf(table);
+    if (timer.kind === 'nursing') {
+      const feed = entries.find(feedIsRunning);
+      if (feed && feed.kind === 'feed') {
+        const running = feed.segments.find((s) => s.end === undefined);
+        if (running?.side === timer.side) return { id: feed.id, already: true };
+        const segments = [
+          ...feed.segments.map((s) => (s.end === undefined ? { ...s, end: now } : s)),
+          { side: timer.side, start: now },
+        ];
+        if (!this.writeChecked(table, feed.id, { segments: JSON.stringify(segments) }))
+          return { error: 'Sprig refused that change.' };
+        return { id: feed.id, switched: true };
+      }
+      const entry: Entry = {
+        id: crypto.randomUUID() as Entry['id'],
+        kind: 'feed',
+        at: now,
+        deleted: false,
+        note: '',
+        segments: [{ side: timer.side, start: now }],
+      };
+      return this.assistantLog(connection, user, baby, entry, { live: true, zone }, now);
+    }
+    const sleep: Entry = { id: crypto.randomUUID() as Entry['id'], kind: 'sleep', at: now, deleted: false, note: '' };
+    return this.assistantLog(connection, user, baby, sleep, { live: false, zone }, now);
+  }
+
+  /** Ends the running feed or sleep, whoever started it, as Done or Woke up on Today. */
+  assistantStop(
+    baby: string | null,
+    kind: 'nursing' | 'sleep',
+    now = Date.now(),
+  ): { entry: Entry } | { error: string } {
+    const table = this.tableFor(baby);
+    if (table === null) return { error: 'That baby is no longer in the household.' };
+    const entries = this.entriesOf(table);
+    if (kind === 'nursing') {
+      const feed = entries.find(feedIsRunning);
+      if (!feed || feed.kind !== 'feed') return { error: 'No feed is running.' };
+      const segments = feed.segments.map((s) => (s.end === undefined ? { ...s, end: Math.max(now, s.start) } : s));
+      const endAt = Math.max(now, feed.at);
+      if (!this.writeChecked(table, feed.id, { segments: JSON.stringify(segments), endAt }))
+        return { error: 'Sprig refused that change.' };
+      return { entry: { ...feed, segments, endAt } };
+    }
+    const sleep = entries.find((e) => e.kind === 'sleep' && e.durationSeconds === undefined);
+    if (!sleep || sleep.kind !== 'sleep') return { error: 'No sleep is running.' };
+    const durationSeconds = Math.max(1, Math.round((now - sleep.at) / 1000));
+    if (!this.writeChecked(table, sleep.id, { durationSeconds })) return { error: 'Sprig refused that change.' };
+    return { entry: { ...sleep, durationSeconds } };
+  }
+
+  /** Deletes (softly) an entry this connection logged in the last 48 hours. Nothing else can be undone. */
+  assistantUndo(
+    connection: string,
+    baby: string | null,
+    id: string,
+    now = Date.now(),
+  ): { ok: true } | { error: string } {
+    const table = this.tableFor(baby);
+    if (table === null) return { error: 'That baby is no longer in the household.' };
+    const mine = this.ctx.storage.sql
+      .exec(
+        'SELECT 1 FROM sprig_assistant_entries WHERE connection_id = ? AND table_id = ? AND row_id = ? AND at >= ?',
+        connection,
+        table,
+        id,
+        now - ASSISTANT_UNDO_MS,
+      )
+      .toArray().length;
+    if (!mine || !this.store.hasRow(table, id))
+      return {
+        error: 'Only an entry this assistant logged in the last 48 hours can be undone. Others are changed in the app.',
+      };
+    if (this.store.getCell(table, id, 'deleted') !== true) this.writeChecked(table, id, { deleted: true });
     return { ok: true };
   }
 

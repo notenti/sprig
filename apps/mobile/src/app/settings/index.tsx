@@ -1,5 +1,5 @@
 // Settings, grouped by who a setting reaches: this phone (Display, Details when logging, Siri on iPhone, Android's widget), the
-// household you share with (Sharing, and Caregivers once sharing), and your data (Export, Import); then Send feedback
+// household you share with (Sharing, and Caregivers and Assistants once sharing), and your data (Export, Import); then Send feedback
 // and About. Each
 // row shows what it's set to now, so most visits don't need to open anything. What's about the baby (Medicines,
 // Doctor, Reminders) is in the menu.
@@ -69,6 +69,14 @@ export default function Settings() {
             title="Caregivers"
             value="Links, no app needed"
             onPress={() => router.push('/settings/caregivers')}
+          />
+        )}
+        {sharing.household && (
+          <SettingsRow
+            glyph="globe"
+            title="Assistants"
+            value="Claude and other AI"
+            onPress={() => router.push('/settings/assistants')}
             last
           />
         )}

@@ -105,6 +105,12 @@ export function Sharing({ code, join }: { code?: InviteCode; join?: boolean }) {
                 value="Links, no app needed"
                 onPress={() => router.push('/settings/caregivers')}
               />
+              <SettingsRow
+                glyph="globe"
+                title="Assistants"
+                value="Claude and other AI"
+                onPress={() => router.push('/settings/assistants')}
+              />
               <WhoDidWhatRow />
               <SettingsRow glyph="back" title="Leave household" onPress={confirmLeave} action />
               <SettingsRow

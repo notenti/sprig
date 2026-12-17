@@ -13,6 +13,7 @@
 //   DELETE /device                    DeviceRemoval -> 204 (before signing out)
 //   DELETE /account                   AccountDeletion -> 204 (leaves or deletes the household, forgets the user)
 //   /caregivers and /c/<token>        caregiver links: see caregivers.ts
+//   /assistants, /authorize and /mcp  AI assistants (MCP): see assistants.ts
 //
 // A failed request answers `ErrorResponse` with the status in ERROR_STATUS.
 
@@ -76,6 +77,8 @@ export const ERROR_STATUS = {
   no_household: 404,
   /** No live invite has this code: wrong, or already used. */
   invite_not_found: 404,
+  /** No assistant is waiting with this code: wrong, used, or older than ten minutes. */
+  code_not_found: 404,
   not_found: 404,
   method_not_allowed: 405,
   /** Joining needs leaving the current household first. */
