@@ -19,9 +19,9 @@ The full tour of what Sprig does, screen by screen. The [README](../README.md) h
   within four hours of a night waking (the same nap-or-night rule History uses; the entry is an ordinary sleep), with
   how long the baby has been awake (or up). Its status is when a nap is likely, from this baby's own wake windows over
   the last week (25th to 75th percentile, once there are four), the usual bedtime, or when tonight's sleep began;
-  with too little logged, the last sleep. **Earlier** unfolds the time ruler to start it a few minutes back. A running
+  with too little logged, the last sleep. Touch and hold it to unfold the time ruler and start it a few minutes back, as Feed's sides do. A running
   sleep lives in the section, as a running feed does: its clock in an outlined tile ("Since 9:58 AM · crib"), Woke up on
-  the heading where Feed has Done, and **Change** (or a tap, or touch and hold, on the clock) unfolds when it began, How it's going and
+  the heading where Feed has Done, and a tap or touch and hold on the clock unfolds (growing out of it, as Feed's halves do) when it began, How it's going and
   Where. Just after it ends, the heading says how long ("Nap · 1h 12m") with **Keep sleeping** for 10 seconds. **Feed** holds both kinds of feeding: nursing, where each feed starts
   on the side the last one finished on, or on the other side when the last feed used only one
   (a big Start button for that side, "Where you left off" or "Only left last time",
