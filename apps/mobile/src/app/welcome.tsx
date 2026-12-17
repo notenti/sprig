@@ -7,7 +7,7 @@ import { router, useFocusEffect } from 'expo-router';
 import { useCallback, useState } from 'react';
 import { Image, KeyboardAvoidingView, Platform, useColorScheme, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { getSettings, updateSettings } from '../data/settings';
+import { getSettings, updateSettings, WHATS_NEW } from '../data/settings';
 import { Big } from '../features/welcome/Question';
 import { Questions } from '../features/welcome/Questions';
 import { Turn } from '../ui/arrive';
@@ -21,7 +21,7 @@ const MARK = {
 };
 
 const finish = () => {
-  updateSettings({ welcomed: true, welcomeDraft: null });
+  updateSettings({ whatsNew: WHATS_NEW, welcomed: true, welcomeDraft: null });
   router.replace('/');
 };
 

@@ -4,7 +4,7 @@ import { router } from 'expo-router';
 import { useEffect } from 'react';
 import { Alert } from 'react-native';
 import { restoreBackup } from '../data/backup';
-import { updateSettings } from '../data/settings';
+import { updateSettings, WHATS_NEW } from '../data/settings';
 import { store } from '../data/store';
 import { demoBackup } from '../dev/demo';
 
@@ -14,7 +14,7 @@ export default function Demo() {
       if (store.getRowCount('entries') > 0) Alert.alert('Not loaded', 'The demo log only goes into an empty log.');
       else restoreBackup(demoBackup());
     }
-    updateSettings({ welcomed: true });
+    updateSettings({ whatsNew: WHATS_NEW, welcomed: true });
     router.replace('/');
   }, []);
   return null;

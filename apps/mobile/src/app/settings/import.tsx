@@ -5,7 +5,7 @@ import { router } from 'expo-router';
 import { useMemo, useState } from 'react';
 import { Alert, View } from 'react-native';
 import { babies, currentBaby } from '../../data/babies';
-import { getSettings, updateSettings } from '../../data/settings';
+import { getSettings, updateSettings, WHATS_NEW } from '../../data/settings';
 import { dateTime } from '../../data/format';
 import { GROUP_OF, GROUPS, KIND_ORDER } from '../../data/groups';
 import { countsByKind, dropImport, heldImport, previewHuckleberry, runImport } from '../../data/importing';
@@ -68,7 +68,7 @@ export default function ImportPreview() {
     if (getSettings().welcomed) router.back();
     else {
       // Brought from Welcome: that's done now, so go on to Today with the history in it.
-      updateSettings({ welcomed: true });
+      updateSettings({ whatsNew: WHATS_NEW, welcomed: true });
       router.dismissAll();
       router.replace('/');
     }

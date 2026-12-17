@@ -80,6 +80,8 @@ export type Settings = {
   welcomed: boolean;
   /** Welcome's answers so far, while its questions are under way: a relaunch picks up there (features/welcome). */
   welcomeDraft: Record<string, unknown> | null;
+  /** The last What's new this phone has been through (app/whats-new.tsx); a fresh install starts past it. */
+  whatsNew: number;
   /** History's Range shows night feeds and diaper changes by who logged them (data/who.ts). Off unless turned on. */
   whoDidWhat: boolean;
   /** Today's title says hello at each new part of the day, with its sky (features/today/Greeting.tsx). On unless turned off. */
@@ -122,6 +124,7 @@ const DEFAULTS: Settings = {
   feeding: 'both',
   welcomed: false,
   welcomeDraft: null,
+  whatsNew: 0,
   whoDidWhat: false,
   greeting: true,
   tips: {},
@@ -142,6 +145,9 @@ export function setSleepTargets(change: Partial<SleepTargets>) {
   if (s.babyId === null) updateSettings({ sleepTargets: next });
   else updateSettings({ babySleepTargets: { ...s.babySleepTargets, [s.babyId]: next } });
 }
+/** What's new for phones that had Sprig before (app/whats-new.tsx): 1 is faces, feeding and sharing by QR code. */
+export const WHATS_NEW = 1;
+
 const KEY = 'settings';
 
 let current: Settings = DEFAULTS;

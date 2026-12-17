@@ -16,7 +16,9 @@ The full tour of what Sprig does, screen by screen. The [README](../README.md) h
   **Bring your history** (keeps what's filled in and opens Settings › Import › From another app), and last, sharing
   with a partner (sign in, then a QR code their camera opens, or send the link; a partner's phone gets everything logged on it, babies, size and pediatrician included, on its first sync; **Not now**, or **Start
   tracking** once sharing, goes to Today). The answers are kept as they change, so a phone closed partway through
-  comes back to the same question. A phone that already has entries, a baby's details or an account never sees it. Afterwards, an empty Today has a one-line hint
+  comes back to the same question. A phone that already has entries, a baby's details or an account never sees it.
+  Such a phone gets **What's new** once instead, on its first Today after the update (never while something runs or
+  at Midnight): each baby's face, how they're fed, and, if not sharing yet, sharing by QR code, each a tap past. Afterwards, an empty Today has a one-line hint
   on how to log the first thing.
 - **Today** answers three things: how long since the last feed and the last diaper, each with when it
   was (or, with the feed reminder on, when the next is due), the side to start next, and which kind the
