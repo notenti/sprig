@@ -1,7 +1,7 @@
 // The + sheet: everything Today doesn't show, one tap each. Sleep and tummy time are big tiles that start their timer
 // now; the rest are rows that open their editor at now. "From earlier" adds anything, feeds and diapers too, at a past
 // time. Holding any of them adds it to Shortcuts on Today. While it's held the item rises and says "Adding to
-// Shortcuts", the rest of the sheet steps back, the sheet leans down toward Today and taps build up under the finger;
+// Shortcuts", the rest of the sheet steps back and taps build up under the finger;
 // then the sheet collapses toward a slot in Shortcuts on Today, fading as it goes. Keep holding and the item stays under the finger, as the
 // tile it becomes: carry it over Shortcuts to pick its place, and let go to drop it there (or at the end).
 //
@@ -64,8 +64,9 @@ const GRAB = { duration: 260, easing: Easing.out(Easing.cubic) };
 const SLIDE_IN = SPRINGS.sheet;
 /** The press, then the rise: the item dips a touch as it's pressed and grows over the rest of the hold. */
 const HOLD_EASE = Easing.bezier(0.3, 0, 0.5, 1);
-/** How far the sheet leans down toward Today over a hold, the first move of the fold. */
-const SINK = 16;
+// The sheet holds still under the finger until the hold lands. It used to lean down toward Today over the hold, but
+// moving a scroll view under a resting finger reads as a scroll to Android (the finger moves up in the list's own
+// frame), so a hold with the slightest upward drift was taken over by the list and never added anything.
 
 /** The item being held (`kind`), how far into the hold (`p`, 0 to 1), whether it can be added (`ok`), and the clear after it. */
 type Hold = {
@@ -264,12 +265,7 @@ export function LogNowSheet(props: {
     if (!target || !pinning || cleared !== pinning) return;
     if (!fold.get()) {
       fold.set(1);
-      frame.y.set(
-        frame.y.get() +
-          interpolate(open.get(), [0, 1], [contentH + 40, 0]) +
-          drag.get() +
-          SINK * hold.p.get() * hold.ok.get(),
-      );
+      frame.y.set(frame.y.get() + interpolate(open.get(), [0, 1], [contentH + 40, 0]) + drag.get());
       drag.set(0);
       contentOp.set(withTiming(0, { duration: 90 }));
       // One after the other, so the two never show at once: what it was in the sheet, then the tile it becomes.
@@ -350,9 +346,7 @@ export function LogNowSheet(props: {
     opacity: (ready ? 1 : 0) * sheetOp.value,
     transform: [
       {
-        translateY: fold.value
-          ? 0
-          : interpolate(open.value, [0, 1], [contentH + 40, 0]) + drag.value + SINK * hold.p.value * hold.ok.value,
+        translateY: fold.value ? 0 : interpolate(open.value, [0, 1], [contentH + 40, 0]) + drag.value,
       },
     ],
   }));
