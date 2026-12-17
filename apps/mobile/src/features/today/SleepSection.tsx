@@ -7,7 +7,8 @@
 // tile, Woke up on the heading where Feed has Done, and Change unfolds when it began, how it's going and where. Just
 // ended (here, or by a feed or a diaper), the heading says how long for a few seconds, with Keep sleeping.
 import { useState } from 'react';
-import { View } from 'react-native';
+import { Pressable, View } from 'react-native';
+import { useSharedValue } from 'react-native-reanimated';
 import { clock, duration, time } from '../../data/format';
 import { elapsed } from '../../data/model';
 import type { Entry, EventEntry } from '../../data/schema';
@@ -18,7 +19,7 @@ import { ButtonLabel, LineButton, SectionHead, useNow } from '../../ui/component
 import { haptic } from '../../ui/haptics';
 import { pressedSolid, tint } from '../../ui/palette';
 import { Press } from '../../ui/press';
-import { Unfold, useHold } from '../../ui/unfold';
+import { Box, JoinedTo, UnderPanel, useHold, useLinger } from '../../ui/unfold';
 import { Icon, solid, Text, TILE, TILE_H, usePalette, SPACE } from '../../ui/theme';
 import { EarlierPanel, TimerUnfold } from './Unfolds';
 
@@ -110,127 +111,179 @@ export function SleepSection(p: Props) {
     <SectionHead title="Sleep" sub={s.line} inline />
   );
 
-  // Touch and hold the running sleep, as on the old sleep card, opens the same panel as a tap (the hold's haptic says so).
-  const changeHold = useHold(() => setOpened((o) => (o === 'change' ? null : 'change')));
-  const wash = { fill: c.wash, ink: c.ink };
+  // What's open grows out of its tile as one shape, as Feed's halves do (UnderPanel): Change out of the running clock,
+  // Earlier out of its own tile. The running clock and Earlier also open on a touch and hold, the old sleep card's way.
+  const joined = useLinger(opened);
+  const [pressing, setPressing] = useState<'clock' | 'earlier' | null>(null);
+  const [row, setRow] = useState(0);
+  const [bigW, setBigW] = useState(0);
+  const growth = useSharedValue(0);
+  const toggle = (k: 'earlier' | 'change') => setOpened((o) => (o === k ? null : k));
+  const clockHold = useHold(() => toggle('change'), {
+    charging: opened === null,
+    onPressIn: () => setPressing('clock'),
+    onPressOut: () => setPressing(null),
+  });
+  const earlierHold = useHold(() => toggle('earlier'), {
+    charging: opened === null,
+    onPressIn: () => setPressing('earlier'),
+    onPressOut: () => setPressing(null),
+  });
+  const joinedAt =
+    joined === 'earlier' || (!joined && pressing === 'earlier') ? 'earlier' : joined || pressing ? 'clock' : null;
+  const smallLeft = bigW + SPACE.near;
+  const smallW = Math.max(0, row - smallLeft);
+  const half = { fill: tint(c.dusk), ink: c.night ? c.dusk : c.ink };
+  // The outline says it's live; where the clock's half grows out of it, the two are one tinted shape.
+  const outline = joinedAt === 'clock' ? 'transparent' : c.dusk;
+
   return (
     <View>
       {heading}
-      {p.running ? (
-        <View style={{ flexDirection: 'row', gap: SPACE.near }}>
-          <Press
-            key="running"
-            give="none"
-            onPress={() => setOpened((o) => (o === 'change' ? null : 'change'))}
-            {...changeHold}
-            accessibilityRole="button"
-            accessibilityLabel={`${isNight(p.running.at) ? 'Night sleep' : 'Napping'}, ${duration(elapsed(p.running, now))}`}
-            accessibilityHint="Tap or touch and hold to change when it began, how it's going and where"
-            style={{
-              flex: 2.2,
-              height: TILE_H,
-              borderRadius: TILE,
-              borderWidth: 2,
-              borderColor: c.dusk,
-              backgroundColor: tint(c.dusk),
-              flexDirection: 'row',
-              alignItems: 'center',
-              gap: SPACE.inset,
-              paddingHorizontal: SPACE.group,
-            }}
-          >
-            <Icon name="sleep" role="lead" text="title3" color={c.dusk} />
-            <View style={{ flexShrink: 1 }}>
-              <Text size={28} weight={600} figures color={c.dusk} numberOfLines={1}>
-                {clock(elapsed(p.running, now))}
-              </Text>
-              <Text variant="footnote" numberOfLines={1}>
-                {`Since ${time(p.running.at)}${p.running.place ? ` · ${placeTitle(p.running.place).toLowerCase()}` : ''}`}
-              </Text>
-            </View>
-          </Press>
-          <SmallTile
-            glyph="edit"
-            title={opened === 'change' ? 'Done' : 'Change'}
-            onPress={() => setOpened((o) => (o === 'change' ? null : 'change'))}
-            hint="Changes when it began, how it's going and where"
-          />
-        </View>
-      ) : (
-        <View style={{ flexDirection: 'row', gap: SPACE.near }}>
-          <Press
-            key="rest"
-            give="scale"
-            fill={{ rest: solid(c, c.dusk).fill, pressed: pressedSolid(c, c.dusk) }}
-            onPress={() => {
-              Tracker.startTimer('sleep', Date.now());
-              haptic.logged();
-            }}
-            accessibilityRole="button"
-            accessibilityLabel={s.start}
-            accessibilityValue={s.awake ? { text: s.awake } : undefined}
-            accessibilityHint="Starts the sleep timer now"
-            style={{
-              flex: 2.2,
-              height: TILE_H,
-              borderRadius: TILE,
-              flexDirection: 'row',
-              alignItems: 'center',
-              gap: SPACE.near,
-              paddingHorizontal: SPACE.group,
-            }}
-          >
-            <Icon name="sleep" role="lead" color={solid(c, c.dusk).ink} />
-            <View style={{ flexShrink: 1 }}>
-              <Text size={19} weight={600} color={solid(c, c.dusk).ink} numberOfLines={1}>
-                {s.start}
-              </Text>
-              {s.awake && (
-                <Text
-                  variant="footnote"
-                  figures
-                  color={solid(c, c.dusk).ink}
-                  style={{ opacity: c.night ? 1 : 0.8 }}
-                  numberOfLines={1}
+      <View style={{ flexDirection: 'row', gap: SPACE.near }} onLayout={(e) => setRow(e.nativeEvent.layout.width)}>
+        {p.running ? (
+          <>
+            <View key="running" style={{ flex: 2.2 }} onLayout={(e) => setBigW(e.nativeEvent.layout.width)}>
+              <JoinedTo growth={joinedAt === 'clock' ? growth : null}>
+                <Box
+                  style={{
+                    height: TILE_H,
+                    borderRadius: TILE,
+                    borderWidth: 2,
+                    borderColor: outline,
+                    backgroundColor: tint(c.dusk),
+                  }}
                 >
-                  {s.awake}
-                </Text>
-              )}
+                  <Pressable
+                    onPress={() => toggle('change')}
+                    {...clockHold}
+                    accessibilityRole="button"
+                    accessibilityLabel={`${isNight(p.running.at) ? 'Night sleep' : 'Napping'}, ${duration(elapsed(p.running, now))}`}
+                    accessibilityHint="Tap or touch and hold to change when it began, how it's going and where"
+                    accessibilityState={{ expanded: opened === 'change' }}
+                    style={{
+                      flex: 1,
+                      flexDirection: 'row',
+                      alignItems: 'center',
+                      gap: SPACE.inset,
+                      paddingHorizontal: SPACE.group,
+                    }}
+                  >
+                    <Icon name="sleep" role="lead" text="title3" color={c.dusk} />
+                    <View style={{ flexShrink: 1 }}>
+                      <Text size={28} weight={600} figures color={c.dusk} numberOfLines={1}>
+                        {clock(elapsed(p.running, now))}
+                      </Text>
+                      <Text variant="footnote" numberOfLines={1}>
+                        {`Since ${time(p.running.at)}${p.running.place ? ` · ${placeTitle(p.running.place).toLowerCase()}` : ''}`}
+                      </Text>
+                    </View>
+                  </Pressable>
+                </Box>
+              </JoinedTo>
             </View>
-          </Press>
-          <SmallTile
-            glyph={opened === 'earlier' ? 'close' : 'history'}
-            title={opened === 'earlier' ? 'Cancel' : 'Earlier'}
-            onPress={() => setOpened((o) => (o === 'earlier' ? null : 'earlier'))}
-            hint="Picks how many minutes ago the baby fell asleep"
-          />
-        </View>
-      )}
-      <Unfold open={opened !== null}>
-        <View
-          style={{
-            marginTop: SPACE.near,
-            borderRadius: TILE,
-            backgroundColor: c.wash,
-            // The Change panel brings its own inset; Earlier's picker gets the box's.
-            padding: opened === 'change' ? 0 : SPACE.group,
-            gap: SPACE.inset,
-          }}
-        >
-          {opened === 'earlier' && !p.running && (
-            <EarlierPanel
-              surface={wash}
-              label="Fell asleep"
-              button={(at) => `Asleep since ${at}`}
-              run={(at) => {
-                Tracker.startTimer('sleep', at);
-                setOpened(null);
-              }}
+            <SmallTile
+              glyph="edit"
+              title={opened === 'change' ? 'Done' : 'Change'}
+              onPress={() => toggle('change')}
+              hint="Changes when it began, how it's going and where"
             />
-          )}
-          {opened === 'change' && p.running && <TimerUnfold running={p.running} surface={wash} />}
-        </View>
-      </Unfold>
+          </>
+        ) : (
+          <>
+            <View key="rest" style={{ flex: 2.2 }} onLayout={(e) => setBigW(e.nativeEvent.layout.width)}>
+              <Press
+                give="scale"
+                fill={{ rest: solid(c, c.dusk).fill, pressed: pressedSolid(c, c.dusk) }}
+                onPress={() => {
+                  Tracker.startTimer('sleep', Date.now());
+                  haptic.logged();
+                }}
+                accessibilityRole="button"
+                accessibilityLabel={s.start}
+                accessibilityValue={s.awake ? { text: s.awake } : undefined}
+                accessibilityHint="Starts the sleep timer now"
+                style={{
+                  height: TILE_H,
+                  borderRadius: TILE,
+                  flexDirection: 'row',
+                  alignItems: 'center',
+                  gap: SPACE.near,
+                  paddingHorizontal: SPACE.group,
+                }}
+              >
+                <Icon name="sleep" role="lead" color={solid(c, c.dusk).ink} />
+                <View style={{ flexShrink: 1 }}>
+                  <Text size={19} weight={600} color={solid(c, c.dusk).ink} numberOfLines={1}>
+                    {s.start}
+                  </Text>
+                  {s.awake && (
+                    <Text
+                      variant="footnote"
+                      figures
+                      color={solid(c, c.dusk).ink}
+                      style={{ opacity: c.night ? 1 : 0.8 }}
+                      numberOfLines={1}
+                    >
+                      {s.awake}
+                    </Text>
+                  )}
+                </View>
+              </Press>
+            </View>
+            <View style={{ flex: 1 }}>
+              <JoinedTo growth={joinedAt === 'earlier' ? growth : null}>
+                <Box style={{ height: TILE_H, borderRadius: TILE, backgroundColor: tint(c.dusk) }}>
+                  <Pressable
+                    onPress={() => {
+                      haptic.act();
+                      toggle('earlier');
+                    }}
+                    {...earlierHold}
+                    accessibilityRole="button"
+                    accessibilityLabel={opened === 'earlier' ? 'Cancel' : 'Earlier'}
+                    accessibilityHint="Picks how many minutes ago the baby fell asleep"
+                    accessibilityState={{ expanded: opened === 'earlier' }}
+                    style={{ flex: 1, alignItems: 'center', justifyContent: 'center', gap: SPACE.part }}
+                  >
+                    <Icon
+                      name={opened === 'earlier' ? 'close' : 'history'}
+                      role="solo"
+                      text="subheadline"
+                      color={c.dusk}
+                    />
+                    <Text variant="subheadline" color={c.night ? c.dusk : c.ink} numberOfLines={1}>
+                      {opened === 'earlier' ? 'Cancel' : 'Earlier'}
+                    </Text>
+                  </Pressable>
+                </Box>
+              </JoinedTo>
+            </View>
+          </>
+        )}
+      </View>
+      <UnderPanel
+        open={opened !== null}
+        pressed={!!pressing && opened === null}
+        growth={growth}
+        fill={half.fill}
+        left={joinedAt === 'earlier' ? smallLeft : 0}
+        width={joinedAt === 'earlier' ? smallW : joinedAt ? bigW : 0}
+        row={row}
+      >
+        {joined === 'earlier' && !p.running && (
+          <EarlierPanel
+            surface={half}
+            label="Fell asleep"
+            button={(at) => `Asleep since ${at}`}
+            run={(at) => {
+              Tracker.startTimer('sleep', at);
+              setOpened(null);
+            }}
+          />
+        )}
+        {joined === 'change' && p.running && <TimerUnfold running={p.running} surface={half} bare />}
+      </UnderPanel>
     </View>
   );
 }

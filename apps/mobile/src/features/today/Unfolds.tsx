@@ -86,11 +86,24 @@ export function Line({ left, right, surface }: { left: string; right?: string; s
 
 /** The running card's lower half, on the card itself with nothing between: when it started, and for a sleep how it's going
  * and where. */
-export function TimerUnfold({ running, surface }: { running: EventEntry; surface: Surface }) {
+export function TimerUnfold({
+  running,
+  surface,
+  bare,
+}: {
+  running: EventEntry;
+  surface: Surface;
+  /** Inside a panel that brings its own inset (`UnderPanel`): no padding of its own. */
+  bare?: boolean;
+}) {
   const sleep = running.kind === 'sleep';
   return (
     <View
-      style={{ paddingHorizontal: SPACE.group, paddingTop: SPACE.part, paddingBottom: SPACE.group, gap: SPACE.inset }}
+      style={
+        bare
+          ? { gap: SPACE.inset }
+          : { paddingHorizontal: SPACE.group, paddingTop: SPACE.part, paddingBottom: SPACE.group, gap: SPACE.inset }
+      }
     >
       <StartedRuler
         at={running.at}
