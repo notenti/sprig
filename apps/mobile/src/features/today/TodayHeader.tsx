@@ -1,4 +1,4 @@
-// Today's header: menu, title and +, pinned above the scrolling page so they never leave the screen. The title says
+// Today's header: menu (the baby's face), title and +, pinned above the scrolling page so they never leave the screen. The title says
 // hello at each new part of the day, with its sky in front (Greeting.tsx), and on a day worth a word a line under it;
 // a note about clocks (a new time zone, the baby on another clock) takes that line while it's there (ZoneNote.tsx).
 // Once the page scrolls under it, the title eases small, the line and the baby switcher under it fold away (no empty
@@ -16,12 +16,46 @@ import Reanimated, {
 } from 'react-native-reanimated';
 import { SPRINGS } from '../../ui/physics';
 import { BabySwitcher } from '../babies/BabySwitcher';
-import { HeaderIcon } from '../timeline/Clock';
+import { BabyFace } from '../babies/BabyFace';
 import { Icon, Text, usePalette, SPACE } from '../../ui/theme';
 import { useBabies } from '../../data/babies';
 import { useZoneNote } from '../../data/zone';
 import { ZoneLine } from './ZoneNote';
 import { DayLine, GreetingTitle, TITLE_LINE, useGreeting } from './Greeting';
+
+/** The menu button: the baby's face, with a small menu badge on it so it still reads as the way to the menu. */
+function MenuFace({ onPress }: { onPress: () => void }) {
+  const c = usePalette();
+  const { current } = useBabies();
+  return (
+    <Press
+      onPress={onPress}
+      accessibilityRole="button"
+      accessibilityLabel="Menu"
+      hitSlop={4}
+      style={{ width: 44, height: 44 }}
+    >
+      <BabyFace face={current.face} size={44} />
+      <View
+        style={{
+          position: 'absolute',
+          right: -SPACE.part,
+          bottom: -SPACE.part,
+          width: 22,
+          height: 22,
+          borderRadius: 11,
+          backgroundColor: c.wash,
+          borderWidth: 2,
+          borderColor: c.paper,
+          alignItems: 'center',
+          justifyContent: 'center',
+        }}
+      >
+        <Icon name="menu" text={11} color={c.ink} />
+      </View>
+    </Press>
+  );
+}
 
 const SMALL = 0.8; // the 28 pt title → about 22 pt
 
@@ -68,7 +102,7 @@ export function TodayHeader({
           paddingBottom: SPACE.inset,
         }}
       >
-        <HeaderIcon glyph="menu" label="Menu" onPress={onOpenMenu} />
+        <MenuFace onPress={onOpenMenu} />
         <View style={{ flex: 1 }}>
           <Reanimated.View
             style={[{ transformOrigin: 'left center' }, title]}

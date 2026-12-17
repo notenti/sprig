@@ -5,14 +5,14 @@
 import { useEffect, useRef, useState, type ComponentRef, type ReactNode } from 'react';
 import { ScrollView, View } from 'react-native';
 import Reanimated, { useAnimatedStyle, useSharedValue, withSpring } from 'react-native-reanimated';
-import { FACE_PARTS, faceToCell, type Face, type FacePart } from '../../data/face';
+import { FACE_PARTS, faceOrder, faceToCell, type Face, type FacePart } from '../../data/face';
 import { haptic } from '../../ui/haptics';
 import { FACE_ART, faceTone } from '../../ui/palette';
 import { SPRINGS } from '../../ui/physics';
 import { Press } from '../../ui/press';
 import { ButtonLabel, LineButton, Segmented } from '../../ui/components';
 import { Roll, Unfold } from '../../ui/unfold';
-import { Icon, SPACE, usePalette, useReduceMotion } from '../../ui/theme';
+import { Icon, SPACE, Text, usePalette, useReduceMotion } from '../../ui/theme';
 import { BabyFace } from './BabyFace';
 
 /** A face that settles in when it changes: the new one grows from a little smaller, a touch over and back. */
@@ -107,12 +107,20 @@ function Choice({
 }
 
 /**
- * A row of choices that scrolls sideways, opening on the one picked (a hair style far along the row is in view).
+ * A row of choices that scrolls sideways, opening on (and following) the one picked.
  * Taps land while the keyboard is still going away.
  */
 function ChoiceRow({ at, step, label, children }: { at: number; step: number; label?: string; children: ReactNode }) {
   const ref = useRef<ComponentRef<typeof ScrollView>>(null);
-  const placed = useRef(false);
+  const width = useRef(0);
+  const reduce = useReduceMotion();
+  const centre = (animated: boolean) =>
+    ref.current?.scrollTo({ x: Math.max(0, at * step - width.current / 2 + step / 2), animated });
+  // Flipping with the arrows keeps the pick in view.
+  useEffect(() => {
+    if (width.current) centre(!reduce);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [at]);
   return (
     <ScrollView
       ref={ref}
@@ -121,14 +129,48 @@ function ChoiceRow({ at, step, label, children }: { at: number; step: number; la
       keyboardShouldPersistTaps="handled"
       accessibilityLabel={label}
       onLayout={(e) => {
-        if (placed.current) return;
-        placed.current = true;
-        const width = e.nativeEvent.layout.width;
-        ref.current?.scrollTo({ x: Math.max(0, at * step - width / 2 + step / 2), animated: false });
+        if (width.current) return;
+        width.current = e.nativeEvent.layout.width;
+        centre(false);
       }}
     >
       <View style={{ flexDirection: 'row', gap: SPACE.part }}>{children}</View>
     </ScrollView>
+  );
+}
+
+/**
+ * A row's name, and back and next buttons that flip through its choices one tap at a time (round from the last to the
+ * first), so a parent can watch the big face change without hunting along the row.
+ */
+function Flip({ part, at, onPick }: { part: FacePart; at: number; onPick: (value: number) => void }) {
+  const c = usePalette();
+  const order = faceOrder(part);
+  const i = Math.max(0, order.indexOf(at));
+  const step = (d: number) => onPick(order[(i + d + order.length) % order.length]);
+  const button = (glyph: 'back' | 'chevron', label: string, d: number) => (
+    <Press
+      onPress={() => step(d)}
+      accessibilityRole="button"
+      accessibilityLabel={label}
+      accessibilityHint={`Shows the ${d < 0 ? 'previous' : 'next'} ${LABEL[part].toLowerCase()}`}
+      fill={{ rest: c.wash, pressed: c.hairline }}
+      style={{ width: 44, height: 44, borderRadius: 22, alignItems: 'center', justifyContent: 'center' }}
+    >
+      <Icon name={glyph} role="solo" text="subheadline" color={c.ink} />
+    </Press>
+  );
+  return (
+    <View style={{ flexDirection: 'row', alignItems: 'center', gap: SPACE.near }}>
+      <Text variant="subheadline" weight={600} style={{ flex: 1 }}>
+        {LABEL[part]}
+      </Text>
+      <Text variant="footnote" tone="secondary" style={{ fontVariant: ['tabular-nums'] }}>
+        {i + 1} of {order.length}
+      </Text>
+      {button('back', `Previous ${LABEL[part].toLowerCase()}`, -1)}
+      {button('chevron', `Next ${LABEL[part].toLowerCase()}`, 1)}
+    </View>
   );
 }
 
@@ -164,42 +206,48 @@ export function FacePanel({
       {top}
       <Segmented<Tab> label="Part of the face" value={tab} onChange={setTab} options={TABS} compact={false} />
       {rows.faces?.map((part) => (
-        <ChoiceRow key={`${tab}-${part}`} at={face[part]} step={MINI + 8 + SPACE.part} label={LABEL[part]}>
-          {FACE_PARTS[part].map((_, i) => (
-            <Choice key={i} size={MINI} on={face[part] === i} label={say(part, i)} onPress={() => pick(part, i)}>
-              <BabyFace face={shown(part, i)} size={MINI} />
-            </Choice>
-          ))}
-        </ChoiceRow>
+        <View key={`${tab}-${part}`} style={{ gap: SPACE.part }}>
+          <Flip part={part} at={face[part]} onPick={(v) => pick(part, v)} />
+          <ChoiceRow at={faceOrder(part).indexOf(face[part])} step={MINI + 8 + SPACE.part} label={LABEL[part]}>
+            {faceOrder(part).map((i) => (
+              <Choice key={i} size={MINI} on={face[part] === i} label={say(part, i)} onPress={() => pick(part, i)}>
+                <BabyFace face={shown(part, i)} size={MINI} />
+              </Choice>
+            ))}
+          </ChoiceRow>
+        </View>
       ))}
       {rows.swatches && (
-        <ChoiceRow
-          key={`${tab}-swatches`}
-          at={face[rows.swatches.part]}
-          step={(rows.swatches.part === 'skin' ? 40 : 32) + 8 + SPACE.part}
-          label={LABEL[rows.swatches.part]}
-        >
-          <>
-            {rows.swatches.colors.map((hex, i) => {
-              const part = rows.swatches!.part;
-              const d = part === 'skin' ? 40 : 32;
-              return (
-                <Choice key={i} size={d} on={face[part] === i} label={say(part, i)} onPress={() => pick(part, i)}>
-                  <View
-                    style={{
-                      width: d,
-                      height: d,
-                      borderRadius: d / 2,
-                      backgroundColor: faceTone(c, hex),
-                      borderWidth: hex === FACE_ART.white ? 1 : 0,
-                      borderColor: c.hairline,
-                    }}
-                  />
-                </Choice>
-              );
-            })}
-          </>
-        </ChoiceRow>
+        <View key={`${tab}-swatches`} style={{ gap: SPACE.part }}>
+          <Flip part={rows.swatches.part} at={face[rows.swatches.part]} onPick={(v) => pick(rows.swatches!.part, v)} />
+          <ChoiceRow
+            at={faceOrder(rows.swatches.part).indexOf(face[rows.swatches.part])}
+            step={(rows.swatches.part === 'skin' ? 40 : 32) + 8 + SPACE.part}
+            label={LABEL[rows.swatches.part]}
+          >
+            <>
+              {faceOrder(rows.swatches.part).map((i) => {
+                const part = rows.swatches!.part;
+                const hex = rows.swatches!.colors[i];
+                const d = part === 'skin' ? 40 : 32;
+                return (
+                  <Choice key={i} size={d} on={face[part] === i} label={say(part, i)} onPress={() => pick(part, i)}>
+                    <View
+                      style={{
+                        width: d,
+                        height: d,
+                        borderRadius: d / 2,
+                        backgroundColor: faceTone(c, hex),
+                        borderWidth: hex === FACE_ART.white ? 1 : 0,
+                        borderColor: c.hairline,
+                      }}
+                    />
+                  </Choice>
+                );
+              })}
+            </>
+          </ChoiceRow>
+        </View>
       )}
     </View>
   );

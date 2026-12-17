@@ -181,9 +181,24 @@ export const babyHue = (c: Palette, hue: BabyHue): string =>
  * as the meaning colors on Today, with a lighter copy for dark. At Midnight every one is dimmed (`faceTone`).
  */
 export const FACE_ART = {
-  skin: ['#FDE7D8', '#F6CFB0', '#E9B48B', '#D09264', '#A86B45', '#7A4A2E', '#55321F'],
-  hair: ['#231B17', '#4D3324', '#7D5030', '#B8622C', '#DCAA5C', '#F0D99E'],
-  outfit: ['#F6C9D0', '#BFE3D0', '#FFE08A', '#A9D4F5', '#F7B58A', '#D7C6F5', '#FFFFFF', '#E86A5A', '#3F6E8C'],
+  skin: ['#FDE7D8', '#F6CFB0', '#E9B48B', '#D09264', '#A86B45', '#7A4A2E', '#55321F', '#D3A97C', '#8E5A3A'],
+  hair: ['#231B17', '#4D3324', '#7D5030', '#B8622C', '#DCAA5C', '#F0D99E', '#D9935E', '#8C7B6B', '#F4ECDA'],
+  outfit: [
+    '#F6C9D0',
+    '#BFE3D0',
+    '#FFE08A',
+    '#A9D4F5',
+    '#F7B58A',
+    '#D7C6F5',
+    '#FFFFFF',
+    '#E86A5A',
+    '#3F6E8C',
+    '#B9D4A8',
+    '#E3B84B',
+    '#B9587A',
+    '#34466B',
+    '#ECE2CF',
+  ],
   bg: {
     light: [
       '#8F85B9',
@@ -198,6 +213,10 @@ export const FACE_ART = {
       '#8FA9B0',
       '#D99C84',
       '#8A8378',
+      '#5E8C88',
+      '#A8697F',
+      '#6A6FA8',
+      '#8E8A55',
     ],
     dark: [
       '#A795AF',
@@ -212,6 +231,10 @@ export const FACE_ART = {
       '#C3D5DA',
       '#F2C8B6',
       '#C4BDB2',
+      '#A7C9C4',
+      '#DDB0C0',
+      '#B3B6DD',
+      '#D3CF9E',
     ],
   },
   /** Eyes, brows' base and the smile line. */

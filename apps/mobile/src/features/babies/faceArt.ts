@@ -69,6 +69,24 @@ export function faceSvg(t: Face, c: Palette): string {
   if (neck === 'collar')
     s += `<path d="M50 85C45 82 38 83 37.5 87C41 90.5 47 89.5 50 86C53 89.5 59 90.5 62.5 87C62 83 55 82 50 85Z" fill="${trim}"/>`;
   if (neck === 'bib') s += `<path d="M41 84Q50 80 59 84Q60 94 50 95Q40 94 41 84Z" fill="${trim}"/>`;
+  if (neck === 'dots')
+    s +=
+      `<g clip-path="url(#${id}b)">` +
+      [
+        [30, 92],
+        [40, 97],
+        [60, 97],
+        [70, 92],
+        [50, 99],
+        [36, 88],
+        [64, 88],
+      ]
+        .map(([x, y]) => `<circle cx="${x}" cy="${y}" r="1.7" fill="${outPale}"/>`)
+        .join('') +
+      '</g>';
+  if (neck === 'overalls')
+    s += `<path d="M40 86L36 100M60 86L64 100" stroke="${outDeep}" stroke-width="3.4" stroke-linecap="round"/><rect x="41" y="89" width="18" height="12" rx="3" fill="${outDeep}"/><circle cx="43.5" cy="91.5" r="1.3" fill="${trim}"/><circle cx="56.5" cy="91.5" r="1.3" fill="${trim}"/>`;
+  if (neck === 'vneck') s += `<path d="M44.5 84.5L50 91.5L55.5 84.5Z" fill="${shade}"/>`;
 
   // Head and ears. A head close in lightness to its background gets a soft rim, so it still reads.
   const er = lerp(5.6, 7.2, t.ears);
@@ -165,6 +183,46 @@ export function faceSvg(t: Face, c: Palette): string {
     }
   }
 
+  if (style === 'spiky') {
+    s += cap(ry * 0.3, ry * 0.62);
+    if (above) {
+      let d = `M${f(cx - rx * 0.72)} ${f(top + 7)}`;
+      for (let k = -3; k <= 3; k++) {
+        const x = 50 + k * 6;
+        d += `L${f(x - 1)} ${f(top - 6 + Math.abs(k) * 1.6)}L${f(x + 3)} ${f(top + 3)}`;
+      }
+      s += `<path d="${d}L${f(cx + rx * 0.72)} ${f(top + 7)}Z" fill="${hair}" stroke="${hair}" stroke-width="1.6" stroke-linejoin="round"/>`;
+    }
+  }
+  if (style === 'waves')
+    s +=
+      cap(ry * 0.15, ry * 0.55) +
+      [
+        [-12, 40.5],
+        [0, 41.5],
+        [12, 40.5],
+      ]
+        .map(([d, y]) => `<circle cx="${50 + d}" cy="${y}" r="5.6" fill="${hair}"/>`)
+        .join('');
+  if (style === 'bob')
+    s +=
+      [-1, 1]
+        .map(
+          (k) =>
+            `<rect x="${f(cx + k * (rx - 1) - 4.5)}" y="${cy - 12}" width="9" height="22" rx="4.5" fill="${hair}"/>`,
+        )
+        .join('') + cap(ry * 0.1, ry * 0.42);
+  if (style === 'ponytail')
+    s +=
+      (above
+        ? `<ellipse cx="${f(cx + rx + 1)}" cy="${cy - 17}" rx="5.5" ry="9" transform="rotate(38 ${f(cx + rx + 1)} ${cy - 17})" fill="${hair}"/>`
+        : '') +
+      cap(ry * 0.3, ry * 0.66) +
+      (above ? `<circle cx="${f(cx + rx * 0.72)}" cy="${cy - 20}" r="2.6" fill="${out}"/>` : '');
+  if (style === 'buzz') s += `<g opacity=".55">${cap(ry * 0.05, ry * 0.5)}</g>`;
+  if (style === 'mohawk' && above)
+    s += `<path d="M45 ${f(top + 9)}Q45.5 ${f(top - 8)} 50 ${f(top - 10)}Q54.5 ${f(top - 8)} 55 ${f(top + 9)}Z" fill="${hair}"/>`;
+
   // Eyes and brows.
   const gap = lerp(9.6, 11.6, t.eyeGap),
     es = lerp(3.2, 4, t.eyeSize),
@@ -182,6 +240,33 @@ export function faceSvg(t: Face, c: Palette): string {
   if (eyes === 'happy') s += arc(L, true) + arc(R, true);
   if (eyes === 'sleepy') s += arc(L, false) + arc(R, false);
   if (eyes === 'wink') s += dot(L) + glint(L) + arc(R, true);
+  if (eyes === 'wide')
+    s += [L, R]
+      .map(
+        (x) =>
+          `<circle cx="${f(x)}" cy="${ey}" r="${f(es * 1.22)}" fill="${ink}"/><circle cx="${f(x + es * 0.4)}" cy="${f(ey - es * 0.45)}" r="${f(es * 0.42)}" fill="${white}"/><circle cx="${f(x - es * 0.35)}" cy="${f(ey + es * 0.4)}" r="${f(es * 0.18)}" fill="${white}"/>`,
+      )
+      .join('');
+  if (eyes === 'lashes')
+    s +=
+      dot(L) +
+      dot(R) +
+      glint(L) +
+      glint(R) +
+      [-1, 1]
+        .map((k) => {
+          const x = k < 0 ? L - es * 0.7 : R + es * 0.7;
+          return `<path d="M${f(x)} ${f(ey - es * 0.7)}l${f(k * 2)} ${f(-1.8)}" stroke="${ink}" stroke-width="1.4" stroke-linecap="round"/>`;
+        })
+        .join('');
+  if (eyes === 'lidded')
+    s += [L, R]
+      .map(
+        (x) =>
+          dot(x) +
+          `<path d="M${f(x - es - 0.6)} ${ey}A${f(es + 0.6)} ${f(es + 0.6)} 0 0 1 ${f(x + es + 0.6)} ${ey}Z" fill="${skin}"/><path d="M${f(x - es - 0.6)} ${ey}H${f(x + es + 0.6)}" stroke="${ink}" stroke-width="1.6" stroke-linecap="round"/>`,
+      )
+      .join('');
   const brows = FACE_PARTS.brows[t.brows],
     by = ey - es - 4.6,
     browInk = tone(mixHex(hairRaw, A.black, 0.1));
@@ -197,16 +282,35 @@ export function faceSvg(t: Face, c: Palette): string {
       .map((x) => brow(`M${f(x - 2.8)} ${f(by - 1.2)}Q${f(x)} ${f(by - 3.4)} ${f(x + 2.8)} ${f(by - 1.2)}`))
       .join('');
 
+  if (brows === 'thick')
+    s += [L, R]
+      .map(
+        (x) =>
+          `<path d="M${f(x - 3)} ${f(by + 0.4)}Q${f(x)} ${f(by - 1.2)} ${f(x + 3)} ${f(by + 0.4)}" fill="none" stroke="${browInk}" stroke-width="3" stroke-linecap="round" opacity=".85"/>`,
+      )
+      .join('');
+  if (brows === 'arched')
+    s += [-1, 1]
+      .map((k) => {
+        const x = k < 0 ? L : R;
+        return brow(`M${f(x - 3 * k)} ${f(by + 0.8)}Q${f(x - 0.6 * k)} ${f(by - 2.6)} ${f(x + 3 * k)} ${f(by - 0.2)}`);
+      })
+      .join('');
+
   // Cheeks, nose, mouth.
   const cheeks = FACE_PARTS.cheeks[t.cheeks];
-  if (cheeks === 'blush')
+  if (cheeks === 'rosy')
+    s += [-1, 1]
+      .map((k) => `<circle cx="${f(50 + k * (gap + 8.5))}" cy="63" r="4.2" fill="${tone(A.cheek)}" opacity=".45"/>`)
+      .join('');
+  if (cheeks === 'blush' || cheeks === 'blushFreckles')
     s += [-1, 1]
       .map(
         (k) =>
           `<ellipse cx="${f(50 + k * (gap + 8.5))}" cy="63" rx="4.8" ry="3.1" fill="${tone(A.cheek)}" opacity=".3"/>`,
       )
       .join('');
-  if (cheeks === 'freckles') {
+  if (cheeks === 'freckles' || cheeks === 'blushFreckles') {
     const freckle = tone(mixHex(skinRaw, A.freckle, 0.45));
     for (const k of [-1, 1])
       for (const [a, b] of [
@@ -219,6 +323,8 @@ export function faceSvg(t: Face, c: Palette): string {
   const nose = FACE_PARTS.nose[t.nose];
   if (nose === 'dot') s += `<ellipse cx="50" cy="61" rx="2.1" ry="1.5" fill="${shade}"/>`;
   if (nose === 'button') s += `<ellipse cx="50" cy="61" rx="3" ry="2" fill="${shade}"/>`;
+  if (nose === 'nostrils')
+    s += `<circle cx="48.4" cy="61.4" r="1" fill="${shade}"/><circle cx="51.6" cy="61.4" r="1" fill="${shade}"/>`;
   const mouth = FACE_PARTS.mouth[t.mouth],
     my = 67,
     inside = tone(A.mouth),
@@ -240,6 +346,16 @@ export function faceSvg(t: Face, c: Palette): string {
     const shield = A.outfit[(t.outfit + 2) % A.outfit.length];
     s += `<ellipse cx="50" cy="${my + 1}" rx="8.5" ry="5" fill="${tone(shield)}"/><circle cx="50" cy="${my + 1.4}" r="3.3" fill="none" stroke="${tone(mixHex(shield, A.black, 0.3))}" stroke-width="1.9"/>`;
   }
+  if (mouth === 'lopsided')
+    s += `<path d="M44.5 ${my}Q49.5 ${my + 5.5} 55.5 ${my - 1.6}" fill="none" stroke="${ink}" stroke-width="2.6" stroke-linecap="round"/>`;
+  if (mouth === 'pout')
+    s += `<ellipse cx="50" cy="${my + 1}" rx="3.3" ry="2.3" fill="${tone(mixHex(skinRaw, A.mouth, 0.5))}"/>`;
+  if (mouth === 'laugh')
+    s += `<path d="M42.5 ${my - 1.5}Q50 ${my - 0.5} 57.5 ${my - 1.5}Q56.5 ${my + 8.5} 50 ${my + 8.5}Q43.5 ${my + 8.5} 42.5 ${my - 1.5}Z" fill="${inside}"/><path d="M45.8 ${my + 6.2}Q50 ${my + 3.8} 54.2 ${my + 6.2}Q52.5 ${my + 8.5} 50 ${my + 8.5}Q47.5 ${my + 8.5} 45.8 ${my + 6.2}Z" fill="${tongue}"/>`;
+  if (mouth === 'teeth')
+    s +=
+      open +
+      `<rect x="46.6" y="${my + 3.6}" width="2.9" height="3" rx=".8" fill="${white}"/><rect x="50.5" y="${my + 3.6}" width="2.9" height="3" rx=".8" fill="${white}"/>`;
   // Hats, last: a hat's band covers the brows under it.
   const band = (y: number) =>
     `<rect x="${f(cx - rx - 3)}" y="${y}" width="${f(2 * rx + 6)}" height="9" rx="4.5" fill="${outDeep}"/>`;
@@ -275,6 +391,39 @@ export function faceSvg(t: Face, c: Palette): string {
         )
         .join('') +
       `<circle r="2.2" fill="${tone(A.flower)}"/></g>`;
+
+  if (hat === 'earflap')
+    s +=
+      [-1, 1]
+        .map(
+          (k) =>
+            `<rect x="${f(cx + k * (rx - 1) - 5)}" y="42" width="10" height="19" rx="5" fill="${out}"/><path d="M${f(cx + k * (rx - 1))} 60V68" stroke="${outDeep}" stroke-width="1.6" stroke-linecap="round"/>`,
+        )
+        .join('') +
+      dome +
+      band(40);
+  if (hat === 'beret')
+    s += `<ellipse cx="48" cy="${f(top + 7)}" rx="${f(rx + 3)}" ry="8.5" transform="rotate(-8 48 ${f(top + 7)})" fill="${out}"/><circle cx="50" cy="${f(top - 1.5)}" r="2.2" fill="${outDeep}"/>`;
+  if (hat === 'bonnet')
+    s += `<path fill-rule="evenodd" d="M${f(cx - rx - 5)} ${cy + 14}V${cy}A${f(rx + 5)} ${ry + 5} 0 0 1 ${f(cx + rx + 5)} ${cy}V${cy + 14}Q${f(cx + rx)} ${cy + 16} ${f(cx + rx - 3)} ${cy + 12}Q${f(cx + rx - 2)} ${cy - 16} 50 ${cy - 17}Q${f(cx - rx + 2)} ${cy - 16} ${f(cx - rx + 3)} ${cy + 12}Q${f(cx - rx)} ${cy + 16} ${f(cx - rx - 5)} ${cy + 14}Z" fill="${out}"/><path d="M${f(cx - rx + 3)} ${cy + 12}Q${f(cx - rx + 2)} ${cy - 16} 50 ${cy - 17}Q${f(cx + rx - 2)} ${cy - 16} ${f(cx + rx - 3)} ${cy + 12}" fill="none" stroke="${trim}" stroke-width="2"/>`;
+  const flower = (x: number, y: number, r: number) =>
+    `<g transform="translate(${f(x)} ${f(y)})">` +
+    [0, 72, 144, 216, 288]
+      .map(
+        (a) =>
+          `<circle cx="${f(r * 1.2 * Math.cos((a * Math.PI) / 180))}" cy="${f(r * 1.2 * Math.sin((a * Math.PI) / 180))}" r="${r}" fill="${trim}"/>`,
+      )
+      .join('') +
+    `<circle r="${f(r * 0.75)}" fill="${tone(A.flower)}"/></g>`;
+  if (hat === 'flowers')
+    s += [235, 262, 290]
+      .map((a) => {
+        const rad = (a * Math.PI) / 180;
+        return flower(cx + (rx - 2) * Math.cos(rad), cy + (ry - 2) * Math.sin(rad), 2.4);
+      })
+      .join('');
+  if (hat === 'clip')
+    s += `<g transform="translate(${f(cx + rx * 0.5)} ${f(cy - ry * 0.62)}) rotate(-28)"><rect x="-5.5" y="-2" width="11" height="4" rx="2" fill="${out}"/><rect x="-5.5" y="-2" width="11" height="4" rx="2" fill="none" stroke="${outDeep}" stroke-width="1"/></g>`;
 
   return s + '</g></g></svg>';
 }
