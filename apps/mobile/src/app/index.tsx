@@ -176,7 +176,7 @@ export default function Today() {
   // last row needs the navigation bar's height added or it sits on the gesture bar.
   return (
     <View style={{ flex: 1, backgroundColor: c.paper, paddingTop: insets.top }}>
-      <TodayHeader y={y} onOpenMenu={drawer.open} onAdd={() => setAdding(true)} />
+      <TodayHeader y={y} onOpenMenu={drawer.open} onAdd={() => setAdding(true)} asleep={!!t.sleep} />
       <Reanimated.ScrollView
         ref={scroll}
         scrollEnabled={scrollOn}

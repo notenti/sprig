@@ -1,6 +1,7 @@
 // Draws a baby's face (src/data/face.ts) as an SVG document, on a 100 × 100 circle: their background, a round head
 // with ears, hair and maybe a hat, the face, and the top of their outfit. Flat shapes, no outlines (the Soft classic
-// look). `BabyFace` renders it.
+// look). `BabyFace` renders it in three layers (`faceLayers`): everything behind the eyes, the eyes, and the hat in
+// front, so the eyes can blink and look around on their own.
 import { COVERING_HATS, FACE_PARTS, type Face } from '../../data/face';
 import { dark, FACE_ART as A, faceTone, mixHex, type Palette } from '../../ui/palette';
 
@@ -26,8 +27,17 @@ const ratio = (a: string, b: string) => {
 
 let ids = 0;
 
-/** The face as an SVG document, in this palette's light, dark or Midnight. */
-export function faceSvg(t: Face, c: Palette): string {
+/** Where the eyes' line sits in the drawing, as a share of its height: blinks and squints close toward it. */
+export const EYE_LINE = (62 + (55 - 62) * 1.12) / 100;
+
+export type FaceLayers = { back: string; eyes: string; front: string };
+
+/**
+ * The face as three SVG documents drawn on top of each other, in this palette's light, dark or
+ * Midnight: `back` (the background, head, hair, brows, cheeks, nose
+ * and mouth), `eyes`, and `front` (a hat, which covers the brows under its band). `asleep` closes the eyes.
+ */
+export function faceLayers(t: Face, c: Palette, { asleep = false }: { asleep?: boolean } = {}): FaceLayers {
   const tone = (h: string) => faceTone(c, h);
   const id = `face${++ids}`;
   const bgLight = A.bg.light[t.bg];
@@ -58,7 +68,10 @@ export function faceSvg(t: Face, c: Palette): string {
     top = cy - ry;
   const hx = (dy: number) => rx * Math.sqrt(Math.max(0, 1 - (dy / ry) ** 2));
 
-  let s = `<svg viewBox="0 0 100 100"><defs><clipPath id="${id}"><circle cx="50" cy="50" r="50"/></clipPath><clipPath id="${id}b"><ellipse cx="50" cy="104" rx="33" ry="20"/></clipPath></defs><g clip-path="url(#${id})"><rect width="100" height="100" fill="${bg}"/><g transform="translate(50 62) scale(1.12) translate(-50 -62)">`;
+  const open = (fill = '') =>
+    `<svg viewBox="0 0 100 100"><defs><clipPath id="${id}"><circle cx="50" cy="50" r="50"/></clipPath><clipPath id="${id}b"><ellipse cx="50" cy="104" rx="33" ry="20"/></clipPath></defs><g clip-path="url(#${id})">${fill}<g transform="translate(50 62) scale(1.12) translate(-50 -62)">`;
+  const close = '</g></g></svg>';
+  let s = open(`<rect width="100" height="100" fill="${bg}"/>`);
 
   // Outfit and neck.
   const neck = FACE_PARTS.neck[t.neck];
@@ -223,13 +236,15 @@ export function faceSvg(t: Face, c: Palette): string {
   if (style === 'mohawk' && above)
     s += `<path d="M45 ${f(top + 9)}Q45.5 ${f(top - 8)} 50 ${f(top - 10)}Q54.5 ${f(top - 8)} 55 ${f(top + 9)}Z" fill="${hair}"/>`;
 
-  // Eyes and brows.
+  // Eyes, in their own layer.
+  let back = s;
+  s = '';
   const gap = lerp(9.6, 11.6, t.eyeGap),
     es = lerp(3.2, 4, t.eyeSize),
     ey = 55,
     L = 50 - gap,
     R = 50 + gap;
-  const eyes = FACE_PARTS.eyes[t.eyes];
+  const eyes = asleep ? 'sleepy' : FACE_PARTS.eyes[t.eyes];
   const dot = (x: number) => `<circle cx="${f(x)}" cy="${ey}" r="${f(es)}" fill="${ink}"/>`;
   const arc = (x: number, up: boolean) =>
     `<path d="M${f(x - es - 0.8)} ${ey + (up ? 1.4 : -1)}Q${f(x)} ${ey + (up ? -3.6 : 3.4)} ${f(x + es + 0.8)} ${ey + (up ? 1.4 : -1)}" fill="none" stroke="${ink}" stroke-width="2.7" stroke-linecap="round"/>`;
@@ -267,6 +282,8 @@ export function faceSvg(t: Face, c: Palette): string {
           `<path d="M${f(x - es - 0.6)} ${ey}A${f(es + 0.6)} ${f(es + 0.6)} 0 0 1 ${f(x + es + 0.6)} ${ey}Z" fill="${skin}"/><path d="M${f(x - es - 0.6)} ${ey}H${f(x + es + 0.6)}" stroke="${ink}" stroke-width="1.6" stroke-linecap="round"/>`,
       )
       .join('');
+  const eyeLayer = s;
+  s = '';
   const brows = FACE_PARTS.brows[t.brows],
     by = ey - es - 4.6,
     browInk = tone(mixHex(hairRaw, A.black, 0.1));
@@ -331,15 +348,15 @@ export function faceSvg(t: Face, c: Palette): string {
     tongue = tone(A.tongue);
   const line = (w: number, d: number) =>
     `<path d="M${50 - w} ${my}Q50 ${my + d} ${50 + w} ${my}" fill="none" stroke="${ink}" stroke-width="2.6" stroke-linecap="round"/>`;
-  const open = `<path d="M43.5 ${my - 1}Q50 ${my} 56.5 ${my - 1}Q55.5 ${my + 7} 50 ${my + 7}Q44.5 ${my + 7} 43.5 ${my - 1}Z" fill="${inside}"/>`;
+  const gape = `<path d="M43.5 ${my - 1}Q50 ${my} 56.5 ${my - 1}Q55.5 ${my + 7} 50 ${my + 7}Q44.5 ${my + 7} 43.5 ${my - 1}Z" fill="${inside}"/>`;
   if (mouth === 'smile') s += line(5.5, 5.5);
   if (mouth === 'tiny') s += line(3.5, 2.6);
   if (mouth === 'oh') s += `<ellipse cx="50" cy="${my + 1.5}" rx="2.8" ry="3.3" fill="${inside}"/>`;
   if (mouth === 'grin')
     s +=
-      open +
+      gape +
       `<path d="M46.5 ${my + 5}Q50 ${my + 3.2} 53.5 ${my + 5}Q52 ${my + 7} 50 ${my + 7}Q48 ${my + 7} 46.5 ${my + 5}Z" fill="${tongue}"/>`;
-  if (mouth === 'tooth') s += open + `<rect x="48.3" y="${my - 1}" width="3.4" height="3" rx=".8" fill="${white}"/>`;
+  if (mouth === 'tooth') s += gape + `<rect x="48.3" y="${my - 1}" width="3.4" height="3" rx=".8" fill="${white}"/>`;
   if (mouth === 'tongue')
     s += line(5.5, 4.5) + `<path d="M47.8 ${my + 2.2}h4.4v2.2a2.2 2.2 0 0 1-4.4 0Z" fill="${tongue}"/>`;
   if (mouth === 'soother') {
@@ -354,9 +371,11 @@ export function faceSvg(t: Face, c: Palette): string {
     s += `<path d="M42.5 ${my - 1.5}Q50 ${my - 0.5} 57.5 ${my - 1.5}Q56.5 ${my + 8.5} 50 ${my + 8.5}Q43.5 ${my + 8.5} 42.5 ${my - 1.5}Z" fill="${inside}"/><path d="M45.8 ${my + 6.2}Q50 ${my + 3.8} 54.2 ${my + 6.2}Q52.5 ${my + 8.5} 50 ${my + 8.5}Q47.5 ${my + 8.5} 45.8 ${my + 6.2}Z" fill="${tongue}"/>`;
   if (mouth === 'teeth')
     s +=
-      open +
+      gape +
       `<rect x="46.6" y="${my + 3.6}" width="2.9" height="3" rx=".8" fill="${white}"/><rect x="50.5" y="${my + 3.6}" width="2.9" height="3" rx=".8" fill="${white}"/>`;
-  // Hats, last: a hat's band covers the brows under it.
+  back += s;
+  s = '';
+  // Hats, in front: a hat's band covers the brows under it.
   const band = (y: number) =>
     `<rect x="${f(cx - rx - 3)}" y="${y}" width="${f(2 * rx + 6)}" height="9" rx="4.5" fill="${outDeep}"/>`;
   const dome = `<path d="M${f(cx - rx - 2)} 45A${f(rx + 2)} 31 0 0 1 ${f(cx + rx + 2)} 45Z" fill="${out}"/>`;
@@ -425,5 +444,5 @@ export function faceSvg(t: Face, c: Palette): string {
   if (hat === 'clip')
     s += `<g transform="translate(${f(cx + rx * 0.5)} ${f(cy - ry * 0.62)}) rotate(-28)"><rect x="-5.5" y="-2" width="11" height="4" rx="2" fill="${out}"/><rect x="-5.5" y="-2" width="11" height="4" rx="2" fill="none" stroke="${outDeep}" stroke-width="1"/></g>`;
 
-  return s + '</g></g></svg>';
+  return { back: back + close, eyes: open() + eyeLayer + close, front: open() + s + close };
 }

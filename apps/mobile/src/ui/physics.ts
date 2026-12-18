@@ -45,6 +45,8 @@ export const SPRINGS = {
   row: spring(620, 42),
   /** Something carried easing after the finger, and gliding into its place when let go. */
   carry: spring(1800, 85),
+  /** A baby's eyes moving to look somewhere and back: quick, and still when they get there, like real eyes. */
+  glance: spring(1400, 75),
 } as const satisfies Record<string, Spring>;
 
 export type SpringName = keyof typeof SPRINGS;
@@ -66,6 +68,7 @@ export const INTENT: Record<SpringName, Intent> = {
   dawn: { overshoot: 0.01, settleMs: 1090, why: "The greeting's sky: unhurried, a sun rising, once." },
   row: { overshoot: 0.006, settleMs: 265, why: 'A row arriving pushes the rest down without bouncing them.' },
   carry: { overshoot: 0, settleMs: 180, why: 'Close behind the finger, smoothing its jitter, never past it.' },
+  glance: { overshoot: 0, settleMs: 204, why: 'Eyes dart and hold: a look that wobbled would read as a twitch.' },
 };
 
 /** Durations, for what is a fade or a wait rather than a movement. */
@@ -84,6 +87,10 @@ export const MS = {
   unmark: 500,
   /** Today's greeting at Midnight: its sky and words fade in where they are, slowly, as nothing travels then. */
   quiet: 600,
+  /** A baby's face blinking: its eyes close this fast and open in twice the time. */
+  blink: 70,
+  /** A baby's face smiling back at a tap, before it rests. */
+  smile: 900,
 } as const;
 
 /** How far something pressed gives: big tiles barely, small buttons a little more. */

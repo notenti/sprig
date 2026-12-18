@@ -46,6 +46,7 @@ how long it takes to come to rest (within half a point in 100).
 | `dawn`    | 1 %   | 1090 ms  | Today's greeting: the sun coming up or going down, the moon turning in.               |
 | `row`     | 0.6 % | 265 ms   | A row growing into a list, rows moving to their new place.                            |
 | `carry`   | 0     | 180 ms   | Something carried easing after the finger, never past it.                             |
+| `glance`  | 0     | 204 ms   | A baby's eyes looking somewhere and back: they dart and hold still.                   |
 
 Don't write a spring inline. If nothing here fits, add a token with its intent, and say what it's for.
 
