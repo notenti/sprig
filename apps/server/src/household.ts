@@ -4,6 +4,8 @@ import {
   babyOfTable,
   CAREGIVER_WINDOW_MS,
   CLOSE_NOT_A_MEMBER,
+  DAY_NOTES,
+  dayNoteId,
   entriesTableOf,
   entryToRow,
   isInstallId,
@@ -13,6 +15,7 @@ import {
   isValidValue,
   MEDICINES,
   parseBaby,
+  parseDayNote,
   parseEntry,
   parseMedicine,
   parseReminder,
@@ -21,6 +24,8 @@ import {
   type CaregiverView,
   type Entry,
   type HouseholdId,
+  type Medicine,
+  type Reminder,
   type Side,
   type UserId,
 } from '@sprig/shared';
@@ -60,6 +65,22 @@ const MUTED = {
   [Symbol.iterator]: () => [][Symbol.iterator](),
 } as unknown as SqlStorageCursor<never>;
 /** What the baby is awake for: one of these logged now ends a running sleep, as on Today. */
+/** What an assistant may change on an existing entry: when, how much, the dose and the note. */
+const EDITABLE = new Set([
+  'at',
+  'segments',
+  'endAt',
+  'durationSeconds',
+  'amountML',
+  'leftML',
+  'rightML',
+  'temperatureC',
+  'weightKG',
+  'lengthCM',
+  'headCM',
+  'dose',
+  'note',
+]);
 const AWAKE_KINDS = new Set<Entry['kind']>(['feed', 'bottle', 'diaper', 'potty', 'tummyTime']);
 /** How far ahead of the server's clock a caregiver's entry may be: a phone's clock a little fast. */
 const CLOCK_SLACK_MS = 5 * 60_000;
@@ -571,6 +592,97 @@ export class Household extends WsServerDurableObject<Env> {
       };
     if (this.store.getCell(table, id, 'deleted') !== true) this.writeChecked(table, id, { deleted: true });
     return { ok: true };
+  }
+
+  /** One of a baby's entries, deleted ones left out. Null: no such baby or entry. */
+  assistantEntry(baby: string | null, id: string): Entry | null {
+    const table = this.tableFor(baby);
+    if (table === null || !this.store.hasRow(table, id)) return null;
+    const parsed = parseEntry(id, this.store.getRow(table, id));
+    return parsed.ok && !parsed.entry.deleted ? parsed.entry : null;
+  }
+
+  /**
+   * Changes an existing entry, whoever logged it: its times, amounts, dose or note only (EDITABLE). Never its kind, who
+   * logged it, or whether it's deleted, so a mistake can't remove anything from the baby's record.
+   */
+  assistantEdit(
+    baby: string | null,
+    id: string,
+    cells: Record<string, string | number | null>,
+  ): { entry: Entry } | { error: string } {
+    const table = this.tableFor(baby);
+    if (table === null) return { error: 'That baby is no longer in the household.' };
+    if (!this.assistantEntry(baby, id)) return { error: 'No entry with that id. list_entries gives the ids.' };
+    if (Object.keys(cells).some((cellId) => !EDITABLE.has(cellId)))
+      return { error: 'Only times, amounts, the dose and the note can be changed.' };
+    if (!this.writeChecked(table, id, cells)) return { error: 'Sprig refused that change: a value is out of range.' };
+    return { entry: this.assistantEntry(baby, id)! };
+  }
+
+  /** A baby's medicines, oldest first; a name set up twice (two phones offline) is listed once, as the app does. */
+  assistantMedicines(baby: string | null): Medicine[] {
+    if (this.tableFor(baby) === null) return [];
+    const seen = new Set<string>();
+    return Object.entries(this.store.getTable(MEDICINES))
+      .map(([id, row]) => parseMedicine(id, row))
+      .filter((m): m is Medicine => m !== null && (m.babyId ?? null) === baby)
+      .sort((a, b) => a.createdAt - b.createdAt)
+      .filter((m) => {
+        const key = m.name.trim().toLowerCase();
+        if (seen.has(key)) return false;
+        seen.add(key);
+        return true;
+      });
+  }
+
+  /** The household's reminders still to come, soonest first. */
+  assistantReminders(now = Date.now()): Reminder[] {
+    if (this.deleted) return [];
+    return Object.entries(this.store.getTable(REMINDERS))
+      .map(([id, row]) => parseReminder(id, row))
+      .filter((r): r is Reminder => r !== null && r.at > now)
+      .sort((a, b) => a.at - b.at);
+  }
+
+  /** A one-off reminder for the household, as To do's Remind me adds: every phone reminds at `at`. */
+  assistantRemind(at: number, title: string, now = Date.now()): { id: string } | { error: string } {
+    if (this.deleted) return { error: 'This household has been deleted.' };
+    const id = crypto.randomUUID();
+    const ok = this.writeChecked(REMINDERS, id, { at, title, createdAt: now, deleted: false });
+    return ok ? { id } : { error: 'Sprig refused that reminder: the title is too long.' };
+  }
+
+  /** A baby's note for a day (yyyy-mm-dd), or null. */
+  assistantDayNote(baby: string | null, day: string): string | null {
+    const id = dayNoteId(baby, day);
+    return parseDayNote(id, this.store.getRow(DAY_NOTES, id))?.text ?? null;
+  }
+
+  /** A baby's notes for these days, by day; days without one left out. */
+  assistantDayNotes(baby: string | null, days: string[]): Record<string, string> {
+    const out: Record<string, string> = {};
+    for (const day of days) {
+      const text = this.assistantDayNote(baby, day);
+      if (text) out[day] = text;
+    }
+    return out;
+  }
+
+  /** Sets a baby's note for a day, as History's day note does: one row per baby and day. Empty text clears it. */
+  assistantSetDayNote(
+    baby: string | null,
+    day: string,
+    text: string,
+    now = Date.now(),
+  ): { ok: true } | { error: string } {
+    if (this.tableFor(baby) === null) return { error: 'That baby is no longer in the household.' };
+    const id = dayNoteId(baby, day);
+    const cleared = text.trim() === '';
+    const ok = this.store.hasRow(DAY_NOTES, id)
+      ? this.writeChecked(DAY_NOTES, id, { text, deleted: cleared })
+      : cleared || this.writeChecked(DAY_NOTES, id, { day, text, babyId: baby, createdAt: now, deleted: false });
+    return ok ? { ok: true } : { error: 'Sprig refused that note: it is too long.' };
   }
 
   /** Closes the user's sockets after they leave. */
