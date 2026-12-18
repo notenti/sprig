@@ -1,6 +1,6 @@
 // Shortcuts: kinds from the + sheet this phone keeps on Today, two to a row under Diaper. Something else the parent
-// named ("Nails") is a shortcut of its own, `other:Nails`, as it's a row of its own in the + sheet. Holding one in + adds it;
-// Edit on Today moves and removes them. Each phone keeps its own, like the rest of its settings: never synced and
+// named ("Nails") is a shortcut of its own, `other:Nails`, as it's a tile of its own in the + sheet. Edit on Today (or
+// holding the section) adds, moves and removes them; holding a tile in + adds it or takes it off. Each phone keeps its own, like the rest of its settings: never synced and
 // never part of the log.
 import { router } from 'expo-router';
 import { useMemo } from 'react';

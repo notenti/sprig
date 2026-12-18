@@ -1,8 +1,9 @@
-// Shortcuts: the kinds this phone keeps on Today (data/shortcuts.ts), two to a row under Diaper. Holding one in the
-// + sheet folds the sheet down into the next slot here (LogNowSheet). A tap logs it. Edit, or holding a tile, lets
-// the tiles be dragged into another order, and each gets a remove button.
+// Shortcuts: the kinds this phone keeps on Today (data/shortcuts.ts), two to a row under Diaper. A tap logs one.
+// Edit, or holding anywhere on the section, opens it for editing: the tiles can be dragged into another order and
+// each gets a remove button, and what isn't here yet unfolds under them, one tap each to add. With none yet, a
+// dashed "Add a shortcut" tile opens the same thing.
 import { haptic } from '../../ui/haptics';
-import { useEffect, useLayoutEffect, useRef, useState, type ComponentRef, type RefObject } from 'react';
+import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { PanResponder, type PanResponderInstance, Pressable, View } from 'react-native';
 import Reanimated, {
   FadeOut,
@@ -15,12 +16,16 @@ import Reanimated, {
 import { MS, SPRINGS } from '../../ui/physics';
 import { clock } from '../../data/format';
 import { elapsed } from '../../data/model';
-import { runningEvent } from '../../data/queries';
+import { otherNames, runningEvent } from '../../data/queries';
 import type { Entry, EventEntry } from '../../data/schema';
 import {
+  addShortcut,
   entryKindOf,
   isTimerKind,
+  namedKind,
   removeShortcut,
+  ROW_KINDS,
+  TIMER_KINDS,
   shortcutTitle,
   tapShortcut,
   setShortcutOrder,
@@ -30,6 +35,8 @@ import { Hairline, PillButton, SectionHead, useNow } from '../../ui/components';
 import { Icon, kindColor, solid, Text, TILE, usePalette, SPACE } from '../../ui/theme';
 import { badge } from '../../ui/palette';
 import { shortcutCaption } from './Upcoming';
+import { Press } from '../../ui/press';
+import { Unfold } from '../../ui/unfold';
 
 export const SHORTCUTS_TITLE = 'Shortcuts';
 export const TILE_HEIGHT = 64;
@@ -42,21 +49,37 @@ const slotOf = (i: number, tileW: number) => ({
   y: Math.floor(i / 2) * (TILE_HEIGHT + GAP),
 });
 const gridHeight = (slots: number) => {
-  const rows = Math.max(1, Math.ceil(slots / 2));
+  if (slots === 0) return 0;
+  const rows = Math.ceil(slots / 2);
   return rows * TILE_HEIGHT + (rows - 1) * GAP;
 };
 
-/** What a shortcut tile shows: its glyph, its name, and when it was last logged (or its clock, while it runs). */
-export function TileFace({ kind, log, editing }: { kind: ShortcutKind; log: Entry[]; editing?: boolean }) {
+/**
+ * What a shortcut tile shows: its glyph, its name, and when it was last logged (or its clock, while it runs). `say`
+ * takes the place of the last time (the + sheet's "Starts now", or what a hold just did).
+ */
+export function TileFace({
+  kind,
+  log,
+  editing,
+  say,
+}: {
+  kind: ShortcutKind;
+  log: Entry[];
+  editing?: boolean;
+  say?: string;
+}) {
   const c = usePalette();
   const running = isTimerKind(kind) ? runningEvent(log, kind) : undefined;
   // A running clock ticks by the second; otherwise "12m ago" only needs the minute.
   const now = useNow(running ? 1000 : 60_000);
   const detail = editing
     ? 'Drag to move'
-    : running
-      ? `Running ${clock(elapsed(running, now))}`
-      : shortcutCaption(log, kind, now);
+    : say !== undefined
+      ? say
+      : running
+        ? `Running ${clock(elapsed(running, now))}`
+        : shortcutCaption(log, kind, now);
   return (
     <View
       style={{
@@ -102,21 +125,12 @@ export function Shortcuts(p: {
   kinds: ShortcutKind[];
   log: Entry[];
   now: number;
-  /** A kind on its way from the + sheet: the next slot shows dashed until it lands. */
-  landing: ShortcutKind | null;
   editing: boolean;
   setEditing: (on: boolean) => void;
-  /** Where among the tiles the dashed slot opens (the held item can be carried to another place); the end if null. */
-  landingAt: number | null;
-  /** The grid, measured by Today to work out which place the carried item is over. */
-  gridRef: RefObject<ComponentRef<typeof View> | null>;
-  /** The dashed slot, measured by Today to aim the sheet's fold. */
-  socketRef: RefObject<ComponentRef<typeof View> | null>;
-  onSocketLayout: () => void;
   setScrollEnabled: (on: boolean) => void;
 }) {
   const c = usePalette();
-  const { editing, setEditing, socketRef, gridRef, onSocketLayout } = p;
+  const { editing, setEditing } = p;
   const [tileW, setTileW] = useState(0);
   const [dragging, setDragging] = useState<ShortcutKind | null>(null);
   // While a tile is dragged the order is the drag's; otherwise it's the saved one.
@@ -126,20 +140,21 @@ export function Shortcuts(p: {
   useLayoutEffect(() => {
     orderRef.current = order;
   });
-  // The dashed slot shows until the kind is in the list (the list and the slot change in separate renders).
-  const socket = p.landing && !order.includes(p.landing);
-  const slots = order.length + (socket ? 1 : 0);
-  // The slot's place; tiles from there on move one along to make room.
-  const at = socket ? Math.min(order.length, p.landingAt ?? order.length) : order.length;
+  const slots = order.length;
   const height = useSharedValue(gridHeight(slots));
   useEffect(() => {
     height.set(withSpring(gridHeight(slots), SPRINGS.row));
   }, [slots, height]);
   const gridStyle = useAnimatedStyle(() => ({ height: height.value }));
+  // What could be added: everything in the + sheet that isn't here yet, in its order.
+  const names = useMemo(() => otherNames(p.log), [p.log]);
+  const addable = useMemo(() => sheetKinds(names).filter((k) => !p.kinds.includes(k)), [names, p.kinds]);
 
-  // With nothing in it the section isn't there; in edit mode it stays until Done, so the last removal doesn't jump.
-  if (order.length === 0 && !socket && !editing) return null;
-
+  const edit = () => {
+    if (editing) return;
+    haptic.hold();
+    setEditing(true);
+  };
   const dragTo = (kind: ShortcutKind, cx: number, cy: number) => {
     const list = orderRef.current;
     const rows = Math.max(1, Math.ceil(list.length / 2));
@@ -171,64 +186,52 @@ export function Shortcuts(p: {
     <View style={{ paddingBottom: SPACE.section }}>
       <Hairline />
       <View style={{ height: SPACE.section }} />
-      <SectionHead title={SHORTCUTS_TITLE}>
-        {(order.length > 0 || editing) && (
-          <PillButton
-            title={editing ? 'Done' : 'Edit'}
-            selected={editing}
-            onPress={() => setEditing(!editing)}
-            label={editing ? 'Done editing shortcuts' : 'Edit shortcuts'}
-            hint={editing ? undefined : 'Move or remove them'}
-          />
+      {/* Holding anywhere on the section (its heading, a tile, the space between) opens it for editing. */}
+      <Pressable onLongPress={edit} delayLongPress={HOLD_MS} accessible={false}>
+        <SectionHead title={SHORTCUTS_TITLE}>
+          {(order.length > 0 || editing) && (
+            <PillButton
+              title={editing ? 'Done' : 'Edit'}
+              selected={editing}
+              onPress={() => setEditing(!editing)}
+              label={editing ? 'Done editing shortcuts' : 'Edit shortcuts'}
+              hint={editing ? undefined : 'Add, move or remove them'}
+            />
+          )}
+        </SectionHead>
+        {order.length === 0 && !editing && (
+          <Press
+            give="scale"
+            onPress={edit}
+            accessibilityRole="button"
+            accessibilityLabel="Add a shortcut"
+            accessibilityHint="Pick what to keep on Today"
+            style={{
+              height: TILE_HEIGHT,
+              borderRadius: TILE,
+              borderWidth: 2,
+              borderStyle: 'dashed',
+              borderColor: c.stone,
+              flexDirection: 'row',
+              alignItems: 'center',
+              justifyContent: 'center',
+              gap: SPACE.near,
+            }}
+          >
+            <Icon name="plus" text="subheadline" color={c.secondary} />
+            <Text variant="subheadline" weight={600} tone="secondary">
+              Add a shortcut
+            </Text>
+          </Press>
         )}
-      </SectionHead>
-      <Reanimated.View
-        ref={gridRef}
-        style={gridStyle}
-        onLayout={(e) => setTileW((e.nativeEvent.layout.width - GAP) / 2)}
-      >
-        {tileW > 0 && (
-          <>
-            {socket && (
-              <View
-                ref={socketRef}
-                onLayout={onSocketLayout}
-                style={{
-                  position: 'absolute',
-                  left: slotOf(at, tileW).x,
-                  top: slotOf(at, tileW).y,
-                  width: tileW,
-                  height: TILE_HEIGHT,
-                  borderRadius: TILE,
-                  borderWidth: 2,
-                  borderStyle: 'dashed',
-                  borderColor: c.stone,
-                }}
-              />
-            )}
-            {editing && order.length === 0 && (
-              <View
-                style={{
-                  height: TILE_HEIGHT,
-                  borderRadius: TILE,
-                  borderWidth: 2,
-                  borderStyle: 'dashed',
-                  borderColor: c.hairline,
-                  alignItems: 'center',
-                  justifyContent: 'center',
-                }}
-              >
-                <Text variant="subheadline" tone="secondary">
-                  Hold anything in + to add it here
-                </Text>
-              </View>
-            )}
-            {order.map((kind, i) => (
+        <Reanimated.View style={gridStyle} onLayout={(e) => setTileW((e.nativeEvent.layout.width - GAP) / 2)}>
+          {tileW > 0 &&
+            order.map((kind, i) => (
               <Tile
                 key={kind}
                 kind={kind}
                 index={i}
-                slot={socket && i >= at ? i + 1 : i}
+                slot={i}
                 count={order.length}
                 tileW={tileW}
                 log={p.log}
@@ -243,15 +246,90 @@ export function Shortcuts(p: {
                 }}
                 onDrag={(cx, cy) => dragTo(kind, cx, cy)}
                 onDrop={drop}
-                onRemove={() => removeShortcut(kind)}
+                onRemove={() => {
+                  haptic.undo();
+                  removeShortcut(kind);
+                }}
                 onMove={(by) => move(kind, by)}
                 setScrollEnabled={p.setScrollEnabled}
               />
             ))}
-          </>
-        )}
-      </Reanimated.View>
+        </Reanimated.View>
+      </Pressable>
+      <Unfold open={editing}>
+        <AddTray kinds={addable} hasSome={order.length > 0} />
+      </Unfold>
     </View>
+  );
+}
+
+/** Everything in the + sheet, in its order: the timers, then the rows (each name given to something else just
+ *  before Something else). */
+export const sheetKinds = (names: string[]): ShortcutKind[] => [
+  ...TIMER_KINDS,
+  ...ROW_KINDS.flatMap((k) => (k === 'other' ? [...names.map(namedKind), k] : [k])),
+];
+
+/** Edit mode's lower half: what isn't on Today yet, one tap each to add it. */
+function AddTray({ kinds, hasSome }: { kinds: ShortcutKind[]; hasSome: boolean }) {
+  const c = usePalette();
+  return (
+    <View style={{ paddingTop: hasSome ? SPACE.inset : 0 }}>
+      <View style={{ backgroundColor: c.wash, borderRadius: TILE, padding: SPACE.inset, gap: SPACE.near }}>
+        <Text variant="footnote" weight={600} tone="secondary" style={{ marginHorizontal: SPACE.part }}>
+          {kinds.length ? `Add to ${SHORTCUTS_TITLE}` : `Everything is on ${SHORTCUTS_TITLE}`}
+        </Text>
+        <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: SPACE.near }}>
+          {kinds.map((kind) => (
+            <AddChip key={kind} kind={kind} />
+          ))}
+        </View>
+      </View>
+    </View>
+  );
+}
+
+function AddChip({ kind }: { kind: ShortcutKind }) {
+  const c = usePalette();
+  const color = kindColor(c, entryKindOf(kind));
+  const title = shortcutTitle(kind);
+  return (
+    <Press
+      give="scale"
+      onPress={() => {
+        haptic.select();
+        addShortcut(kind);
+      }}
+      accessibilityRole="button"
+      accessibilityLabel={`Add ${title} to ${SHORTCUTS_TITLE}`}
+      style={{
+        minHeight: 44,
+        borderRadius: 22,
+        backgroundColor: c.paper,
+        flexDirection: 'row',
+        alignItems: 'center',
+        gap: SPACE.near,
+        paddingLeft: SPACE.near,
+        paddingRight: SPACE.inset,
+      }}
+    >
+      <View
+        style={{
+          width: 28,
+          height: 28,
+          borderRadius: 14,
+          backgroundColor: color ? badge(c, color) : c.wash,
+          alignItems: 'center',
+          justifyContent: 'center',
+        }}
+      >
+        <Icon name={entryKindOf(kind)} role="lead" text="caption" color={c.ink} />
+      </View>
+      <Text variant="subheadline" weight={600} numberOfLines={1}>
+        {title}
+      </Text>
+      <Icon name="plus" text="footnote" color={c.secondary} />
+    </Press>
   );
 }
 

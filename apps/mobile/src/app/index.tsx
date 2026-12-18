@@ -1,5 +1,5 @@
-import { type ComponentRef, type ReactNode, useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { Platform, useWindowDimensions, View } from 'react-native';
+import { type ReactNode, useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { Platform, View } from 'react-native';
 import Reanimated, {
   type EntryAnimationsValues,
   useAnimatedRef,
@@ -26,9 +26,9 @@ import {
   startOfDay,
   toiletRow,
 } from '../data/queries';
-import { addShortcut, useShortcuts, type ShortcutKind } from '../data/shortcuts';
+import { useShortcuts } from '../data/shortcuts';
 import { useDrawer } from '../features/drawer/Drawer';
-import { LogNowSheet, type Rect } from '../features/lognow/LogNowSheet';
+import { LogNowSheet } from '../features/lognow/LogNowSheet';
 import { FeedSection } from '../features/today/FeedSection';
 import { AwayNote } from '../features/today/AwayNote';
 import { SyncNote } from '../features/today/SyncNote';
@@ -36,7 +36,7 @@ import { StaleTimerNote } from '../features/today/StaleTimerNote';
 import { SinceStrip } from '../features/today/Sections';
 import { ToiletSection } from '../features/today/ToiletSection';
 import { SleepSection } from '../features/today/SleepSection';
-import { GAP, Shortcuts, TILE_HEIGHT } from '../features/today/Shortcuts';
+import { Shortcuts } from '../features/today/Shortcuts';
 import { RunningTimer, SoFar, ToDo, WOKE_UNDO_MS } from '../features/today/Upcoming';
 import * as Tracker from '../data/tracker';
 import { TodayHeader } from '../features/today/TodayHeader';
@@ -46,7 +46,6 @@ import { WelcomeNote } from '../features/today/WelcomeNote';
 import { feedDue } from '../reminders/schedule';
 import { Hairline, useNow } from '../ui/components';
 import { useKeyboardRoom } from '../ui/keyboard';
-import { haptic } from '../ui/haptics';
 import { usePalette, useReduceMotion, SPACE } from '../ui/theme';
 import { ENDED_MS, FOLD_AWAY_MS, FoldAway } from '../ui/unfold';
 import { entryTime } from '../data/zone';
@@ -143,9 +142,8 @@ export default function Today() {
     useCallback(() => y.value, [y]),
   );
 
-  // The + sheet, and a kind held in it on its way to Shortcuts.
+  // The + sheet.
   const shortcuts = useShortcuts();
-  const { height: screenH } = useWindowDimensions();
   const [adding, setAdding] = useState(false);
   // The + sheet's For pick lasts while the sheet or an editor it opened is up: once Today is back on its own (a
   // beat, so an editor the sheet is opening takes Today's focus first and this never runs under it), it's over.
@@ -156,62 +154,8 @@ export default function Today() {
       return () => clearTimeout(t);
     }, [adding]),
   );
-  const [landing, setLanding] = useState<ShortcutKind | null>(null);
-  // Where among the shortcuts it goes: the end, unless it's carried somewhere else.
-  const [landingAt, setLandingAt] = useState<number | null>(null);
-  const [target, setTarget] = useState<Rect | null>(null);
   const [editing, setEditing] = useState(false);
   const [scrollOn, setScrollOn] = useState(true);
-  const root = useRef<ComponentRef<typeof View>>(null);
-  const socket = useRef<ComponentRef<typeof View>>(null);
-  const grid = useRef<ComponentRef<typeof View>>(null);
-  // The grid on screen (window points), with room for the held item, measured when its slot opens.
-  const gridAt = useRef<Rect | null>(null);
-
-  // The slot is laid out: find it on screen, scrolling it into view first if it's below the fold.
-  const aim = () => {
-    requestAnimationFrame(() => {
-      root.current?.measureInWindow((rx, ry) => {
-        socket.current?.measureInWindow((x, sy, width, height) => {
-          const bottom = screenH - insets.bottom - 24;
-          const over = Math.max(0, sy + height - bottom);
-          if (over > 0) scroll.current?.scrollTo({ y: scrollY.current + over, animated: true });
-          setTarget({ x: x - rx, y: sy - over - ry, width, height });
-          grid.current?.measureInWindow((gx, gy, gw) => {
-            const rows = Math.ceil((shortcuts.length + 1) / 2);
-            gridAt.current = {
-              x: gx,
-              y: gy - over,
-              width: gw,
-              height: rows * (TILE_HEIGHT + GAP) - GAP,
-            };
-          });
-        });
-      });
-    });
-  };
-  // The held item is carried over the screen (its middle, in window points): open the slot at the place under it.
-  // Away from the grid, the slot stays where it was.
-  const carry = (x: number, y: number) => {
-    const g = gridAt.current;
-    if (!g || y < g.y - 56 || y > g.y + g.height + 56) return;
-    const rows = Math.ceil((shortcuts.length + 1) / 2);
-    const row = Math.max(0, Math.min(rows - 1, Math.floor((y - g.y + GAP / 2) / (TILE_HEIGHT + GAP))));
-    const col = x < g.x + g.width / 2 ? 0 : 1;
-    const at = Math.min(shortcuts.length, row * 2 + col);
-    if (at !== (landingAt ?? shortcuts.length)) {
-      haptic.select();
-      setLandingAt(at);
-    }
-  };
-  const folded = () => {
-    if (landing) addShortcut(landing, landingAt ?? undefined);
-    setLanding(null);
-    setLandingAt(null);
-    setTarget(null);
-    setAdding(false);
-    haptic.logged();
-  };
   // Each part of the page, numbered for the settle-in stagger.
   let n = 0;
   const part = (child: ReactNode, key?: string) => (
@@ -231,7 +175,7 @@ export default function Today() {
   // indicator's inset itself (contentInsetAdjustmentBehavior); Android draws edge to edge, so the
   // last row needs the navigation bar's height added or it sits on the gesture bar.
   return (
-    <View ref={root} style={{ flex: 1, backgroundColor: c.paper, paddingTop: insets.top }}>
+    <View style={{ flex: 1, backgroundColor: c.paper, paddingTop: insets.top }}>
       <TodayHeader y={y} onOpenMenu={drawer.open} onAdd={() => setAdding(true)} />
       <Reanimated.ScrollView
         ref={scroll}
@@ -369,13 +313,8 @@ export default function Today() {
               kinds={shortcuts}
               log={log}
               now={now}
-              landing={landing}
               editing={editing}
               setEditing={setEditing}
-              landingAt={landingAt}
-              gridRef={grid}
-              socketRef={socket}
-              onSocketLayout={aim}
               setScrollEnabled={setScrollOn}
             />
           </View>,
@@ -393,20 +332,7 @@ export default function Today() {
               />,
             )}
       </Reanimated.ScrollView>
-      <LogNowSheet
-        open={adding}
-        shortcuts={shortcuts}
-        onClose={() => setAdding(false)}
-        onPin={(kind) => {
-          setEditing(false);
-          setLandingAt(null);
-          setLanding(kind);
-        }}
-        onCarry={carry}
-        landing={landing}
-        target={target}
-        onFolded={folded}
-      />
+      <LogNowSheet open={adding} shortcuts={shortcuts} onClose={() => setAdding(false)} />
       <AwayNote />
     </View>
   );
