@@ -36,7 +36,7 @@ export function EntryGlyph({ e, ...fit }: GlyphFit & { e: Entry }) {
 
 /** An entry's glyph (ink) in a 44 pt round badge, tinted in the entry's family color (pee, poop, diaper and potty,
  * bottle and pumping and solids, sleep, tummy time and bath); health and the rest on wash. */
-export function EntryBadge({ e, size = 44 }: { e: Entry; size?: number }) {
+export function EntryBadge({ e, size = 44, length }: { e: Entry; size?: number; length?: number }) {
   const c = usePalette();
   const kind = e.kind === 'diaper' ? diaperKind(e) : null;
   // A dry diaper has no pee or poop to color: it's the diaper alone, in iris, like a sit on the potty. An accident is ink.
@@ -55,14 +55,16 @@ export function EntryBadge({ e, size = 44 }: { e: Entry; size?: number }) {
     <View
       style={{
         width: size,
-        height: size,
+        // Longer than wide for something that lasted (History's day draws it to scale): a pill, its glyph at the top.
+        height: Math.max(size, length ?? size),
         borderRadius: size / 2,
         alignItems: 'center',
-        justifyContent: 'center',
         backgroundColor: color ? badge(c, color) : c.wash,
       }}
     >
-      <EntryGlyph e={e} role="lead" text={size < 44 ? 'subheadline' : 'body'} />
+      <View style={{ width: size, height: size, alignItems: 'center', justifyContent: 'center' }}>
+        <EntryGlyph e={e} role="lead" text={size < 44 ? 'subheadline' : 'body'} />
+      </View>
     </View>
   );
 }
