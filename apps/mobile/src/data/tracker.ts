@@ -6,7 +6,15 @@
 import { randomUUID as uuid } from 'expo-crypto';
 import { entries, entriesTable, entry } from './log';
 import { other, nextStartSide, runningSegment, totalSeconds, type DiaperKind, hasPee, hasPoop } from './model';
-import { activeFeed, canResumeSleep, lastEvent, lastFinishedFeed, runningEvent, suggestedSide } from './queries';
+import {
+  activeFeed,
+  canResumeFeed,
+  canResumeSleep,
+  lastEvent,
+  lastFinishedFeed,
+  runningEvent,
+  suggestedSide,
+} from './queries';
 import {
   DAY_NOTES,
   dayNoteId,
@@ -359,6 +367,20 @@ export function finish(now = Date.now()) {
   const done = { ...feed, segments };
   if (totalSeconds(done, now) < 1) return remove(feed.id);
   setSegments(feed, segments, segments.at(-1)?.end ?? now);
+}
+
+/**
+ * A feed finished by mistake keeps going, as if Done was never tapped: a side that was running at Done runs on from
+ * where it was (the time since counts as fed), and a feed that was paused comes back paused. Only when
+ * `canResumeFeed` says so. A side picked for the next feed goes with it: this feed isn't over.
+ */
+export function keepFeeding(id: string, now = Date.now()) {
+  const e = entry(id);
+  if (!e || !canResumeFeed(entries(), e, now)) return;
+  const last = e.segments.length - 1;
+  const running = e.segments[last].end === e.endAt;
+  const segments = e.segments.map((s, k) => (k === last && running ? { ...s, end: null } : s));
+  write({ ...e, segments, endAt: null, nextSide: null });
 }
 
 /** After Done: the side the next feed starts on, picked by the parent. Kept on the last finished feed, so it syncs and

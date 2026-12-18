@@ -140,7 +140,21 @@ export function FeedSection(p: Props) {
             discardLabel="Discard feed"
           />
         )}
-        {!p.feed && picking && p.lastFeed && <NextSide lastFeed={p.lastFeed} onGone={() => setPicking(null)} />}
+        {!p.feed && picking && p.lastFeed && (
+          <View style={{ flexDirection: 'row', gap: SPACE.near }}>
+            <LineButton
+              style={{ height: 44, paddingVertical: 0, paddingHorizontal: SPACE.group, borderRadius: 10 }}
+              onPress={() => {
+                Tracker.keepFeeding(picking);
+                haptic.undo();
+              }}
+              accessibilityHint="Done was a mistake: the feed keeps going"
+            >
+              <ButtonLabel title="Keep feeding" />
+            </LineButton>
+            <NextSide lastFeed={p.lastFeed} onGone={() => setPicking(null)} />
+          </View>
+        )}
       </SectionHead>
       <FeedBlock feed={p.feed} lastFeed={p.lastFeed} lastBottle={p.lastBottle} feeding={p.feeding} onHeld={tip.hide} />
     </View>

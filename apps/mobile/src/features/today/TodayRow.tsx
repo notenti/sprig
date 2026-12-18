@@ -8,7 +8,7 @@ import { OpenRow } from '../OpenRow';
 import { entryDetail, entryTitle, feedSidesDetail } from '../../data/describe';
 import { ago, time } from '../../data/format';
 import { isPaused, runs } from '../../data/model';
-import { canResumeSleep } from '../../data/queries';
+import { canResumeFeed, canResumeSleep } from '../../data/queries';
 import * as Tracker from '../../data/tracker';
 import type { Entry, FeedEntry } from '../../data/schema';
 import { useNow } from '../../ui/components';
@@ -69,6 +69,8 @@ function Row({ e, log, now, open, onToggle }: RowProps) {
   const detail = feed ? feedSidesDetail(feed, now) : entryDetail(e, now);
   // Today's clock moves by the minute, so a sleep stopped seconds ago can go on already (resumeSleep checks the time).
   const resumable = canResumeSleep(log as Entry[], e, now + 60_000);
+  // A feed Done'd by mistake: held, it keeps going (for half an hour after it ended).
+  const feedResumable = canResumeFeed(log as Entry[], e, now + 60_000);
   // Logged on another clock (a partner somewhere else): the time as it read there, and that clock's short name.
   const zone = otherZone(e);
   const shown = zone ? e.at + shiftOf(zone, e.at) : e.at;
@@ -81,7 +83,13 @@ function Row({ e, log, now, open, onToggle }: RowProps) {
       open={open}
       inset={ROW_TEXT}
       onToggle={onToggle}
-      hold={resumable ? { onHold: () => Tracker.resumeSleep(e.id), label: 'Keep sleeping' } : undefined}
+      hold={
+        resumable
+          ? { onHold: () => Tracker.resumeSleep(e.id), label: 'Keep sleeping' }
+          : feedResumable
+            ? { onHold: () => Tracker.keepFeeding(e.id), label: 'Keep feeding' }
+            : undefined
+      }
       label={[`${time(shown)}${zone ? ` ${zonePlace(zone)} time` : ''}, ${ago(e.at, now)}`, title, detail]
         .filter(Boolean)
         .join(', ')}
