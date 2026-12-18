@@ -111,7 +111,7 @@ export function SleepSection(p: Props) {
             onPress={() => {
               const id = p.running?.id;
               if (!id) return;
-              Alert.alert('Discard this sleep?', undefined, [
+              Alert.alert('Discard this sleep?', 'It won’t be saved.', [
                 { text: 'Discard sleep', style: 'destructive', onPress: () => Tracker.remove(id) },
                 { text: 'Cancel', style: 'cancel' },
               ]);

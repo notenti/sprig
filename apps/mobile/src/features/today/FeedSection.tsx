@@ -87,7 +87,7 @@ export function FeedSection(p: Props) {
   if (!p.feed && p.runningBottle) {
     const bottle = p.runningBottle;
     const discardBottle = () =>
-      Alert.alert('Discard this bottle?', undefined, [
+      Alert.alert('Discard this bottle?', 'It won’t be saved.', [
         {
           text: 'Discard bottle',
           style: 'destructive',
@@ -111,7 +111,7 @@ export function FeedSection(p: Props) {
   }
   // How long since the last feed, and when and what it was; while one runs, how long it has gone so far.
   const discard = () =>
-    Alert.alert('Discard this feed?', undefined, [
+    Alert.alert('Discard this feed?', 'It won’t be saved.', [
       {
         text: 'Discard feed',
         style: 'destructive',
