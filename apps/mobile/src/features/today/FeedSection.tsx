@@ -729,7 +729,15 @@ function FeedFace({
       >
         <Glyphs names={['play', 'fold']} index={open ? 1 : 0} role="lead" color={ink} />
         <View style={{ flexShrink: 1 }}>
-          <Text size={19} weight={600} color={ink} numberOfLines={1}>
+          {/* "Keep feeding" is a few letters wider than "Start Right": it shrinks a little rather than cut off. */}
+          <Text
+            size={19}
+            weight={600}
+            color={ink}
+            numberOfLines={1}
+            adjustsFontSizeToFit={t.kind === 'keep'}
+            minimumFontScale={0.8}
+          >
             {t.kind === 'keep' ? 'Keep feeding' : `Start ${sideName(t.side)}`}
           </Text>
           <Text
