@@ -25,11 +25,13 @@ import type {
   SleepResettle,
   SleepPlace,
   SleepQuality,
+  SleepType,
+  Symptom,
   SolidsAmount,
   SolidsReaction,
   TemperatureMethod,
 } from './schema';
-import { isNight } from './sleep';
+import { isNightSleep } from './sleep';
 import { length, temperature, volume, weight } from './units';
 
 export const KIND_TITLES: Record<EventKind, string> = {
@@ -46,9 +48,19 @@ export const KIND_TITLES: Record<EventKind, string> = {
   question: 'Ask the doctor',
   vaccine: 'Vaccine',
   other: 'Something else',
+  symptom: 'Symptom',
 };
 
 export const placeTitle = (p: SleepPlace) => capitalize(p);
+export const SLEEP_TYPE_TITLES: Record<SleepType, string> = { nap: 'Nap', night: 'Night' };
+export const SYMPTOM_TITLES: Record<Symptom, string> = {
+  spitUp: 'Spit-up',
+  vomit: 'Vomiting',
+  cough: 'Cough',
+  congestion: 'Stuffy nose',
+  rash: 'Rash',
+  teething: 'Teething',
+};
 export const QUALITY_TITLES: Record<SleepQuality, string> = {
   settled: 'Settled',
   fussy: 'Fussy',
@@ -92,13 +104,14 @@ export const OUTCOME_TITLES: Record<PottyOutcome, string> = {
 };
 
 /** "Nap" by day, "Night sleep" from 7 pm to 6 am. */
-export const sleepName = (e: EventEntry) => (isNight(e.at) ? 'Night sleep' : 'Nap');
+export const sleepName = (e: EventEntry) => (isNightSleep(e) ? 'Night sleep' : 'Nap');
 
 /** What a potty try produced: "Pee", "Poop", "Pee + poop" or "Nothing". */
 export const pottyWhat = (e: { pee: boolean; poop: boolean }) =>
   e.pee && e.poop ? 'Pee + poop' : e.pee ? 'Pee' : e.poop ? 'Poop' : 'Nothing';
 
-export const contentsTitle = (c: BottleContents) => (c === 'breastMilk' ? 'Breast milk' : 'Formula');
+export const contentsTitle = (c: BottleContents) =>
+  c === 'breastMilk' ? 'Breast milk' : c === 'mixed' ? 'Mixed' : 'Formula';
 export const methodTitle = (m: TemperatureMethod) => capitalize(m);
 export const DIAPER_AMOUNTS = ['Small', 'Medium', 'Large'];
 
@@ -132,6 +145,8 @@ export function eventTitle(e: EventEntry, now = Date.now()) {
       return e.name || 'Vaccine';
     case 'other':
       return e.name || 'Something else';
+    case 'symptom':
+      return e.symptom ? SYMPTOM_TITLES[e.symptom] : 'Symptom';
   }
 }
 
@@ -186,6 +201,7 @@ export function eventDetail(e: EventEntry): string | null {
       if (e.lot) parts.push(`Lot ${e.lot}`);
       break;
     case 'other':
+    case 'symptom':
       break;
   }
   return withNote(parts, e.note);
@@ -225,6 +241,8 @@ export function eventSummary(e: EventEntry, now = Date.now()) {
       return `${e.name || 'Vaccine'} · ${when}`;
     case 'other':
       return `${e.name || 'Something else'} · ${when}`;
+    case 'symptom':
+      return `${e.symptom ? SYMPTOM_TITLES[e.symptom] : 'Symptom'} · ${when}`;
   }
 }
 
@@ -238,7 +256,8 @@ export function feedTitle(f: FeedEntry, now = Date.now()) {
 
 export function feedDetail(f: FeedEntry, now = Date.now()) {
   const parts = runs(f, now).map((r) => `${sideName(r.side)} ${duration(r.seconds)}`);
-  return withNote(parts.length ? [parts.join(', then ')] : [], f.note);
+  const took = f.amountML !== null ? [`Took ${volume(f.amountML)}`] : [];
+  return withNote([...(parts.length ? [parts.join(', then ')] : []), ...took], f.note);
 }
 
 /** A feed's time on each side, left first ("Left 1m · Right 12m"), for when a bar shows the order. */
@@ -247,6 +266,7 @@ export function feedSidesDetail(f: FeedEntry, now = Date.now()) {
     .map((side) => ({ side, seconds: sideSeconds(f, side, now) }))
     .filter((s) => s.seconds > 0)
     .map((s) => `${sideName(s.side)} ${duration(s.seconds)}`);
+  if (f.amountML !== null) parts.push(`Took ${volume(f.amountML)}`);
   return withNote(parts, f.note);
 }
 
@@ -254,6 +274,7 @@ export function diaperDetail(d: DiaperEntry) {
   const parts: string[] = [];
   if (d.poopColor) parts.push(capitalize(d.poopColor));
   if (d.poopConsistency) parts.push(capitalize(d.poopConsistency));
+  if (d.leak) parts.push('Blowout');
   return withNote(parts, d.note);
 }
 

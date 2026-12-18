@@ -19,7 +19,7 @@ import {
 import { useNow } from '../ui/components';
 import { haptic } from '../ui/haptics';
 
-const textOf = (mL: number) => numberText(Units.usesMetric() ? Math.round(mL) : Units.ounces(mL));
+const textOf = (mL: number) => numberText(Units.usesMillilitres() ? Math.round(mL) : Units.ounces(mL));
 
 export default function BagSheet() {
   const now = useNow(60_000);
@@ -36,7 +36,7 @@ export default function BagSheet() {
       ? existing.amountML
       : typed === null
         ? null
-        : Units.usesMetric()
+        : Units.usesMillilitres()
           ? typed
           : Units.ml(typed);
 

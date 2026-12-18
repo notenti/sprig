@@ -13,7 +13,7 @@ import {
   startOfDay,
   toiletRow,
 } from '../data/queries';
-import type { Entry, Side } from '../data/schema';
+import type { BottleContents, Entry, Side } from '../data/schema';
 
 export type Nursing = {
   runningSide: Side | null;
@@ -33,7 +33,7 @@ export type WidgetState = {
   lastBottle: number | null;
   lastBottleML: number | null;
   /** What the last bottle held, so the watch's Bottle starts from it. */
-  lastBottleContents: 'breastMilk' | 'formula' | null;
+  lastBottleContents: BottleContents | null;
   lastPee: number | null;
   lastPoop: number | null;
   /** The last pumping session, for the Lock Screen (shown only while it's recent). */

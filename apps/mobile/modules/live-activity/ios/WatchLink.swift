@@ -44,7 +44,7 @@ public final class WatchLink: NSObject, WCSessionDelegate, @unchecked Sendable {
     private func context() -> [String: Any] {
         let defaults = UserDefaults(suiteName: LiveActivities.appGroup)
         var context: [String: Any] = ["sentAt": Date.now.timeIntervalSinceReferenceDate]
-        for key in [LiveActivities.snapshotKey, "unitSystem", "timeFormat"] {
+        for key in [LiveActivities.snapshotKey, "unitSystem", "volumeUnit", "timeFormat"] {
             if let value = defaults?.string(forKey: key) { context[key] = value }
         }
         context["seen"] = Array((defaults?.stringArray(forKey: Self.seenKey) ?? []).suffix(50))

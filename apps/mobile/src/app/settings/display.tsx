@@ -10,6 +10,7 @@ import {
   useSettings,
   type Appearance,
   type TemperatureUnit,
+  type VolumeUnit,
   type TimeFormat,
   type UnitSystem,
 } from '../../data/settings';
@@ -20,6 +21,7 @@ import {
   TEMPERATURE_TITLES,
   TIME_TITLES,
   UNIT_TITLES,
+  VOLUME_TITLES,
 } from '../../features/settings/display';
 import { DateTimeField } from '../../features/editor/Form';
 import { SettingsPage } from '../../features/settings/Page';
@@ -98,7 +100,7 @@ export default function DisplaySettings() {
       <Reanimated.View layout={move}>
         <Section
           title="Units"
-          footer="Auto follows the phone: its region for measurements, its 24-hour switch for time. Auto temperature goes with measurements. Entries are always stored in metric."
+          footer="Auto follows the phone: its region for measurements, its 24-hour switch for time. Auto temperature and volume go with measurements. Entries are always stored in metric."
         >
           <UnitRow label="Measurements">
             <Segmented<UnitSystem>
@@ -121,6 +123,18 @@ export default function DisplaySettings() {
               options={(['automatic', 'c', 'f'] as const).map((value) => ({
                 value,
                 title: TEMPERATURE_TITLES[value],
+              }))}
+            />
+          </UnitRow>
+          <UnitRow label="Volume">
+            <Segmented<VolumeUnit>
+              compact
+              label="Volume"
+              value={settings.volumeUnit}
+              onChange={(volumeUnit) => updateSettings({ volumeUnit })}
+              options={(['automatic', 'ml', 'oz'] as const).map((value) => ({
+                value,
+                title: VOLUME_TITLES[value],
               }))}
             />
           </UnitRow>

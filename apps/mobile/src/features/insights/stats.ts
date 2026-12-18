@@ -399,6 +399,8 @@ export type VolumeDay = {
   day: number;
   breastMilkML: number;
   formulaML: number;
+  /** Breast milk and formula in one bottle. */
+  mixedML: number;
   pumpedML: number;
   bottles: number;
   pumps: number;
@@ -421,7 +423,10 @@ export function volumes(i: Interval, d: InsightData): VolumeTotals {
 
 export function volumeDays(i: Interval, d: InsightData): VolumeDay[] {
   const map = new Map(
-    dayKeys(i).map((day) => [day, { day, breastMilkML: 0, formulaML: 0, pumpedML: 0, bottles: 0, pumps: 0 }]),
+    dayKeys(i).map((day) => [
+      day,
+      { day, breastMilkML: 0, formulaML: 0, mixedML: 0, pumpedML: 0, bottles: 0, pumps: 0 },
+    ]),
   );
   for (const r of d.volumes) {
     if (!contains(i, r.at)) continue;
@@ -431,6 +436,9 @@ export function volumeDays(i: Interval, d: InsightData): VolumeDay[] {
       b.pumps++;
     } else if (r.contents === 'formula') {
       b.formulaML += r.ml;
+      b.bottles++;
+    } else if (r.contents === 'mixed') {
+      b.mixedML += r.ml;
       b.bottles++;
     } else {
       b.breastMilkML += r.ml;

@@ -21,9 +21,13 @@ export const isNight = (start: number) => hourOf(start) >= NIGHT_FROM || hourOf(
 
 export const isSleep = (e: Entry): e is EventEntry => e.kind === 'sleep';
 
+/** A sleep the night or a nap: as the parent marked it, else by when it started. */
+export const isNightSleep = (e: Pick<EventEntry, 'at' | 'sleepType'>) =>
+  e.sleepType ? e.sleepType === 'night' : isNight(e.at);
+
 /** Finished sleeps, oldest first, that ended after `since`. */
-function finishedSleeps(log: readonly Entry[], since: number): { start: number; end: number }[] {
-  const out: { start: number; end: number }[] = [];
+function finishedSleeps(log: readonly Entry[], since: number): { start: number; end: number; night: boolean }[] {
+  const out: { start: number; end: number; night: boolean }[] = [];
   for (const e of log) {
     if (!isEvent(e) || e.kind !== 'sleep' || eventIsRunning(e) || e.durationSeconds === null) continue;
     const end = e.at + e.durationSeconds * 1000;
@@ -32,7 +36,7 @@ function finishedSleeps(log: readonly Entry[], since: number): { start: number; 
       if (e.at < since - DAY) break;
       continue;
     }
-    out.push({ start: e.at, end });
+    out.push({ start: e.at, end, night: isNightSleep(e) });
   }
   return out.sort((a, b) => a.start - b.start);
 }
@@ -70,7 +74,7 @@ export function sleepDays(log: readonly Entry[], start: number, end: number, now
       continue;
     }
     if (e.at >= end) continue;
-    const night = isNight(e.at);
+    const night = isNightSleep(e);
     const first = at(e.at);
     if (first && !night) first.naps++;
     if (first) first.longestSec = Math.max(first.longestSec, (to - e.at) / 1000);
@@ -176,7 +180,7 @@ export function wakeWindowsIn(log: readonly Entry[], from: number, to: number): 
     const gap = sleeps[i].start - woke;
     // Only the day's windows: a night waking isn't a wake window, and a gap of hours is a missing entry.
     // Nor is the evening before bedtime: that one ends in night sleep, not a nap.
-    if (isNight(woke) || isNight(sleeps[i].start) || gap < 15 * MIN || gap > 6 * HOUR) continue;
+    if (isNight(woke) || sleeps[i].night || gap < 15 * MIN || gap > 6 * HOUR) continue;
     out.push(gap / MIN);
   }
   return out;
@@ -236,7 +240,7 @@ export function typicalDay(log: readonly Entry[], now = Date.now()): TypicalDay 
   // waking and back to sleep doesn't add a second bedtime or an early wake-up.
   const nights = new Map<number, { bed: number; woke: number }>();
   for (const s of sleeps) {
-    if (isNight(s.start)) {
+    if (s.night) {
       const evening = startOfDay(s.start - 12 * HOUR);
       const n = nights.get(evening);
       if (!n) nights.set(evening, { bed: s.start, woke: s.end });

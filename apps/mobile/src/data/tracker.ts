@@ -89,6 +89,7 @@ export function blankEvent(kind: EventKind, at = Date.now()): EventEntry {
     headCM: null,
     place: null,
     sleepQuality: null,
+    sleepType: null,
     resettles: [],
     foods: '',
     solidsAmount: null,
@@ -102,6 +103,7 @@ export function blankEvent(kind: EventKind, at = Date.now()): EventEntry {
     askedAt: null,
     lot: null,
     wellVisit: null,
+    symptom: null,
   };
 }
 
@@ -126,6 +128,7 @@ export function saveDiaper(id: string | null, f: DiaperFields) {
     poopAmount: poop ? f.poopAmount : null,
     poopColor: poop ? f.poopColor : null,
     poopConsistency: poop ? f.poopConsistency : null,
+    leak: f.leak,
   });
 }
 
@@ -143,6 +146,7 @@ export function logDiaper(type: DiaperKind, at = Date.now(), id?: string) {
       poopAmount: null,
       poopColor: null,
       poopConsistency: null,
+      leak: null,
     });
     wake(at);
   });
@@ -337,6 +341,7 @@ function begin(side: Side, now: number) {
       endAt: null,
       segments: [{ side, start: now, end: null }],
       nextSide: null,
+      amountML: null,
     });
     wake(now);
   });
@@ -381,6 +386,13 @@ export function keepFeeding(id: string, now = Date.now()) {
   const running = e.segments[last].end === e.endAt;
   const segments = e.segments.map((s, k) => (k === last && running ? { ...s, end: null } : s));
   write({ ...e, segments, endAt: null, nextSide: null });
+}
+
+/** What a weighed feed took (mL), or null to clear it. Leaves its sides as they were. */
+export function setFeedAmount(id: string, amountML: number | null) {
+  const e = entry(id);
+  if (e?.kind !== 'feed' || e.amountML === amountML) return;
+  store.setPartialRow(entriesTable(), id, { amountML });
 }
 
 /** After Done: the side the next feed starts on, picked by the parent. Kept on the last finished feed, so it syncs and
@@ -456,7 +468,15 @@ export function discardActiveFeed() {
 }
 
 /** Create or rewrite a finished feed from per-side lengths in seconds (manual entry and edits). */
-export function saveFeed(id: string | null, at: number, firstSide: Side, left: number, right: number, note: string) {
+export function saveFeed(
+  id: string | null,
+  at: number,
+  firstSide: Side,
+  left: number,
+  right: number,
+  note: string,
+  amountML: number | null = null,
+) {
   const segments: Segment[] = [];
   let t = at;
   for (const side of [firstSide, other(firstSide)]) {
@@ -465,7 +485,7 @@ export function saveFeed(id: string | null, at: number, firstSide: Side, left: n
     segments.push({ side, start: t, end: t + secs * 1000 });
     t += secs * 1000;
   }
-  write({ id: id ?? newId(), kind: 'feed', at, note, endAt: t, segments, nextSide: null });
+  write({ id: id ?? newId(), kind: 'feed', at, note, endAt: t, segments, nextSide: null, amountML });
 }
 
 // MARK: Ask the doctor

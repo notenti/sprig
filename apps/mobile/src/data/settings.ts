@@ -25,6 +25,8 @@ export type Reminders = {
 export type UnitSystem = 'automatic' | 'metric' | 'us';
 /** Temperature on its own: 'automatic' follows the units above. */
 export type TemperatureUnit = 'automatic' | 'c' | 'f';
+/** Bottles, pumping and nursing amounts: mL, oz, or Automatic, which goes with the measurements. */
+export type VolumeUnit = 'automatic' | 'ml' | 'oz';
 /** 12- or 24-hour times: 'automatic' follows the phone's own clock setting. */
 export type TimeFormat = 'automatic' | '12h' | '24h';
 
@@ -52,6 +54,7 @@ export const FEEDINGS: readonly Feeding[] = ['nursing', 'bottles', 'both'];
 export type Settings = {
   unitSystem: UnitSystem;
   temperatureUnit: TemperatureUnit;
+  volumeUnit: VolumeUnit;
   timeFormat: TimeFormat;
   appearance: Appearance;
   /** Midnight in its hours (below), unless Appearance is Light. */
@@ -102,6 +105,7 @@ export type Settings = {
 const DEFAULTS: Settings = {
   unitSystem: 'automatic',
   temperatureUnit: 'automatic',
+  volumeUnit: 'automatic',
   timeFormat: 'automatic',
   appearance: 'system',
   midnightAtNight: true,

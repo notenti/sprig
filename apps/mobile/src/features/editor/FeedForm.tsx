@@ -10,11 +10,15 @@ import type { FeedEntry, Side } from '../../data/schema';
 import { otherZone } from '../../data/zone';
 import * as Tracker from '../../data/tracker';
 import * as Tips from '../../data/tips';
+import * as Units from '../../data/units';
 import {
   DeleteButton,
   DateTimeField,
   MissingEntry,
   NoteField,
+  NumberInput,
+  numberText,
+  parseNumber,
   Row,
   Section,
   Sheet,
@@ -52,6 +56,18 @@ export function FeedForm({ existing }: { existing: FeedEntry | null }) {
   const [note, setNote] = useState(existing?.note ?? '');
   const now = useNow(30_000);
   const [timesEdited, setTimesEdited] = useState(false);
+  // What a weighed feed took, typed in the phone's volume unit. Untouched, the stored amount stays exact.
+  const [shownAmount] = useState(() =>
+    existing?.amountML
+      ? numberText(Units.usesMillilitres() ? Math.round(existing.amountML) : Units.ounces(existing.amountML))
+      : '',
+  );
+  const [amount, setAmount] = useState(shownAmount);
+  const amountML = (() => {
+    if (amount === shownAmount) return existing?.amountML ?? null;
+    const v = parseNumber(amount);
+    return v === null ? null : Units.usesMillilitres() ? v : Units.ml(v);
+  })();
 
   const switched = start + firstSeconds * 1000;
   const ended = switched + (bothSides ? secondSeconds * 1000 : 0);
@@ -107,8 +123,10 @@ export function FeedForm({ existing }: { existing: FeedEntry | null }) {
 
   function save() {
     // Only the note changed: leave the recorded sides (with any pauses or extra switches) alone.
-    if (existing && !timesEdited && first === feedFirstSide(existing)) Tracker.setNote(existing.id, note);
-    else {
+    if (existing && !timesEdited && first === feedFirstSide(existing)) {
+      Tracker.setNote(existing.id, note);
+      Tracker.setFeedAmount(existing.id, amountML);
+    } else {
       const second = bothSides ? secondSeconds : 0;
       Tracker.saveFeed(
         existing?.id ?? null,
@@ -117,6 +135,7 @@ export function FeedForm({ existing }: { existing: FeedEntry | null }) {
         first === 'left' ? firstSeconds : second,
         first === 'right' ? firstSeconds : second,
         note,
+        amountML,
       );
       // A feed from the last hour, moved to start earlier: holding its side on Today does that as it starts.
       if (existing && Tips.longWay(start, existing.at)) Tips.due('feed');
@@ -126,7 +145,7 @@ export function FeedForm({ existing }: { existing: FeedEntry | null }) {
     haptic.logged();
     router.back();
   }
-  useAutosave({ first, start, firstSeconds, secondSeconds, bothSides, note }, save, total >= 60);
+  useAutosave({ first, start, firstSeconds, secondSeconds, bothSides, note, amount }, save, total >= 60);
 
   return (
     <Sheet
@@ -209,6 +228,17 @@ export function FeedForm({ existing }: { existing: FeedEntry | null }) {
             </LineButton>
           </>
         )}
+      </Section>
+
+      <Section footer="For a weighed feed: the difference between before and after. Leave it empty otherwise.">
+        <Row label="Amount taken" last>
+          <NumberInput
+            value={amount}
+            onChangeText={setAmount}
+            unit={Units.volumeUnit()}
+            accessibilityLabel="Amount taken"
+          />
+        </Row>
       </Section>
 
       <NoteField value={note} onChange={setNote} />

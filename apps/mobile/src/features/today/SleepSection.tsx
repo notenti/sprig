@@ -14,7 +14,7 @@ import { clock, duration, sinceFigure, time } from '../../data/format';
 import { elapsed } from '../../data/model';
 import type { Entry, EventEntry } from '../../data/schema';
 import { resettlesLine, sleepName, placeTitle } from '../../data/describe';
-import { isNight, lastWake, nextNap, typicalDay, clockTime, isSleep, lastSleep } from '../../data/sleep';
+import { isNight, isNightSleep, lastWake, nextNap, typicalDay, clockTime, isSleep, lastSleep } from '../../data/sleep';
 import * as Tracker from '../../data/tracker';
 import { ButtonLabel, LineButton, SectionHead, useNow } from '../../ui/components';
 import { haptic } from '../../ui/haptics';
@@ -68,7 +68,7 @@ export function SleepSection(p: Props) {
 
   const heading = p.running ? (
     <SectionHead
-      title={isNight(p.running.at) ? 'Night sleep' : 'Napping'}
+      title={isNightSleep(p.running) ? 'Night sleep' : 'Napping'}
       sub={asleepLine(p.running.at, lastWake(p.log))}
       since={null}
       inline
@@ -166,7 +166,7 @@ export function SleepSection(p: Props) {
                 onPress={toggle}
                 {...hold}
                 accessibilityRole="button"
-                accessibilityLabel={`${isNight(p.running.at) ? 'Night sleep' : 'Napping'}, ${duration(elapsed(p.running, now))}`}
+                accessibilityLabel={`${isNightSleep(p.running) ? 'Night sleep' : 'Napping'}, ${duration(elapsed(p.running, now))}`}
                 accessibilityHint={
                   opened
                     ? 'Folds it away. Changes are already saved'

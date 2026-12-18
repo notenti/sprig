@@ -118,6 +118,8 @@ export function Summary({
   // Away from the page, where pumped goes toward it, so the two never share a shade. Midnight's warm ink would make it
   // a rose beside breast milk's pink, so there it's a paler step of the pink instead.
   const formula = over(p.night ? '#FFFFFF' : p.ink, 0.35, p.heather);
+  // Breast milk and formula in one bottle: between the two.
+  const mixed = over(p.night ? '#FFFFFF' : p.ink, 0.175, p.heather);
   const shares = B.sleepShares(log, trends.interval);
   const weeks = S.rangeDays(trends.interval) >= 14 ? B.weeks(days, trends.sleep.days, birth, first, now) : [];
   const longestSleep = trends.sleep.longest;
@@ -256,6 +258,7 @@ export function Summary({
             day: d.day,
             stacks: [
               { value: d.breastMilkML, color: p.heather },
+              { value: d.mixedML, color: mixed },
               { value: d.formulaML, color: formula },
             ],
           })),
@@ -263,10 +266,11 @@ export function Summary({
           volume,
           {
             keys:
-              bo && bo.breastMilkML > 0 && bo.formulaML > 0
+              bo && [bo.breastMilkML, bo.mixedML, bo.formulaML].filter((x) => x > 0).length > 1
                 ? [
-                    { color: p.heather, title: 'Breast milk' },
-                    { color: formula, title: 'Formula' },
+                    ...(bo.breastMilkML > 0 ? [{ color: p.heather, title: 'Breast milk' }] : []),
+                    ...(bo.mixedML > 0 ? [{ color: mixed, title: 'Mixed' }] : []),
+                    ...(bo.formulaML > 0 ? [{ color: formula, title: 'Formula' }] : []),
                   ]
                 : undefined,
           },

@@ -38,6 +38,15 @@ enum Units {
         }
     }
 
+    /// Volume's own choice (Settings › Display › Units): "ml", "oz", or Automatic, which goes with the units.
+    static var usesMillilitres: Bool {
+        switch SprigSettings.defaults.string(forKey: "volumeUnit") {
+        case "ml": true
+        case "oz": false
+        default: usesMetric
+        }
+    }
+
     // MARK: Conversions
 
     static let mlPerOunce = 29.5735
@@ -61,7 +70,7 @@ enum Units {
 
     /// "90 mL" or "3 oz"
     static func volume(_ ml: Double) -> String {
-        usesMetric ? "\(num(ml, 0)) mL" : "\(num(ounces(fromML: ml), 1)) oz"
+        usesMillilitres ? "\(num(ml, 0)) mL" : "\(num(ounces(fromML: ml), 1)) oz"
     }
 
     /// "4.21 kg" or "9 lb 4 oz"
@@ -101,7 +110,7 @@ enum Units {
         (cm < 0 ? "−" : "+") + length(abs(cm))
     }
 
-    static var volumeUnit: String { usesMetric ? "mL" : "oz" }
+    static var volumeUnit: String { usesMillilitres ? "mL" : "oz" }
     static var lengthUnit: String { usesMetric ? "cm" : "in" }
     static var temperatureUnit: String { usesCelsius ? "°C" : "°F" }
 }

@@ -213,6 +213,13 @@ export const GLYPH_PATHS = {
     { d: 'M7.93 16.07L4.75 19.25' },
     { d: 'M15.36 14.3L12.88 11.82M12.88 16.77L10.41 14.3', detail: true },
   ],
+  // A symptom (spit-up, a cough, a rash, teething): a face under the weather, frowning (after Lucide's frown, ISC).
+  symptom: [
+    { d: 'M12 3a9 9 0 1 1 0 18 9 9 0 0 1 0-18Z', fill: 'state' },
+    { d: 'M8.5 16.5a4.5 4.5 0 0 1 7 0' },
+    { d: 'M9 8.5a1.5 1.5 0 1 1 0 3 1.5 1.5 0 0 1 0-3Z', fill: 'always' },
+    { d: 'M15 8.5a1.5 1.5 0 1 1 0 3 1.5 1.5 0 0 1 0-3Z', fill: 'always' },
+  ],
   // Something else the parent named: a tag with its hole (Lucide's tag, ISC, at the 18 square).
   other: [
     {

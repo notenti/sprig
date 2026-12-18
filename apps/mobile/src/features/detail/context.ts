@@ -27,7 +27,7 @@ import {
   totalSeconds,
 } from '../../data/model';
 import type { DiaperEntry, Entry, EventEntry, FeedEntry, PoopColor, Side } from '../../data/schema';
-import { ounces, usesMetric, volume } from '../../data/units';
+import { ounces, usesMillilitres, volume } from '../../data/units';
 import { instantOf, otherZone, shortZone } from '../../data/zone';
 
 export type Fact = { label: string; value: string; side?: Side; swatch?: PoopColor };
@@ -288,7 +288,7 @@ export function weekChart(e: Entry, log: Entry[], now: number): WeekChart | null
     };
   }
   if (isBottle(e)) {
-    const metric = usesMetric();
+    const metric = usesMillilitres();
     return {
       title: 'Bottle volume, last 7 days',
       bars: bars(fedOn, (day) => {

@@ -60,7 +60,7 @@ function newDraft(kind: AddKind, when: number, now: number): Draft {
       return startAt({ kind, start: at, first: Tracker.suggested(), left: FIRST_SIDE, right: FIRST_SIDE }, at, now);
     case 'bottle': {
       const last = entries().find((e) => e.kind === 'bottle');
-      const ml = last?.kind === 'bottle' && last.amountML ? last.amountML : Units.usesMetric() ? 60 : Units.ml(2);
+      const ml = last?.kind === 'bottle' && last.amountML ? last.amountML : Units.usesMillilitres() ? 60 : Units.ml(2);
       return { kind, start: at, ml, contents: (last?.kind === 'bottle' && last.contents) || 'breastMilk' };
     }
     case 'diaper':
@@ -86,6 +86,7 @@ function saveDraft(d: Draft) {
         poopAmount: null,
         poopColor: null,
         poopConsistency: null,
+        leak: null,
       });
   }
 }

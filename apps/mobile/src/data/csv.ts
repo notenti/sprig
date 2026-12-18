@@ -11,14 +11,20 @@ const HEADER =
   'type,start,end,left_minutes,right_minutes,first_side,pee,poop,note,' +
   'amount_ml,left_ml,right_ml,contents,medicine,dose,temperature_c,method,weight_kg,length_cm,head_cm,' +
   'poop_color,poop_consistency,sleep_place,foods,solids_amount,reaction,possible_allergy,potty_outcome,prompted,' +
-  'question,asked_at,vaccine,lot,well_visit,sleep_quality,logged_by,bag,activity,zone';
+  'question,asked_at,vaccine,lot,well_visit,sleep_quality,sleep_type,leak,symptom,logged_by,bag,activity,zone';
 const COLUMNS = HEADER.split(',').length;
 /**
  * A row with every column, empty past the cells given, then who logged it (logged_by), a freezer bag's state (bag),
  * what something else was (activity) and the time zone its times are in (zone).
  */
-const full = (cells: string[], by = '', bag = '', activity = '', zone = '') =>
-  [...cells, ...Array<string>(Math.max(0, COLUMNS - 4 - cells.length)).fill(''), by, bag, activity, zone].join(',');
+const full = (cells: string[], by = '', bag = '', activity = '', zone = '', later: Later = {}) => {
+  const row = [...cells, ...Array<string>(Math.max(0, COLUMNS - 4 - cells.length)).fill('')];
+  for (const [column, value] of Object.entries(later)) row[COLUMN[column as keyof Later]] = value ?? '';
+  return [...row, by, bag, activity, zone].join(',');
+};
+/** Columns added after the first rows were laid out, set by name. */
+type Later = Partial<Record<'amount_ml' | 'sleep_type' | 'leak' | 'symptom', string>>;
+const COLUMN = Object.fromEntries(HEADER.split(',').map((c, i) => [c, i])) as Record<keyof Later, number>;
 
 /** The `bag` column of a freezer bag's row: where it is now. */
 const BAG_STATE = { in: 'in_freezer', used: 'used', thrownOut: 'thrown_out' } as const;
@@ -77,6 +83,7 @@ export function toCSV(
         '',
         '',
         f.zone ?? '',
+        { amount_ml: n(f.amountML) },
       ),
     );
   }
@@ -112,6 +119,7 @@ export function toCSV(
         '',
         '',
         d.zone ?? '',
+        { leak: d.leak === null ? '' : d.leak ? '1' : '0' },
       ),
     );
   }
@@ -164,6 +172,7 @@ export function toCSV(
         '',
         e.kind === 'other' ? esc(e.name) : '',
         e.zone ?? '',
+        { sleep_type: e.sleepType ?? '', symptom: e.symptom ?? '' },
       ),
     );
     // Each resettle follows its sleep: type `sleep_resettle`, its times, and what helped in `activity`.

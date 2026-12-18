@@ -55,18 +55,24 @@ export const KINDS = [
   'question',
   'vaccine',
   'other',
+  'symptom',
 ] as const;
 export const SIDES = ['left', 'right'] as const;
 /** Small, medium, large. */
 export const DIAPER_AMOUNTS = [0, 1, 2] as const;
 export const POOP_COLORS = ['yellow', 'green', 'brown', 'black', 'red', 'white'] as const;
 export const POOP_CONSISTENCIES = ['runny', 'loose', 'seedy', 'soft', 'hard', 'mucousy'] as const;
-export const BOTTLE_CONTENTS = ['breastMilk', 'formula'] as const;
+/** `mixed`: breast milk and formula in one bottle. */
+export const BOTTLE_CONTENTS = ['breastMilk', 'formula', 'mixed'] as const;
 export const TEMPERATURE_METHODS = ['rectal', 'armpit', 'ear', 'forehead'] as const;
 export const BABY_SEXES = ['girl', 'boy'] as const;
 /** A baby's own color, for the mark beside their name (never a button or tile: those keep their family's color). */
 export const BABY_COLORS = ['lilac', 'rose', 'slate', 'sand'] as const;
 export const SLEEP_PLACES = ['crib', 'bassinet', 'bed', 'arms', 'carrier', 'stroller', 'car'] as const;
+/** A sleep the parent marked as a nap or the night, over the time-of-day rule (an early waking, a late nap). */
+export const SLEEP_TYPES = ['nap', 'night'] as const;
+/** A symptom noticed while the baby is unwell, or teething. Quick picks; anything else is Something else. */
+export const SYMPTOMS = ['spitUp', 'vomit', 'cough', 'congestion', 'rash', 'teething'] as const;
 /** How a sleep went: settled, fussy, or woke a lot. */
 export const SLEEP_QUALITIES = ['settled', 'fussy', 'wokeOften'] as const;
 /**
@@ -83,6 +89,8 @@ export const MILK_BAG_OUTS = ['used', 'thrownOut'] as const;
 export type Kind = (typeof KINDS)[number];
 export type Side = (typeof SIDES)[number];
 export type SleepHelp = (typeof SLEEP_HELPS)[number];
+export type SleepType = (typeof SLEEP_TYPES)[number];
+export type Symptom = (typeof SYMPTOMS)[number];
 export type BabySex = (typeof BABY_SEXES)[number];
 export type BabyColor = (typeof BABY_COLORS)[number];
 
@@ -135,7 +143,13 @@ const ATTRIBUTION_CELLS = { loggedBy: optional('string'), loggedByName: optional
  * absent, the next feed starts where this one left off.
  */
 const KIND_CELLS = {
-  feed: { endAt: optional('number'), segments: required('segments'), nextSide: optional(SIDES) },
+  /** `amountML`: what a weighed feed took (weighed before and after), when the parent noted it. */
+  feed: {
+    endAt: optional('number'),
+    segments: required('segments'),
+    nextSide: optional(SIDES),
+    amountML: optional('number'),
+  },
   diaper: {
     pee: required('boolean'),
     poop: required('boolean'),
@@ -143,6 +157,8 @@ const KIND_CELLS = {
     poopAmount: optional(DIAPER_AMOUNTS),
     poopColor: optional(POOP_COLORS),
     poopConsistency: optional(POOP_CONSISTENCIES),
+    /** A blowout or a leak: it got past the diaper. */
+    leak: optional('boolean'),
   },
   bottle: {
     amountML: optional('number'),
@@ -174,6 +190,8 @@ const KIND_CELLS = {
     place: optional(SLEEP_PLACES),
     sleepQuality: optional(SLEEP_QUALITIES),
     resettles: optional('resettles'),
+    /** Absent or null: nap or night goes by the time of day. */
+    sleepType: optional(SLEEP_TYPES),
   },
   /** `foods` as typed, comma-separated: "Avocado, banana". */
   solids: {
@@ -195,6 +213,8 @@ const KIND_CELLS = {
   /** Something else the parent named ("Nails", "Sunscreen"): `name` as typed. An older build doesn't know the kind and
    * skips the row. */
   other: { name: required('string') },
+  /** A symptom (`SYMPTOMS`) noticed at `at`. An older build doesn't know the kind and skips the row. */
+  symptom: { symptom: required(SYMPTOMS) },
 } as const satisfies Record<Kind, Record<string, CellSpec>>;
 
 /** A further baby (the first baby is the store values below). Deletes are soft, like entries. */

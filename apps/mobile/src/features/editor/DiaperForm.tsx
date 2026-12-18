@@ -27,6 +27,7 @@ import {
   Row,
   Section,
   Sheet,
+  Toggle,
   useAutosave,
   useInline,
 } from './Form';
@@ -38,6 +39,7 @@ import {
   POOP_SWATCH as SWATCH,
   POOP_SWATCH_INK as SWATCH_INK,
   solid,
+  switchColors,
   Text,
   TILE,
   usePalette,
@@ -72,6 +74,7 @@ export function DiaperForm({ params, existing }: { params: Params; existing: Dia
   const [poopAmount, setPoopAmount] = useState<DiaperAmount>(existing?.poopAmount ?? 1);
   const [color, setColor] = useState<PoopColor | null>(existing?.poopColor ?? null);
   const [consistency, setConsistency] = useState<PoopConsistency | null>(existing?.poopConsistency ?? null);
+  const [leak, setLeak] = useState(existing?.leak === true);
 
   function save() {
     Tracker.saveDiaper(existing?.id ?? null, {
@@ -82,6 +85,8 @@ export function DiaperForm({ params, existing }: { params: Params; existing: Dia
       poopAmount,
       poopColor: color,
       poopConsistency: consistency,
+      // Only a wet or dirty diaper can leak; off is "not said".
+      leak: leak && type !== 'dry' ? true : null,
     });
     // Logged a little earlier by hand: holding Pee or Poop on Today does that in a tap.
     if (Tips.longWay(at, existing?.at ?? null)) Tips.due('diaper');
@@ -90,7 +95,7 @@ export function DiaperForm({ params, existing }: { params: Params; existing: Dia
     haptic.logged();
     router.back();
   }
-  useAutosave({ type, at, note, peeAmount, poopAmount, color, consistency }, save);
+  useAutosave({ type, at, note, peeAmount, poopAmount, color, consistency, leak }, save);
 
   const amounts = DIAPER_AMOUNTS.map((title, i) => ({ value: i as DiaperAmount, title }));
 
@@ -110,9 +115,20 @@ export function DiaperForm({ params, existing }: { params: Params; existing: Dia
             <TypeTile key={k} kind={k} selected={type === k} onPress={() => setType(k)} />
           ))}
         </View>
-        <Row label="Time" last>
+        <Row label="Time" last={type === 'dry'}>
           <DateTimeField value={at} onChange={setAt} />
         </Row>
+        {type !== 'dry' && (
+          <Row label="Blowout or leak" last>
+            <Toggle
+              accessibilityLabel="Blowout or leak"
+              accessibilityHint="It got past the diaper"
+              value={leak}
+              onValueChange={setLeak}
+              {...switchColors(c, leak)}
+            />
+          </Row>
+        )}
       </Section>
 
       {hasPee(type) && (
