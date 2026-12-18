@@ -48,7 +48,7 @@ The full tour of what Sprig does, screen by screen. The [README](../README.md) h
   long when the sleep is opened, and in its editor under During this sleep, where one can be added (the sleep's last 10
   minutes, then moved), retimed, changed or removed; the CSV export has a `sleep_resettle` row for each, what helped in
   `activity`. A sleep counts as a nap or night by when it began (in the household's night, 7 PM to 6 AM unless changed in Settings › Day and night, which both phones share); its sheet's **Nap or night**
-  marks it otherwise, and History's night sleep and naps follow the mark. Just after it ends, the row's clock stops at how long it was ("1:04", "12:11 PM to 12:12 PM") and Woke up becomes Keep sleeping, with a ring that unwinds over 5 minutes (a baby who stirs often settles again). **Feed** holds both kinds of feeding: nursing, where each feed starts
+  marks it otherwise, and History's night sleep and naps follow the mark. Just after it ends, the row's clock stops at how long it was ("1:04", "12:11 PM to 12:12 PM") and Woke up becomes Keep sleeping, with a ring that unwinds over 5 minutes (a baby who stirs often settles again). Tapped within half a minute it was a mistake and leaves no trace; later, the time up is kept on the sleep as a resettle ("Resettled 4m"). **Feed** holds both kinds of feeding: nursing, where each feed starts
   on the side the last one finished on, or on the other side when the last feed used only one
   (a big Start button for that side, "Where you left off" or "Only left last time",
   and a smaller ▶ for the other, which asks before starting off-turn; each side keeps its place, Left
