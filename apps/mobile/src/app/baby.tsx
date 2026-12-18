@@ -258,6 +258,8 @@ function Growth({
               value={format(x.metric, last.value)}
               n={last.value}
               sub={p !== null ? describePercentile(p) : shortDay(last.at)}
+              // "10 lb 6 oz" is longer than "21.8 in": a wider tile keeps all three figures one size.
+              wide={x.metric === 'weight'}
               selected={open === x.metric}
               hint={open === x.metric ? 'Folds the chart away' : 'Shows the chart under the tiles'}
               onPress={() => {
