@@ -19,8 +19,8 @@ import { FirstWeeks } from '../features/growth/FirstWeeks';
 import { GrowthChart, METRICS, format, type Point, type Profile } from '../features/growth/GrowthChart';
 import { LinkRow } from '../features/insights/charts';
 import { MilestonesSection } from '../features/milestones/Milestones';
-import { HeaderPill, ScreenHeader, useHeaderDivider } from '../features/timeline/Clock';
-import { ButtonLabel, Hairline, LineButton, Section } from '../ui/components';
+import { ScreenHeader, useHeaderDivider } from '../features/timeline/Clock';
+import { ButtonLabel, Hairline, LineButton, PillButton, Section } from '../ui/components';
 import { Icon, solid, Text, usePalette, SPACE, ROW_TEXT } from '../ui/theme';
 
 type Measurement = {
@@ -130,9 +130,7 @@ export default function Baby() {
 
   return (
     <View style={{ flex: 1, backgroundColor: c.paper }}>
-      <ScreenHeader divider={divider} title="">
-        {!isPreview && measurements.length > 0 && <HeaderPill title="Measure" glyph="plus" onPress={add} />}
-      </ScreenHeader>
+      <ScreenHeader divider={divider} title="" />
       <ScrollView
         {...scrollProps}
         contentContainerStyle={{ paddingHorizontal: SPACE.screen, paddingBottom: SPACE.end }}
@@ -143,6 +141,9 @@ export default function Baby() {
         <Section
           title="Growth"
           sub={measurements.length ? `Last measured ${shortDay(measurements.at(-1)!.at)}` : 'Not measured yet'}
+          action={
+            !isPreview && measurements.length > 0 && <PillButton title="Add" label="Add a measurement" onPress={add} />
+          }
         />
         {measurements.length === 0 ? (
           <View style={{ gap: SPACE.inset, paddingBottom: SPACE.near }}>
