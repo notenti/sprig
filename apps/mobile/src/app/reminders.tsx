@@ -4,7 +4,7 @@
 import { nightText, useNightHours } from '../data/night';
 import { router } from 'expo-router';
 import { useMemo, type ReactNode } from 'react';
-import { Alert, Linking, ScrollView, Switch, View } from 'react-native';
+import { Linking, ScrollView, View } from 'react-native';
 import { Press } from '../ui/press';
 import { useBabies } from '../data/babies';
 import { dateTime, duration } from '../data/format';
@@ -19,8 +19,19 @@ import { dueDoses, nextDoses } from '../reminders/medicine';
 import { useMedicineReminder } from '../reminders/MedicineReminderSwitch';
 import { allowReminders, useNotificationsDenied } from '../reminders/permission';
 import { plannedReminders } from '../reminders/schedule';
-import { ButtonLabel, Choices, Hairline, LineButton, Section, SectionHead, useNow } from '../ui/components';
-import { Icon, switchColors, Text, usePalette, SPACE, ROW_TEXT } from '../ui/theme';
+import {
+  ButtonLabel,
+  Choices,
+  GlyphBadge,
+  Hairline,
+  LineButton,
+  Section,
+  SectionHead,
+  useNow,
+  Toggle,
+} from '../ui/components';
+import { Icon, Text, usePalette, SPACE, ROW_TEXT } from '../ui/theme';
+import { confirm } from '../ui/confirm';
 
 export default function RemindersScreen() {
   const { divider, scrollProps } = useHeaderDivider();
@@ -91,7 +102,7 @@ export default function RemindersScreen() {
           title="Feed"
           on={r.feed.on}
           onToggle={(on) => (on ? turnOn({ feed: { ...r.feed, on } }) : set({ feed: { ...r.feed, on } }))}
-          footer="Due this long after the last feed started, nursing or bottle, or the night's gap after one that started at night. Today shows when; a reminder goes off then, and a heads-up before it if you pick one. Not while a feed is running."
+          footer="Due this long after the last feed started, nursing or bottle, or the night’s gap after one that started at night. Today shows when; a reminder goes off then, and a heads-up before it if you pick one. Not while a feed is running."
         >
           <Caption>Feed every</Caption>
           <Choices<number>
@@ -113,14 +124,14 @@ export default function RemindersScreen() {
               title: m === 0 ? 'The same' : duration(m * 60),
             }))}
           />
-          <Caption>{"Heads-up before it's due"}</Caption>
+          <Caption>{'Heads-up before it’s due'}</Caption>
           <Choices<number>
-            label="Heads-up before it's due"
+            label="Heads-up before it’s due"
             value={r.feed.lead}
             onChange={(lead) => lead !== null && set({ feed: { ...r.feed, lead } })}
             options={[0, 15, 30, 45, 60].map((m) => ({
               value: m,
-              title: m === 0 ? 'None' : m === 60 ? '1 h' : `${m} min`,
+              title: m === 0 ? 'None' : duration(m * 60),
             }))}
           />
         </Group>
@@ -169,13 +180,13 @@ export default function RemindersScreen() {
           onToggle={(on) =>
             on ? turnOn({ windDown: { ...r.windDown, on } }) : set({ windDown: { ...r.windDown, on } })
           }
-          footer="Before the next nap (from the baby's own wake windows, once a few days are logged) and before the sleep plan's bedtime."
+          footer="Before the next nap (from the baby’s own wake windows, once a few days are logged) and before the sleep plan’s bedtime."
         >
           <Choices<number>
             label="Minutes before"
             value={r.windDown.minutes}
             onChange={(minutes) => minutes !== null && set({ windDown: { ...r.windDown, minutes } })}
-            options={[10, 15, 20, 30].map((m) => ({ value: m, title: `${m} min` }))}
+            options={[10, 15, 20, 30].map((m) => ({ value: m, title: duration(m * 60) }))}
           />
         </Group>
 
@@ -190,19 +201,19 @@ export default function RemindersScreen() {
           ) : (
             upcoming.slice(0, 8).map((p, i) => (
               <View key={p.id}>
-                {i > 0 && <Hairline />}
+                {i > 0 && <Hairline inset={ROW_TEXT} />}
                 <View
                   style={{
                     flexDirection: 'row',
                     alignItems: 'center',
-                    gap: SPACE.near,
+                    gap: SPACE.inset,
                     paddingVertical: SPACE.inset,
                   }}
                   accessible
                 >
-                  <Icon name="bell" role="lead" text="subheadline" color={c.secondary} />
-                  <View style={{ flex: 1 }}>
-                    <Text variant="subheadline" weight={500}>
+                  <GlyphBadge glyph="bell" />
+                  <View style={{ flex: 1, gap: SPACE.part }}>
+                    <Text variant="subheadline" weight={600}>
                       {p.title}
                     </Text>
                     <Text variant="footnote" tone="secondary" numberOfLines={2}>
@@ -244,15 +255,12 @@ function Group({
   footer: string;
   children: ReactNode;
 }) {
-  const c = usePalette();
   return (
     <Section
       title={title}
       sub={on ? undefined : 'Off'}
       footer={footer}
-      action={
-        <Switch accessibilityLabel={`${title} reminder`} value={on} onValueChange={onToggle} {...switchColors(c, on)} />
-      }
+      action={<Toggle accessibilityLabel={`${title} reminder`} value={on} onValueChange={onToggle} />}
     >
       {on && <View style={{ gap: SPACE.near }}>{children}</View>}
     </Section>
@@ -279,18 +287,7 @@ function OneOff({ reminders, now }: { reminders: readonly Reminder[]; now: numbe
               paddingVertical: SPACE.inset,
             }}
           >
-            <View
-              style={{
-                width: 44,
-                height: 44,
-                borderRadius: 22,
-                backgroundColor: c.wash,
-                alignItems: 'center',
-                justifyContent: 'center',
-              }}
-            >
-              <Icon name="bell" role="lead" text="body" color={c.ink} />
-            </View>
+            <GlyphBadge glyph="bell" />
             <View style={{ flex: 1, gap: SPACE.part }}>
               <Text variant="subheadline" weight={600} numberOfLines={1}>
                 {x.title || 'Reminder'}
@@ -302,18 +299,12 @@ function OneOff({ reminders, now }: { reminders: readonly Reminder[]; now: numbe
             <Press
               give="fade"
               onPress={() =>
-                Alert.alert(
-                  `Delete ${x.title ? `“${x.title}”` : 'this reminder'}?`,
-                  'It’s deleted on every phone in the household.',
-                  [
-                    { text: 'Cancel', style: 'cancel' },
-                    {
-                      text: 'Delete',
-                      style: 'destructive',
-                      onPress: () => Tracker.removeReminder(x.id),
-                    },
-                  ],
-                )
+                confirm({
+                  title: `Delete ${x.title ? `“${x.title}”` : 'this reminder'}?`,
+                  message: 'It’s deleted on every phone in the household.',
+                  action: 'Delete reminder',
+                  onConfirm: () => Tracker.removeReminder(x.id),
+                })
               }
               accessibilityRole="button"
               accessibilityLabel={`Delete ${x.title || 'reminder'}`}
@@ -330,13 +321,13 @@ function OneOff({ reminders, now }: { reminders: readonly Reminder[]; now: numbe
         </View>
       ))}
       <LineButton style={{ marginTop: SPACE.inset }} onPress={() => router.push('/reminder')}>
-        <ButtonLabel title="Add a reminder" glyph="plus" center />
+        <ButtonLabel title="Add reminder" glyph="plus" center />
       </LineButton>
       <Text variant="footnote" tone="secondary" style={{ paddingTop: SPACE.near }}>
         {sharing.household
           ? 'Shared: they show and go off on every phone in the household.'
           : 'Once you share with a partner, they show and go off on every phone in the household.'}{' '}
-        {"The ones below are this phone's own."}
+        {'The ones below are this phone’s own.'}
       </Text>
     </View>
   );

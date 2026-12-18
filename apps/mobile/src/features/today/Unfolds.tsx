@@ -4,7 +4,7 @@ import { useState } from 'react';
 import { View } from 'react-native';
 import { Press } from '../../ui/press';
 import { HELP_TITLES, placeTitle, QUALITY_TITLES } from '../../data/describe';
-import { time } from '../../data/format';
+import { duration, range, time } from '../../data/format';
 import { SLEEP_HELPS, SLEEP_PLACES, SLEEP_QUALITIES, type EventEntry, type SleepHelp } from '../../data/schema';
 import * as Tracker from '../../data/tracker';
 import { Choices, ManyChoices, TimeRuler } from '../../ui/components';
@@ -43,7 +43,7 @@ export function StartedRuler({
     <View>
       <Line
         left={earlier}
-        right={back === 0 ? 'As tapped' : `${time(origin - back * MINUTE)} · ${back} min earlier`}
+        right={back === 0 ? 'As tapped' : `${time(origin - back * MINUTE)} · ${duration(back * 60)} earlier`}
         surface={surface}
       />
       <TimeRuler
@@ -174,7 +174,7 @@ function ResettlePicker({ running, surface }: { running: EventEntry; surface: Su
   const back = Math.min(most, minutes);
   const start = end - back * MINUTE;
   const look = surface.ink === c.paper ? { fill: c.paper, ink: surface.fill } : solid(c, surface.ink);
-  const title = `Log resettled ${back} min`;
+  const title = `Log resettled ${duration(back * 60)}`;
   return (
     <View style={{ gap: SPACE.near }}>
       <Line left="During this sleep" surface={surface} />
@@ -209,7 +209,7 @@ function ResettlePicker({ running, surface }: { running: EventEntry; surface: Su
             />
           </View>
           <View>
-            <Line left="Took" right={`${back} min · ${time(start)}–${time(end)}`} surface={surface} />
+            <Line left="Took" right={`${duration(back * 60)} · ${range(time(start), time(end))}`} surface={surface} />
             <TimeRuler end={end} back={back} min={1} max={most} onChange={setMinutes} label="Took" surface={surface} />
           </View>
           <Press
@@ -284,7 +284,7 @@ export function EarlierPanel({
   return (
     <>
       <View>
-        <Line left={label} right={`${time(at)} · ${back} min ago`} surface={surface} />
+        <Line left={label} right={`${time(at)} · ${duration(back * 60)} ago`} surface={surface} />
         <TimeRuler end={end} back={back} min={1} max={most} onChange={setBack} label={label} surface={surface} />
       </View>
       <Press

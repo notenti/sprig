@@ -16,22 +16,14 @@ import {
   type Ref,
 } from 'react';
 import { clockLocale, clockOptions, typedTime, uses24Hour } from '../../data/format';
-import {
-  Alert,
-  Platform,
-  ScrollView,
-  Switch,
-  TextInput,
-  View,
-  type SwitchProps,
-  type TextInputProps,
-} from 'react-native';
+import { Platform, ScrollView, TextInput, View, type SwitchProps, type TextInputProps } from 'react-native';
 import { Press } from '../../ui/press';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { ButtonLabel, Hairline, LineButton, useNow } from '../../ui/components';
+import { ButtonLabel, Hairline, LineButton, RoundButton, Toggle as BaseToggle, useNow } from '../../ui/components';
+import { confirm } from '../../ui/confirm';
 import { haptic } from '../../ui/haptics';
 import { light } from '../../ui/palette';
-import { CORNER, font, Icon, SIZES, solid, Text, usePalette, SPACE } from '../../ui/theme';
+import { CORNER, font, SIZES, Text, usePalette, SPACE } from '../../ui/theme';
 import { Unfold } from '../../ui/unfold';
 
 /** Whether an editor is open inline, in its entry's row, rather than in a sheet of its own. */
@@ -116,7 +108,7 @@ function SheetBody({ title, onSave, canSave = true, saveTitle = 'Save', children
           backgroundColor: c.paper,
         }}
       >
-        <HeaderButton title="Cancel" glyph="close" onPress={() => router.back()} />
+        <RoundButton label="Cancel" glyph="close" onPress={() => router.back()} />
         <Text
           variant="body"
           weight={600}
@@ -126,7 +118,7 @@ function SheetBody({ title, onSave, canSave = true, saveTitle = 'Save', children
         >
           {title}
         </Text>
-        <HeaderButton title={saveTitle} glyph="check" prominent disabled={!canSave} onPress={onSave} />
+        <RoundButton label={saveTitle} glyph="check" prominent disabled={!canSave} onPress={onSave} />
       </View>
       <ScrollView
         keyboardShouldPersistTaps="handled"
@@ -155,7 +147,7 @@ export function MissingEntry() {
           paddingBottom: SPACE.near,
         }}
       >
-        <HeaderButton title="Close" glyph="close" onPress={() => router.back()} />
+        <RoundButton label="Close" glyph="close" onPress={() => router.back()} />
       </View>
       <View style={{ paddingHorizontal: SPACE.screen, paddingTop: SPACE.apart, gap: SPACE.near }}>
         <Text variant="title3" weight={600} accessibilityRole="header">
@@ -166,37 +158,6 @@ export function MissingEntry() {
         </Text>
       </View>
     </View>
-  );
-}
-
-function HeaderButton(p: {
-  title: string;
-  glyph: 'close' | 'check';
-  prominent?: boolean;
-  disabled?: boolean;
-  onPress: () => void;
-}) {
-  const c = usePalette();
-  return (
-    <Press
-      accessibilityRole="button"
-      accessibilityLabel={p.title}
-      accessibilityState={{ disabled: !!p.disabled }}
-      disabled={p.disabled}
-      onPress={p.onPress}
-      hitSlop={8}
-      style={{
-        width: 44,
-        height: 44,
-        borderRadius: 22,
-        alignItems: 'center',
-        justifyContent: 'center',
-        backgroundColor: p.prominent ? solid(c, c.ink).fill : c.wash,
-        opacity: p.disabled ? 0.35 : 1,
-      }}
-    >
-      <Icon name={p.glyph} role="solo" color={p.prominent ? solid(c, c.ink).ink : c.ink} />
-    </Press>
   );
 }
 
@@ -610,36 +571,41 @@ export function NoteField({
   );
 }
 
-/** Delete, after a confirmation. Deletes are soft: the entry is marked deleted, not erased. */
-export function DeleteButton({ what, onDelete }: { what: string; onDelete: () => void }) {
-  const c = usePalette();
+/**
+ * Delete, after a confirmation. Deletes are soft: the entry is marked deleted, not erased. `verb` for a removal that
+ * isn't called deleting (Untick a milestone); `message` when it needs a word on what it means.
+ */
+export function DeleteButton({
+  what,
+  onDelete,
+  verb = 'Delete',
+  message,
+}: {
+  what: string;
+  onDelete: () => void;
+  verb?: string;
+  message?: string;
+}) {
   const inline = useInline();
+  const action = `${verb} ${what}`;
   return (
     <View style={{ paddingTop: inline ? SPACE.group : SPACE.apart, alignItems: inline ? 'flex-start' : 'stretch' }}>
       <LineButton
         compact={inline}
         onPress={() =>
-          Alert.alert(`Delete this ${what}?`, undefined, [
-            {
-              text: `Delete ${what}`,
-              style: 'destructive',
-              onPress: () => {
-                onDelete();
-                // Inline, the row folds away with its entry; a sheet closes.
-                if (!inline) router.back();
-              },
+          confirm({
+            title: `${verb} this ${what}?`,
+            message,
+            action,
+            onConfirm: () => {
+              onDelete();
+              // Inline, the row folds away with its entry; a sheet closes.
+              if (!inline) router.back();
             },
-            { text: 'Cancel', style: 'cancel' },
-          ])
+          })
         }
       >
-        {inline ? (
-          <ButtonLabel title={`Delete ${what}`} glyph="trash" />
-        ) : (
-          <Text variant="subheadline" weight={500} color={c.ink} style={{ textAlign: 'center' }}>
-            Delete {what}
-          </Text>
-        )}
+        <ButtonLabel title={action} glyph="trash" center={!inline} />
       </LineButton>
     </View>
   );
@@ -655,10 +621,10 @@ export function parseNumber(text: string): number | null {
 export const numberText = (v: number) => String(Math.round(v * 100) / 100);
 
 /** A form's on/off: inline, under an entry's row, a size smaller, like the fields around it. */
-export function Toggle(props: SwitchProps) {
+export function Toggle(props: SwitchProps & { value: boolean }) {
   const inline = useInline();
   return (
-    <Switch
+    <BaseToggle
       {...props}
       style={[
         inline && {

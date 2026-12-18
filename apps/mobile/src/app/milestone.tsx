@@ -1,16 +1,14 @@
 // A ticked milestone: change when it was seen, or untick it. Ticking is one tap on Baby; this is for the rest.
 import { router, useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
-import { Alert, View } from 'react-native';
 import { CDC_AGES, CDC_MILESTONES } from '../data/cdcMilestones';
 import { useTickedMilestones } from '../data/milestones';
 import { dateMilestone, untickMilestone } from '../data/tracker';
-import { DateTimeField, MissingEntry, Row, Section, Sheet } from '../features/editor/Form';
-import { LineButton, useNow } from '../ui/components';
-import { Text, usePalette, SPACE } from '../ui/theme';
+import { DateTimeField, DeleteButton, MissingEntry, Row, Section, Sheet } from '../features/editor/Form';
+import { useNow } from '../ui/components';
+import { Text } from '../ui/theme';
 
 export default function MilestoneSheet() {
-  const c = usePalette();
   const now = useNow(30_000);
   const { id } = useLocalSearchParams<{ id: string }>();
   const ticked = useTickedMilestones();
@@ -38,27 +36,7 @@ export default function MilestoneSheet() {
           <DateTimeField value={at} max={now} onChange={setAt} />
         </Row>
       </Section>
-      <View style={{ paddingTop: SPACE.apart }}>
-        <LineButton
-          onPress={() =>
-            Alert.alert('Untick this milestone?', undefined, [
-              {
-                text: 'Untick',
-                style: 'destructive',
-                onPress: () => {
-                  untickMilestone(tick.tickIds);
-                  router.back();
-                },
-              },
-              { text: 'Cancel', style: 'cancel' },
-            ])
-          }
-        >
-          <Text variant="subheadline" weight={500} color={c.ink} style={{ textAlign: 'center' }}>
-            Untick
-          </Text>
-        </LineButton>
-      </View>
+      <DeleteButton what="milestone" verb="Untick" onDelete={() => untickMilestone(tick.tickIds)} />
     </Sheet>
   );
 }

@@ -30,10 +30,10 @@ export default function NightSettings() {
   );
   const custom = night.from !== DEFAULT_NIGHT.from || night.until !== DEFAULT_NIGHT.until;
   return (
-    <SettingsPage title="Day and night" intro="When your baby's night starts and ends. Both phones use the same hours.">
+    <SettingsPage title="Day and night" intro="When your baby’s night starts and ends. Both phones use the same hours.">
       <Section
         title="Night"
-        footer="A sleep that starts at night counts as night sleep, unless you mark it a nap. The feed reminder's night gap and History's nights, night feeds and night sleep go by these hours too."
+        footer="A sleep that starts at night counts as night sleep, unless you mark it a nap. The feed reminder’s night gap and History’s nights, night feeds and night sleep go by these hours too."
       >
         {field('Starts', night.from, (from) => Tracker.setNightHours({ from }))}
         <Hairline />

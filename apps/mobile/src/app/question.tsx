@@ -3,7 +3,6 @@
 // asked or not, or delete it. Questions are entries of the shown baby (`src/data/questions.ts`), on the doctor report.
 import { router, useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
-import { Switch } from 'react-native';
 import { askedOn } from '../data/describe';
 import { entry, useEntries } from '../data/log';
 import { asked, toAsk } from '../data/questions';
@@ -11,8 +10,8 @@ import type { EventEntry } from '../data/schema';
 import * as Tracker from '../data/tracker';
 import { DeleteButton, MissingEntry, Row, Section, Sheet, TextField } from '../features/editor/Form';
 import { haptic } from '../ui/haptics';
-import { switchColors, usePalette } from '../ui/theme';
 import { QuestionRow } from '../features/doctor/QuestionRow';
+import { Toggle } from '../ui/components';
 
 /** How many asked questions the list keeps showing; the rest are in History. */
 const ASKED_SHOWN = 5;
@@ -72,7 +71,6 @@ function Questions() {
 }
 
 function EditQuestion({ q }: { q: EventEntry }) {
-  const c = usePalette();
   const [text, setText] = useState(q.text);
   const [isAsked, setAsked] = useState(q.askedAt !== null);
 
@@ -98,7 +96,7 @@ function EditQuestion({ q }: { q: EventEntry }) {
       </Section>
       <Section footer={`Noted ${askedOn(q.at)}.`}>
         <Row label="Asked" sub={isAsked && q.askedAt !== null ? askedOn(q.askedAt) : undefined} last>
-          <Switch value={isAsked} onValueChange={setAsked} accessibilityLabel="Asked" {...switchColors(c, isAsked)} />
+          <Toggle value={isAsked} onValueChange={setAsked} accessibilityLabel="Asked" />
         </Row>
       </Section>
       <DeleteButton what="question" onDelete={() => Tracker.remove(q.id)} />

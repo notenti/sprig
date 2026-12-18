@@ -6,7 +6,7 @@ import { useMemo, useState } from 'react';
 import { Alert, View } from 'react-native';
 import { babies, currentBaby } from '../../data/babies';
 import { getSettings, updateSettings, WHATS_NEW } from '../../data/settings';
-import { dateTime } from '../../data/format';
+import { dateTime, range } from '../../data/format';
 import { GROUP_OF, GROUPS, KIND_ORDER } from '../../data/groups';
 import { countsByKind, dropImport, heldImport, previewHuckleberry, runImport } from '../../data/importing';
 import type { EntryKind } from '../../data/schema';
@@ -58,7 +58,7 @@ export default function ImportPreview() {
   const counts = countsByKind(preview.add, KIND_ORDER);
   const count = preview.add.length;
   const name = babies().length > 1 ? currentBaby().name : '';
-  const range = preview.from !== null && preview.to !== null ? `${day(preview.from)} to ${day(preview.to)}` : undefined;
+  const span = preview.from !== null && preview.to !== null ? range(day(preview.from), day(preview.to)) : undefined;
 
   const doImport = () => {
     setBusy(true);
@@ -85,7 +85,7 @@ export default function ImportPreview() {
     >
       <Section
         title={count === 0 ? 'Nothing new' : `${entriesWord(count)} to add`}
-        sub={range}
+        sub={span}
         footer={
           preview.alreadyHere > 0
             ? `${entriesWord(preview.alreadyHere)} in the file ${preview.alreadyHere === 1 ? 'is' : 'are'} already here and won’t be added again.`

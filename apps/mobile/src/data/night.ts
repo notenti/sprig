@@ -2,7 +2,7 @@
 // both phones share). A sleep starting in it counts as night sleep, the feed reminder uses its night gap then, and
 // History's nights run from its start to its end.
 import { useSyncExternalStore } from 'react';
-import { clockOptions } from './format';
+import { clockOptions, range } from './format';
 import { VALUES } from './schema';
 import { store } from './store';
 
@@ -42,5 +42,5 @@ export function nightText(n: NightHours = nightHours()) {
     new Date(2000, 0, 1, Math.floor(m / 60), m % 60)
       .toLocaleTimeString([], clockOptions())
       .replace(/:00(?=\s?[AP]M)/i, '');
-  return `${at(n.from)} to ${at(n.until)}`;
+  return range(at(n.from), at(n.until));
 }

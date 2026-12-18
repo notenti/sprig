@@ -5,7 +5,7 @@ import { router } from 'expo-router';
 import { useMemo, type ReactNode } from 'react';
 import { ScrollView, View } from 'react-native';
 import { useBabies } from '../data/babies';
-import { duration, time } from '../data/format';
+import { duration, time, range } from '../data/format';
 import { useEntries } from '../data/log';
 import { onClocks } from '../data/zone';
 import { startOfDay } from '../data/queries';
@@ -127,7 +127,7 @@ export default function SleepPlanScreen() {
                       ? clockTime(b.start)
                       : b.kind === 'bed'
                         ? clockTime(b.start)
-                        : `${clockTime(b.start)}–${clockTime(b.end)}`
+                        : range(clockTime(b.start), clockTime(b.end))
                   }
                   muted={b.kind === 'wake'}
                 />
@@ -174,7 +174,7 @@ export default function SleepPlanScreen() {
         <LinkRow
           title={
             reminders.windDown.on
-              ? `Wind-down reminder on, ${reminders.windDown.minutes} min before`
+              ? `Wind-down reminder on, ${duration(reminders.windDown.minutes * 60)} before`
               : 'Wind-down reminder'
           }
           subtitle="Before the next nap and before bedtime, on this phone"

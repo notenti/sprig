@@ -28,7 +28,7 @@ export function switchBaby(id: string | null): boolean {
     const who = busy.b.name || (i === 0 ? 'The first baby' : `Baby ${i + 1}`);
     Alert.alert(
       `Stop ${what} first`,
-      `${who} has ${what} running. Stop it before switching babies, so it isn't left running out of sight.`,
+      `${who} has ${what} running. Stop it before switching babies, so it isn’t left running out of sight.`,
     );
     return false;
   }

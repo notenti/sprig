@@ -20,6 +20,6 @@ export async function importHuckleberry() {
     holdImport(text);
     router.push('/settings/import');
   } catch (error) {
-    Alert.alert("Couldn't open the file", String(error));
+    Alert.alert('Couldn’t open the file', String(error));
   }
 }

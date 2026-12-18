@@ -377,7 +377,7 @@ const SCRIPT = String.raw`
 		$("undo").hidden = !canUndo;
 		$("toast").classList.add("open");
 		clearTimeout(undoTimer);
-		undoTimer = setTimeout(function () { $("toast").classList.remove("open"); if (canUndo) lastLogged = null; }, canUndo ? 10000 : 4000);
+		undoTimer = setTimeout(function () { $("toast").classList.remove("open"); if (canUndo) lastLogged = null; }, canUndo ? 8000 : 4000);
 	}
 
 	function closeChoices() {

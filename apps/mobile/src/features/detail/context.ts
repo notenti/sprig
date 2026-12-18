@@ -14,7 +14,7 @@ import {
   SOLIDS_AMOUNT_TITLES,
 } from '../../data/describe';
 import { sleepDays } from '../../data/sleep';
-import { capitalize, duration, time } from '../../data/format';
+import { capitalize, duration, time, range } from '../../data/format';
 import {
   elapsed,
   eventIsRunning,
@@ -67,7 +67,7 @@ export function when(e: Entry, now: number) {
   // Logged on another clock: its short name after the times ("11:41 AM EST, today").
   const zone = otherZone(e);
   const times =
-    (end > start + 59_000 ? `${time(start)} – ${time(end)}` : time(start)) +
+    (end > start + 59_000 ? range(time(start), time(end)) : time(start)) +
     (zone ? ` ${shortZone(zone, instantOf(e))}` : '');
   const days = Math.round((startOfDay(now) - startOfDay(start)) / 86_400_000);
   const d = new Date(start);
@@ -184,7 +184,7 @@ function usualByThen(diapers: DiaperEntry[], week: number[], poop: boolean, at: 
   if (counts.length < 3) return undefined;
   const lo = Math.min(...counts);
   const hi = Math.max(...counts);
-  return lo === hi ? `usually ${lo}` : `usually ${lo}–${hi}`;
+  return lo === hi ? `usually ${lo}` : `usually ${range(String(lo), String(hi))}`;
 }
 
 export function contextRows(e: Entry, log: Entry[], now: number): ContextRow[] {
@@ -233,7 +233,7 @@ export function contextRows(e: Entry, log: Entry[], now: number): ContextRow[] {
   return [];
 }
 
-export const footnote = (e: Entry) => (isBottle(e) ? "Bottles don't change which side is next." : null);
+export const footnote = (e: Entry) => (isBottle(e) ? 'Bottles don’t change which side is next.' : null);
 
 /** The last seven days of the same thing, or null for kinds without one. */
 export function weekChart(e: Entry, log: Entry[], now: number): WeekChart | null {

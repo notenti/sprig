@@ -11,7 +11,7 @@
 // (`liveActivityTapsWritten`): iOS suspends a backgrounded app as soon as the intent returns, and a tap
 // left in the queue would wait for the app to be opened. Then it sends them to the household
 // (`sendChanges`), holding the app awake for that, so the other phone gets them too.
-import { Alert, AppState, Platform } from 'react-native';
+import { AppState, Platform } from 'react-native';
 import { entries } from '../data/log';
 import { DIAPER_KINDS, other, sideName, type DiaperKind } from '../data/model';
 import { activeFeed, lastFinishedFeed, suggestedSide } from '../data/queries';
@@ -22,6 +22,7 @@ import { liveActivityTapsWritten, onLiveActivityTap, stayAwake } from '../../mod
 import { sendChanges } from '../sync/session';
 import { storage } from './ios';
 import { publishNow } from './publish';
+import { confirm } from '../ui/confirm';
 
 const KEY = 'pendingActions';
 
@@ -75,15 +76,14 @@ function askOtherSide(side: Side) {
   if (activeFeed(log) || !lastFinishedFeed(log)) return Tracker.start(side);
   const next = suggestedSide(log);
   if (side === next) return Tracker.start(side);
-  Alert.alert(
-    `Start on ${sideName(side)}?`,
-    `The last feed finished on ${sideName(next)}, so ${sideName(next)} is up next.`,
-    [
-      { text: `Start ${sideName(side)}`, onPress: () => Tracker.start(side) },
-      { text: `Start ${sideName(other(side))}`, onPress: () => Tracker.start(other(side)) },
-      { text: 'Cancel', style: 'cancel' },
-    ],
-  );
+  confirm({
+    title: `Start on ${sideName(side)}?`,
+    message: `The last feed finished on ${sideName(next)}, so ${sideName(next)} is up next.`,
+    other: { text: `Start ${sideName(other(side))}`, onPress: () => Tracker.start(other(side)) },
+    action: `Start ${sideName(side)}`,
+    destructive: false,
+    onConfirm: () => Tracker.start(side),
+  });
 }
 
 function apply(a: Action) {

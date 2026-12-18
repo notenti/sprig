@@ -1,10 +1,9 @@
 // The medicine reminder's switch: one per phone, for every medicine (`reminders.medicine` in settings). It's on
 // Reminders, on the Medicines page and in a medicine's sheet, so a parent turns it on where they set the medicine up;
 // flipping any of them flips them all. Turning it on asks for notifications first, as Reminders does.
-import { Switch } from 'react-native';
 import { updateSettings, useSettings } from '../data/settings';
-import { switchColors, usePalette } from '../ui/theme';
 import { allowReminders } from './permission';
+import { Toggle } from '../ui/components';
 
 /** Whether medicine reminders are on on this phone, and a setter that asks for notifications before turning them on. */
 export function useMedicineReminder(): [boolean, (on: boolean) => Promise<void>] {
@@ -17,7 +16,6 @@ export function useMedicineReminder(): [boolean, (on: boolean) => Promise<void>]
 }
 
 export function MedicineReminderSwitch({ label = 'Medicine reminder' }: { label?: string }) {
-  const c = usePalette();
   const [on, set] = useMedicineReminder();
-  return <Switch accessibilityLabel={label} value={on} onValueChange={set} {...switchColors(c, on)} />;
+  return <Toggle accessibilityLabel={label} value={on} onValueChange={set} />;
 }

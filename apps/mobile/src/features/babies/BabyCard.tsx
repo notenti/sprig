@@ -79,7 +79,7 @@ export function BabyCard() {
                 onEndEditing={() => Tracker.setBaby({ name: draft.trim() }, id)}
                 placeholder="Name"
                 placeholderTextColor={c.tertiary}
-                accessibilityLabel="Baby's name"
+                accessibilityLabel="Baby’s name"
                 accessibilityRole="header"
                 autoCapitalize="words"
                 returnKeyType="done"

@@ -17,7 +17,7 @@ import { Pressable, View } from 'react-native';
 import { PRESS_SCALE } from '../../ui/physics';
 import { Press } from '../../ui/press';
 import Reanimated, { Easing, useSharedValue, withTiming } from 'react-native-reanimated';
-import { CountdownRing } from '../../ui/countdown';
+import { UNDO_MS } from '../../ui/countdown';
 import { capitalize } from '../../data/format';
 import { lastPee, lastPoop } from '../../data/queries';
 import { hasPee, hasPoop, type DiaperKind } from '../../data/model';
@@ -34,7 +34,7 @@ import { useTip } from '../../data/tips';
 import * as Tracker from '../../data/tracker';
 import type { ToiletAct } from '../../data/tracker';
 import { DIAPER_AMOUNTS } from '../../data/describe';
-import { ButtonLabel, LineButton, SectionHead, TrashButton, useNow } from '../../ui/components';
+import { SectionHead, useNow, HeadButton } from '../../ui/components';
 import { diaperSince } from './Sections';
 import { haptic } from '../../ui/haptics';
 import { Box, FoldGlyph, JoinedTo, Roll, UnderPanel, useHold, useLinger, type Surface } from '../../ui/unfold';
@@ -53,7 +53,7 @@ const ROW_H = TILE_H;
 /** How long the heading offers Edit for the entry just logged. */
 const EDIT_MS = 30_000;
 /** How long the details wait for a pick before the row goes back on its own; each pick starts it again. */
-const DETAILS_MS = 5_000;
+const DETAILS_MS = UNDO_MS;
 
 const ACT_TITLES: Record<ToiletAct, string> = {
   diaper: 'Diaper',
@@ -368,26 +368,26 @@ export function ToiletSection(p: {
         inline
       >
         {target.kind === 'results' ? (
-          <TrashButton onPress={cancel} label="Cancel" hint="Goes back without logging anything" />
+          <HeadButton glyph="close" onPress={cancel} label="Cancel" hint="Goes back without logging anything" />
         ) : target.kind === 'details' ? (
           <View style={{ flexDirection: 'row', gap: SPACE.near }}>
-            <LineButton
-              style={{ minHeight: 44, paddingHorizontal: SPACE.group, borderRadius: 10 }}
-              onPress={undo}
-              accessibilityHint="Takes back the diaper just logged"
-            >
-              <ButtonLabel title="Undo" />
-            </LineButton>
-            <DoneButton left={left} ring={!reduce} onPress={done} />
+            <HeadButton title="Undo" onPress={undo} hint="Takes back the diaper just logged" />
+            <HeadButton
+              title="Done"
+              glyph="check"
+              solid
+              ring={left}
+              onPress={done}
+              hint="Goes back; the diaper stays logged"
+            />
           </View>
         ) : justLogged ? (
-          <LineButton
-            style={{ minHeight: 44, paddingHorizontal: SPACE.group, borderRadius: 10 }}
+          <HeadButton
+            title="Edit"
+            glyph="edit"
             onPress={() => editEntry(justLogged)}
-            accessibilityHint="Opens what you just logged, to change the time or add details"
-          >
-            <ButtonLabel title="Edit" glyph="edit" />
-          </LineButton>
+            hint="Opens what you just logged, to change the time or add details"
+          />
         ) : null}
       </SectionHead>
       {belts.map((b, li) => {
@@ -604,34 +604,6 @@ function askLine(fields: Field[]) {
   if (amounts && color) return amounts > 1 ? 'Sizes and color?' : 'Size and color?';
   if (color) return 'What color?';
   return amounts > 1 ? 'How much of each?' : 'How much?';
-}
-
-/**
- * Done, while the details wait: a small ring in it unwinds as the seconds go, and the row goes back when it's gone.
- * Under Reduce Motion it's plain Done (the wait still runs).
- */
-function DoneButton({
-  left,
-  ring: showRing,
-  onPress,
-}: {
-  left: ReturnType<typeof useSharedValue<number>>;
-  ring: boolean;
-  onPress: () => void;
-}) {
-  const c = usePalette();
-  return (
-    <LineButton
-      style={{ minHeight: 44, paddingHorizontal: SPACE.group, borderRadius: 10 }}
-      onPress={onPress}
-      accessibilityHint="Goes back; the diaper stays logged"
-    >
-      <View style={{ flexDirection: 'row', alignItems: 'center', gap: SPACE.part }}>
-        {showRing && <CountdownRing left={left} ink={c.ink} track={c.hairline} />}
-        <ButtonLabel title="Done" />
-      </View>
-    </LineButton>
-  );
 }
 
 /** A tile's face, the same at rest and on the belt. */

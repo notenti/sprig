@@ -3,7 +3,7 @@
 // EventEditor.swift and EventDraft in Events.swift.
 import { router, useLocalSearchParams } from 'expo-router';
 import { useMemo, useState } from 'react';
-import { Alert, ScrollView, View } from 'react-native';
+import { ScrollView, View } from 'react-native';
 import { Press } from '../../ui/press';
 import {
   contentsTitle,
@@ -86,7 +86,8 @@ import {
 } from './Form';
 import { ButtonLabel, Choices, Hairline, LineButton, ManyChoices, Segmented, useNow } from '../../ui/components';
 import { haptic } from '../../ui/haptics';
-import { Icon, solid, switchColors, Text, usePalette, SPACE } from '../../ui/theme';
+import { Icon, solid, Text, usePalette, SPACE } from '../../ui/theme';
+import { confirm } from '../../ui/confirm';
 
 const MIN = 60_000;
 const timed = (k: EventKind) => k === 'pump' || k === 'tummyTime' || k === 'sleep';
@@ -318,9 +319,9 @@ export function EventForm({
   const weightEcho = metric
     ? undefined
     : weightKG !== null && (decimalPounds || (typedOz ?? 0) >= 16)
-      ? `That's ${Units.weight(weightKG)}`
+      ? `That’s ${Units.weight(weightKG)}`
       : weightKG !== null && typedOz
-        ? `That's ${numberText(Units.pounds(weightKG))} lb`
+        ? `That’s ${numberText(Units.pounds(weightKG))} lb`
         : 'Or decimal pounds: 8.4';
   const toCM = (t: string, was: string, stored: number | null | undefined) => {
     if (t === was && existing) return stored ?? null;
@@ -494,7 +495,7 @@ export function EventForm({
                   .then((ok) => (ok ? syncReminders(entries()) : undefined))
                   .catch(() => undefined);
               }}
-              accessibilityHint={`Starts timing now, with a reminder at its use-by (${d.contents === 'breastMilk' ? '2 hours' : '1 hour'}). Set the amount when it's done.`}
+              accessibilityHint={`Starts timing now, with a reminder at its use-by (${d.contents === 'breastMilk' ? '2 hours' : '1 hour'}). Set the amount when it’s done.`}
             >
               <ButtonLabel title="Start bottle timer" glyph="feed" center />
             </LineButton>
@@ -591,7 +592,6 @@ export function EventForm({
                 value={freeze}
                 onValueChange={setFreeze}
                 disabled={leftML + rightML <= 0}
-                {...switchColors(c, freeze)}
               />
             </Row>
           </Section>
@@ -631,14 +631,9 @@ export function EventForm({
       )}
 
       {kind === 'medicine' && d.name.trim() !== '' && !savedMedicine && !existing && (
-        <Section footer="Set up once, it's one tap to give next time, from the top of this sheet. Change it in Medicines, in the menu.">
+        <Section footer="Set up once, it’s one tap to give next time, from the top of this sheet. Change it in Medicines, in the menu.">
           <Row label="Add to your medicines" last={!keep}>
-            <Toggle
-              accessibilityLabel="Add to your medicines"
-              value={keep}
-              onValueChange={setKeep}
-              {...switchColors(c, keep)}
-            />
+            <Toggle accessibilityLabel="Add to your medicines" value={keep} onValueChange={setKeep} />
           </Row>
           {keep && (
             <Row label="Hours between doses" last>
@@ -821,7 +816,6 @@ export function EventForm({
               accessibilityHint="Measured at a well-child checkup"
               value={d.wellVisit}
               onValueChange={(wellVisit) => set({ wellVisit })}
-              {...switchColors(c, d.wellVisit)}
             />
           </Row>
         </Section>
@@ -944,7 +938,6 @@ export function EventForm({
                 accessibilityLabel="Possible allergic reaction"
                 value={d.possibleAllergy}
                 onValueChange={(possibleAllergy) => set({ possibleAllergy })}
-                {...switchColors(c, d.possibleAllergy)}
               />
             </Row>
           </Section>
@@ -1070,23 +1063,21 @@ function GiveNow({ medicines, now }: { medicines: Medicine[]; now: number }) {
               give="fade"
               onPress={() => {
                 if (twice)
-                  return Alert.alert(
-                    `Give ${m.name} again?`,
-                    `It was given at ${timeOnDay(twice.at, now)}.${twice.next !== null ? ` The next dose is due ${timeOnDay(twice.next, now)}.` : ''}`,
-                    [
-                      { text: 'Give now', onPress: () => give(m) },
-                      { text: 'Cancel', style: 'cancel' },
-                    ],
-                  );
+                  return confirm({
+                    title: `Give ${m.name} again?`,
+                    message: `It was given at ${timeOnDay(twice.at, now)}.${twice.next !== null ? ` The next dose is due ${timeOnDay(twice.next, now)}.` : ''}`,
+                    action: 'Give now',
+                    destructive: false,
+                    onConfirm: () => give(m),
+                  });
                 if (!early) return give(m);
-                Alert.alert(
-                  `Give ${m.name} now?`,
-                  `The last dose was at ${time(last.at)}. With ${m.gapHours} h between doses, the next is allowed at ${timeOnDay(allowedAt, now)}.`,
-                  [
-                    { text: 'Give now', onPress: () => give(m) },
-                    { text: 'Cancel', style: 'cancel' },
-                  ],
-                );
+                confirm({
+                  title: `Give ${m.name} now?`,
+                  message: `The last dose was at ${time(last.at)}. With ${duration((m.gapHours ?? 0) * 3600)} between doses, the next is allowed at ${timeOnDay(allowedAt, now)}.`,
+                  action: 'Give now',
+                  destructive: false,
+                  onConfirm: () => give(m),
+                });
               }}
               onLongPress={() => router.push({ pathname: '/medicine', params: { id: m.id } })}
               accessibilityRole="button"
@@ -1157,7 +1148,7 @@ function Resettles({ id, from, to }: { id: string; from: number; to: number }) {
             set([...resettles, { start: Math.max(from, end - 10 * MIN), end, helped: [] }]);
             haptic.select();
           }}
-          accessibilityHint="Adds the sleep's last 10 minutes. Move it from there"
+          accessibilityHint="Adds the sleep’s last 10 minutes. Move it from there"
         >
           <ButtonLabel title="Resettled" glyph="plus" />
         </LineButton>

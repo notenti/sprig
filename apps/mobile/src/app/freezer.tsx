@@ -1,8 +1,8 @@
 // The freezer stash: the household's bags of pumped milk, oldest first, the first one marked to use next, each with
 // its age against the CDC's freezer times (src/data/milk.ts). Tap a bag to mark it used or thrown out; the last few
-// taken out are listed under it, to put one back. Reached from the + sheet; a bag comes from a pump entry or Add a bag.
+// taken out are listed under it, to put one back. Reached from the + sheet; a bag comes from a pump entry or Add bag.
 import { router } from 'expo-router';
-import { Alert, View } from 'react-native';
+import { View } from 'react-native';
 import { Press } from '../ui/press';
 import { time, timeOnDay } from '../data/format';
 import { startOfDay } from '../data/queries';
@@ -11,9 +11,9 @@ import { inFreezer, useMilkBags, type MilkBag } from '../data/milkBags';
 import * as Tracker from '../data/tracker';
 import * as Units from '../data/units';
 import { SettingsPage } from '../features/settings/Page';
-import { ButtonLabel, Hairline, LineButton, SectionHead, useNow } from '../ui/components';
-import { haptic } from '../ui/haptics';
-import { Icon, Text, usePalette, SPACE } from '../ui/theme';
+import { ButtonLabel, GlyphBadge, Hairline, LineButton, SectionHead, useNow } from '../ui/components';
+import { confirm } from '../ui/confirm';
+import { Icon, Text, usePalette, SPACE, ROW_TEXT } from '../ui/theme';
 
 /** How many bags taken out stay listed, to put one back. */
 const RECENT_OUT = 5;
@@ -39,7 +39,7 @@ export default function Freezer() {
           <BagRow key={b.id} bag={b} first={i === 0} next={i === 0} now={now} />
         ))}
         <LineButton style={{ marginTop: SPACE.inset }} onPress={() => router.push('/bag')}>
-          <ButtonLabel title="Add a bag" glyph="plus" center />
+          <ButtonLabel title="Add bag" glyph="plus" center />
         </LineButton>
         <Text variant="footnote" tone="secondary" style={{ marginTop: SPACE.near }}>
           The CDC says frozen breast milk is best within about {FREEZER_BEST_MONTHS} months, and fine up to{' '}
@@ -79,7 +79,7 @@ function bagDetail(b: MilkBag, now: number): string {
 /** The age warning, by the CDC's freezer times, or null while it's fine. */
 function ageNote(b: MilkBag, now: number): string | null {
   const age = freezerAge(b.pumpedAt, now);
-  if (age === 'pastLimit') return `Over ${FREEZER_LIMIT_MONTHS} months: past the CDC's limit`;
+  if (age === 'pastLimit') return `Over ${FREEZER_LIMIT_MONTHS} months: past the CDC’s limit`;
   if (age === 'pastBest') return `Over ${FREEZER_BEST_MONTHS} months: best used soon`;
   return null;
 }
@@ -90,66 +90,36 @@ function BagRow({ bag: b, first, next, now }: { bag: MilkBag; first: boolean; ne
   const warn = b.out ? null : ageNote(b, now);
   const amount = Units.volume(b.amountML);
   const open = () => {
-    if (b.out) {
-      Alert.alert(`Put the ${amount} bag back?`, 'Back in the freezer stash.', [
-        { text: 'Put back', onPress: () => Tracker.takeOutBag(b.id, null) },
-        { text: 'Cancel', style: 'cancel' },
-      ]);
-      return;
-    }
-    Alert.alert(
-      `${amount} bag`,
-      detail,
-      [
-        {
-          text: 'Used it',
-          onPress: () => {
-            Tracker.takeOutBag(b.id, 'used');
-            haptic.logged();
-          },
-        },
-        { text: 'Threw it out', onPress: () => Tracker.takeOutBag(b.id, 'thrownOut') },
-        {
-          text: 'Edit',
-          onPress: () => router.push({ pathname: '/bag', params: { id: b.id } }),
-        },
-        { text: 'Cancel', style: 'cancel' },
-      ],
-      // Android shows three buttons at most and drops Cancel: tapping outside or Back closes it.
-      { cancelable: true },
-    );
+    if (!b.out) return router.push({ pathname: '/bag', params: { id: b.id } });
+    confirm({
+      title: `Put the ${amount} bag back?`,
+      message: 'It goes back in the freezer stash.',
+      action: 'Put back',
+      destructive: false,
+      onConfirm: () => Tracker.takeOutBag(b.id, null),
+    });
   };
   const label = [amount, next ? 'use this one next' : null, detail, warn].filter(Boolean).join(', ');
   return (
     <>
-      {!first && <Hairline />}
+      {!first && <Hairline inset={ROW_TEXT} />}
       <Press
         give="fade"
         onPress={open}
         accessibilityRole="button"
         accessibilityLabel={label}
-        accessibilityHint={b.out ? 'Puts it back in the freezer' : 'Mark it used or thrown out, or edit it'}
+        accessibilityHint={
+          b.out ? 'Puts it back in the freezer' : 'Opens it, to mark it used or thrown out, or change it'
+        }
         style={{
           flexDirection: 'row',
           alignItems: 'center',
           gap: SPACE.inset,
-          minHeight: 56,
           paddingVertical: SPACE.inset,
         }}
       >
         {/* Ink, like pumping: a bag of milk isn't a bottle until it's fed. */}
-        <View
-          style={{
-            width: 44,
-            height: 44,
-            borderRadius: 22,
-            backgroundColor: c.wash,
-            alignItems: 'center',
-            justifyContent: 'center',
-          }}
-        >
-          <Icon name="freezer" role="lead" text="subheadline" color={b.out ? c.secondary : c.ink} />
-        </View>
+        <GlyphBadge glyph="freezer" muted={!!b.out} />
         <View style={{ flex: 1, gap: SPACE.part }}>
           <Text variant="subheadline" weight={600} color={b.out ? c.secondary : c.ink}>
             {amount}

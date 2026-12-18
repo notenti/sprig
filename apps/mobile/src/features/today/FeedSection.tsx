@@ -4,7 +4,7 @@
 // Starting and finishing a feed move the block from one row of tiles to the other on the belt (FeedBlock).
 import { router } from 'expo-router';
 import { useEffect, useRef, useState, type ComponentProps } from 'react';
-import { Alert, Pressable, View } from 'react-native';
+import { Pressable, View } from 'react-native';
 import Reanimated, {
   cancelAnimation,
   Easing,
@@ -25,8 +25,8 @@ import type { EventEntry, FeedEntry, Side } from '../../data/schema';
 import { useTip } from '../../data/tips';
 import * as Tracker from '../../data/tracker';
 import { BELT_GAP, type BeltSpec, beltWidths, Moving, useBelt } from '../../ui/belt';
-import { ButtonLabel, LineButton, SectionHead, TrashButton, useNow } from '../../ui/components';
-import { CountdownRing } from '../../ui/countdown';
+import { SectionHead, TrashButton, useNow, HeadButton } from '../../ui/components';
+import { CountdownRing, UNDO_MS } from '../../ui/countdown';
 import { haptic } from '../../ui/haptics';
 import { over, tint } from '../../ui/palette';
 import {
@@ -46,6 +46,7 @@ import { feedSince } from './Sections';
 import { TimerFace } from './TimerFace';
 import { EarlierPanel, StartedRuler, type Pick } from './Unfolds';
 import { Box, FoldGlyph, JoinedTo, Roll, UnderPanel, useHold, useLinger, type Surface } from '../../ui/unfold';
+import { confirm } from '../../ui/confirm';
 
 type Props = {
   feed: FeedEntry | undefined;
@@ -87,14 +88,12 @@ export function FeedSection(p: Props) {
   if (!p.feed && p.runningBottle) {
     const bottle = p.runningBottle;
     const discardBottle = () =>
-      Alert.alert('Discard this bottle?', 'It won’t be saved.', [
-        {
-          text: 'Discard bottle',
-          style: 'destructive',
-          onPress: () => Tracker.discardBottle(),
-        },
-        { text: 'Cancel', style: 'cancel' },
-      ]);
+      confirm({
+        title: 'Discard this bottle?',
+        message: 'It won’t be saved.',
+        action: 'Discard bottle',
+        onConfirm: () => Tracker.discardBottle(),
+      });
     return (
       <View>
         <SectionHead title="Feed" sub={since.line} since={null} inline>
@@ -111,14 +110,12 @@ export function FeedSection(p: Props) {
   }
   // How long since the last feed, and when and what it was; while one runs, how long it has gone so far.
   const discard = () =>
-    Alert.alert('Discard this feed?', 'It won’t be saved.', [
-      {
-        text: 'Discard feed',
-        style: 'destructive',
-        onPress: () => Tracker.discardActiveFeed(),
-      },
-      { text: 'Cancel', style: 'cancel' },
-    ]);
+    confirm({
+      title: 'Discard this feed?',
+      message: 'It won’t be saved.',
+      action: 'Discard feed',
+      onConfirm: () => Tracker.discardActiveFeed(),
+    });
   return (
     <View>
       {/* A feed just finished, here or on the other phone: the check lands in front of "Last fed at". */}
@@ -152,30 +149,16 @@ export function FeedSection(p: Props) {
 
 /** Done and Discard, on the Feed heading's row while a bottle is timed (nursing has Done in its row). */
 function RunningActions(p: { onDone: () => void; doneHint: string; onDiscard: () => void; discardLabel: string }) {
-  const c = usePalette();
   return (
     <View style={{ flexDirection: 'row', gap: SPACE.near }}>
-      <LineButton
-        look={{ kind: 'solid', color: c.ink }}
-        style={{ height: 44, paddingVertical: 0, paddingHorizontal: SPACE.group, borderRadius: 10 }}
-        onPress={p.onDone}
-        accessibilityHint={p.doneHint}
-      >
-        <ButtonLabel title="Done" glyph="check" color={solid(c, c.ink).ink} />
-      </LineButton>
-      <LineButton
-        style={{ height: 44, width: 44, paddingVertical: 0, borderRadius: 10, alignItems: 'center' }}
-        onPress={p.onDiscard}
-        accessibilityLabel={p.discardLabel}
-      >
-        <Icon name="trash" role="solo" color={c.ink} />
-      </LineButton>
+      <HeadButton title="Done" glyph="check" solid onPress={p.onDone} hint={p.doneHint} />
+      <TrashButton onPress={p.onDiscard} label={p.discardLabel} />
     </View>
   );
 }
 
-/** How long the row stays after Done, its Done tile turned to Keep feeding. */
-const KEEP_MS = 8000;
+/** How long the row stays after Done, its Done tile turned to Keep feeding: as long as any Undo. */
+const KEEP_MS = UNDO_MS;
 
 function start(side: Side) {
   Tracker.tap(side);
@@ -365,20 +348,16 @@ function FeedBlock({
   const startOther = () => {
     if (!lastFeed) return start(other(next));
     // Starting off the suggested side is allowed, but asked about, since the sides take turns leading.
-    Alert.alert(
-      `Start on ${sideName(other(next))}?`,
-      picked
+    confirm({
+      title: `Start on ${sideName(other(next))}?`,
+      message: picked
         ? `${sideName(next)} was picked after the last feed.`
         : `The last feed finished on ${sideName(next)}, so ${sideName(next)} is up next.`,
-      [
-        {
-          text: `Start ${sideName(other(next))}`,
-          onPress: () => start(other(next)),
-        },
-        { text: `Start ${sideName(next)}`, onPress: () => start(next) },
-        { text: 'Cancel', style: 'cancel' },
-      ],
-    );
+      other: { text: `Start ${sideName(next)}`, onPress: () => start(next) },
+      action: `Start ${sideName(other(next))}`,
+      destructive: false,
+      onConfirm: () => start(other(next)),
+    });
   };
 
   // At rest, the row the block is showing; until the belt picks up a change, that's still the row before it.

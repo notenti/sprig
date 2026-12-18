@@ -1,11 +1,11 @@
 // Settings › Details when logging: what Today's Diaper row asks after Pee or Poop, on this phone. No diaper details
 // by default. (How the baby is fed isn't a setting: Today's Feed row follows the last day's feeds, queries.ts
 // recentFeeding.)
-import { Switch, View } from 'react-native';
+import { View } from 'react-native';
 import { updateSettings, useSettings, type AskDetails } from '../../data/settings';
 import { SettingsPage } from '../../features/settings/Page';
-import { Hairline, Section } from '../../ui/components';
-import { switchColors, Text, usePalette, SPACE } from '../../ui/theme';
+import { Hairline, Section, Toggle } from '../../ui/components';
+import { Text, SPACE } from '../../ui/theme';
 
 const ROWS: { key: keyof AskDetails; title: string; sub: string }[] = [
   { key: 'peeAmount', title: 'Pee amount', sub: 'Small, medium or large' },
@@ -15,7 +15,6 @@ const ROWS: { key: keyof AskDetails; title: string; sub: string }[] = [
 
 export default function DetailsSettings() {
   const { askDetails } = useSettings();
-  const c = usePalette();
   return (
     <SettingsPage title="Details when logging" intro="On this phone only.">
       <Section
@@ -41,11 +40,10 @@ export default function DetailsSettings() {
                   {r.sub}
                 </Text>
               </View>
-              <Switch
+              <Toggle
                 accessibilityLabel={`Ask for ${r.title.toLowerCase()}`}
                 value={askDetails[r.key]}
                 onValueChange={(on) => updateSettings({ askDetails: { ...askDetails, [r.key]: on } })}
-                {...switchColors(c, askDetails[r.key])}
               />
             </View>
           </View>

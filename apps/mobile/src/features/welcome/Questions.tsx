@@ -7,7 +7,7 @@
 // household starts from what's on this phone) and at the end. The answers so far are kept in settings as they change
 // (`welcomeDraft`), so a phone closed partway through comes back to the same question.
 import { useEffect, useRef, useState, type ComponentRef, type ReactNode } from 'react';
-import { BackHandler, Keyboard, Platform, Switch, TextInput, View } from 'react-native';
+import { BackHandler, Keyboard, Platform, TextInput, View } from 'react-native';
 import { currentBaby } from '../../data/babies';
 import { doctorDetails, type DoctorDetails } from '../../data/doctor';
 import { faceSalt, inFamily, makeFace, withPick, type Face, type FacePart } from '../../data/face';
@@ -26,13 +26,14 @@ import { Sharing } from '../sharing/Sharing';
 import { Turn } from '../../ui/arrive';
 import { Unfold } from '../../ui/unfold';
 import { useSharing } from '../../sync/session';
-import { ButtonLabel, Choices, Hairline, LineButton, Segmented, useNow } from '../../ui/components';
+import { ButtonLabel, Choices, Hairline, LineButton, Segmented, useNow, Toggle } from '../../ui/components';
 import { haptic } from '../../ui/haptics';
 import { badge, pressedSolid } from '../../ui/palette';
 import { Press } from '../../ui/press';
-import { Icon, kindColor, sideColor, solid, SPACE, switchColors, Text, usePalette } from '../../ui/theme';
+import { Icon, kindColor, sideColor, solid, SPACE, Text, usePalette } from '../../ui/theme';
 import { type Glyph } from '../../ui/glyphs';
 import { Answer, Question, useReveal } from './Question';
+import { duration } from '../../data/format';
 
 type Step =
   | 'count'
@@ -1121,7 +1122,7 @@ function Reminder({
             onChange={(minutes) => minutes !== null && onRemind({ ...remind, minutes })}
             options={[120, 150, 180, 210, 240].map((m) => ({
               value: m,
-              title: m % 60 ? `${Math.floor(m / 60)}½ hr` : `${m / 60} hr`,
+              title: duration(m * 60),
             }))}
           />
           <Text variant="footnote" tone="secondary">
@@ -1321,7 +1322,6 @@ function SwitchRow({
   on: boolean;
   onChange: (on: boolean) => void;
 }) {
-  const c = usePalette();
   return (
     // The words flip it too, not only the switch.
     <Press
@@ -1351,7 +1351,7 @@ function SwitchRow({
           </Text>
         )}
       </View>
-      <Switch value={on} onValueChange={onChange} {...switchColors(c, on)} />
+      <Toggle value={on} onValueChange={onChange} />
     </Press>
   );
 }

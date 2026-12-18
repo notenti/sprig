@@ -12,8 +12,7 @@ import { addDays, loggedDays, startOfDay } from '../data/queries';
 import { updateSettings } from '../data/settings';
 import { Sheet } from '../features/editor/Form';
 import { rangeTitle } from '../features/insights/stats';
-import { HeaderIcon } from '../features/timeline/Clock';
-import { useNow } from '../ui/components';
+import { RoundButton, useNow } from '../ui/components';
 import { solid, Text, usePalette, SPACE } from '../ui/theme';
 
 /** A seventh of the row, a hair under so seven always fit on one line. */
@@ -83,8 +82,8 @@ export default function PickDates() {
           {m.toLocaleDateString([], { month: 'long', year: 'numeric' })}
         </Text>
         <View style={{ flexDirection: 'row', gap: SPACE.near }}>
-          <HeaderIcon glyph="previous" label="Previous month" onPress={() => step(-1)} />
-          <HeaderIcon
+          <RoundButton glyph="previous" label="Previous month" onPress={() => step(-1)} />
+          <RoundButton
             glyph="chevron"
             label="Next month"
             onPress={() => step(1)}

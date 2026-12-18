@@ -54,16 +54,16 @@ Don't write a spring inline. If nothing here fits, add a token with its intent, 
 
 Every buzz is one word from `apps/mobile/src/ui/haptics.ts`, so the same thing always feels the same:
 
-| Word     | Feels like             | When                                                                                        |
-| -------- | ---------------------- | ------------------------------------------------------------------------------------------- |
-| `select` | a click                | one step along: a minute on the ruler, a choice picked, a slot opening under a carried item |
-| `notch`  | a light tap            | a bigger step: every 5 minutes on the ruler                                                 |
-| `act`    | a medium tap           | something starts, stops or turns now: a side started or paused, Diaper opening its choices  |
-| `logged` | the success double tap | saved to the record: a diaper, a dose, a finished feed or sleep, a form's Save              |
-| `undo`   | a soft tap             | taken back: Undo                                                                            |
-| `hold`   | a heavy thump          | a hold has landed and the thing opens                                                       |
-| `build`  | soft taps              | building up under a held finger before the hold lands (the + sheet)                         |
-| `edge`   | a rigid knock          | as far as it goes: the ruler's end                                                          |
+| Word     | Feels like             | When                                                                                                                 |
+| -------- | ---------------------- | -------------------------------------------------------------------------------------------------------------------- |
+| `select` | a click                | one step along: a minute on the ruler, a choice or chip picked, a switch turned, a slot opening under a carried item |
+| `notch`  | a light tap            | a bigger step: every 5 minutes on the ruler                                                                          |
+| `act`    | a medium tap           | something starts, stops or turns now: a side started or paused, Diaper opening its choices                           |
+| `logged` | the success double tap | saved to the record: a diaper, a dose, a finished feed or sleep, a form's Save                                       |
+| `undo`   | a soft tap             | taken back: Undo                                                                                                     |
+| `hold`   | a heavy thump          | a hold has landed and the thing opens                                                                                |
+| `build`  | soft taps              | building up under a held finger before the hold lands (the + sheet)                                                  |
+| `edge`   | a rigid knock          | as far as it goes: the ruler's end                                                                                   |
 
 `logged` means it's in the baby's record. Don't use it for anything else, so it stays trustworthy.
 

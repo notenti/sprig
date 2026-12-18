@@ -25,7 +25,7 @@ import { haptic } from '../../ui/haptics';
 import { tint } from '../../ui/palette';
 import { Icon, solid, Text, TILE, usePalette, useReduceMotion, type Glyph, SPACE } from '../../ui/theme';
 import { TimerFace } from './TimerFace';
-import { CountdownRing, useCountdown } from '../../ui/countdown';
+import { CountdownRing, useCountdown, UNDO_MS } from '../../ui/countdown';
 import { Rolling } from '../../ui/rolling';
 import { Arrive, ROW_LAYOUT, useArrivals } from '../../ui/arrive';
 import { PRESS_SCALE, SPRINGS } from '../../ui/physics';
@@ -38,7 +38,7 @@ import { useOpenRows } from '../OpenRow';
 
 const HOUR = 3600_000;
 /** How long a sleep ended by a feed, a diaper or tummy time (or set going again) can be taken back with Undo on its card. */
-export const WOKE_UNDO_MS = 5000;
+export const WOKE_UNDO_MS = UNDO_MS;
 /** How long after Undo goes away its button ignores a tap, so one aimed at Undo doesn't land on Woke up. */
 const UNDO_GRACE_MS = 1000;
 
@@ -243,6 +243,8 @@ type Item = {
   /** Checked off: no action, listed after what's still to do, and the row opens what took care of it. */
   done?: boolean;
   button?: string;
+  /** The button goes away by itself (Undo): a ring shows it running out. */
+  ring?: boolean;
   label: string;
   hint?: string;
   onPress: () => void;
@@ -256,7 +258,6 @@ type Item = {
 /** A medicine given about once a day reads by the day ("Not yet today"); a shorter gap reads by the clock. */
 const DAILY_GAP = 20;
 /** How long a dose given from To do can be taken back with Undo. */
-const UNDO_MS = 8000;
 
 /** An item's glyph in a round badge on wash, like Today so far's rows; a faded check once it's done. */
 function Badge({ glyph, done }: { glyph: Glyph; done?: boolean }) {
@@ -344,6 +345,7 @@ export function ToDo({ log, now, babies }: { log: Entry[]; now: number; babies?:
     const t = setTimeout(() => setGiven(null), UNDO_MS);
     return () => clearTimeout(t);
   }, [given]);
+  const givenLeft = useCountdown(UNDO_MS, !!given);
   const items: Item[] = [];
   const today = startOfDay(now);
 
@@ -396,7 +398,7 @@ export function ToDo({ log, now, babies }: { log: Entry[]; now: number; babies?:
             caption,
             label: justGiven ? `Undo ${d.name}` : `${d.name}, ${caption}`,
             hint: justGiven ? 'Takes back the dose just logged' : 'Opens the dose',
-            ...(justGiven && { button: 'Undo' }),
+            ...(justGiven && { button: 'Undo', ring: true }),
             onPress: () => {
               if (!justGiven) return go(() => showEntry(d.last));
               act(() => Tracker.remove(justGiven.id));
@@ -435,7 +437,7 @@ export function ToDo({ log, now, babies }: { log: Entry[]; now: number; babies?:
             done: true,
             label: justGiven ? `Undo ${m.name}` : `${m.name}, ${caption}`,
             hint: justGiven ? 'Takes back the dose just logged' : 'Opens the dose',
-            ...(justGiven && { button: 'Undo' }),
+            ...(justGiven && { button: 'Undo', ring: true }),
             onPress: () => {
               if (!justGiven) return go(() => showEntry(last));
               act(() => Tracker.remove(justGiven.id));
@@ -495,7 +497,7 @@ export function ToDo({ log, now, babies }: { log: Entry[]; now: number; babies?:
       label: `${title} done`,
       hint:
         r.at > now
-          ? "Removes the reminder from every phone, so it won't go off"
+          ? 'Removes the reminder from every phone, so it won’t go off'
           : 'Removes the reminder from every phone',
       onPress: () => {
         Tracker.removeReminder(r.id);
@@ -570,9 +572,12 @@ export function ToDo({ log, now, babies }: { log: Entry[]; now: number; babies?:
                   accessibilityLabel={it.label}
                   accessibilityHint={it.hint}
                 >
-                  <Text variant="subheadline" weight={600} color={c.ink}>
-                    {it.button}
-                  </Text>
+                  <View style={{ flexDirection: 'row', alignItems: 'center', gap: SPACE.part }}>
+                    {it.ring && !reduce && <CountdownRing left={givenLeft} ink={c.ink} track={c.hairline} />}
+                    <Text variant="subheadline" weight={600} color={c.ink}>
+                      {it.button}
+                    </Text>
+                  </View>
                 </LineButton>
               </View>
             ) : (
@@ -639,7 +644,7 @@ export function SoFar({
           n={counts.feeds}
           label={counts.feeds === 1 ? 'Feed' : 'Feeds'}
           onPress={() => openCounted('feeds')}
-          hint="Shows today's feeds"
+          hint="Shows today’s feeds"
         />
         <Stat
           value={String(counts.pee)}
@@ -647,7 +652,7 @@ export function SoFar({
           label="Pee"
           color={c.rain}
           onPress={() => openCounted('pee')}
-          hint="Shows today's pee"
+          hint="Shows today’s pee"
         />
         <Stat
           value={String(counts.poop)}
@@ -655,7 +660,7 @@ export function SoFar({
           label="Poop"
           color={c.bark}
           onPress={() => openCounted('poop')}
-          hint="Shows today's poop"
+          hint="Shows today’s poop"
         />
         <Stat
           value={slept > 0 ? duration(slept) : '–'}
@@ -664,7 +669,7 @@ export function SoFar({
           color={c.dusk}
           wide
           onPress={() => openCounted('sleep')}
-          hint="Shows today's sleep"
+          hint="Shows today’s sleep"
         />
       </View>
       {/* While potty training (or on a day with a potty entry): how the trips went. Pee and Poop above count them too. */}
@@ -676,14 +681,14 @@ export function SoFar({
             label="In the potty"
             color={c.iris}
             onPress={() => openCounted('inPotty')}
-            hint="Shows today's trips that came to something in the potty"
+            hint="Shows today’s trips that came to something in the potty"
           />
           <Stat
             value={String(counts.accidents)}
             n={counts.accidents}
             label={counts.accidents === 1 ? 'Accident' : 'Accidents'}
             onPress={() => openCounted('accidents')}
-            hint="Shows today's accidents"
+            hint="Shows today’s accidents"
           />
         </View>
       )}

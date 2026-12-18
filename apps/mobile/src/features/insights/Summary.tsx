@@ -8,7 +8,7 @@ import { useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 import Reanimated, { useAnimatedProps } from 'react-native-reanimated';
 import Svg, { Path } from 'react-native-svg';
-import { duration, time } from '../../data/format';
+import { duration, time, range } from '../../data/format';
 import { inGroup, type Group } from '../../data/groups';
 import type { Entry } from '../../data/schema';
 import { addDays, startOfDay } from '../../data/queries';
@@ -98,7 +98,7 @@ export function Summary({
     if (values.length < 3) return undefined;
     const lo = fmt(Math.min(...values));
     const hi = fmt(Math.max(...values));
-    return lo === hi ? `${lo} every day` : `${lo} to ${hi}`;
+    return lo === hi ? `${lo} every day` : range(lo, hi);
   };
   const fed = days.filter((d) => whole(d.day) && d.feeds + d.bottles > 0);
   const changed = days.filter((d) => whole(d.day) && d.diapers + d.pee + d.poop + d.inPotty + d.accidents > 0);
@@ -232,7 +232,7 @@ export function Summary({
               wide
               sub={
                 bo.count >= 3 && volume(bo.minML) !== volume(bo.maxML)
-                  ? `${volume(bo.minML)} to ${volume(bo.maxML)}`
+                  ? range(volume(bo.minML), volume(bo.maxML))
                   : undefined
               }
             />

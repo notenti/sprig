@@ -42,7 +42,7 @@ export function CrashScreen({ error, retry }: ErrorBoundaryProps) {
       }
       await shareBackup();
     } catch (e) {
-      Alert.alert("Couldn't back up", String(e));
+      Alert.alert('Couldn’t back up', String(e));
     } finally {
       setBusy(false);
     }

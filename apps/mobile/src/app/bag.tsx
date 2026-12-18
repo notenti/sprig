@@ -1,5 +1,6 @@
 // Add a bag to the freezer stash by hand, or change one: how much, and when it was pumped. A bag from a pump entry
-// starts from that entry (the pump sheet's Into the freezer).
+// starts from that entry (the pump sheet's Into the freezer). A bag in the freezer is taken out here too: Used it or
+// Threw it out, as every other thing in Sprig is changed in its own sheet.
 import { router, useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
 import { milkBags } from '../data/milkBags';
@@ -16,7 +17,9 @@ import {
   Section,
   Sheet,
 } from '../features/editor/Form';
-import { useNow } from '../ui/components';
+import { ButtonLabel, LineButton, useNow } from '../ui/components';
+import { SPACE } from '../ui/theme';
+import { View } from 'react-native';
 import { haptic } from '../ui/haptics';
 
 const textOf = (mL: number) => numberText(Units.usesMillilitres() ? Math.round(mL) : Units.ounces(mL));
@@ -49,7 +52,33 @@ export default function BagSheet() {
   }
 
   return (
-    <Sheet title={existing ? 'Edit bag' : 'Add a bag'} onSave={save} canSave={amountML !== null}>
+    <Sheet title={existing ? 'Edit bag' : 'Add bag'} onSave={save} canSave={amountML !== null}>
+      {existing && !existing.out && (
+        <View style={{ flexDirection: 'row', gap: SPACE.near, paddingTop: SPACE.group }}>
+          <LineButton
+            style={{ flex: 1 }}
+            onPress={() => {
+              Tracker.takeOutBag(existing.id, 'used');
+              haptic.logged();
+              router.back();
+            }}
+            accessibilityHint="Takes it out of the stash as fed"
+          >
+            <ButtonLabel title="Used it" glyph="check" center />
+          </LineButton>
+          <LineButton
+            style={{ flex: 1 }}
+            onPress={() => {
+              Tracker.takeOutBag(existing.id, 'thrownOut');
+              haptic.act();
+              router.back();
+            }}
+            accessibilityHint="Takes it out of the stash, not fed"
+          >
+            <ButtonLabel title="Threw it out" glyph="close" center />
+          </LineButton>
+        </View>
+      )}
       <Section>
         <Row label="Amount">
           <NumberInput

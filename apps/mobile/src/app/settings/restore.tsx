@@ -39,7 +39,7 @@ async function restore() {
       ],
     );
   } catch (error) {
-    Alert.alert("Couldn't open the file", String(error));
+    Alert.alert('Couldn’t open the file', String(error));
   }
 }
 
@@ -56,7 +56,7 @@ function finish(r: ReturnType<typeof restoreBackup>) {
     r.added === 1 ? 'Added 1 entry.' : `Added ${r.added} entries.`,
     r.alreadyHere > 0 && `${r.alreadyHere} ${r.alreadyHere === 1 ? 'was' : 'were'} already here.`,
     r.skipped > 0 &&
-      `${r.skipped} ${r.skipped === 1 ? 'line' : 'lines'} couldn't be read and ${r.skipped === 1 ? 'was' : 'were'} left out.`,
+      `${r.skipped} ${r.skipped === 1 ? 'line' : 'lines'} couldn’t be read and ${r.skipped === 1 ? 'was' : 'were'} left out.`,
   ].filter(Boolean);
   Alert.alert('Imported', parts.join(' '));
 }

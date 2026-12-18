@@ -60,7 +60,7 @@ The full tour of what Sprig does, screen by screen. The [README](../README.md) h
   is the bottle row; Both the row above). It isn't a setting. While nursing, each side keeps its own clock
   (tap a side to switch, the running side to pause), the heading's figure is how long it has gone so far ("12m so
   far", seconds in the first minute; both sides, paused time left out), and **Done**, the third tile as on the Lock Screen, saves the feed (the trash
-  on the heading, or holding Done, discards it). For 8 seconds after Done the row stays, the sides stopped, and Done becomes **Keep feeding** (a ring
+  on the heading, or holding Done, discards it). For 8 seconds after Done (as long as every Undo in Sprig) the row stays, the sides stopped, and Done becomes **Keep feeding** (a ring
   unwinding), which takes the Done back and sets the feed going again on the side that was running; then the row goes
   back to Start. Within half an hour it's also on the feed's row in Today so far, by touch and hold. A feed whose
   `nextSide` was picked (on an earlier build) still starts the next one there. Starting and finishing a
@@ -80,7 +80,7 @@ The full tour of what Sprig does, screen by screen. The [README](../README.md) h
   amount, poop color, each its own switch) gets one more step after a diaper's Pee, Poop or Both: the diaper
   is already logged, and the row becomes a lane per detail (Small, Medium, Large in pee's or poop's color;
   the six poop colors as dots), all on one screen, headed "Saved. Size and color?". Each pick fills in the
-  entry; picking everything, Done, or 5 seconds without a pick (a ring in Done unwinds as they pass) turns the
+  entry; picking everything, Done, or 8 seconds without a pick (a ring in Done unwinds as they pass) turns the
   row back, and Undo takes the diaper back out. A sit on the potty, an accident and the widgets never ask.
   A diaper's sheet has **Blowout or leak** (not for a dry one), shown on its row and in the CSV `leak`.
   For half a minute after, Edit on the heading opens the entry for the time, amounts, poop color and
@@ -96,7 +96,7 @@ The full tour of what Sprig does, screen by screen. The [README](../README.md) h
   time and "Due 20m ago" once it's late, then checks off with the next time ("Given at 8:05 PM ·
   next 8:00 AM"). A dose given early or late counts for the due time it's nearest. A medicine given about once a day (20 h or more apart) reads by
   the day: checked off with the time it was given until midnight, then "Not yet today" with Gave it
-  through the next day. Gave it logs the dose at once, with Undo for a few seconds; touch and hold
+  through the next day. Gave it logs the dose at once, with Undo for 8 seconds (its ring unwinding); touch and hold
   for another time or dose. A shorter gap reads by the clock:
   checked off until the next dose is allowed ("again after 2:40 PM"), then "Okay to give now".
   A dose logged on either phone checks it off, so nobody gives it twice. With a birth date set, the
@@ -121,7 +121,7 @@ The full tour of what Sprig does, screen by screen. The [README](../README.md) h
   medicine and the rest leave it running. A start more than an hour back, or a note, goes in the editor
   once it has ended (tap its row). A sleep stopped by mistake goes on again: touch and hold its row in Today so far
   (or open the row and tap Keep sleeping) and it's running in Sleep again, from when it started, so the time
-  since it was stopped counts as asleep; Sleep's heading shows Undo for 5 seconds, which ends it where it had. Only the latest
+  since it was stopped counts as asleep; Sleep's heading shows Undo for 8 seconds (its ring unwinding), which ends it where it had. Only the latest
   sleep can. Anything logged since stays (a feed started while the baby slept on, say). It's the same sleep, so the
   partner's phone sees it running too. **Today so far**
   counts feeds, pee, poop (in a diaper or the potty) and sleep since midnight, and while potty training
@@ -152,17 +152,17 @@ The full tour of what Sprig does, screen by screen. The [README](../README.md) h
 - **Freezer stash** (from the + sheet) is the household's bags of pumped breast milk, in the shared log (the
   `milkBags` table): each with its amount and the day it was pumped, oldest first, the oldest marked **Use next**.
   A bag goes in from the pumping sheet (**Into the freezer**, once per pump entry, with the total pumped) or by
-  hand (**Add a bag**). Tap a bag to mark it **Used it** or **Threw it out**, or to edit it; the last five taken
+  hand (**Add bag**). Tap a bag to open it: **Used it** or **Threw it out** at the top, and its amount and date to change; the last five taken
   out are listed under it, to put one back. A bag over 6 months old says "best used soon" and one over 12 months
   "past the CDC's limit" (the CDC's freezer times, cited in `src/data/milk.ts`). Bags are in the CSV export
   (`freezer_bag` rows) and the Sprig file.
 - **Shortcuts**: a section on Today under Sleep, two tiles to a row, always there. With none yet it's one dashed
-  **Add a shortcut** tile. **Edit**, or holding anywhere on the section, opens it for editing: the tiles can be
+  **Add shortcut** tile. **Edit**, or holding anywhere on the section, opens it for editing: the tiles can be
   dragged into another order and removed with their ×, and everything that isn't on Today yet unfolds under them as
   chips, one tap each to add (a light tap, and it joins the tiles). **Done** folds the list away. Holding a tile in
   the + sheet adds it too (or takes it off again): its line says "On Shortcuts" for a moment, and a pin marks the
   ones on Today. A tile is one tap: a timer starts (and a running one stops); a bath or something else with its name is
-  logged at once, its line saying "Logged" with **Undo** for 5 seconds; a temperature, pumping and (with a
+  logged at once, its line saying "Logged" with **Undo** for 8 seconds (its ring unwinding); a temperature, pumping and (with a
   medicine in use) a medicine unfold their few fields under the tiles, set to the last ones logged (the temperature
   with − and +, Left and Right for pumping, each medicine in use with its dose as a button), so one more tap logs it,
   and **More** opens the whole sheet; anything else opens its sheet at now. Each phone keeps its own shortcuts, in its settings, not the log.
@@ -439,7 +439,7 @@ The full tour of what Sprig does, screen by screen. The [README](../README.md) h
   the baby's name, a since strip (since feed, since diaper), **Bottle** (a bottle now: an amount in oz or
   mL by the browser's language, or no amount), **Diaper** (pee, poop, both or dry) and **Sleep** (asleep now, or 10,
   20 or 30 minutes ago; while the baby sleeps, whoever started it, the tile shows how long and ends it with **Woke
-  up**), with Undo for ten seconds on what was logged, and Coming up: the household's reminders and scheduled medicine doses in the next 24 hours, a given dose
+  up**), with Undo for 8 seconds on what was logged, and Coming up: the household's reminders and scheduled medicine doses in the next 24 hours, a given dose
   checked off. Light and dark follow the phone. What a caregiver logs carries their name. A link that ended says
   so and shows nothing else.
 - **Caregivers** (Settings › Caregivers or Settings › Sharing › Caregivers, once sharing): a name (and the baby, with more than one) and

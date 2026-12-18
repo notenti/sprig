@@ -3,7 +3,7 @@
 // place. A baby can be removed from their own page. The first baby can't be removed: its log is the one every phone,
 // old builds included, reads.
 import { useState } from 'react';
-import { Alert, View } from 'react-native';
+import { View } from 'react-native';
 import { Press } from '../../ui/press';
 import { useBabies } from '../../data/babies';
 import { switchBaby } from './switchBaby';
@@ -15,6 +15,7 @@ import { haptic } from '../../ui/haptics';
 import { Icon, solid, Text, usePalette, SPACE } from '../../ui/theme';
 import { babyTitle } from './BabySwitcher';
 import { BabyMark } from './BabyMark';
+import { confirm } from '../../ui/confirm';
 
 /* drawn: a face, and the ring around the one shown (2 pt, 2 pt clear of the face). */
 const FACE = 56;
@@ -34,21 +35,15 @@ export function BabyList() {
   };
 
   const remove = (id: string, title: string) =>
-    Alert.alert(
-      `Remove ${title}?`,
-      `Everything logged for ${title} stays saved but is hidden on every phone in the household.`,
-      [
-        { text: 'Cancel', style: 'cancel' },
-        {
-          text: 'Remove',
-          style: 'destructive',
-          onPress: () => {
-            if (current.id === id && !switchBaby(null)) return;
-            Tracker.removeBaby(id);
-          },
-        },
-      ],
-    );
+    confirm({
+      title: `Remove ${title}?`,
+      message: `Everything logged for ${title} stays saved but is hidden on every phone in the household.`,
+      action: `Remove ${title}`,
+      onConfirm: () => {
+        if (current.id === id && !switchBaby(null)) return;
+        Tracker.removeBaby(id);
+      },
+    });
 
   const index = babies.findIndex((b) => b.id === current.id);
   const currentTitle = babyTitle(current, index);
@@ -125,7 +120,7 @@ export function BabyList() {
             onChangeText={setName}
             placeholder="Their name"
             autoCapitalize="words"
-            accessibilityLabel="New baby's name"
+            accessibilityLabel="New baby’s name"
             onSubmitEditing={add}
           />
           <LineButton look={{ kind: 'solid', color: c.ink }} onPress={add}>
