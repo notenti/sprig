@@ -118,6 +118,9 @@ function Medicine({ log, onLogged }: { log: Entry[]; onLogged: Logged }) {
                 {dose}
               </Text>
             )}
+            <Text variant="subheadline" weight={600}>
+              Log
+            </Text>
           </Press>
         );
       })}

@@ -492,8 +492,9 @@ function Tile(p: {
           flex: 1,
           borderRadius: TILE,
           // A running timer, or one open for its fields, is live state: outlined.
-          borderWidth: running || p.open ? 2 : 0,
-          borderColor: c.ink,
+          // Always 2 wide, so the outline coming and going never nudges what's inside.
+          borderWidth: 2,
+          borderColor: running || p.open ? c.ink : 'transparent',
           overflow: 'hidden',
         }}
       >
