@@ -51,6 +51,8 @@ export const GAP = 8;
 export const HOLD_MS = MS.hold;
 /** How long a tile just logged offers Undo. */
 const UNDO_MS = 5000;
+/** Room the Undo pill takes at a tile's right, so the line beside it ends before it. */
+const UNDO_ROOM = 72;
 
 const slotOf = (i: number, tileW: number) => ({
   x: (i % 2) * (tileW + GAP),
@@ -71,11 +73,14 @@ export function TileFace({
   log,
   editing,
   say,
+  room,
 }: {
   kind: ShortcutKind;
   log: Entry[];
   editing?: boolean;
   say?: string;
+  /** Room to keep clear at the right, for something laid over the tile there. */
+  room?: number;
 }) {
   const c = usePalette();
   const running = isTimerKind(kind) ? runningEvent(log, kind) : undefined;
@@ -96,7 +101,7 @@ export function TileFace({
         alignItems: 'center',
         gap: SPACE.near,
         paddingLeft: SPACE.inset,
-        paddingRight: editing ? SPACE.apart : SPACE.inset,
+        paddingRight: editing ? SPACE.apart : (room ?? SPACE.inset),
       }}
     >
       <View
@@ -492,7 +497,13 @@ function Tile(p: {
           overflow: 'hidden',
         }}
       >
-        <TileFace kind={kind} log={p.log} editing={p.editing} say={p.just ? 'Logged now' : undefined} />
+        <TileFace
+          kind={kind}
+          log={p.log}
+          editing={p.editing}
+          say={p.just ? 'Logged' : undefined}
+          room={p.just ? UNDO_ROOM : undefined}
+        />
       </View>
       {p.just && (
         <Press
