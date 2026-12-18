@@ -96,12 +96,15 @@ Every buzz is one word from `apps/mobile/src/ui/haptics.ts`, so the same thing a
   two steps) brings the new page in from the side it stepped toward, a 32-point nudge on `row` fading up from 30 %.
   The page is keyed, so the nudge starts in the frame the page is first drawn.
 - **`Sprout`** (`src/features/sprout/Sprout.tsx`), Sprig's character, is the one thing that moves for its own sake,
-  so it lives only where the app talks to you (Welcome, an empty day in History) and never beside a baby's face. Its
-  moods are states it holds: `idle` breathes (`MS.breath`), sways (`MS.sway`), blinks and glances; `happy` hops (`MS.hop`,
-  a thrown ball's arc) and lands on `squash`, arms wiggling; `waiting` waves (`MS.wave`), looks about and taps a foot;
-  `sleepy` droops on `leaf` and breathes slower. A tap makes it happy for a moment. At Midnight it sleeps and is still;
-  under Reduce Motion it keeps each mood's face and pose, with nothing travelling or looping. The motion lab shows each
-  mood.
+  so it lives only where the app talks to you (Welcome and its questions, an empty day in History) and never beside a
+  baby's face. Its moods are states it holds: `idle` breathes (`MS.breath`), sways (`MS.sway`), blinks and glances, and
+  every 7 to 13 s does something of its own (a yawn, a stretch, a shake of its leaves, a look up at its berries, a
+  little dance), dozing off after 45 s alone; `happy` hops (`MS.hop`, a thrown ball's arc) and lands on `squash`, arms
+  wiggling; `waiting` waves (`MS.wave`), looks about, taps a foot and bounces now and then; `sleepy` droops on `leaf` and
+  breathes slower. Its eyes and a lean follow a finger on it; a tap hops, three quick taps flip it in the air, a hold
+  makes it giggle until let go. On Welcome's questions it looks toward wherever the parent taps and greets each page
+  with a small hop. At Midnight it sleeps and is still; under Reduce Motion it keeps each mood's face and pose, with
+  nothing travelling or looping. The motion lab shows each mood.
 - **`Segmented`** has a thumb that slides on `thumb`.
 - **The drawer** follows the finger and closes at the speed it's thrown.
 

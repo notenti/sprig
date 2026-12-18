@@ -423,6 +423,7 @@ export function Questions({
       page = (
         <Question
           {...q}
+          sprout="idle"
           title={count === 1 ? `When was ${who} born?` : 'When were they born?'}
           main={{ title: 'Next', onPress: next }}
           quiet={skip}
@@ -445,6 +446,7 @@ export function Questions({
       page = (
         <Question
           {...q}
+          sprout="idle"
           title={`How are you feeding ${who}?`}
           sub="Today shows what you use. You can change it anytime in Settings."
           main={{ title: 'Next', onPress: next, disabled: feeding === null }}
@@ -466,6 +468,7 @@ export function Questions({
       page = (
         <Question
           {...q}
+          sprout="idle"
           title={
             newborn
               ? `How big ${count > 1 ? 'were' : 'was'} ${who} at birth?`
@@ -498,6 +501,7 @@ export function Questions({
       page = (
         <Question
           {...q}
+          sprout="idle"
           title={count === 1 ? `Who’s ${who}’s pediatrician?` : 'Who’s their pediatrician?'}
           sub="For a one-tap call and directions from Doctor. The rest can wait."
           main={{ title: 'Next', onPress: next }}
@@ -511,6 +515,7 @@ export function Questions({
       page = (
         <Question
           {...q}
+          sprout="happy"
           title="What else do you do most days?"
           sub="These go on Today for one tap. Everything else stays in +."
           main={{ title: 'Next', onPress: next }}
@@ -525,7 +530,13 @@ export function Questions({
       break;
     case 'reminder':
       page = (
-        <Question {...q} title="Want a nudge to feed?" main={{ title: 'Next', onPress: next }} quiet={notNow}>
+        <Question
+          {...q}
+          sprout="idle"
+          title="Want a nudge to feed?"
+          main={{ title: 'Next', onPress: next }}
+          quiet={notNow}
+        >
           <Reminder
             remind={remind}
             onRemind={(r) => {
@@ -540,6 +551,7 @@ export function Questions({
       page = (
         <Question
           {...q}
+          sprout="idle"
           title="What should a diaper ask?"
           sub="After you log one, Today offers these for a few seconds. Off, one tap logs it."
           main={{ title: 'Next', onPress: next }}
@@ -553,6 +565,7 @@ export function Questions({
       page = (
         <Question
           {...q}
+          sprout="sleepy"
           title={count === 1 ? `Does ${who} have a routine yet?` : 'Do they have a routine yet?'}
           sub="Sleep shows each day against it. Leave any open to follow their own sleep."
           main={{ title: 'Next', onPress: next }}
@@ -571,7 +584,7 @@ export function Questions({
       break;
     case 'know':
       page = (
-        <Question {...q} title="Three things worth knowing" main={{ title: 'Next', onPress: next }}>
+        <Question {...q} sprout="idle" title="Three things worth knowing" main={{ title: 'Next', onPress: next }}>
           <Know
             feeding={feeding ?? 'both'}
             onBring={() => {
@@ -586,6 +599,7 @@ export function Questions({
       page = (
         <Question
           {...q}
+          sprout="waiting"
           title={`Share ${who} with your partner?`}
           sub="You both log on your own phones and see each other’s feeds and diapers right away."
           // Signing in is this screen's main tap; once sharing, Start tracking is.

@@ -21,6 +21,8 @@ export const PIVOT = {
   footR: [63, 129],
   /** The eyes' line: blinks close toward it. */
   eyes: [60, 91],
+  /** The middle of the body: a flip in the air turns around it. */
+  middle: [60, 92],
 } as const;
 
 export type SproutLayers = Record<
@@ -40,7 +42,8 @@ export type SproutLayers = Record<
   | 'mouthSmile'
   | 'mouthOpen'
   | 'mouthSleep'
-  | 'mouthFlat',
+  | 'mouthFlat'
+  | 'mouthYawn',
   string
 >;
 
@@ -94,5 +97,8 @@ export function sproutLayers(c: Palette): SproutLayers {
     ),
     mouthSleep: doc(`<ellipse cx="60" cy="101" rx="2" ry="1.6" fill="${ink}"/>`),
     mouthFlat: doc(line('M56 101Q60 103 64 101', 2.3)),
+    mouthYawn: doc(
+      `<ellipse cx="60" cy="103" rx="4.6" ry="6" fill="${ink}"/><ellipse cx="60" cy="106.5" rx="2.8" ry="2" fill="${cheek}"/>`,
+    ),
   };
 }

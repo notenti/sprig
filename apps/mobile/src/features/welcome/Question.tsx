@@ -9,10 +9,12 @@ import {
   StyleSheet,
   TextInput,
   View,
+  type GestureResponderEvent,
   type NativeScrollEvent,
   type NativeSyntheticEvent,
 } from 'react-native';
 import { HeaderIcon, useHeaderDivider } from '../timeline/Clock';
+import { Sprout, type SproutHandle, type SproutMood } from '../sprout/Sprout';
 import { LineButton } from '../../ui/components';
 import { useKeyboardUp } from '../../ui/keyboard';
 import { Press } from '../../ui/press';
@@ -104,6 +106,7 @@ export function Question({
   main,
   quiet,
   scroll = true,
+  sprout,
 }: {
   at: number;
   of: number;
@@ -115,8 +118,14 @@ export function Question({
   main?: { title: string; onPress: () => void; disabled?: boolean };
   quiet?: { title: string; onPress: () => void; hint?: string };
   scroll?: boolean;
+  /** Sprout beside the title, in this mood, watching where the parent taps. Only on a page with no baby's face. */
+  sprout?: SproutMood;
 }) {
   const c = usePalette();
+  const guide = useRef<SproutHandle>(null);
+  const watch = sprout
+    ? { onTouchStart: (e: GestureResponderEvent) => guide.current?.lookAt(e.nativeEvent.pageX, e.nativeEvent.pageY) }
+    : {};
   const { divider, scrollProps } = useHeaderDivider();
   const keyboard = useKeyboardUp();
   const scroller = useRef<ComponentRef<typeof ScrollView>>(null);
@@ -151,9 +160,12 @@ export function Question({
   };
   const body = (
     <>
-      <Text variant="largeTitle" weight={700} accessibilityRole="header" style={{ paddingTop: SPACE.group }}>
-        {title}
-      </Text>
+      <View style={{ flexDirection: 'row', alignItems: 'flex-end', gap: SPACE.inset, paddingTop: SPACE.group }}>
+        <Text variant="largeTitle" weight={700} accessibilityRole="header" style={{ flex: 1 }}>
+          {title}
+        </Text>
+        {sprout && <Sprout ref={guide} mood={sprout} size={64} greet />}
+      </View>
       {sub && (
         <Text variant="body" tone="secondary" style={{ paddingTop: SPACE.near }}>
           {sub}
@@ -199,12 +211,16 @@ export function Question({
           {...scrollProps}
           onScroll={onScroll}
         >
-          <Reveal.Provider value={reveal}>{body}</Reveal.Provider>
+          <View {...watch}>
+            <Reveal.Provider value={reveal}>{body}</Reveal.Provider>
+          </View>
         </ScrollView>
       ) : (
-        <View style={{ flex: 1 }}>{body}</View>
+        <View style={{ flex: 1 }} {...watch}>
+          {body}
+        </View>
       )}
-      <View style={{ gap: SPACE.part, paddingTop: SPACE.near }}>
+      <View style={{ gap: SPACE.part, paddingTop: SPACE.near }} {...watch}>
         {main && (
           <LineButton
             look={main.disabled ? undefined : { kind: 'solid', color: c.ink }}
