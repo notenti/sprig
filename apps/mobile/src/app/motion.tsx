@@ -8,6 +8,7 @@ import { View } from 'react-native';
 import Reanimated, { useAnimatedStyle, useSharedValue, withSpring } from 'react-native-reanimated';
 import Svg, { Line, Polyline } from 'react-native-svg';
 import { SettingsPage } from '../features/settings/Page';
+import { Sprout, type SproutMood } from '../features/sprout/Sprout';
 import { Arrive, useArrivals } from '../ui/arrive';
 import { Hairline, LineButton, Section, Segmented } from '../ui/components';
 import { haptic } from '../ui/haptics';
@@ -46,6 +47,9 @@ export default function MotionLab() {
       </Section>
       <Section title="Rows" sub="Grow in at the top; the oldest folds away">
         <Rows />
+      </Section>
+      <Section title="Sprout" sub="Each mood as it holds; tap Sprout and it's happy for a moment">
+        <SproutMoods />
       </Section>
       <Section title="Haptics" sub="One word for each thing a buzz can mean">
         <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: SPACE.near }}>
@@ -187,6 +191,26 @@ function Figures() {
           </Text>
         </LineButton>
       </View>
+    </View>
+  );
+}
+
+function SproutMoods() {
+  const [mood, setMood] = useState<SproutMood>('idle');
+  return (
+    <View style={{ alignItems: 'center', gap: SPACE.group }}>
+      <Sprout mood={mood} size={160} />
+      <Segmented
+        label="Mood"
+        value={mood}
+        onChange={setMood}
+        options={[
+          { value: 'idle', title: 'Idle' },
+          { value: 'happy', title: 'Happy' },
+          { value: 'waiting', title: 'Waiting' },
+          { value: 'sleepy', title: 'Sleepy' },
+        ]}
+      />
     </View>
   );
 }

@@ -45,6 +45,10 @@ export const SPRINGS = {
   row: spring(620, 42),
   /** Something carried easing after the finger, and gliding into its place when let go. */
   carry: spring(1800, 85),
+  /** Sprout landing from a hop: squashed flat, it springs back up tall, over and back, like something soft and alive. */
+  squash: spring(900, 26),
+  /** Sprout's leaves and arms moving to a new mood (perked up, drooping, raised): springy, as leaves are. */
+  leaf: spring(350, 18),
 } as const satisfies Record<string, Spring>;
 
 export type SpringName = keyof typeof SPRINGS;
@@ -66,6 +70,16 @@ export const INTENT: Record<SpringName, Intent> = {
   dawn: { overshoot: 0.01, settleMs: 1090, why: "The greeting's sky: unhurried, a sun rising, once." },
   row: { overshoot: 0.006, settleMs: 265, why: 'A row arriving pushes the rest down without bouncing them.' },
   carry: { overshoot: 0, settleMs: 180, why: 'Close behind the finger, smoothing its jitter, never past it.' },
+  squash: {
+    overshoot: 0.218,
+    settleMs: 388,
+    why: 'A soft body landing: a clear wobble back to its shape, gone in half a second.',
+  },
+  leaf: {
+    overshoot: 0.177,
+    settleMs: 597,
+    why: 'Leaves swing to a new pose and wave a little before they rest.',
+  },
 };
 
 /** Durations, for what is a fade or a wait rather than a movement. */
@@ -84,6 +98,16 @@ export const MS = {
   unmark: 500,
   /** Today's greeting at Midnight: its sky and words fade in where they are, slowly, as nothing travels then. */
   quiet: 600,
+  /** Sprout breathing in (and as long out): slow, like someone at rest. Midnight and Reduce Motion stop it. */
+  breath: 1600,
+  /** Sprout's leaves swaying one way (and back): slower than its breath, so the two never line up. */
+  sway: 2300,
+  /** Sprout's eyes closing in a blink; they open in twice the time. */
+  sproutBlink: 70,
+  /** Sprout going up in a hop, slowing as it rises, and the same coming down, speeding up: a thrown ball's arc. */
+  hop: 190,
+  /** Sprout's hand going one way in a wave, or a foot tapping. */
+  wave: 170,
 } as const;
 
 /** How far something pressed gives: big tiles barely, small buttons a little more. */

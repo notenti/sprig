@@ -7,6 +7,7 @@
 // With `adding` (the + at the top, `AddTray.tsx`), the rows part where a carried chip would land, and a sleep being
 // added sits at its start as a card unfolded to what it needs (`DraftCard.tsx`). When last night has no sleep and
 // the baby has a usual night, a card at the top offers it.
+import { Sprout } from '../sprout/Sprout';
 import { memo, useCallback, useEffect, useMemo, useState } from 'react';
 import { View } from 'react-native';
 import Reanimated from 'react-native-reanimated';
@@ -221,9 +222,13 @@ export function DayList({
       <View>
         <DayNote day={day} />
         {missed && adding && <NightCard night={missed} onAdd={() => adding.begin({ kind: 'sleep', ...missed })} />}
-        <Text variant="subheadline" tone="secondary" style={{ paddingVertical: SPACE.group }}>
-          {model.isToday ? 'Nothing logged yet today.' : 'Nothing logged this day.'}
-        </Text>
+        {/* Sprout keeps the empty day company: waiting for today's first, asleep on a day gone by. */}
+        <View style={{ alignItems: 'center', gap: SPACE.near, paddingVertical: SPACE.apart }}>
+          <Sprout mood={model.isToday ? 'waiting' : 'sleepy'} size={88} />
+          <Text variant="subheadline" tone="secondary">
+            {model.isToday ? 'Nothing logged yet today.' : 'Nothing logged this day.'}
+          </Text>
+        </View>
       </View>
     );
   }

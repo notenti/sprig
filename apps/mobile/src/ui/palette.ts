@@ -252,6 +252,21 @@ export const FACE_ART = {
   midnightWarm: '#3A2410',
 } as const;
 
+/**
+ * Sprout, Sprig's character (src/features/sprout/Sprout.tsx): the app icon's sprig come to life. Its own colors, like
+ * the icon's and the faces': a seedling green body, the icon's pine leaves and berry red berries (used nowhere else),
+ * warm cheeks. Never a family color: Sprout stands for nothing on a screen but Sprig itself. `leaf` is lifted in dark so
+ * the leaves don't sink into the page; Midnight darkens all of it through `faceTone`.
+ */
+export const SPROUT = {
+  body: '#2FC79B',
+  leaf: { light: '#007A5E', dark: '#1A9E7A' },
+  berry: '#C2412F',
+  cheek: '#F08C7A',
+  ink: '#15181C',
+  shine: '#FFFFFF',
+} as const;
+
 /** Mixes two colors: `k` of the way from `a` to `b`. */
 export function mixHex(a: string, b: string, k: number): string {
   const p = (h: string) => [1, 3, 5].map((i) => parseInt(h.slice(i, i + 2), 16));

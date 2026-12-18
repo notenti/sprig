@@ -5,20 +5,16 @@
 // it at launch on any phone that already has a log, a baby's details or an account, so nobody updating sees it.
 import { router, useFocusEffect } from 'expo-router';
 import { useCallback, useState } from 'react';
-import { Image, KeyboardAvoidingView, Platform, useColorScheme, View } from 'react-native';
+import { KeyboardAvoidingView, Platform, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { getSettings, updateSettings, WHATS_NEW } from '../data/settings';
 import { Big } from '../features/welcome/Question';
 import { Questions } from '../features/welcome/Questions';
+import { Sprout } from '../features/sprout/Sprout';
 import { Turn } from '../ui/arrive';
 import { useKeyboardUp } from '../ui/keyboard';
 import { LineButton } from '../ui/components';
 import { solid, Text, usePalette, SPACE } from '../ui/theme';
-
-const MARK = {
-  light: require('../../assets/splash-icon.png'),
-  dark: require('../../assets/splash-icon-dark.png'),
-};
 
 const finish = () => {
   updateSettings({ whatsNew: WHATS_NEW, welcomed: true, welcomeDraft: null });
@@ -75,7 +71,6 @@ export default function Welcome() {
 
 function Choose({ onNew }: { onNew: () => void }) {
   const c = usePalette();
-  const scheme = useColorScheme();
   // Over Welcome, so Back comes here until the phone has joined (Sharing then sets `welcomed`).
   const join = () => router.push({ pathname: '/settings/sharing', params: { join: '1' } });
   return (
@@ -88,12 +83,7 @@ function Choose({ onNew }: { onNew: () => void }) {
           gap: SPACE.inset,
         }}
       >
-        <Image
-          source={scheme === 'dark' ? MARK.dark : MARK.light}
-          style={{ width: 112, height: 112 }}
-          resizeMode="contain"
-          accessibilityIgnoresInvertColors
-        />
+        <Sprout mood="waiting" size={128} />
         <Text variant="largeTitle" weight={700} accessibilityRole="header" style={{ textAlign: 'center' }}>
           Welcome to Sprig
         </Text>

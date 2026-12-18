@@ -32,20 +32,22 @@ not decoration.
 Every spring is a named token in `apps/mobile/src/ui/physics.ts`, with its intent: how far past its target it goes, and
 how long it takes to come to rest (within half a point in 100).
 
-| Spring    | Over  | Rests in | For                                                                                   |
-| --------- | ----- | -------- | ------------------------------------------------------------------------------------- |
-| `tile`    | 5.5 % | 240 ms   | The belt, unfolds, a word rolling (`Roll`). The user chose "about 6 % over and back". |
-| `fold`    | 0     | 270 ms   | Leaving: a lane, a half, a card, a row. Never comes back into view.                   |
-| `press`   | 0     | 140 ms   | A finger landing: gives at once and holds still.                                      |
-| `release` | 6.9 % | 250 ms   | Letting go: springs back up with a little life. Also a new row's badge landing.       |
-| `digit`   | 0.8 % | 260 ms   | A figure rolling to its new value.                                                    |
-| `thumb`   | 0.3 % | 165 ms   | A segmented choice's thumb.                                                           |
-| `slide`   | 0     | 300 ms   | The menu, carried on from the finger's speed.                                         |
-| `sheet`   | 0.5 % | 385 ms   | The + sheet rising.                                                                   |
-| `arrive`  | 1 %   | 475 ms   | Today settling in as it opens, a note arriving.                                       |
-| `dawn`    | 1 %   | 1090 ms  | Today's greeting: the sun coming up or going down, the moon turning in.               |
-| `row`     | 0.6 % | 265 ms   | A row growing into a list, rows moving to their new place.                            |
-| `carry`   | 0     | 180 ms   | Something carried easing after the finger, never past it.                             |
+| Spring    | Over   | Rests in | For                                                                                   |
+| --------- | ------ | -------- | ------------------------------------------------------------------------------------- |
+| `tile`    | 5.5 %  | 240 ms   | The belt, unfolds, a word rolling (`Roll`). The user chose "about 6 % over and back". |
+| `fold`    | 0      | 270 ms   | Leaving: a lane, a half, a card, a row. Never comes back into view.                   |
+| `press`   | 0      | 140 ms   | A finger landing: gives at once and holds still.                                      |
+| `release` | 6.9 %  | 250 ms   | Letting go: springs back up with a little life. Also a new row's badge landing.       |
+| `digit`   | 0.8 %  | 260 ms   | A figure rolling to its new value.                                                    |
+| `thumb`   | 0.3 %  | 165 ms   | A segmented choice's thumb.                                                           |
+| `slide`   | 0      | 300 ms   | The menu, carried on from the finger's speed.                                         |
+| `sheet`   | 0.5 %  | 385 ms   | The + sheet rising.                                                                   |
+| `arrive`  | 1 %    | 475 ms   | Today settling in as it opens, a note arriving.                                       |
+| `dawn`    | 1 %    | 1090 ms  | Today's greeting: the sun coming up or going down, the moon turning in.               |
+| `row`     | 0.6 %  | 265 ms   | A row growing into a list, rows moving to their new place.                            |
+| `carry`   | 0      | 180 ms   | Something carried easing after the finger, never past it.                             |
+| `squash`  | 21.8 % | 388 ms   | Sprout landing from a hop: a soft body wobbling back to its shape.                    |
+| `leaf`    | 17.7 % | 597 ms   | Sprout's leaves and arms swinging to a new mood's pose.                               |
 
 Don't write a spring inline. If nothing here fits, add a token with its intent, and say what it's for.
 
@@ -93,6 +95,13 @@ Every buzz is one word from `apps/mobile/src/ui/haptics.ts`, so the same thing a
 - **`Turn`** (`src/ui/arrive.tsx`). Something that steps to its next or previous page (a day in History, Welcome's
   two steps) brings the new page in from the side it stepped toward, a 32-point nudge on `row` fading up from 30 %.
   The page is keyed, so the nudge starts in the frame the page is first drawn.
+- **`Sprout`** (`src/features/sprout/Sprout.tsx`), Sprig's character, is the one thing that moves for its own sake,
+  so it lives only where the app talks to you (Welcome, an empty day in History) and never beside a baby's face. Its
+  moods are states it holds: `idle` breathes (`MS.breath`), sways (`MS.sway`), blinks and glances; `happy` hops (`MS.hop`,
+  a thrown ball's arc) and lands on `squash`, arms wiggling; `waiting` waves (`MS.wave`), looks about and taps a foot;
+  `sleepy` droops on `leaf` and breathes slower. A tap makes it happy for a moment. At Midnight it sleeps and is still;
+  under Reduce Motion it keeps each mood's face and pose, with nothing travelling or looping. The motion lab shows each
+  mood.
 - **`Segmented`** has a thumb that slides on `thumb`.
 - **The drawer** follows the finger and closes at the speed it's thrown.
 
