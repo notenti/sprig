@@ -4,12 +4,16 @@
 //
 // A mood is a state it holds, not a clip that plays once:
 // - `idle`: it breathes, blinks, glances about and its leaves sway. Every so often it does something of its own: a
-//   yawn, a stretch, a shake of its leaves, a look up at its berries, a little dance. Left alone a while, it dozes off.
+//   yawn, a stretch, a shake of its leaves, a look up at its berries, a little dance, a curious tilt, a beam at you. Left alone a while, it dozes off.
 // - `happy`: a hop with a squash on landing and a smaller one after, arms up and wiggling, leaves perked, eyes smiling.
-// - `waiting`: something to do here. It waves you in, looks about, taps a foot, and now and then bounces on the spot.
-// - `sleepy`: eyes shut, leaves and arms drooping, breathing slow.
+// - `waiting`: something to do here. It waves you in, leaning into the wave, looks about, taps a foot, and now and then
+//   bounces on the spot or beams.
+// - `sleepy`: eyes shut, leaves and arms drooping, breathing slow. It nods off to one side and jerks back up, and z's
+//   drift up from its head.
+// It sprouts when it first appears: up out of the ground, a little too far and back, its leaves unfurling. Its leaves
+// trail every hop: dragged down on the way up, flung up on the way down.
 //
-// It answers a finger: its eyes follow one on it and it leans toward it; a tap makes it hop, three quick taps make it
+// It answers a finger: it crouches under one, its eyes follow it and it leans toward it; a tap makes it hop, three quick taps make it
 // flip in the air, and holding it makes it giggle and wiggle until let go. A screen can have it look at where the
 // parent touched (`lookAt`) or cheer (`cheer`), so it seems to follow along.
 //
@@ -61,6 +65,12 @@ const CHEER_MS = 1500;
 const DOZE_MS = 45000;
 /** Taps this close together count toward a flip. */
 const QUICK_MS = 450;
+/** A finger that travels this far on Sprout is scrolling the page, not tapping it. */
+const SLOP = 10;
+/** How many z's drift up at once, each a third of the way behind the one before. */
+const ZS = 3;
+/** Where the z's sit when nothing moves (Midnight, Reduce Motion): along their way up, as if paused. */
+const STILL_Z = [0.25, 0.6];
 
 const rand = (lo: number, hi: number) => lo + Math.random() * (hi - lo);
 const pick = <T,>(xs: readonly T[]) => xs[Math.floor(Math.random() * xs.length)];
@@ -98,6 +108,8 @@ export const Sprout = forwardRef<SproutHandle, Props>(function Sprout({ mood = '
   const shown: SproutMood = cheering || held ? 'happy' : midnight || dozing ? 'sleepy' : mood;
   const still = reduce || midnight;
 
+  const grow = useSharedValue(still ? 1 : 0); // 0 in the ground, 1 grown
+  const snore = useSharedValue(0); // 0 … 1, the z's drifting up, round and round
   const breath = useSharedValue(0); // 0 … 1, out and in
   const sway = useSharedValue(0); // -1 … 1
   const lid = useSharedValue(1); // 1 open, 0 shut
@@ -118,6 +130,20 @@ export const Sprout = forwardRef<SproutHandle, Props>(function Sprout({ mood = '
   const sleep = useSharedValue(POSE[shown].sleep);
   const flat = useSharedValue(POSE[shown].flat);
   const yawn = useSharedValue(0);
+
+  // Sprouting when it's first drawn: up out of the ground on `release`, so it goes a little too far and back. Once
+  // grown it stays grown (springing from 1 to 1 does nothing).
+  useEffect(() => {
+    grow.set(still ? 1 : withDelay(MS.wave, withSpring(1, SPRINGS.release)));
+  }, [still, grow]);
+
+  // The z's while it sleeps, drifting up for good (or paused on their way, when nothing moves).
+  useEffect(() => {
+    cancelAnimation(snore);
+    snore.set(0);
+    if (shown === 'sleepy' && !still)
+      snore.set(withRepeat(withTiming(1, { duration: MS.snore, easing: Easing.linear }), -1));
+  }, [shown, still, snore]);
 
   // Breathing and swaying, always going (but never at Midnight or under Reduce Motion), slower asleep.
   useEffect(() => {
@@ -157,6 +183,17 @@ export const Sprout = forwardRef<SproutHandle, Props>(function Sprout({ mood = '
           withTiming(0, { duration: air }),
           withTiming(1, { duration: MS.wave / 3 }),
           withSpring(0, SPRINGS.squash),
+        ),
+      ),
+    );
+    // The leaves trail it: dragged down as it rises, flung up as it falls, wobbling to rest after it lands.
+    shiver.set(
+      withDelay(
+        wait + MS.wave / 2,
+        withSequence(
+          withTiming(-22 * Math.min(1, h / 16), { duration: air, easing: Easing.out(Easing.quad) }),
+          withTiming(12 * Math.min(1, h / 16), { duration: air, easing: Easing.in(Easing.quad) }),
+          withSpring(0, SPRINGS.leaf),
         ),
       ),
     );
@@ -233,6 +270,20 @@ export const Sprout = forwardRef<SproutHandle, Props>(function Sprout({ mood = '
     );
   };
   const bounce = () => jump(6, jump(6) + MS.wave / 2);
+  const doTilt = () => {
+    // A curious tilt of the head, looking the same way, and back.
+    const side = Math.random() < 0.5 ? -1 : 1;
+    const hold = rand(700, 1200);
+    lean.set(withSequence(withSpring(8 * side, SPRINGS.leaf), withDelay(hold, withSpring(0, SPRINGS.leaf))));
+    glance(side * 0.8, -0.3, hold);
+  };
+  const doBeam = () => {
+    // Beaming at you: smiles with its eyes for a moment.
+    const p = POSE[shown];
+    joy.set(
+      withSequence(withTiming(1, { duration: MS.fade }), withDelay(900, withTiming(p.joy, { duration: MS.fade }))),
+    );
+  };
   // A flip is its own jump: the cheer that follows it doesn't hop again.
   const flipping = useRef(false);
   const flip = () => {
@@ -306,9 +357,38 @@ export const Sprout = forwardRef<SproutHandle, Props>(function Sprout({ mood = '
       );
       const tap = () => withSequence(withTiming(-14, swing), withTiming(0, swing));
       foot.set(withDelay(1400, withRepeat(withSequence(tap(), tap(), withDelay(2200, withTiming(0))), -1)));
-      return;
+      // Leaning into the wave: over as the three swings start, back as they end, still through the rest.
+      const into = { duration: MS.wave * 2, easing: Easing.inOut(Easing.sin) };
+      lean.set(
+        withRepeat(
+          withSequence(
+            withTiming(4, into),
+            withDelay(MS.wave * 4, withTiming(0, into)),
+            withDelay(1800, withTiming(0, { duration: 0 })),
+          ),
+          -1,
+        ),
+      );
+      return () => lean.set(withSpring(0, SPRINGS.leaf));
     }
     armR.set(withSpring(p.armR, SPRINGS.leaf));
+    if (shown === 'sleepy') {
+      // Nodding off: the head sinks to one side, rests there, jerks back up with a wobble, and sleeps on a while.
+      lean.set(
+        withDelay(
+          1200,
+          withRepeat(
+            withSequence(
+              withTiming(-7, { duration: MS.nod, easing: Easing.in(Easing.sin) }),
+              withDelay(MS.nod / 3, withSpring(0, SPRINGS.squash)),
+              withDelay(MS.nod * 1.5, withTiming(0, { duration: 0 })),
+            ),
+            -1,
+          ),
+        ),
+      );
+      return () => lean.set(withSpring(0, SPRINGS.leaf));
+    }
     // The doings above read only shared values and `shown`, so this follows `shown`, `still` and `held` alone.
   }, [shown, still, held]); // eslint-disable-line react-hooks/exhaustive-deps
 
@@ -341,7 +421,8 @@ export const Sprout = forwardRef<SproutHandle, Props>(function Sprout({ mood = '
       lookTimer = setTimeout(look, far ? rand(1800, 3500) : rand(4000, 8000));
     };
     const act = () => {
-      if (awake) (far ? bounce : pick([doYawn, doStretch, doShake, doBerries, doDance]))();
+      if (awake)
+        pick(far ? [bounce, bounce, doBeam] : [doYawn, doStretch, doShake, doBerries, doDance, doTilt, doBeam])();
       actTimer = setTimeout(act, far ? rand(6000, 10000) : rand(7000, 13000));
     };
     blinkTimer = setTimeout(blink, rand(700, 2500));
@@ -378,8 +459,12 @@ export const Sprout = forwardRef<SproutHandle, Props>(function Sprout({ mood = '
     gy.set(still ? ty : withSpring(ty, SPRINGS.leaf));
     if (!still) lean.set(withSpring(tx * 6, SPRINGS.leaf));
   };
+  const startAt = useRef<[number, number] | null>(null);
   const touches = {
     onTouchStart: (e: GestureResponderEvent) => {
+      startAt.current = [e.nativeEvent.pageX, e.nativeEvent.pageY];
+      // It crouches under the finger, ready to jump.
+      if (!still) squash.set(withTiming(0.5, { duration: MS.hop }));
       follow(e);
       later('hold', MS.hold, () => {
         haptic.build();
@@ -387,9 +472,20 @@ export const Sprout = forwardRef<SproutHandle, Props>(function Sprout({ mood = '
         setHeld(true);
       });
     },
-    onTouchMove: follow,
+    onTouchMove: (e: GestureResponderEvent) => {
+      const from = startAt.current;
+      if (from && Math.hypot(e.nativeEvent.pageX - from[0], e.nativeEvent.pageY - from[1]) > SLOP) {
+        // A scroll that started on Sprout: it stands back up, and lifting the finger isn't a tap.
+        startAt.current = null;
+        clearTimeout(timers.current.hold);
+        if (!still) squash.set(withSpring(0, SPRINGS.squash));
+      }
+      follow(e);
+    },
     onTouchEnd: () => {
       clearTimeout(timers.current.hold);
+      const tapped = startAt.current !== null;
+      startAt.current = null;
       const rest = (v: SharedValue<number>) => v.set(still ? 0 : withSpring(0, SPRINGS.leaf));
       rest(lean);
       rest(gx);
@@ -398,6 +494,7 @@ export const Sprout = forwardRef<SproutHandle, Props>(function Sprout({ mood = '
         setHeld(false);
         return;
       }
+      if (!tapped) return;
       const now = Date.now();
       taps.current = [...taps.current.filter((t) => now - t < QUICK_MS * 2), now];
       haptic.select();
@@ -409,6 +506,8 @@ export const Sprout = forwardRef<SproutHandle, Props>(function Sprout({ mood = '
     },
     onTouchCancel: () => {
       clearTimeout(timers.current.hold);
+      startAt.current = null;
+      if (!still) squash.set(withSpring(0, SPRINGS.squash));
       setHeld(false);
     },
   };
@@ -433,27 +532,33 @@ export const Sprout = forwardRef<SproutHandle, Props>(function Sprout({ mood = '
   const bodyStyle = useAnimatedStyle(() => {
     const b = breath.get() * 2 - 1;
     const s = squash.get();
+    const g = grow.get();
     return {
       transform: [
         { translateX: dx.get() * k },
         { translateY: -hop.get() * k },
         { rotate: `${lean.get()}deg` },
-        { scaleX: (1 - 0.008 * b) * (1 + 0.1 * s) },
-        { scaleY: (1 + 0.018 * b) * (1 - 0.12 * s) },
+        { scaleX: g * (1 - 0.008 * b) * (1 + 0.1 * s) },
+        { scaleY: g * (1 + 0.018 * b) * (1 - 0.12 * s) },
       ],
     };
   });
   const spinStyle = useAnimatedStyle(() => ({ transform: [{ rotate: `${spin.get()}deg` }] }));
   const shadowStyle = useAnimatedStyle(() => ({
-    opacity: Math.max(0, 1 - hop.get() / 30),
-    transform: [{ translateX: dx.get() * k }, { scaleX: Math.max(0.3, 1 - hop.get() / 40 + 0.08 * squash.get()) }],
+    opacity: Math.min(1, grow.get()) * Math.max(0, 1 - hop.get() / 30),
+    transform: [
+      { translateX: dx.get() * k },
+      { scaleX: grow.get() * Math.max(0.3, 1 - hop.get() / 40 + 0.08 * squash.get()) },
+    ],
   }));
   const stemStyle = useAnimatedStyle(() => ({ transform: [{ rotate: `${sway.get() * 2 - lean.get() * 0.4}deg` }] }));
+  // The leaves are folded down while it comes up out of the ground and unfurl as it grows (a little past, as it
+  // overshoots); the arms are tucked in and open the same way, half as far.
   const leafLStyle = useAnimatedStyle(() => ({
-    transform: [{ rotate: `${leaves.get() + sway.get() * 3 + shiver.get()}deg` }],
+    transform: [{ rotate: `${leaves.get() + sway.get() * 3 + shiver.get() - (1 - grow.get()) * 70}deg` }],
   }));
   const leafRStyle = useAnimatedStyle(() => ({
-    transform: [{ rotate: `${-leaves.get() + sway.get() * 3 - shiver.get()}deg` }],
+    transform: [{ rotate: `${-leaves.get() + sway.get() * 3 - shiver.get() + (1 - grow.get()) * 70}deg` }],
   }));
   // The berries trail the sway a little, and bounce with a hop.
   const berriesStyle = useAnimatedStyle(() => ({
@@ -462,8 +567,8 @@ export const Sprout = forwardRef<SproutHandle, Props>(function Sprout({ mood = '
       { rotate: `${-sway.get() * 4 - lean.get() * 0.6 + shiver.get() * 0.5}deg` },
     ],
   }));
-  const armLStyle = useAnimatedStyle(() => ({ transform: [{ rotate: `${armL.get()}deg` }] }));
-  const armRStyle = useAnimatedStyle(() => ({ transform: [{ rotate: `${-armR.get()}deg` }] }));
+  const armLStyle = useAnimatedStyle(() => ({ transform: [{ rotate: `${armL.get() - (1 - grow.get()) * 35}deg` }] }));
+  const armRStyle = useAnimatedStyle(() => ({ transform: [{ rotate: `${-armR.get() + (1 - grow.get()) * 35}deg` }] }));
   const footStyle = useAnimatedStyle(() => ({ transform: [{ rotate: `${foot.get()}deg` }] }));
   const eyesStyle = useAnimatedStyle(() => ({
     opacity: 1 - Math.max(joy.get(), sleep.get(), yawn.get()),
@@ -525,6 +630,38 @@ export const Sprout = forwardRef<SproutHandle, Props>(function Sprout({ mood = '
           {layer('mouthFlat', flatStyle)}
         </Reanimated.View>
       </Reanimated.View>
+      {shown === 'sleepy' &&
+        (still ? STILL_Z : Array.from({ length: ZS }, (_, i) => i / ZS)).map((at) => (
+          <Z key={at} xml={layers.z} k={k} snore={snore} at={at} />
+        ))}
     </View>
   );
 });
+
+/** One z, `at` of the way up when `snore` is 0: growing as it rises, fading in and out. */
+function Z({ xml, k, snore, at }: { xml: string; k: number; snore: SharedValue<number>; at: number }) {
+  const [x0, y0] = PIVOT.zFrom;
+  const [x1, y1] = PIVOT.zTo;
+  const z = 10 * k;
+  const style = useAnimatedStyle(() => {
+    const t = (snore.get() + at) % 1;
+    return {
+      opacity: Math.sin(Math.PI * t) * 0.7,
+      transform: [
+        // Up and to the right, wavering a little side to side as it goes.
+        { translateX: (x0 + (x1 - x0) * t + Math.sin(t * Math.PI * 3) * 2) * k - z / 2 },
+        { translateY: (y0 + (y1 - y0) * t) * k - z / 2 },
+        { scale: 0.6 + 0.7 * t },
+        { rotate: `${-12 + 18 * t}deg` },
+      ],
+    };
+  });
+  return (
+    <Reanimated.View
+      pointerEvents="none"
+      style={[{ position: 'absolute', left: 0, top: 0, width: z, height: z }, style]}
+    >
+      <SvgXml xml={xml} width={z} height={z} />
+    </Reanimated.View>
+  );
+}

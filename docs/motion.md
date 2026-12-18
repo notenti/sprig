@@ -99,9 +99,10 @@ Every buzz is one word from `apps/mobile/src/ui/haptics.ts`, so the same thing a
   so it lives only where the app talks to you (Welcome and its questions, an empty day in History) and never beside a
   baby's face. Its moods are states it holds: `idle` breathes (`MS.breath`), sways (`MS.sway`), blinks and glances, and
   every 7 to 13 s does something of its own (a yawn, a stretch, a shake of its leaves, a look up at its berries, a
-  little dance), dozing off after 45 s alone; `happy` hops (`MS.hop`, a thrown ball's arc) and lands on `squash`, arms
-  wiggling; `waiting` waves (`MS.wave`), looks about, taps a foot and bounces now and then; `sleepy` droops on `leaf` and
-  breathes slower. Its eyes and a lean follow a finger on it; a tap hops, three quick taps flip it in the air, a hold
+  little dance, a curious tilt, a beam), dozing off after 45 s alone; it sprouts up out of the ground on `release` when it
+  first appears, leaves unfurling, and its leaves trail every hop; `happy` hops (`MS.hop`, a thrown ball's arc) and lands on `squash`, arms
+  wiggling; `waiting` waves (`MS.wave`) leaning into it, looks about, taps a foot and bounces now and then; `sleepy`
+  droops on `leaf`, breathes slower, nods off (`MS.nod`) and floats z's up (`MS.snore`). It crouches under a finger and its eyes and a lean follow it (a finger that moves off is a scroll, not a tap); a tap hops, three quick taps flip it in the air, a hold
   makes it giggle until let go. On Welcome's questions it looks toward wherever the parent taps and greets each page
   with a small hop. At Midnight it sleeps and is still; under Reduce Motion it keeps each mood's face and pose, with
   nothing travelling or looping. The motion lab shows each mood.

@@ -193,8 +193,9 @@ The full tour of what Sprig does, screen by screen. The [README](../README.md) h
   waves you in, beside the title of each of Welcome's questions after the baby's face (born, feeding, size, doctor,
   Shortcuts, reminders, diapers, sleep, Good to know, sharing) it hops hello and watches where you tap, and on a day
   in History with nothing logged it waits for today's first entry (or sleeps, on a day gone by). It's alive in small
-  ways: it breathes, blinks, looks about, its leaves sway, and now and then it yawns, stretches, shakes its leaves,
-  looks up at its berries or dances, dozing off if left alone. A tap makes it hop, three quick taps flip it, and
+  ways: it sprouts up out of the ground when it appears, breathes, blinks, looks about, its leaves sway, and now and
+  then it yawns, stretches, shakes its leaves, looks up at its berries, tilts its head or dances, dozing off (z's and
+  all) if left alone. A tap makes it hop, three quick taps flip it, and
   holding it makes it giggle. At Midnight it sleeps, still. Sprig's own colors, not a family's, so it never reads as
   a kind of entry.
 - **Baby faces**: every baby gets a flat, drawn face (Soft classic). On Welcome it's made as the name is typed, a
