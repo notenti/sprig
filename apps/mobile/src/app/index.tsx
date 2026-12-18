@@ -267,6 +267,7 @@ export default function Today() {
                     if (woke) Tracker.keepSleeping(woke);
                     setWoke(null);
                   }}
+                  onSleptAgain={() => setWoke(null)}
                   resumed={resumed && t.sleep?.id === resumed.id ? resumed : null}
                   onUnresume={() => {
                     if (resumed) Tracker.unresumeSleep(resumed);

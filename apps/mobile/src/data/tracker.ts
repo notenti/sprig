@@ -212,21 +212,17 @@ function wake(at: number) {
   for (const l of wokeListeners) l({ id: sleep.id, at });
 }
 
-/** Under this long between Woke up and Keep sleeping, the tap was a mistake; from here on the baby was up a while. */
-const KEPT_AWAKE_MS = 30_000;
+/** How long after `wake` Keep sleeping is offered: a tap by mistake is noticed within it. After it the baby was up a
+ *  while, and Today offers a new sleep instead, so the time up isn't counted as sleep. */
+export const KEEP_SLEEPING_UNDO_MS = 30_000;
 
-/** Keep sleeping, up to a few minutes after `wake`: the sleep runs again, as long as it still ended where `wake` put it
- *  and no other sleep has started since. A tap by mistake leaves no trace; after half a minute or more the time up is
- *  kept as a resettle ("Resettled 4m"), so the record shows the baby stirred and went back down. */
-export function keepSleeping(w: Woke, now = Date.now()) {
+/** Undo for `wake`: the sleep runs again, as long as it still ended where `wake` put it and no other sleep has
+ *  started since. */
+export function keepSleeping(w: Woke) {
   const e = entry(w.id);
   if (!e || e.kind !== 'sleep' || runningEvent(entries(), 'sleep')) return;
   if (e.durationSeconds === null || Math.abs(e.at + e.durationSeconds * 1000 - w.at) > 1000) return;
-  const up = now - w.at >= KEPT_AWAKE_MS;
-  store.setPartialRow(entriesTable(), w.id, {
-    durationSeconds: null,
-    ...(up && { resettles: resettlesCell([...e.resettles, { start: w.at, end: now, helped: [] }]) }),
-  });
+  store.setPartialRow(entriesTable(), w.id, { durationSeconds: null });
 }
 
 /** A sleep set going again from Today so far (`resumeSleep`): its id and how long it was, for Undo. */
