@@ -6,7 +6,7 @@ The full tour of what Sprig does, screen by screen. The [README](../README.md) h
   Welcome until the phone joins). Asking which first keeps details typed here from overwriting a partner's when the
   two phones merge. Get started walks through one question a screen, with a progress line, Back, and a quiet Skip or
   Not now on each: who are we keeping track of (one baby, twins or triplets: a tap goes on), their names (a face made
-  with every letter), Meet them (the face, New face and every part), when they were born (Today, Yesterday or another
+  with every letter), Meet them (the face, Shuffle and every part), when they were born (Today, Yesterday or another
   day, and "Born early?" for the due date), how they're fed (Nursing, Bottles or Both, which shapes Today's Feed row,
   and Pumping too, which puts Pumping on Today), their size (at birth for a newborn, otherwise now: a growth entry)
   and sex for the growth charts' curves (or Prefer not to say), the pediatrician (name, practice, phone, after-hours
@@ -194,12 +194,12 @@ The full tour of what Sprig does, screen by screen. The [README](../README.md) h
   face, beside their name.
 - **Baby faces**: every baby gets a flat, drawn face (Soft classic). On Welcome it's made as the name is typed, a
   new face with every letter (a random number picked once per baby plus the name, so Backspace brings the last one
-  back and no two Olives look alike); **New face** rolls again and **Change face** unfolds the parts in place: skin,
+  back and no two Olives look alike); **Shuffle** rolls again and **Customize** unfolds the parts in place: skin,
   hair and its color, eyes and brows, mouth, nose and cheeks, a hat, bonnet, bow or flowers, neckline and outfit
   color, and one of 16 soft background colors. Each part has back and next buttons to flip through it one tap at a
   time while watching the face, as well as its row of choices. Twins each have a face beside their name; a tap
   unfolds theirs, and twins keep backgrounds of different color families. The current baby's face is Today's menu
-  button (with a small menu badge) and heads the menu, where a tap opens their details. Parts picked by hand stay through New face. Baby › Details changes it later (New face there keeps the
+  button (with a small menu badge) and heads the menu, where a tap opens Baby. Parts picked by hand stay through Shuffle. Baby's card changes it later (Shuffle there keeps the
   skin and hair color). The parts are saved (`babies.face`, the first baby's `babyFace`), never a seed, so a later
   build never redraws a baby; a baby from before faces shows one made from their id until a parent changes it, and
   an older build shows their initial on their color.
@@ -269,14 +269,19 @@ The full tour of what Sprig does, screen by screen. The [README](../README.md) h
   bottle contents and amount), how it sits among the others (the feeds or diapers around it), and
   the last seven days of the same thing against the days before. Add a note in place, step to the
   previous or next entry, or edit (Cancel and Save come back to it) and delete.
-- **Baby**: the baby's age, growth and details in one place. For a baby born early with a **due date** (Details, under
+- **Baby**: one page about the baby (the menu's Baby, or the baby's face atop the menu). It opens on their card: their
+  face, big, with their name typed straight onto the page, their age and birthday under it (a tap unfolds
+  **Birth**: birth date, due date, sex), then Shuffle and Customize. Each section below is short, its latest few things,
+  with **See all** unfolding the rest in place; the order is First weeks, Growth, Milestones, Vaccines, Foods, Guides
+  (Sleep plan, A newborn's day), Babies. For a baby born early with a **due date** (Birth, under
   Born, which says how the birth fell against it, "1 week early" or "6 days late"; it may be up to 6 weeks before the
   birth, for a baby born late, who has no corrected age), the corrected age shows under the real one ("10 weeks old", "6 weeks corrected", counted from the due date in
   the same steps), and the doctor report says it beside the birth date: only the number, no advice. Before the due date
-  it says "Due in 3 weeks"; from two years corrected on, nothing. **Growth** charts weight, length and
+  it says "Due in 3 weeks"; from two years corrected on, nothing. **Growth** shows the latest weight, length and head as three tiles with their percentiles;
+  a tap unfolds that one's chart under the row, and See all the measurements. The charts show weight, length and
   head over time (in US units a weight goes in as pounds and ounces, or as pounds with a decimal, as a home scale
   shows it: the ounces box steps aside and the row says what it comes to, "That's 12 lb 6 oz"; pounds and ounces read
-  back as decimal pounds, "That's 8.13 lb", and until either is typed the row says "Or decimal pounds: 8.4"); with a birth date and sex (Details, at the foot), each chart shades the WHO Child
+  back as decimal pounds, "That's 8.13 lb", and until either is typed the row says "Or decimal pounds: 8.4"); with a birth date and sex (Birth), each chart shades the WHO Child
   Growth Standards bands (15th–85th, 3rd–97th, birth to 24 months). Drag along a chart to read an earlier measurement: its heading shows the one nearest the finger (a measurement, never a value between two), with its change since the one before and its percentile, and goes back to the latest when the finger lifts. The tables are generated from
   the CDC's copies (`apps/mobile/scripts/generate_growth_standards.py`). **First weeks**, through day
   21 of life (day 1 is the birth date), lists each day newest first: feeds (nursing and bottles), wet
@@ -288,19 +293,21 @@ The full tour of what Sprig does, screen by screen. The [README](../README.md) h
   general guide to look at, not a plan to follow; with a bedtime in the sleep plan, the whole rhythm
   moves to it. **Sleep plan** lays out a day from the parent's wake-up, bedtime and nap targets,
   any left open filled in from the baby's own last week of sleep, with even wake windows (no age
-  norms, no method). **Foods** lists each food first given, and which of the FDA's nine major
+  norms, no method). **Foods** (heading: how many foods, how many allergens) lists the three foods first given most
+  recently; See all, every food and which of the FDA's nine major
   allergens have come up, matched by food name. **Milestones** is the CDC's "Learn the Signs. Act
   Early." checklist word for word (`src/data/cdcMilestones.ts`, which records the source and when it
-  was checked), one age at a time from 2 months to 5 years, opening on the age the baby is working
-  toward. Tap a milestone to tick it off today; tap a ticked one to change the date or untick it.
+  was checked), folded to the next three to watch for at the age the baby is working toward; See all
+  unfolds it one age at a time from 2 months to 5 years. Tap a milestone to tick it off today; tap a ticked one to change the date or untick it.
   Ticks are the household's (the `milestones` table, a row per tick: which milestone, when it was
   seen, which baby), so both phones see them; they go on the doctor report, the CSV and the backup.
-  No judgments: only the CDC's own words, and nothing about what's missing. **Vaccines** lists every
-  vaccine recorded, newest first (name as the record card says it, the day given, the lot number and a
-  note, both optional), with **Add vaccine**; the + sheet adds one too. A plain record: Sprig keeps no
+  No judgments: only the CDC's own words, and nothing about what's missing. **Vaccines** lists the two
+  latest, See all every vaccine recorded, newest first (name as the record card says it, the day given, the lot number and a
+  note, both optional), with **Add** on its heading; the + sheet adds one too. A plain record: Sprig keeps no
   schedule and says nothing about what's due. Vaccines are entries of the baby (History's Health; CSV
-  `vaccine`, `lot`). **Details** holds the name, birth date, due date (optional) and sex, and
-  **Babies** the household's babies.
+  `vaccine`, `lot`). At the foot, **Babies**, the
+  household's babies as a row of faces (the one shown is ringed; tap one and the page becomes theirs, **Add** unfolds
+  a name field, **Remove** is under the row on that baby's page).
 - **Reminders** (in the menu): **one-off reminders** (what for, and when) are the household's: set
   on either phone, they're in the shared log (the `reminders` table), go off on every phone in the
   household, and show under Today's To do from 12 h before until an hour after, with **Done** to

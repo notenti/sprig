@@ -717,6 +717,7 @@ export function Stat({
   onPress,
   hint,
   sub,
+  selected,
 }: {
   value: string;
   n?: number;
@@ -727,6 +728,8 @@ export function Stat({
   hint?: string;
   /** A line under the figure that qualifies it (History's spread, a share, when): secondary, one line. */
   sub?: string;
+  /** A tile that opens something under its row is ringed in ink while that's open (Baby's Growth). */
+  selected?: boolean;
 }) {
   const c = usePalette();
   const fill = color ? tint(color) : c.wash;
@@ -763,6 +766,7 @@ export function Stat({
     borderRadius: TILE,
     padding: SPACE.inset,
     justifyContent: 'space-between' as const,
+    ...(selected === undefined ? {} : { borderWidth: 2, borderColor: selected ? c.ink : 'transparent' }),
   };
   if (!onPress)
     return (
@@ -782,6 +786,7 @@ export function Stat({
       accessibilityRole="button"
       accessibilityLabel={`${value} ${label.toLowerCase()}`}
       accessibilityHint={hint}
+      accessibilityState={selected === undefined ? undefined : { expanded: selected }}
       style={style}
     >
       {inner}

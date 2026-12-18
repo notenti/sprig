@@ -180,19 +180,22 @@ export function ScreenHeader({
         {/* What's there when the screen opens is simply there; a pill that comes later pops in. */}
         <LayoutAnimationConfig skipEntering>{children}</LayoutAnimationConfig>
       </View>
-      <View style={{ flexDirection: 'row', alignItems: 'center', gap: SPACE.near }}>
-        <Text
-          variant="largeTitle"
-          weight={700}
-          accessibilityRole="header"
-          numberOfLines={1}
-          adjustsFontSizeToFit
-          style={{ flex: 1 }}
-        >
-          {title}
-        </Text>
-        {beside}
-      </View>
+      {/* No title: the page heads itself (a baby's details lead with their face and name). */}
+      {(title !== '' || beside) && (
+        <View style={{ flexDirection: 'row', alignItems: 'center', gap: SPACE.near }}>
+          <Text
+            variant="largeTitle"
+            weight={700}
+            accessibilityRole="header"
+            numberOfLines={1}
+            adjustsFontSizeToFit
+            style={{ flex: 1 }}
+          >
+            {title}
+          </Text>
+          {beside}
+        </View>
+      )}
     </View>
   );
 }

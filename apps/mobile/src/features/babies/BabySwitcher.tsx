@@ -35,7 +35,7 @@ export function BabySwitcher() {
       ]}
       onPressAction={({ nativeEvent }) => {
         const id = nativeEvent.event;
-        if (id === 'manage') router.push('/babies');
+        if (id === 'manage') router.push('/baby');
         else if (id === 'together') chooseTogether();
         else switchBaby(id === 'first' ? null : id);
       }}
