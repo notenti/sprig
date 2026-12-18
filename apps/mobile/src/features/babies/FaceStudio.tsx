@@ -1,7 +1,7 @@
 // Making a baby's face (src/data/face.ts): the face, New face to roll again, and Change face, which unfolds in place
 // (ui skill §9) into the parts, each choice drawn as the baby's own face with that part, so there's nothing to read.
 // Welcome uses it for one baby (`FaceStudio`) and, beside each name, for twins (`FaceChip` and `FacePanel`); Baby ›
-// Details uses `FaceStudio`.
+// Details uses `FaceStudio`, with the baby's name and age as its caption.
 import { useEffect, useRef, useState, type ComponentRef, type ReactNode } from 'react';
 import { ScrollView, View } from 'react-native';
 import Reanimated, { useAnimatedStyle, useSharedValue, withSpring } from 'react-native-reanimated';
@@ -283,6 +283,7 @@ export function FaceStudio({
   onPick,
   onOpenChange,
   size = 120,
+  caption,
 }: {
   face: Face;
   onRoll: () => void;
@@ -290,6 +291,8 @@ export function FaceStudio({
   /** Told when Change face opens or folds the parts (Welcome makes room for them). */
   onOpenChange?: (open: boolean) => void;
   size?: number;
+  /** Between the face and its buttons: who it is (Details puts the name and age there). */
+  caption?: ReactNode;
 }) {
   const [open, setOpenState] = useState(false);
   const setOpen = (v: boolean) => {
@@ -304,6 +307,7 @@ export function FaceStudio({
     <View>
       <View style={{ alignItems: 'center', gap: SPACE.inset }}>
         <PoppingFace face={face} size={size} />
+        {caption}
         <View style={{ flexDirection: 'row', gap: SPACE.near }}>
           <Pill glyph="repeat" title="New face" onPress={roll} hint="Makes another face" />
           <LineButton

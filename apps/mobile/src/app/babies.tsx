@@ -1,17 +1,19 @@
-// The baby's face, name, birth date and sex (shared by the household, used by the growth charts), and the household's
-// other babies: set once, so they live on a settings page of their own, off the Baby page.
+// One baby's page, headed like a card for them: their face, big and alive, with their name (typed straight onto the
+// page) and age under it, and New face and Change face. Then their birth (date, due date, sex: shared by the household,
+// used by the growth charts), then the household's babies as a row of faces to switch between, add to or remove from.
 import { useState } from 'react';
-import { View } from 'react-native';
+import { TextInput, View } from 'react-native';
 import { useBabies } from '../data/babies';
 import { faceSalt, makeFace, withPick } from '../data/face';
+import { age, correctedAge } from '../data/format';
 import { type BabySex } from '../data/schema';
 import { FaceStudio } from '../features/babies/FaceStudio';
 import * as Tracker from '../data/tracker';
 import { BabyList } from '../features/babies/BabyList';
-import { DateTimeField, Row, TextField } from '../features/editor/Form';
+import { DateTimeField, Row } from '../features/editor/Form';
 import { SettingsPage } from '../features/settings/Page';
 import { ButtonLabel, LineButton, Segmented, Section } from '../ui/components';
-import { SPACE } from '../ui/space';
+import { font, Icon, SIZES, Text, usePalette, SPACE } from '../ui/theme';
 
 const WEEK_MS = 7 * 86_400_000;
 /** The latest a due date may be: 20 weeks after the birth, a baby born at 20 weeks. */
@@ -20,51 +22,99 @@ const MAX_EARLY_MS = 20 * WEEK_MS;
 const MAX_LATE_MS = 6 * WEEK_MS;
 
 export default function Babies() {
-  const { current } = useBabies();
+  const { current, babies } = useBabies();
+  const name = current.name.trim();
+  const many = babies.length > 1;
   return (
-    <SettingsPage title="Details" intro="Shared with everyone you share Sprig with.">
+    <SettingsPage title="">
+      {/* Keyed by baby: switching below shows the other one's card, not this one's half-typed name. */}
+      <Card key={current.id ?? 'first'} />
+      <Birth key={`birth-${current.id ?? 'first'}`} />
       <Section
-        title={current.name || 'This baby'}
-        footer="Birth date and sex place the growth charts on the WHO curves. For a baby born early, the due date shows a corrected age on Baby."
+        title="Babies"
+        sub={many ? `${name || 'This one'} on this phone` : `Just ${name || 'one'} for now`}
+        footer={
+          many
+            ? 'Each baby’s feeds, diapers and sleep are kept apart. Today’s title switches between them, and twins born the same day show together.'
+            : undefined
+        }
       >
-        <Details key={current.id ?? 'first'} />
-      </Section>
-      <Section title="Babies">
         <BabyList />
       </Section>
+      <Text variant="footnote" tone="secondary" style={{ paddingTop: SPACE.group }}>
+        {name ? `${name}’s face, name and birth are` : 'These are'} shared with everyone you share Sprig with.
+      </Text>
     </SettingsPage>
   );
 }
 
-function Details() {
+/** The face, with the name and age as its caption, and New face and Change face. */
+function Card() {
+  const c = usePalette();
+  const { current } = useBabies();
+  const { birth, due, id } = current;
+  const [draft, setDraft] = useState(current.name);
+  const years = birth != null ? age(birth) : null;
+  const corrected = correctedAge(birth, due);
+  const line = [years, corrected].filter(Boolean).join(' · ') || 'Add a birth date below to see their age';
+  return (
+    <View style={{ paddingTop: SPACE.near, paddingBottom: SPACE.inset }}>
+      <FaceStudio
+        size={152}
+        face={current.face}
+        onRoll={() =>
+          // Another face, keeping what makes it theirs: skin and hair color.
+          Tracker.setBaby(
+            { face: makeFace(faceSalt(), { skin: current.face.skin, hairColor: current.face.hairColor }) },
+            id,
+          )
+        }
+        onPick={(part, value) =>
+          Tracker.setBaby({ face: { ...current.face, ...withPick(current.face, {}, part, value) } }, id)
+        }
+        caption={
+          <View style={{ alignItems: 'center', gap: SPACE.part, alignSelf: 'stretch' }}>
+            {/* The name is the page's title, and typing on it renames them; the pencil says it can be. */}
+            <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: SPACE.near }}>
+              <TextInput
+                value={draft}
+                onChangeText={setDraft}
+                onEndEditing={() => Tracker.setBaby({ name: draft.trim() }, id)}
+                placeholder="Name"
+                placeholderTextColor={c.tertiary}
+                accessibilityLabel="Baby's name"
+                accessibilityRole="header"
+                autoCapitalize="words"
+                returnKeyType="done"
+                maxFontSizeMultiplier={1.4}
+                style={[
+                  font(SIZES.largeTitle, 700),
+                  { color: c.ink, textAlign: 'center', flexShrink: 1, minWidth: 120 },
+                ]}
+              />
+              <Icon name="edit" color={c.tertiary} />
+            </View>
+            <Text variant="subheadline" tone="secondary" figures style={{ textAlign: 'center' }}>
+              {line}
+            </Text>
+          </View>
+        }
+      />
+    </View>
+  );
+}
+
+/** When they were born, against when they were due, and their sex: what places them on the growth charts. */
+function Birth() {
   const { current } = useBabies();
   const { name, birth, due, sex, id } = current;
-  const [draft, setDraft] = useState(name);
+  const who = name.trim() || 'the baby';
   return (
-    <View>
-      <View style={{ paddingBottom: SPACE.group }}>
-        <FaceStudio
-          face={current.face}
-          onRoll={() =>
-            // Another face, keeping what makes it theirs: skin and hair color.
-            Tracker.setBaby(
-              { face: makeFace(faceSalt(), { skin: current.face.skin, hairColor: current.face.hairColor }) },
-              id,
-            )
-          }
-          onPick={(part, value) =>
-            Tracker.setBaby({ face: { ...current.face, ...withPick(current.face, {}, part, value) } }, id)
-          }
-        />
-      </View>
-      <TextField
-        value={draft}
-        onChangeText={setDraft}
-        onEndEditing={() => Tracker.setBaby({ name: draft.trim() }, id)}
-        placeholder="Name"
-        accessibilityLabel="Baby's name"
-        autoCapitalize="words"
-      />
+    <Section
+      title="Birth"
+      sub={birth != null ? `Born on a ${new Date(birth).toLocaleDateString([], { weekday: 'long' })}` : 'Not set yet'}
+      footer={`Birth date and sex place ${who} on the WHO growth curves. For a baby born early, the due date shows a corrected age.`}
+    >
       <Row label="Born">
         {birth != null ? (
           <DateTimeField value={birth} onChange={(t) => Tracker.setBaby({ birthDate: t }, id)} />
@@ -114,7 +164,7 @@ function Details() {
           ]}
         />
       </View>
-    </View>
+    </Section>
   );
 }
 
