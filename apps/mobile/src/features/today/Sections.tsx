@@ -1,5 +1,5 @@
 // How long since the last feed and the last diaper, for Today's Feed and Diaper headings.
-import { clock, sinceFigure, since, time } from '../../data/format';
+import { sinceFigure, since, time } from '../../data/format';
 import { runs, sideName, sideSeconds } from '../../data/model';
 import type { DiaperEntry, EventEntry, FeedEntry } from '../../data/schema';
 import { volume } from '../../data/units';
@@ -27,7 +27,9 @@ export function feedSince(p: {
   // Nursing: how long it has gone so far, both sides as their tiles show them, paused time left out.
   if (p.running?.kind === 'feed') {
     const sec = Math.floor(sideSeconds(p.running, 'left', now)) + Math.floor(sideSeconds(p.running, 'right', now));
-    return { since: { value: clock(sec), n: sec * 1000, word: 'so far' }, line: `Started ${time(p.running.at)}` };
+    // Like the other headings ("12m", "1h 4m"), with seconds only in the first minute so it doesn't tick all feed.
+    const value = sec < 60 ? `${sec}s` : since(now - sec * 1000, now);
+    return { since: { value, n: sec * 1000, word: 'so far' }, line: `Started ${time(p.running.at)}` };
   }
   if (p.running) return { since: null, line: `Started ${time(p.running.at)}` };
   const bottle = p.lastBottle;
