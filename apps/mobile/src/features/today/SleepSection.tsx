@@ -33,8 +33,9 @@ const NIGHT_WAKING_MS = 4 * 3600_000;
 /** How far back to look for tonight's bedtime. */
 const TONIGHT_MS = 12 * 3600_000;
 
-/** How long a just-ended sleep keeps its Keep sleeping tile: as long as Feed's Keep feeding. */
-export const KEEP_SLEEPING_MS = 8000;
+/** How long a just-ended sleep keeps its Keep sleeping tile: 5 minutes, long enough for a baby who stirred and settled
+ *  again (Feed's Keep feeding is only seconds: a feed ended by mistake is noticed at once). */
+export const KEEP_SLEEPING_MS = 5 * 60_000;
 
 type Props = {
   log: Entry[];
@@ -66,7 +67,7 @@ export function SleepSection(p: Props) {
   // Asleep, or just woken: the row is the clock and, where Feed has Done, Woke up (then Keep sleeping).
   const side = !!p.running || !!endedSleep;
   const s = sleepState(p.log, now);
-  // Keep sleeping's ring unwinds over the same wait as Feed's Keep feeding, then the row goes back to Start nap.
+  // Keep sleeping's ring unwinds over its 5 minutes, then the row goes back to Start nap.
   const keepLeft = useCountdown(KEEP_SLEEPING_MS, !!endedSleep);
   const reduce = useReduceMotion();
 

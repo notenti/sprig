@@ -83,7 +83,7 @@ export default function Today() {
     setTimeout(() => setEnding((x) => x.filter((i) => i !== id)), ENDED_MS + FOLD_AWAY_MS + 100);
   };
   // A sleep just ended (Woke up, or a feed, a bottle, a diaper or tummy time): Sleep's heading says how long, with Keep
-  // sleeping, for as long as Feed's Keep feeding (KEEP_SLEEPING_MS).
+  // sleeping, for 5 minutes (KEEP_SLEEPING_MS).
   const [woke, setWoke] = useState<Tracker.Woke | null>(null);
   useEffect(() => Tracker.onWoke(setWoke), []);
   useEffect(() => {
