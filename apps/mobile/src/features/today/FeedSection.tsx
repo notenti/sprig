@@ -25,12 +25,9 @@ import {
   nextStartSide,
   other,
   runningSide,
-  runs,
   sideName,
   sideSeconds,
-  totalSeconds,
 } from '../../data/model';
-import { volume } from '../../data/units';
 import { useSettings, type Feeding } from '../../data/settings';
 import type { EventEntry, FeedEntry, Side } from '../../data/schema';
 import { useTip } from '../../data/tips';
@@ -53,6 +50,7 @@ import {
   SPACE,
 } from '../../ui/theme';
 import type { Palette } from '../../ui/palette';
+import { feedSince } from './Sections';
 import { TimerFace } from './TimerFace';
 import { EarlierPanel, StartedRuler, type Pick } from './Unfolds';
 import { Box, FoldGlyph, JoinedTo, Roll, UnderPanel, useHold, useLinger, type Surface } from '../../ui/unfold';
@@ -62,12 +60,22 @@ type Props = {
   lastFeed: FeedEntry | undefined;
   lastBottle: EventEntry | undefined;
   runningBottle: EventEntry | undefined;
+  /** When the next feed is due, while this phone's feed reminder is on. */
+  dueAt: number | null;
 };
 
 /** The Feed heading, with Done and Discard on its row while nursing, over the feed block. */
 export function FeedSection(p: Props) {
   // Once, after a feed's start was moved back in the editor: how holding does it.
   const tip = useTip('feed');
+  const now = useNow(30_000);
+  const since = feedSince({
+    lastFeed: p.lastFeed,
+    lastBottle: p.lastBottle,
+    running: p.feed ?? p.runningBottle,
+    dueAt: p.dueAt,
+    now,
+  });
   // The feed just finished here with Done: for a few seconds Done's place holds the side up next, to swap.
   const [picking, setPicking] = useState<string | null>(null);
   if (picking && (p.feed || p.lastFeed?.id !== picking)) setPicking(null);
@@ -84,7 +92,7 @@ export function FeedSection(p: Props) {
       ]);
     return (
       <View>
-        <SectionHead title="Feed" inline>
+        <SectionHead title="Feed" sub={since.line} since={null} inline>
           <RunningActions
             onDone={() => router.push({ pathname: '/event', params: { id: bottle.id } })}
             doneHint="Stops the timer and asks how much was fed"
@@ -96,8 +104,7 @@ export function FeedSection(p: Props) {
       </View>
     );
   }
-  // The since strip says when the last feed was; the heading says what it was (while one runs, Done takes its place).
-  const sub = lastFeedLine(p.lastFeed, p.lastBottle);
+  // How long since the last feed, and when and what it was (while one runs, Done takes the figure's place).
   const discard = () =>
     Alert.alert('Discard this feed?', undefined, [
       {
@@ -110,7 +117,13 @@ export function FeedSection(p: Props) {
   return (
     <View>
       {/* A feed just finished, here or on the other phone: the check lands in front of "Last fed at". */}
-      <SectionHead title="Feed" sub={tip.line ?? sub} saved={p.lastFeed?.id ?? null} inline>
+      <SectionHead
+        title="Feed"
+        sub={tip.line ?? since.line}
+        since={tip.line ? undefined : since.since}
+        saved={p.lastFeed?.id ?? null}
+        inline
+      >
         {p.feed && (
           <RunningActions
             onDone={() => {
@@ -129,16 +142,6 @@ export function FeedSection(p: Props) {
       <FeedBlock feed={p.feed} lastFeed={p.lastFeed} onHeld={tip.hide} />
     </View>
   );
-}
-
-/** What the last feed was, for the heading: "Last one 18m, left then right", "Last one a 90 mL bottle". */
-export function lastFeedLine(feed: FeedEntry | undefined, bottle: EventEntry | undefined, now = Date.now()) {
-  if (bottle && bottle.at > (feed?.at ?? 0))
-    return bottle.amountML !== null ? `Last one a ${volume(bottle.amountML)} bottle` : 'Last one a bottle';
-  if (!feed) return 'No feeds yet';
-  const sides = runs(feed, now).map((r) => sideName(r.side).toLowerCase());
-  const where = sides.length === 1 ? `${sides[0]} only` : sides.join(' then ');
-  return `Last one ${duration(totalSeconds(feed, now))}, ${where}`;
 }
 
 /** Done and Discard, on the Feed heading's row while a feed (nursing or a bottle) is running. */

@@ -163,7 +163,7 @@ export type TextVariant = keyof typeof SIZES;
 
 /**
  * How far the phone's text size may grow a style. Body text goes to 1.6× (about Accessibility Large); titles
- * less, as they start big: past that the tiles, the since strip and the rows can't hold a word on a line.
+ * less, as they start big: past that the tiles, the headings' figures and the rows can't hold a word on a line.
  */
 export function maxScale(size: number): number {
   return size >= 28 ? 1.3 : size >= 20 ? 1.45 : 1.6;

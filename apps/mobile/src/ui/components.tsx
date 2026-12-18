@@ -7,6 +7,7 @@ import { pressedSolid, tint } from './palette';
 import { time as timeOf } from '../data/format';
 import { CORNER, Icon, solid, Text, usePalette, useReduceMotion, type Glyph, type GlyphFit, SPACE } from './theme';
 import { SPRINGS } from './physics';
+import { Rolling } from './rolling';
 import { Press } from './press';
 import type { Surface } from './unfold';
 import { haptic } from './haptics';
@@ -124,6 +125,7 @@ export function SectionHead({
   sub,
   saved,
   inline,
+  since,
   children,
 }: {
   title: string;
@@ -134,8 +136,59 @@ export function SectionHead({
    * what's worth knowing next down the right. The section's own controls, when it has them, take the status's place.
    */
   inline?: boolean;
+  /**
+   * Inline only: how long since the section's last one, as a figure at the right of the heading ("1h 32m ago", "2h 43m
+   * awake"), and `sub` as a short line under the title, so the time of the last one is there at a glance ("8:49 AM ·
+   * left then right"). Controls take the figure's place; the line stays. `null`: no figure (nothing logged yet, or one
+   * running). Title and line together are as tall as a control, so nothing under the heading moves between states.
+   */
+  since?: { value: string; n: number; word: string } | null;
   children?: ReactNode;
 }) {
+  if (inline && since !== undefined) {
+    const controls = Children.toArray(children).length > 0;
+    return (
+      <View
+        style={{
+          flexDirection: 'row',
+          alignItems: 'center',
+          gap: SPACE.group,
+          minHeight: 44,
+          marginBottom: SPACE.inset,
+        }}
+      >
+        <View style={{ flex: 1, minWidth: 0 }}>
+          <Text variant="title3" weight={700} accessibilityRole="header" numberOfLines={1}>
+            {title}
+          </Text>
+          {sub && (
+            <Swap value={sub}>
+              {(l) => (
+                <Text variant="footnote" tone="secondary" figures numberOfLines={1}>
+                  {l}
+                </Text>
+              )}
+            </Swap>
+          )}
+        </View>
+        {controls
+          ? children
+          : since && (
+              <View
+                style={{ flexDirection: 'row', alignItems: 'center', gap: SPACE.part }}
+                accessible
+                accessibilityLabel={`${since.value} ${since.word}`}
+              >
+                <SavedMark saved={saved ?? null} />
+                <Rolling value={since.value} n={since.n} ticking size={22} weight={600} figures />
+                <Text variant="subheadline" tone="secondary">
+                  {since.word}
+                </Text>
+              </View>
+            )}
+      </View>
+    );
+  }
   if (inline)
     return (
       <View
