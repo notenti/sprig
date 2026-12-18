@@ -10,18 +10,20 @@
 import { useState } from 'react';
 import { Alert, Pressable, View } from 'react-native';
 import { interpolateColor, useAnimatedStyle, useSharedValue } from 'react-native-reanimated';
-import { clock, duration, sinceFigure, time } from '../../data/format';
+import { clock, duration, since, sinceFigure, time } from '../../data/format';
 import { elapsed } from '../../data/model';
 import type { Entry, EventEntry } from '../../data/schema';
-import { resettlesLine, sleepName, placeTitle } from '../../data/describe';
+import { resettlesLine, placeTitle } from '../../data/describe';
 import { isNight, isNightSleep, lastWake, nextNap, typicalDay, clockTime, isSleep, lastSleep } from '../../data/sleep';
 import * as Tracker from '../../data/tracker';
 import { ButtonLabel, LineButton, SectionHead, TrashButton, useNow } from '../../ui/components';
 import { haptic } from '../../ui/haptics';
-import { tint } from '../../ui/palette';
+import { over, pressedSolid, tint } from '../../ui/palette';
+import { CountdownRing, useCountdown } from '../../ui/countdown';
+import { Press } from '../../ui/press';
 import { BELT_GAP, beltWidths } from '../../ui/belt';
 import { Box, FoldGlyph, JoinedTo, Roll, UnderPanel, useHold, useLinger } from '../../ui/unfold';
-import { Icon, solid, Text, TILE, TILE_H, usePalette, SPACE } from '../../ui/theme';
+import { Icon, solid, Text, TILE, TILE_H, usePalette, useReduceMotion, SPACE } from '../../ui/theme';
 import type { Since } from './Sections';
 import { EarlierPanel, TimerUnfold } from './Unfolds';
 
@@ -31,10 +33,13 @@ const NIGHT_WAKING_MS = 4 * 3600_000;
 /** How far back to look for tonight's bedtime. */
 const TONIGHT_MS = 12 * 3600_000;
 
+/** How long a just-ended sleep keeps its Keep sleeping tile: as long as Feed's Keep feeding. */
+export const KEEP_SLEEPING_MS = 8000;
+
 type Props = {
   log: Entry[];
   running: EventEntry | undefined;
-  /** A sleep that just ended (Woke up here, or a feed or diaper ended it): the heading says how long, with Keep sleeping. */
+  /** A sleep that just ended (Woke up here, or a feed or diaper ended it): its clock stops in the row, with Keep sleeping. */
   woke: Tracker.Woke | null;
   onKeepSleeping: () => void;
   /** Woke up was tapped here. */
@@ -61,6 +66,9 @@ export function SleepSection(p: Props) {
   // Asleep, or just woken: the row is the clock and, where Feed has Done, Woke up (then Keep sleeping).
   const side = !!p.running || !!endedSleep;
   const s = sleepState(p.log, now);
+  // Keep sleeping's ring unwinds over the same wait as Feed's Keep feeding, then the row goes back to Start nap.
+  const keepLeft = useCountdown(KEEP_SLEEPING_MS, !!endedSleep);
+  const reduce = useReduceMotion();
 
   const woke = () => {
     if (!p.running) return;
@@ -70,15 +78,22 @@ export function SleepSection(p: Props) {
     p.onWoke({ id: p.running.id, at });
   };
 
+  // Asleep: the time so far, as Feed's heading has it while nursing, with Discard (or Undo, just after a resume)
+  // beside it, so the two sections' figures and trash line up. Just woken: the plain heading; the frozen clock in the
+  // row says how long it was.
+  const asleepSec = p.running ? Math.max(0, Math.floor(elapsed(p.running, now))) : 0;
   const heading = p.running ? (
     <SectionHead
       title={isNightSleep(p.running) ? 'Night sleep' : 'Napping'}
       sub={asleepLine(p.running.at, lastWake(p.log))}
-      since={null}
-      inline
-    >
-      <View style={{ flexDirection: 'row', gap: SPACE.near }}>
-        {p.resumed && (
+      since={{
+        // Seconds only in the first minute, as Feed's, so it doesn't tick all nap.
+        value: asleepSec < 60 ? `${asleepSec}s` : since(now - asleepSec * 1000, now),
+        n: asleepSec * 1000,
+        word: 'asleep',
+      }}
+      beside={
+        p.resumed ? (
           <LineButton
             style={{ height: 44, paddingVertical: 0, paddingHorizontal: SPACE.group, borderRadius: 10 }}
             onPress={() => {
@@ -89,8 +104,7 @@ export function SleepSection(p: Props) {
           >
             <ButtonLabel title="Undo" />
           </LineButton>
-        )}
-        {!p.resumed && (
+        ) : (
           <TrashButton
             label="Discard sleep"
             onPress={() => {
@@ -102,14 +116,8 @@ export function SleepSection(p: Props) {
               ]);
             }}
           />
-        )}
-      </View>
-    </SectionHead>
-  ) : ended && ended.kind === 'sleep' ? (
-    <SectionHead
-      title={`${sleepName(ended)} · ${duration((ended.durationSeconds ?? 0) || elapsed(ended, now))}`}
-      sub={s.line}
-      since={null}
+        )
+      }
       inline
     />
   ) : (
@@ -271,7 +279,9 @@ export function SleepSection(p: Props) {
         </View>
         {side && (
           // Where Feed has Done: Woke up while asleep, then for a few seconds Keep sleeping, for a tap by mistake.
-          <Pressable
+          <Press
+            give="scale"
+            fill={{ rest: solid(c, c.ink).fill, pressed: pressedSolid(c, c.ink) }}
             onPress={() => {
               if (p.running) return woke();
               haptic.undo();
@@ -284,18 +294,24 @@ export function SleepSection(p: Props) {
                 ? `Ends the sleep, started ${time(p.running.at)}`
                 : 'Baby is still asleep: the sleep keeps going'
             }
-            style={({ pressed }) => ({
+            style={{
               width: row - clockW - BELT_GAP,
               height: TILE_H,
               borderRadius: TILE,
-              backgroundColor: solid(c, c.ink).fill,
               alignItems: 'center',
               justifyContent: 'center',
               gap: SPACE.part,
-              opacity: pressed ? 0.85 : 1,
-            })}
+            }}
           >
-            <Icon name={p.running ? 'check' : 'sleep'} role="solo" text="subheadline" color={solid(c, c.ink).ink} />
+            {p.running || reduce ? (
+              <Icon name={p.running ? 'check' : 'sleep'} role="solo" text="subheadline" color={solid(c, c.ink).ink} />
+            ) : (
+              <CountdownRing
+                left={keepLeft}
+                ink={solid(c, c.ink).ink}
+                track={over(solid(c, c.ink).ink, 0.3, solid(c, c.ink).fill)}
+              />
+            )}
             <Text
               variant="subheadline"
               weight={600}
@@ -306,7 +322,7 @@ export function SleepSection(p: Props) {
             >
               {p.running ? 'Woke up' : 'Keep sleeping'}
             </Text>
-          </Pressable>
+          </Press>
         )}
       </View>
       <UnderPanel

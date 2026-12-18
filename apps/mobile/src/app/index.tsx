@@ -33,7 +33,7 @@ import { AwayNote } from '../features/today/AwayNote';
 import { SyncNote } from '../features/today/SyncNote';
 import { StaleTimerNote } from '../features/today/StaleTimerNote';
 import { ToiletSection } from '../features/today/ToiletSection';
-import { SleepSection } from '../features/today/SleepSection';
+import { KEEP_SLEEPING_MS, SleepSection } from '../features/today/SleepSection';
 import { Shortcuts } from '../features/today/Shortcuts';
 import { RunningTimer, SoFar, ToDo, WOKE_UNDO_MS } from '../features/today/Upcoming';
 import * as Tracker from '../data/tracker';
@@ -83,8 +83,7 @@ export default function Today() {
     setTimeout(() => setEnding((x) => x.filter((i) => i !== id)), ENDED_MS + FOLD_AWAY_MS + 100);
   };
   // A sleep just ended (Woke up, or a feed, a bottle, a diaper or tummy time): Sleep's heading says how long, with Keep
-  // sleeping, for 10 seconds: long enough to notice a sleep ended by a feed or diaper.
-  const KEEP_SLEEPING_MS = 10_000;
+  // sleeping, for as long as Feed's Keep feeding (KEEP_SLEEPING_MS).
   const [woke, setWoke] = useState<Tracker.Woke | null>(null);
   useEffect(() => Tracker.onWoke(setWoke), []);
   useEffect(() => {

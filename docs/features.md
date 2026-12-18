@@ -29,7 +29,8 @@ The full tour of what Sprig does, screen by screen. The [README](../README.md) h
   figure's place and the line says when it began ("Started 10:26 AM"). Diaper's figure counts any change; its line
   says which and how long since the other ("9:33 AM · pee and poop", "9:33 AM · pee, poop 5h ago"), and while potty
   training the figure is since the last pee ("in the potty", "accident", "diaper"). Sleep's figure is how long the
-  baby has been awake, its line what's next; while a sleep runs, Woke up takes the figure's place and the line says
+  baby has been awake, its line what's next; while a sleep runs, the figure is the time asleep so far ("42s", then "26m asleep", seconds
+  only in the first minute, as Feed's), with the trash beside it where Feed's sits, and the line says
   how long the baby was awake before it ("After 2h 10m awake"). Title and line are as tall as a button, so starting or
   ending something moves nothing below. **Sleep** knows whether the
   next sleep is a nap or the night: its big tile is **Start nap** by day, **Bedtime** from 7 PM and **Back to sleep**
@@ -47,7 +48,7 @@ The full tour of what Sprig does, screen by screen. The [README](../README.md) h
   long when the sleep is opened, and in its editor under During this sleep, where one can be added (the sleep's last 10
   minutes, then moved), retimed, changed or removed; the CSV export has a `sleep_resettle` row for each, what helped in
   `activity`. A sleep counts as a nap or night by when it began (in the household's night, 7 PM to 6 AM unless changed in Settings › Day and night, which both phones share); its sheet's **Nap or night**
-  marks it otherwise, and History's night sleep and naps follow the mark. Just after it ends, the heading says how long ("Nap · 1h 12m") and the row stays with Keep sleeping for 10 seconds. **Feed** holds both kinds of feeding: nursing, where each feed starts
+  marks it otherwise, and History's night sleep and naps follow the mark. Just after it ends, the row's clock stops at how long it was ("1:04", "12:11 PM to 12:12 PM") and Woke up becomes Keep sleeping, with a ring that unwinds over 8 seconds, as Feed's Keep feeding. **Feed** holds both kinds of feeding: nursing, where each feed starts
   on the side the last one finished on, or on the other side when the last feed used only one
   (a big Start button for that side, "Where you left off" or "Only left last time",
   and a smaller ▶ for the other, which asks before starting off-turn; each side keeps its place, Left
@@ -115,8 +116,8 @@ The full tour of what Sprig does, screen by screen. The [README](../README.md) h
   Touch and hold the card to change when it started (the time ruler, up to an hour back): it unfolds in place, while
   Stop rolls to Done, which folds it back. Tapping Stop saves it at once; the card stays a moment, saying how long it
   was, then folds away. Starting something the baby is awake for (a feed or bottle, a
-  diaper or the potty from Today or a widget, tummy time) ends a running sleep then; Sleep's heading says how long it
-  was with Keep sleeping for 10 seconds, which sets the sleep going again. Entries saved from an editor, pumping,
+  diaper or the potty from Today or a widget, tummy time) ends a running sleep then; Sleep's row shows how long it
+  was with Keep sleeping for 8 seconds, which sets the sleep going again. Entries saved from an editor, pumping,
   medicine and the rest leave it running. A start more than an hour back, or a note, goes in the editor
   once it has ended (tap its row). A sleep stopped by mistake goes on again: touch and hold its row in Today so far
   (or open the row and tap Keep sleeping) and it's running in Sleep again, from when it started, so the time
