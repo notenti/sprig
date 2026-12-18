@@ -30,20 +30,9 @@ export default function Babies() {
       {/* Keyed by baby: switching below shows the other one's card, not this one's half-typed name. */}
       <Card key={current.id ?? 'first'} />
       <Birth key={`birth-${current.id ?? 'first'}`} />
-      <Section
-        title="Babies"
-        sub={many ? `${name || 'This one'} on this phone` : `Just ${name || 'one'} for now`}
-        footer={
-          many
-            ? 'Each baby’s feeds, diapers and sleep are kept apart. Today’s title switches between them, and twins born the same day show together.'
-            : undefined
-        }
-      >
+      <Section title="Babies" sub={many ? `${name || 'This one'} on this phone` : `Just ${name || 'one'} for now`}>
         <BabyList />
       </Section>
-      <Text variant="footnote" tone="secondary" style={{ paddingTop: SPACE.group }}>
-        {name ? `${name}’s face, name and birth are` : 'These are'} shared with everyone you share Sprig with.
-      </Text>
     </SettingsPage>
   );
 }
@@ -56,7 +45,8 @@ function Card() {
   const [draft, setDraft] = useState(current.name);
   const years = birth != null ? age(birth) : null;
   const corrected = correctedAge(birth, due);
-  const line = [years, corrected].filter(Boolean).join(' · ') || 'Add a birth date below to see their age';
+  // Without a birth date there's no age to show; Birth below says it isn't set.
+  const line = [years, corrected].filter(Boolean).join(' · ');
   return (
     <View style={{ paddingTop: SPACE.near, paddingBottom: SPACE.inset }}>
       <FaceStudio
@@ -89,14 +79,16 @@ function Card() {
                 maxFontSizeMultiplier={1.4}
                 style={[
                   font(SIZES.largeTitle, 700),
-                  { color: c.ink, textAlign: 'center', flexShrink: 1, minWidth: 120 },
+                  { color: c.ink, textAlign: 'center', flexShrink: 1, minWidth: draft ? undefined : 120 },
                 ]}
               />
               <Icon name="edit" color={c.tertiary} />
             </View>
-            <Text variant="subheadline" tone="secondary" figures style={{ textAlign: 'center' }}>
-              {line}
-            </Text>
+            {line !== '' && (
+              <Text variant="subheadline" tone="secondary" figures style={{ textAlign: 'center' }}>
+                {line}
+              </Text>
+            )}
           </View>
         }
       />
@@ -113,7 +105,13 @@ function Birth() {
     <Section
       title="Birth"
       sub={birth != null ? `Born on a ${new Date(birth).toLocaleDateString([], { weekday: 'long' })}` : 'Not set yet'}
-      footer={`Birth date and sex place ${who} on the WHO growth curves. For a baby born early, the due date shows a corrected age.`}
+      footer={[
+        `Birth date and sex place ${who} on the WHO growth curves.`,
+        birth != null && 'For a baby born early, the due date shows a corrected age.',
+        'Shared with everyone you share Sprig with.',
+      ]
+        .filter(Boolean)
+        .join(' ')}
     >
       <Row label="Born">
         {birth != null ? (

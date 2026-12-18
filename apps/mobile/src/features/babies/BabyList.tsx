@@ -54,7 +54,7 @@ export function BabyList() {
   const currentTitle = babyTitle(current, index);
 
   return (
-    <View style={{ gap: SPACE.group }}>
+    <View>
       <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: SPACE.group, rowGap: SPACE.inset }}>
         {babies.map((b, i) => {
           const shown = b.id === current.id;
@@ -119,7 +119,7 @@ export function BabyList() {
         </Press>
       </View>
       <Unfold open={adding}>
-        <View style={{ gap: SPACE.near, paddingBottom: SPACE.part }}>
+        <View style={{ gap: SPACE.near, paddingTop: SPACE.group }}>
           <TextField
             value={name}
             onChangeText={setName}
@@ -137,15 +137,23 @@ export function BabyList() {
           </Text>
         </View>
       </Unfold>
-      {current.id !== null && babies.length > 1 && !adding && (
-        <LineButton
-          compact
-          style={{ alignSelf: 'flex-start' }}
-          onPress={() => remove(current.id!, currentTitle)}
-          accessibilityHint="Hides this baby on every phone; what was logged stays saved"
-        >
-          <ButtonLabel title={`Remove ${currentTitle}`} glyph="trash" />
-        </LineButton>
+      {babies.length > 1 && !adding && (
+        <View style={{ gap: SPACE.group, paddingTop: SPACE.group }}>
+          <Text variant="footnote" tone="secondary">
+            Each baby’s feeds, diapers and sleep are kept apart. Today’s title switches between them, and twins born the
+            same day show together.
+          </Text>
+          {current.id !== null && (
+            <LineButton
+              compact
+              style={{ alignSelf: 'flex-start' }}
+              onPress={() => remove(current.id!, currentTitle)}
+              accessibilityHint="Hides this baby on every phone; what was logged stays saved"
+            >
+              <ButtonLabel title={`Remove ${currentTitle}`} glyph="trash" />
+            </LineButton>
+          )}
+        </View>
       )}
     </View>
   );

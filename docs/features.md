@@ -299,8 +299,10 @@ The full tour of what Sprig does, screen by screen. The [README](../README.md) h
   vaccine recorded, newest first (name as the record card says it, the day given, the lot number and a
   note, both optional), with **Add vaccine**; the + sheet adds one too. A plain record: Sprig keeps no
   schedule and says nothing about what's due. Vaccines are entries of the baby (History's Health; CSV
-  `vaccine`, `lot`). **Details** holds the name, birth date, due date (optional) and sex, and
-  **Babies** the household's babies.
+  `vaccine`, `lot`). **Details** (the baby's face atop the menu) is a page for the baby: their face, big, with
+  their name typed straight onto it and their age under it, New face and Change face; **Birth** (birth date, due
+  date (optional) and sex); and **Babies**, the household's babies as a row of faces (the one shown is ringed; tap
+  one to show it, **Add** unfolds a name field, **Remove** is on the baby's own page).
 - **Reminders** (in the menu): **one-off reminders** (what for, and when) are the household's: set
   on either phone, they're in the shared log (the `reminders` table), go off on every phone in the
   household, and show under Today's To do from 12 h before until an hour after, with **Done** to
