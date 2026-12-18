@@ -3,7 +3,7 @@
 // keeps its own clock in a tile: tap a side to switch to it, the running one to pause.
 // Starting and finishing a feed move the block from one row of tiles to the other on the belt (FeedBlock).
 import { router } from 'expo-router';
-import { useEffect, useState, type ComponentProps } from 'react';
+import { useEffect, useRef, useState, type ComponentProps } from 'react';
 import { Alert, Pressable, View } from 'react-native';
 import Reanimated, {
   cancelAnimation,
@@ -126,7 +126,7 @@ export function FeedSection(p: Props) {
         title="Feed"
         sub={tip.line ?? since.line}
         since={tip.line ? undefined : since.since}
-        saved={p.lastFeed?.id ?? null}
+        saved={p.feed ? null : (p.lastFeed?.id ?? null)}
         inline
       />
       <FeedBlock
@@ -233,7 +233,9 @@ const activeTiles = (feed: FeedEntry, now: number, kept = false, left?: SharedVa
     { key: 'done', kind: 'done', kept, left },
   ];
 };
-const weightOf = (t: FeedTile) => (t.kind === 'start' || (t.kind === 'bottle' && t.big) ? 2.2 : 1);
+// Done is a little narrower than the sides, which keep room for a clock past ten minutes ("12:34").
+const weightOf = (t: FeedTile) =>
+  t.kind === 'start' || (t.kind === 'bottle' && t.big) ? 2.2 : t.kind === 'done' ? 0.8 : 1;
 
 type Move = { spec: BeltSpec; tiles: FeedTile[]; to: Mode };
 
@@ -263,6 +265,11 @@ function FeedBlock({
   const reduce = useReduceMotion();
   const now = useNow(1000);
   const mode: Mode = feed || keep ? 'active' : 'idle';
+  // When Keep feeding goes, Bottle slides in under the same thumb: a late tap on it does nothing for a moment.
+  const keptUntil = useRef(0);
+  useEffect(() => {
+    if (keep) return () => void (keptUntil.current = Date.now() + 1500);
+  }, [keep]);
   // Under the big Bottle: what the last one was, which its sheet starts from.
   const bottleLine = lastBottleLine(lastBottle);
   // The idle row, held while a feed runs: the block leaves from it and comes back to it.
@@ -392,6 +399,7 @@ function FeedBlock({
       if (keep) Tracker.keepFeeding(keep.id);
       return haptic.undo();
     }
+    if (t.kind === 'bottle' && Date.now() < keptUntil.current) return;
     if (t.kind === 'start') start(t.side);
     else if (t.kind === 'other') startOther();
     else if (t.kind === 'side' || t.kind === 'nurse') start(t.side);
@@ -552,7 +560,7 @@ function SideHalf({ feed, side, surface, pick }: { feed: FeedEntry; side: Side; 
 function tileLook(c: Palette, t: FeedTile): Surface {
   if (t.kind === 'bottle') return t.big ? solid(c, c.heather) : { fill: tint(c.heather), ink: c.heather };
   if (t.kind === 'nurse') return { fill: tint(sideColor(c, t.side)), ink: sideColor(c, t.side) };
-  if (t.kind === 'done') return solid(c, c.ink);
+  if (t.kind === 'done') return { fill: c.wash, ink: c.ink };
   const color = sideColor(c, t.side);
   return t.kind === 'start' || (t.kind === 'side' && t.running) ? solid(c, color) : { fill: tint(color), ink: color };
 }
@@ -635,7 +643,9 @@ function FeedFace({
     gap: SPACE.part,
   };
   if (t.kind === 'done') {
-    const { fill, ink } = solid(c, c.ink);
+    // A wash, as Done on the Lock Screen: beside the solid running side, a second solid block would glare at night.
+    const fill = c.wash;
+    const ink = c.ink;
     return (
       <Box style={[box, { backgroundColor: fill }]}>
         {t.kept && t.left ? (
