@@ -22,15 +22,16 @@ The full tour of what Sprig does, screen by screen. The [README](../README.md) h
   on how to log the first thing.
 - **Today** answers three things: how long since the last feed, the last diaper and the last sleep; what to tap now
   (Feed, Diaper and Sleep); and what's coming up. There's no separate strip of figures: each of Feed, Diaper and Sleep
-  says how it stands on its own title's line, at the right, as a figure ("1h 32m ago", "48m ago", "2h 43m awake",
-  or "up" in the night), with one line under it. Feed's line is when the last feed or bottle was and what it was ("At
-  8:18 AM · 26m, left then right", "At 8:18 AM · a 90 mL bottle"), or, with the feed reminder on, when the next is due;
-  the big side tile says which side to start. While a feed runs, Done takes the figure's place and the line says when
-  it began and how long after the last ("Started 9:48 AM · 1h 30m after last feed"). Diaper's figure counts any
-  change; its line says which and how long since the other ("At 9:02 AM · pee and poop", "Pee at 9:02 AM · poop 5h
-  ago"), and while potty training the figure is since the last pee ("in the potty", "accident", "diaper"). Sleep's
-  figure is how long the baby has been awake, its line what's next; while a sleep runs, Woke up takes the figure's
-  place and the line says how long the baby was awake before it ("Fell asleep after 2h 10m awake"). **Sleep** knows whether the
+  says how it stands on its own heading: a figure at the right ("1h 32m ago", "48m ago", "2h 43m awake", or "up" in the
+  night), and a short line under the title, so the time of the last one is there at a glance. Feed's line is when the
+  last feed or bottle was and what it was ("8:49 AM · left then right", "8:49 AM · 90 mL bottle"), or, with the feed
+  reminder on, when the next is due; the big side tile says which side to start. While a feed runs, Done takes the
+  figure's place and the line says when it began ("Started 10:26 AM"). Diaper's figure counts any change; its line
+  says which and how long since the other ("9:33 AM · pee and poop", "9:33 AM · pee, poop 5h ago"), and while potty
+  training the figure is since the last pee ("in the potty", "accident", "diaper"). Sleep's figure is how long the
+  baby has been awake, its line what's next; while a sleep runs, Woke up takes the figure's place and the line says
+  how long the baby was awake before it ("After 2h 10m awake"). Title and line are as tall as a button, so starting or
+  ending something moves nothing below. **Sleep** knows whether the
   next sleep is a nap or the night: its big tile is **Start nap** by day, **Bedtime** from 7 PM and **Back to sleep**
   within four hours of a night waking (the same nap-or-night rule History uses; the entry is an ordinary sleep), with
   the last sleep under it ("Last nap 1h 12m") when the heading doesn't already say it. Its line is when a nap is likely, from this baby's own wake windows over

@@ -313,12 +313,12 @@ export function sleepState(log: readonly Entry[], now: number) {
   return { start, since, line, sub };
 }
 
-/** Under a running sleep's heading, as a running feed's says how long after the last feed: "Fell asleep after 2h 10m
- * awake", or when, if there's no sleep before it. */
+/** Under a running sleep's title: how long the baby was awake before it ("After 2h 10m awake"), or when it began,
+ * if there's no sleep before it. */
 const asleepLine = (at: number, woke: number | null) =>
   woke !== null && woke < at && at - woke < TONIGHT_MS
-    ? `Fell asleep after ${duration((at - woke) / 1000)} awake`
-    : `Fell asleep at ${time(at)}`;
+    ? `After ${duration((at - woke) / 1000)} awake`
+    : `Since ${time(at)}`;
 
 /** The last sleep in a few words: "Last nap 1h 12m", "Slept 2h 23m last night". */
 const lastLine = (e: EventEntry) =>

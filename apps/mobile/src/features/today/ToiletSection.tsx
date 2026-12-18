@@ -361,7 +361,7 @@ export function ToiletSection(p: {
       <SectionHead
         title={title}
         sub={sub}
-        since={target.kind === 'acts' ? diaper.since : undefined}
+        since={target.kind === 'acts' && !tip.line ? diaper.since : undefined}
         saved={logged?.id ?? null}
         inline
       >

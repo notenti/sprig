@@ -137,43 +137,43 @@ export function SectionHead({
    */
   inline?: boolean;
   /**
-   * Inline only: how long since the section's last one, as a figure on the title's line ("1h 32m ago", "2h 43m
-   * awake"), with `sub` on a line of its own under it. Controls take the figure's place; the line stays. `null`: no
-   * figure (nothing logged yet, or one running), the line under the title's only with controls.
+   * Inline only: how long since the section's last one, as a figure at the right of the heading ("1h 32m ago", "2h 43m
+   * awake"), and `sub` as a short line under the title, so the time of the last one is there at a glance ("8:49 AM ·
+   * left then right"). Controls take the figure's place; the line stays. `null`: no figure (nothing logged yet, or one
+   * running). Title and line together are as tall as a control, so nothing under the heading moves between states.
    */
   since?: { value: string; n: number; word: string } | null;
   children?: ReactNode;
 }) {
-  if (inline) {
+  if (inline && since !== undefined) {
     const controls = Children.toArray(children).length > 0;
-    const line = (small: boolean) =>
-      sub && (
-        <Swap value={sub} fit>
-          {(l) => (
-            // A one-off tip may take two lines; a status takes one.
-            <Text
-              variant={small ? 'footnote' : 'subheadline'}
-              tone="secondary"
-              figures
-              numberOfLines={2}
-              style={{ textAlign: 'right' }}
-            >
-              {l}
-            </Text>
-          )}
-        </Swap>
-      );
-    const under = since !== undefined && (controls || since !== null);
     return (
-      <View style={{ marginBottom: SPACE.inset }}>
-        <View style={{ flexDirection: 'row', alignItems: 'center', gap: SPACE.group, minHeight: 44 }}>
+      <View
+        style={{
+          flexDirection: 'row',
+          alignItems: 'center',
+          gap: SPACE.group,
+          minHeight: 44,
+          marginBottom: SPACE.inset,
+        }}
+      >
+        <View style={{ flex: 1, minWidth: 0 }}>
           <Text variant="title3" weight={700} accessibilityRole="header" numberOfLines={1}>
             {title}
           </Text>
-          <View style={{ flex: 1, flexDirection: 'row', alignItems: 'center', justifyContent: 'flex-end' }}>
-            {controls ? (
-              children
-            ) : since ? (
+          {sub && (
+            <Swap value={sub}>
+              {(l) => (
+                <Text variant="footnote" tone="secondary" figures numberOfLines={1}>
+                  {l}
+                </Text>
+              )}
+            </Swap>
+          )}
+        </View>
+        {controls
+          ? children
+          : since && (
               <View
                 style={{ flexDirection: 'row', alignItems: 'center', gap: SPACE.part }}
                 accessible
@@ -185,33 +185,49 @@ export function SectionHead({
                   {since.word}
                 </Text>
               </View>
-            ) : (
-              sub && (
-                <>
-                  <SavedMark saved={saved ?? null} />
-                  {line(false)}
-                </>
-              )
             )}
-          </View>
-        </View>
-        {under && sub && (
-          // Under a control it keeps clear of it; under a figure (shorter, so already clear) the same space goes below
-          // it instead, so the line belongs to the figure, and starting or ending one moves nothing under the heading.
-          <View
-            style={{
-              flexDirection: 'row',
-              justifyContent: 'flex-end',
-              paddingTop: controls ? SPACE.near : 0,
-              paddingBottom: controls ? 0 : SPACE.near,
-            }}
-          >
-            {line(true)}
-          </View>
-        )}
       </View>
     );
   }
+  if (inline)
+    return (
+      <View
+        style={{
+          flexDirection: 'row',
+          alignItems: 'center',
+          gap: SPACE.group,
+          minHeight: 44,
+          marginBottom: SPACE.inset,
+        }}
+      >
+        <Text variant="title3" weight={700} accessibilityRole="header" numberOfLines={1}>
+          {title}
+        </Text>
+        <View style={{ flex: 1, flexDirection: 'row', alignItems: 'center', justifyContent: 'flex-end' }}>
+          {Children.toArray(children).length > 0
+            ? children
+            : sub && (
+                <>
+                  <SavedMark saved={saved ?? null} />
+                  <Swap value={sub} fit>
+                    {(line) => (
+                      // A one-off tip may take two lines; a status takes one.
+                      <Text
+                        variant="subheadline"
+                        tone="secondary"
+                        figures
+                        numberOfLines={2}
+                        style={{ textAlign: 'right' }}
+                      >
+                        {line}
+                      </Text>
+                    )}
+                  </Swap>
+                </>
+              )}
+        </View>
+      </View>
+    );
   return (
     <View
       style={{

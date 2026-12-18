@@ -117,7 +117,13 @@ export function FeedSection(p: Props) {
   return (
     <View>
       {/* A feed just finished, here or on the other phone: the check lands in front of "Last fed at". */}
-      <SectionHead title="Feed" sub={tip.line ?? since.line} since={since.since} saved={p.lastFeed?.id ?? null} inline>
+      <SectionHead
+        title="Feed"
+        sub={tip.line ?? since.line}
+        since={tip.line ? undefined : since.since}
+        saved={p.lastFeed?.id ?? null}
+        inline
+      >
         {p.feed && (
           <RunningActions
             onDone={() => {
