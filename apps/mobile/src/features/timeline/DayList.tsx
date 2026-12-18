@@ -1,8 +1,9 @@
 // One day as a plain list, grouped by part of the day (night, morning, afternoon, evening): each entry one row with
 // its time, its badge, what it was and, where it helps, when a sleep ended or how long after the last feed it came. Not to
 // scale and with nothing to measure against: what was logged, in order, readable at a glance. Where nothing was logged
-// for half an hour or more, a stretch of rail between the badges says how long (`QuietLine`), taller the longer it was,
-// so the day's pace shows without reading the times. Tap a row to open it in place.
+// for half an hour or more, a stretch of rail between the badges says how long (`QuietLine`), and something that
+// lasted (a sleep, a feed, tummy time) has its badge drawn long, a pill from its start to its end. Both on one scale
+// (`PER_HOUR`), so the day's pace shows without reading the times. Tap a row to open it in place.
 // With `adding` (the + at the top, `AddTray.tsx`), the rows part where a carried chip would land, and a sleep being
 // added sits at its start as a card unfolded to what it needs (`DraftCard.tsx`). When last night has no sleep and
 // the baby has a usual night, a card at the top offers it.
@@ -56,6 +57,12 @@ const INSET = 126;
 const isFeeding = (e: Entry) => isFeed(e) || e.kind === 'bottle';
 /** The shortest stretch with nothing logged that gets its own line: anything shorter is just the next row. */
 const QUIET = 30 * 60_000;
+/** The day's one scale, for stretches of rail and long badges alike: points per hour, up to `LONGEST` hours. */
+const PER_HOUR = 24;
+const LONGEST = 8;
+/** A badge long enough to have its end time beside its foot, under the start (and "Yesterday"). */
+const TALL = 64;
+const BADGE = 36;
 
 /** One line of the list as drawn: an entry's row, or a line the tray adds. */
 type Line =
@@ -308,13 +315,13 @@ export function DayList({
 
 /**
  * A stretch with nothing logged, between two rows: the rail runs down from one badge to the next with how long it was
- * beside it. Taller the longer it was (up to 6 hours), so a busy morning and a long night read differently at a glance.
+ * beside it. On the day's scale (up to `LONGEST` hours), so a busy morning and a long night read differently at a glance.
  */
 function QuietLine({ ms }: { ms: number }) {
   const c = usePalette();
-  const hours = Math.min(ms - QUIET, 6 * HOUR) / HOUR;
-  /* drawn: 32 pt for half an hour, 16 more for each hour after, so 6½ hours is 128 */
-  const height = 32 + 16 * hours;
+  const hours = Math.min(ms / HOUR, LONGEST);
+  /* drawn: on the day's scale, less the two rows' padding it already crosses, and never under 32 */
+  const height = Math.max(2 * SPACE.group, PER_HOUR * hours - 2 * SPACE.inset);
   const words = duration(ms / 1000);
   return (
     <View accessible accessibilityLabel={`Nothing logged for ${words}`} style={{ justifyContent: 'center', height }}>
@@ -324,7 +331,7 @@ function QuietLine({ ms }: { ms: number }) {
           position: 'absolute',
           top: -SPACE.inset,
           bottom: -SPACE.inset,
-          left: INSET - SPACE.inset - 18 - 1,
+          left: INSET - SPACE.inset - BADGE / 2 - 1,
           width: 2,
           borderRadius: 1,
           backgroundColor: c.secondary,
@@ -454,9 +461,15 @@ const DayRow = memo(function DayRow({
   let gap: string | null = null;
   const detail = entryDetail(e, now);
   if (detail) notes.push(detail);
+  // Something that lasted is drawn to scale: a pill from its start to its end (now, while it runs).
+  const lasted = item.hasDuration ? Math.min(item.end - e.at, LONGEST * HOUR) : 0;
+  const length = BADGE + (PER_HOUR * lasted) / HOUR;
+  const tall = length >= TALL;
+  const until = endOf(e);
   if (e.kind === 'sleep' || e.kind === 'tummyTime') {
     if (item.running) notes.push(`Since ${time(e.at)}`);
-    else if (endOf(e) !== null) notes.push(`Until ${time(endOf(e)!)}`);
+    // A long one has its end time at its foot, by the pill, instead.
+    else if (until !== null && !tall) notes.push(`Until ${time(until)}`);
   }
   if (isFeeding(e)) {
     const at = instantOf(e);
@@ -488,31 +501,40 @@ const DayRow = memo(function DayRow({
         zone ? `${zonePlace(zone)} time` : null,
         title,
         ...notes,
+        tall && !item.running && until !== null ? `until ${time(until)}` : null,
         gap && `${gap} after the last feed`,
       ]
         .filter(Boolean)
         .join(', ')}
       style={{
         flexDirection: 'row',
-        alignItems: 'center',
+        // A long badge sets the row's height: the time and words sit at its top, by its glyph.
+        alignItems: tall ? 'flex-start' : 'center',
         paddingVertical: SPACE.inset,
         gap: SPACE.inset,
       }}
       face={
         <>
-          <View style={{ width: 66 }}>
-            <Text variant="subheadline" weight={600} figures numberOfLines={1} adjustsFontSizeToFit>
-              {time(clockAt)}
-            </Text>
-            {under !== '' && (
-              <Text variant="caption" tone="secondary" numberOfLines={2}>
-                {under}
+          <View style={{ width: 66, minHeight: tall ? length : undefined, justifyContent: 'space-between' }}>
+            <View>
+              <Text variant="subheadline" weight={600} figures numberOfLines={1} adjustsFontSizeToFit>
+                {time(clockAt)}
+              </Text>
+              {under !== '' && (
+                <Text variant="caption" tone="secondary" numberOfLines={2}>
+                  {under}
+                </Text>
+              )}
+            </View>
+            {tall && (
+              <Text variant="footnote" tone="secondary" figures numberOfLines={1} adjustsFontSizeToFit>
+                {item.running ? 'Now' : until !== null ? time(until) : ''}
               </Text>
             )}
           </View>
-          <View style={{ borderRadius: 18, backgroundColor: c.paper }}>
-            <AddedBadge fresh={fresh} size={36}>
-              <EntryBadge e={e} size={36} />
+          <View style={{ borderRadius: BADGE / 2, backgroundColor: c.paper }}>
+            <AddedBadge fresh={fresh} size={BADGE}>
+              <EntryBadge e={e} size={BADGE} length={length} />
             </AddedBadge>
           </View>
           <View style={{ flex: 1, gap: SPACE.part }}>
