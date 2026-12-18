@@ -316,18 +316,18 @@ words and Midnight:
 
 Sprig should feel made by one hand. When a screen needs one of these, it uses the shared piece, never a copy of it:
 
-| Need                                 | Use                                                                                                                           |
-| ------------------------------------ | ----------------------------------------------------------------------------------------------------------------------------- |
-| "Are you sure?"                      | `confirm()` (`src/ui/confirm.ts`): "Delete this feed?", an optional line, then Cancel and the action in full ("Delete feed")  |
-| Delete or untick in an editor        | `DeleteButton` (`what`, and `verb` for Untick): trash glyph and words, asks first                                             |
-| A round glyph button (header, sheet) | `RoundButton`: 44 pt, wash; `prominent` for Save                                                                              |
-| A control on a section heading's row | `HeadButton` (Done is `solid`, Undo, Edit) and `TrashButton`; never a hand-styled `LineButton`                                |
-| Taking something back                | Undo for `UNDO_MS` (8 s, `src/ui/countdown.tsx`) with the `CountdownRing` on its button. Keep sleeping is the one longer wait |
-| A list row's lead                    | `GlyphBadge` (44 pt, ink glyph on its badge or wash), title `subheadline` 600, detail `footnote` secondary, `inset` rows      |
-| An on/off switch                     | `Toggle` (Sprig's colors, and it clicks)                                                                                      |
-| A pick in a row of chips             | `Choices` / `ManyChoices` / `Segmented` (each clicks, `haptic.select`)                                                        |
-| A length of time in words            | `duration()`: "10m", "1h 30m", never "10 min", "1 h" or "1½ hr"                                                               |
-| A range                              | `range()`: "8:53 AM – 9:22 AM", "3–5"; spoken labels say "from … to …"                                                        |
+| Need                                 | Use                                                                                                                                                                         |
+| ------------------------------------ | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| "Are you sure?"                      | `confirm()` (`src/ui/confirm.ts`): "Delete this feed?", an optional line, then Cancel and the action in full ("Delete feed")                                                |
+| Delete or untick in an editor        | `DeleteButton` (`what`, and `verb` for Untick): trash glyph and words, asks first                                                                                           |
+| A round glyph button (header, sheet) | `RoundButton`: 44 pt, wash; `prominent` for Save                                                                                                                            |
+| A control on a section heading's row | `HeadButton` (Done is `solid`, Undo, Edit) and `TrashButton`; never a hand-styled `LineButton`                                                                              |
+| Taking something back                | Undo for `UNDO_MS` (8 s, `src/ui/countdown.tsx`) with the `CountdownRing` on its button (not on a half-width Shortcuts tile: no room). Keep sleeping is the one longer wait |
+| A list row's lead                    | `GlyphBadge` (44 pt, ink glyph on its badge or wash), title `subheadline` 600, detail `footnote` secondary, `inset` rows                                                    |
+| An on/off switch                     | `Toggle` (Sprig's colors, and it clicks)                                                                                                                                    |
+| A pick in a row of chips             | `Choices` / `ManyChoices` / `Segmented` (each clicks, `haptic.select`)                                                                                                      |
+| A length of time in words            | `duration()`: "10m", "1h 30m", never "10 min", "1 h" or "1½ hr"                                                                                                             |
+| A range                              | `range()`: "8:53 AM – 9:22 AM", "3–5"; spoken labels say "from … to …"                                                                                                      |
 
 Copy: a sheet's title and the button that opens it say the same, with no article ("Add bag", "Edit bag"); apostrophes
 are curly (’); a button names what it does ("Log pee", "Delete reminder").

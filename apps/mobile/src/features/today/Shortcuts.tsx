@@ -35,7 +35,7 @@ import {
   type ShortcutKind,
 } from '../../data/shortcuts';
 import { Hairline, PillButton, SectionHead, useNow } from '../../ui/components';
-import { Icon, kindColor, solid, Text, TILE, usePalette, useReduceMotion, SPACE } from '../../ui/theme';
+import { Icon, kindColor, solid, Text, TILE, usePalette, SPACE } from '../../ui/theme';
 import { badge } from '../../ui/palette';
 import { shortcutCaption } from './Upcoming';
 import { Press } from '../../ui/press';
@@ -43,7 +43,7 @@ import { Unfold, useLinger } from '../../ui/unfold';
 import { QuickPanel } from './QuickPanel';
 import { isInUse, useMedicines } from '../../data/medicines';
 import * as Tracker from '../../data/tracker';
-import { CountdownRing, UNDO_MS, useCountdown } from '../../ui/countdown';
+import { UNDO_MS } from '../../ui/countdown';
 
 export const SHORTCUTS_TITLE = 'Shortcuts';
 export const TILE_HEIGHT = 64;
@@ -51,7 +51,7 @@ export const GAP = 8;
 /** How long a hold takes, here and in the + sheet. */
 export const HOLD_MS = MS.hold;
 /** Room the Undo pill takes at a tile's right, so the line beside it ends before it. */
-const UNDO_ROOM = 96;
+const UNDO_ROOM = 72;
 
 const slotOf = (i: number, tileW: number) => ({
   x: (i % 2) * (tileW + GAP),
@@ -415,8 +415,6 @@ function Tile(p: {
   setScrollEnabled: (on: boolean) => void;
 }) {
   const c = usePalette();
-  const reduce = useReduceMotion();
-  const undoLeft = useCountdown(UNDO_MS, p.just);
   const { kind, tileW } = p;
   const slot = slotOf(p.slot, tileW);
   const x = useSharedValue(slot.x);
@@ -528,12 +526,10 @@ function Tile(p: {
             justifyContent: 'center',
           }}
         >
-          <View style={{ flexDirection: 'row', alignItems: 'center', gap: SPACE.part }}>
-            {!reduce && <CountdownRing left={undoLeft} ink={c.ink} track={c.hairline} />}
-            <Text variant="footnote" weight={600}>
-              Undo
-            </Text>
-          </View>
+          {/* No ring here: a half-width tile has no room for it beside its name. */}
+          <Text variant="footnote" weight={600}>
+            Undo
+          </Text>
         </Press>
       )}
       {p.editing && (

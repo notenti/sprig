@@ -16,7 +16,7 @@ export default function Medicines() {
   // A course that has run its days is done too, though nobody tapped Finished.
   const inUse = all.filter((m) => isInUse(m));
   const finished = all.filter((m) => !isInUse(m));
-  const whose = babies.length > 1 && current.name ? `${current.name}'s medicines` : 'Your medicines';
+  const whose = babies.length > 1 && current.name ? `${current.name}’s medicines` : 'Your medicines';
 
   return (
     <SettingsPage

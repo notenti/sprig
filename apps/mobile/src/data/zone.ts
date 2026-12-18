@@ -292,7 +292,7 @@ export function zoneNote(log: readonly Entry[], now: number, babyName: string | 
   const there = time(now + ahead);
   return note(
     `baby:${o.zone}`,
-    `${babyName ?? 'The baby'}'s on ${zonePlace(o.zone)} time`,
+    `${babyName ?? 'The baby'}’s on ${zonePlace(o.zone)} time`,
     `${there} there, ${relation(ahead, 'you')}`,
   );
 }

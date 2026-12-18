@@ -162,7 +162,7 @@ The full tour of what Sprig does, screen by screen. The [README](../README.md) h
   chips, one tap each to add (a light tap, and it joins the tiles). **Done** folds the list away. Holding a tile in
   the + sheet adds it too (or takes it off again): its line says "On Shortcuts" for a moment, and a pin marks the
   ones on Today. A tile is one tap: a timer starts (and a running one stops); a bath or something else with its name is
-  logged at once, its line saying "Logged" with **Undo** for 8 seconds (its ring unwinding); a temperature, pumping and (with a
+  logged at once, its line saying "Logged" with **Undo** for 8 seconds; a temperature, pumping and (with a
   medicine in use) a medicine unfold their few fields under the tiles, set to the last ones logged (the temperature
   with − and +, Left and Right for pumping, each medicine in use with its dose as a button), so one more tap logs it,
   and **More** opens the whole sheet; anything else opens its sheet at now. Each phone keeps its own shortcuts, in its settings, not the log.

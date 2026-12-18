@@ -64,7 +64,7 @@ export function plannedReminders(
         id: 'feed',
         at: due.at,
         title: r.feed.lead > 0 ? 'Feed due now' : 'Feed',
-        body: `${duration(due.gap * 60)} since ${who}'s last feed started, at ${time(due.from)}.`,
+        body: `${duration(due.gap * 60)} since ${who}’s last feed started, at ${time(due.from)}.`,
       });
     }
   }
