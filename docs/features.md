@@ -37,7 +37,7 @@ The full tour of what Sprig does, screen by screen. The [README](../README.md) h
   the last sleep under it ("Last nap 1h 12m") when the heading doesn't already say it. Its line is when a nap is likely, from this baby's own wake windows over
   the last week (25th to 75th percentile, once there are four), the usual bedtime, or when tonight's sleep began;
   with too little logged, the last sleep. Touch and hold it to unfold the time ruler and start it a few minutes back, as Feed's sides do. A running
-  sleep lives in the section, as a running feed does: its clock in an outlined tile ("Since 9:58 AM · crib"), Woke up on
+  sleep lives in the section, as a running feed does: its clock in an outlined tile ("Since 9:58 AM · crib"), a trash (asks, then discards it) and Woke up on
   the heading where Feed has Done, and a tap or touch and hold on the clock unfolds (growing out of it, as Feed's halves do) **During this sleep**, when it began, How it's going and
   Where. During this sleep logs a time the baby stirred and was settled back down, once they're down again: tap
   **Resettled**, pick what helped (any of Held, Rocked, Pat or shush, Pacifier, Fed, Moved, On own) and how long it took
@@ -74,7 +74,7 @@ The full tour of what Sprig does, screen by screen. The [README](../README.md) h
   a diaper change, a sit on the potty, or (while training) an accident, each in its own place, with the one
   done last big and solid with when it was. Tap one and the same row becomes what happened: Pee and Poop big
   in their colors, then Both, and Dry for a diaper or Nothing for the potty (an accident is pee, poop or
-  both). Tapping one logs it now, and the row turns back; Cancel on the heading goes back without logging.
+  both). Tapping one logs it now, and the row turns back; the trash on the heading (the same as Feed's and Sleep's) goes back without logging.
   A parent who turns on **Details when logging** (Settings, per phone, off by default: pee amount, poop
   amount, poop color, each its own switch) gets one more step after a diaper's Pee, Poop or Both: the diaper
   is already logged, and the row becomes a lane per detail (Small, Medium, Large in pee's or poop's color;

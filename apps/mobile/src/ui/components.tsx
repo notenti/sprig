@@ -39,6 +39,21 @@ type ButtonKind = { kind: 'line' } | { kind: 'tinted'; colors: string[] } | { ki
  * A flat button: a soft fill (neutral or tinted), or solid (a strong tint at Midnight: `solid`). No shadow. It gives
  * under the finger and its fill deepens, both fading back as it springs up (`Press`).
  */
+/** A section heading's trash: throws away what's running, or what's half done (Feed, Diaper, Sleep), each the same. */
+export function TrashButton({ onPress, label, hint }: { onPress: () => void; label: string; hint?: string }) {
+  const c = usePalette();
+  return (
+    <LineButton
+      style={{ height: 44, width: 44, paddingVertical: 0, borderRadius: 10, alignItems: 'center' }}
+      onPress={onPress}
+      accessibilityLabel={label}
+      accessibilityHint={hint}
+    >
+      <Icon name="trash" role="solo" color={c.ink} />
+    </LineButton>
+  );
+}
+
 export function LineButton({
   style,
   look = { kind: 'line' },

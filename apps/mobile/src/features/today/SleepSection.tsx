@@ -8,7 +8,7 @@
 // it's going and where. Just
 // ended (here, or by a feed or a diaper), the heading says how long for a few seconds, with Keep sleeping.
 import { useState } from 'react';
-import { Pressable, View } from 'react-native';
+import { Alert, Pressable, View } from 'react-native';
 import { interpolateColor, useAnimatedStyle, useSharedValue } from 'react-native-reanimated';
 import { clock, duration, sinceFigure, time } from '../../data/format';
 import { elapsed } from '../../data/model';
@@ -16,7 +16,7 @@ import type { Entry, EventEntry } from '../../data/schema';
 import { resettlesLine, sleepName, placeTitle } from '../../data/describe';
 import { isNight, isNightSleep, lastWake, nextNap, typicalDay, clockTime, isSleep, lastSleep } from '../../data/sleep';
 import * as Tracker from '../../data/tracker';
-import { ButtonLabel, LineButton, SectionHead, useNow } from '../../ui/components';
+import { ButtonLabel, LineButton, SectionHead, TrashButton, useNow } from '../../ui/components';
 import { haptic } from '../../ui/haptics';
 import { tint } from '../../ui/palette';
 import { Box, FoldGlyph, JoinedTo, Roll, UnderPanel, useHold, useLinger } from '../../ui/unfold';
@@ -85,6 +85,19 @@ export function SleepSection(p: Props) {
           >
             <ButtonLabel title="Undo" />
           </LineButton>
+        )}
+        {!p.resumed && (
+          <TrashButton
+            label="Discard sleep"
+            onPress={() => {
+              const id = p.running?.id;
+              if (!id) return;
+              Alert.alert('Discard this sleep?', undefined, [
+                { text: 'Discard sleep', style: 'destructive', onPress: () => Tracker.remove(id) },
+                { text: 'Cancel', style: 'cancel' },
+              ]);
+            }}
+          />
         )}
         <LineButton
           look={{ kind: 'solid', color: c.ink }}
