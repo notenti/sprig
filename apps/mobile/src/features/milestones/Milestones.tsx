@@ -1,5 +1,5 @@
-// Baby's Milestones: the CDC's "Learn the Signs. Act Early." checklist, one age at a time (the age the baby is
-// working toward first). Tap a milestone to tick it off today; tap a ticked one to change its date or untick it.
+// Baby's Milestones: the CDC's "Learn the Signs. Act Early." checklist. Folded, the next few for the age the baby is
+// working toward; See all unfolds the checklist one age at a time. Tap a milestone to tick it off today; tap a ticked one to change its date or untick it.
 import { router } from 'expo-router';
 import { useRef, useState, type ComponentRef } from 'react';
 import { ScrollView, View } from 'react-native';
@@ -8,7 +8,8 @@ import { Press } from '../../ui/press';
 import { AREA_TITLES, CDC_AGES, CDC_MILESTONES, type MilestoneArea } from '../../data/cdcMilestones';
 import { ageFor, useTickedMilestones } from '../../data/milestones';
 import { tickMilestone } from '../../data/tracker';
-import { Hairline, Section } from '../../ui/components';
+import { ButtonLabel, Hairline, LineButton, Section } from '../../ui/components';
+import { Unfold } from '../../ui/unfold';
 import { haptic } from '../../ui/haptics';
 import { Icon, solid, Text, usePalette, useReduceMotion, SPACE } from '../../ui/theme';
 import Reanimated, { withDelay, withSpring, withTiming } from 'react-native-reanimated';
@@ -29,85 +30,128 @@ export function milestoneDay(t: number) {
 
 export function MilestonesSection({ birth, disabled }: { birth: number | null; disabled?: boolean }) {
   const ticked = useTickedMilestones();
+  const [open, setOpen] = useState(false);
   const [months, setMonths] = useState(() => ageFor(birth));
+  const now = ageFor(birth);
   const age = CDC_AGES.find((a) => a.months === months)!;
   const items = CDC_MILESTONES.filter((m) => m.months === months);
   const done = items.filter((m) => ticked.has(m.id)).length;
-  const total = CDC_MILESTONES.filter((m) => ticked.has(m.id)).length;
-  const who = months <= 12 ? 'babies' : 'children';
+  // Folded, the section is the age they're working toward and the next few to watch for.
+  const current = CDC_MILESTONES.filter((m) => m.months === now);
+  const currentAge = CDC_AGES.find((a) => a.months === now)!;
+  const currentDone = current.filter((m) => ticked.has(m.id)).length;
+  // Chosen once, so one ticked here stays (and shows its tick) instead of making way for the next.
+  const [nextIds] = useState(() =>
+    current
+      .filter((m) => !ticked.has(m.id))
+      .slice(0, 3)
+      .map((m) => m.id),
+  );
+  const next = current.filter((m) => nextIds.includes(m.id));
+  const who = (m: number) => (m <= 12 ? 'babies' : 'children');
 
   return (
     <>
-      <Section title="Milestones" sub={total === 0 ? 'None ticked yet' : `${total} ticked`} />
-      <AgeChips selected={months} onChoose={setMonths} />
-      <Text variant="footnote" tone="secondary" figures style={{ paddingBottom: SPACE.part }}>
-        What most {who} do by {age.title} · {done} of {items.length} ticked
-      </Text>
-      {AREAS.map((area) => {
-        const rows = items.filter((m) => m.area === area);
-        return (
-          <View key={area} style={{ paddingTop: SPACE.group }}>
-            <Text
-              variant="footnote"
-              weight={600}
-              tone="secondary"
-              accessibilityRole="header"
-              style={{ paddingBottom: SPACE.part }}
-            >
-              {AREA_TITLES[area]}
-            </Text>
-            {rows.map((m, i) => {
-              const t = ticked.get(m.id);
-              return (
-                <View key={m.id}>
-                  {i > 0 && <Hairline inset={40} />}
-                  <Press
-                    give="fade"
-                    disabled={disabled}
-                    onPress={() => {
-                      if (t)
-                        router.push({
-                          pathname: '/milestone',
-                          params: { id: m.id },
-                        });
-                      else {
-                        haptic.logged();
-                        tickMilestone(m.id);
-                      }
-                    }}
-                    accessibilityRole="checkbox"
-                    accessibilityState={{ checked: !!t }}
-                    accessibilityLabel={t ? `${m.text}, ticked ${milestoneDay(t.at)}` : m.text}
-                    accessibilityHint={t ? 'Change the date or untick it' : 'Ticks it off today'}
-                    style={{
-                      flexDirection: 'row',
-                      alignItems: 'center',
-                      gap: SPACE.inset,
-                      minHeight: 44,
-                      paddingVertical: SPACE.inset,
-                    }}
-                  >
-                    <Mark ticked={t?.at ?? null} />
-                    <Text variant="body" style={{ flex: 1 }}>
-                      {m.text}
-                    </Text>
-                    {t && (
-                      <Text variant="subheadline" tone="secondary" figures>
-                        {milestoneDay(t.at)}
-                      </Text>
-                    )}
-                  </Press>
-                </View>
-              );
-            })}
-          </View>
-        );
-      })}
-      <Text variant="footnote" tone="secondary" style={{ paddingTop: SPACE.group }}>
-        From the CDC’s “Learn the Signs. Act Early.” milestone checklists. Tap one when you see it to note the date.
-        Ticked ones go on the doctor report.
-      </Text>
+      <Section title="Milestones" sub={`${currentDone} of ${current.length} for ${currentAge.title}`} />
+      {!open && (
+        <View>
+          <Text variant="footnote" tone="secondary" style={{ paddingBottom: SPACE.part }}>
+            {next.length > 0 ? `Next to watch for by ${currentAge.title}` : `All of ${currentAge.title}’s are ticked`}
+          </Text>
+          {next.map((m, i) => (
+            <View key={m.id}>
+              {i > 0 && <Hairline inset={40} />}
+              <MilestoneRow id={m.id} text={m.text} disabled={disabled} />
+            </View>
+          ))}
+        </View>
+      )}
+      <Unfold open={open}>
+        <View>
+          <AgeChips selected={months} onChoose={setMonths} />
+          <Text variant="footnote" tone="secondary" figures style={{ paddingBottom: SPACE.part }}>
+            What most {who(months)} do by {age.title} · {done} of {items.length} ticked
+          </Text>
+          {AREAS.map((area) => {
+            const rows = items.filter((m) => m.area === area);
+            return (
+              <View key={area} style={{ paddingTop: SPACE.group }}>
+                <Text
+                  variant="footnote"
+                  weight={600}
+                  tone="secondary"
+                  accessibilityRole="header"
+                  style={{ paddingBottom: SPACE.part }}
+                >
+                  {AREA_TITLES[area]}
+                </Text>
+                {rows.map((m, i) => (
+                  <View key={m.id}>
+                    {i > 0 && <Hairline inset={40} />}
+                    <MilestoneRow id={m.id} text={m.text} disabled={disabled} />
+                  </View>
+                ))}
+              </View>
+            );
+          })}
+          <Text variant="footnote" tone="secondary" style={{ paddingTop: SPACE.group }}>
+            From the CDC’s “Learn the Signs. Act Early.” milestone checklists. Tap one when you see it to note the date.
+            Ticked ones go on the doctor report.
+          </Text>
+        </View>
+      </Unfold>
+      <LineButton
+        compact
+        style={{ alignSelf: 'flex-start', marginTop: SPACE.near }}
+        onPress={() => {
+          haptic.act();
+          if (open) setMonths(now);
+          setOpen(!open);
+        }}
+        accessibilityHint={open ? 'Folds the checklist away' : 'Shows every milestone, by age'}
+      >
+        <ButtonLabel title={open ? 'Show less' : 'See all'} />
+      </LineButton>
     </>
+  );
+}
+
+/** A milestone: tap to tick it off today; tap a ticked one to change its date or untick it. */
+function MilestoneRow({ id, text, disabled }: { id: string; text: string; disabled?: boolean }) {
+  const t = useTickedMilestones().get(id);
+  return (
+    <Press
+      give="fade"
+      disabled={disabled}
+      onPress={() => {
+        if (t) router.push({ pathname: '/milestone', params: { id } });
+        else {
+          haptic.logged();
+          tickMilestone(id);
+        }
+      }}
+      accessibilityRole="checkbox"
+      accessibilityState={{ checked: !!t }}
+      accessibilityLabel={t ? `${text}, ticked ${milestoneDay(t.at)}` : text}
+      accessibilityHint={t ? 'Change the date or untick it' : 'Ticks it off today'}
+      style={{
+        flexDirection: 'row',
+        alignItems: 'center',
+        gap: SPACE.inset,
+        minHeight: 44,
+        paddingVertical: SPACE.inset,
+      }}
+    >
+      <Mark ticked={t?.at ?? null} />
+      <Text variant="body" style={{ flex: 1 }}>
+        {text}
+      </Text>
+      {t && (
+        <Text variant="subheadline" tone="secondary" figures>
+          {milestoneDay(t.at)}
+        </Text>
+      )}
+    </Press>
   );
 }
 

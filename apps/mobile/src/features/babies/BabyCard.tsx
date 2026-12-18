@@ -1,8 +1,11 @@
 // The parts of the Baby page that are about who the baby is: the card at its top (their face, big and alive, their
-// name typed straight onto the page, their age, Shuffle and Customize), and at its foot their Birth (date, due date,
-// sex: shared by the household, used by the growth charts) and the household's Babies, a row of faces to switch
-// between, add to or remove from.
+// name typed straight onto the page, their age and birthday, which unfold their birth details: date, due date and sex,
+// shared by the household and used by the growth charts; then Shuffle and Customize), and at its foot the household's
+// Babies, a row of faces to switch between, add to or remove from.
 import { useState } from 'react';
+import { Press } from '../../ui/press';
+import { haptic } from '../../ui/haptics';
+import { Unfold } from '../../ui/unfold';
 import { TextInput, View } from 'react-native';
 import { useBabies } from '../../data/babies';
 import { faceSalt, makeFace, withPick } from '../../data/face';
@@ -42,10 +45,15 @@ export function BabyCard() {
   const { current } = useBabies();
   const { birth, due, id } = current;
   const [draft, setDraft] = useState(current.name);
+  // With no birth date yet, it starts open: that's the one thing to fill in.
+  const [birthOpen, setBirthOpen] = useState(birth == null);
   const years = birth != null ? age(birth) : null;
   const corrected = correctedAge(birth, due);
-  // Without a birth date there's no age to show; Birth below says it isn't set.
-  const line = [years, corrected].filter(Boolean).join(' · ');
+  const born =
+    birth != null
+      ? `Born ${new Date(birth).toLocaleDateString([], { weekday: 'short', month: 'short', day: 'numeric' })}`
+      : 'Add birth date';
+  const line = [years, corrected, born].filter(Boolean).join(' · ');
   return (
     <View style={{ paddingTop: SPACE.near, paddingBottom: SPACE.inset }}>
       <FaceStudio
@@ -83,11 +91,37 @@ export function BabyCard() {
               />
               <Icon name="edit" color={c.tertiary} />
             </View>
-            {line !== '' && (
-              <Text variant="subheadline" tone="secondary" figures style={{ textAlign: 'center' }}>
+            {/* Their age and birthday; a tap unfolds the birth details under it (ui skill §9). */}
+            <Press
+              give="fade"
+              onPress={() => {
+                haptic.act();
+                setBirthOpen(!birthOpen);
+              }}
+              accessibilityRole="button"
+              accessibilityLabel={line}
+              accessibilityState={{ expanded: birthOpen }}
+              accessibilityHint={birthOpen ? 'Folds the birth details away' : 'Shows birth date, due date and sex'}
+              style={{
+                flexDirection: 'row',
+                alignItems: 'center',
+                justifyContent: 'center',
+                gap: SPACE.part,
+                minHeight: 44,
+              }}
+            >
+              <Text variant="subheadline" tone="secondary" figures style={{ textAlign: 'center', flexShrink: 1 }}>
                 {line}
               </Text>
-            )}
+              <View style={{ transform: [{ rotate: birthOpen ? '-90deg' : '90deg' }] }}>
+                <Icon name="chevron" text="subheadline" color={c.secondary} />
+              </View>
+            </Press>
+            <View style={{ alignSelf: 'stretch' }}>
+              <Unfold open={birthOpen}>
+                <BirthFields />
+              </Unfold>
+            </View>
           </View>
         }
       />
@@ -96,22 +130,19 @@ export function BabyCard() {
 }
 
 /** When they were born, against when they were due, and their sex: what places them on the growth charts. */
-export function Birth() {
+function BirthFields() {
   const { current } = useBabies();
   const { name, birth, due, sex, id } = current;
   const who = name.trim() || 'the baby';
+  const footer = [
+    `Birth date and sex place ${who} on the WHO growth curves.`,
+    birth != null && 'For a baby born early, the due date shows a corrected age.',
+    'Shared with everyone you share Sprig with.',
+  ]
+    .filter(Boolean)
+    .join(' ');
   return (
-    <Section
-      title="Birth"
-      sub={birth != null ? `Born on a ${new Date(birth).toLocaleDateString([], { weekday: 'long' })}` : 'Not set yet'}
-      footer={[
-        `Birth date and sex place ${who} on the WHO growth curves.`,
-        birth != null && 'For a baby born early, the due date shows a corrected age.',
-        'Shared with everyone you share Sprig with.',
-      ]
-        .filter(Boolean)
-        .join(' ')}
-    >
+    <View style={{ paddingTop: SPACE.near, paddingBottom: SPACE.near }}>
       <Row label="Born">
         {birth != null ? (
           <DateTimeField value={birth} onChange={(t) => Tracker.setBaby({ birthDate: t }, id)} />
@@ -161,7 +192,10 @@ export function Birth() {
           ]}
         />
       </View>
-    </Section>
+      <Text variant="footnote" tone="secondary" style={{ marginTop: SPACE.near }}>
+        {footer}
+      </Text>
+    </View>
   );
 }
 

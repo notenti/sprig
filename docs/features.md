@@ -270,14 +270,18 @@ The full tour of what Sprig does, screen by screen. The [README](../README.md) h
   the last seven days of the same thing against the days before. Add a note in place, step to the
   previous or next entry, or edit (Cancel and Save come back to it) and delete.
 - **Baby**: one page about the baby (the menu's Baby, or the baby's face atop the menu). It opens on their card: their
-  face, big, with their name typed straight onto the page, their age under it, Shuffle and Customize. For a baby born early with a **due date** (Birth, under
+  face, big, with their name typed straight onto the page, their age and birthday under it (a tap unfolds
+  **Birth**: birth date, due date, sex), then Shuffle and Customize. Each section below is short, its latest few things,
+  with **See all** unfolding the rest in place; the order is First weeks, Growth, Milestones, Vaccines, Foods, Guides
+  (Sleep plan, A newborn's day), Babies. For a baby born early with a **due date** (Birth, under
   Born, which says how the birth fell against it, "1 week early" or "6 days late"; it may be up to 6 weeks before the
   birth, for a baby born late, who has no corrected age), the corrected age shows under the real one ("10 weeks old", "6 weeks corrected", counted from the due date in
   the same steps), and the doctor report says it beside the birth date: only the number, no advice. Before the due date
-  it says "Due in 3 weeks"; from two years corrected on, nothing. **Growth** charts weight, length and
+  it says "Due in 3 weeks"; from two years corrected on, nothing. **Growth** shows the latest weight, length and head as three tiles with their percentiles;
+  a tap unfolds that one's chart under the row, and See all the measurements. The charts show weight, length and
   head over time (in US units a weight goes in as pounds and ounces, or as pounds with a decimal, as a home scale
   shows it: the ounces box steps aside and the row says what it comes to, "That's 12 lb 6 oz"; pounds and ounces read
-  back as decimal pounds, "That's 8.13 lb", and until either is typed the row says "Or decimal pounds: 8.4"); with a birth date and sex (Birth, near the foot), each chart shades the WHO Child
+  back as decimal pounds, "That's 8.13 lb", and until either is typed the row says "Or decimal pounds: 8.4"); with a birth date and sex (Birth), each chart shades the WHO Child
   Growth Standards bands (15th–85th, 3rd–97th, birth to 24 months). Drag along a chart to read an earlier measurement: its heading shows the one nearest the finger (a measurement, never a value between two), with its change since the one before and its percentile, and goes back to the latest when the finger lifts. The tables are generated from
   the CDC's copies (`apps/mobile/scripts/generate_growth_standards.py`). **First weeks**, through day
   21 of life (day 1 is the birth date), lists each day newest first: feeds (nursing and bottles), wet
@@ -289,18 +293,19 @@ The full tour of what Sprig does, screen by screen. The [README](../README.md) h
   general guide to look at, not a plan to follow; with a bedtime in the sleep plan, the whole rhythm
   moves to it. **Sleep plan** lays out a day from the parent's wake-up, bedtime and nap targets,
   any left open filled in from the baby's own last week of sleep, with even wake windows (no age
-  norms, no method). **Foods** lists each food first given, and which of the FDA's nine major
+  norms, no method). **Foods** (heading: how many foods, how many allergens) lists the three foods first given most
+  recently; See all, every food and which of the FDA's nine major
   allergens have come up, matched by food name. **Milestones** is the CDC's "Learn the Signs. Act
   Early." checklist word for word (`src/data/cdcMilestones.ts`, which records the source and when it
-  was checked), one age at a time from 2 months to 5 years, opening on the age the baby is working
-  toward. Tap a milestone to tick it off today; tap a ticked one to change the date or untick it.
+  was checked), folded to the next three to watch for at the age the baby is working toward; See all
+  unfolds it one age at a time from 2 months to 5 years. Tap a milestone to tick it off today; tap a ticked one to change the date or untick it.
   Ticks are the household's (the `milestones` table, a row per tick: which milestone, when it was
   seen, which baby), so both phones see them; they go on the doctor report, the CSV and the backup.
-  No judgments: only the CDC's own words, and nothing about what's missing. **Vaccines** lists every
-  vaccine recorded, newest first (name as the record card says it, the day given, the lot number and a
-  note, both optional), with **Add vaccine**; the + sheet adds one too. A plain record: Sprig keeps no
+  No judgments: only the CDC's own words, and nothing about what's missing. **Vaccines** lists the two
+  latest, See all every vaccine recorded, newest first (name as the record card says it, the day given, the lot number and a
+  note, both optional), with **Add** on its heading; the + sheet adds one too. A plain record: Sprig keeps no
   schedule and says nothing about what's due. Vaccines are entries of the baby (History's Health; CSV
-  `vaccine`, `lot`). At the foot, **Birth** (birth date, due date (optional) and sex), and **Babies**, the
+  `vaccine`, `lot`). At the foot, **Babies**, the
   household's babies as a row of faces (the one shown is ringed; tap one and the page becomes theirs, **Add** unfolds
   a name field, **Remove** is under the row on that baby's page).
 - **Reminders** (in the menu): **one-off reminders** (what for, and when) are the household's: set
