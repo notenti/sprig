@@ -1,6 +1,6 @@
 // Bedside: one dark screen for a feed in the night, opened from Today's menu. Always in Midnight, whatever
 // Appearance says, and the screen stays awake while it's open. Between feeds it shows how long since the last
-// feed and the side up next, and a tap anywhere starts that side. While a feed runs it shows its clock, with
+// feed and the side up next, and a tap anywhere starts that side (or, fed only bottles lately, opens a bottle). While a feed runs it shows its clock, with
 // the other side and Done. Starting, switching and finishing go through the tracker like Today's Feed block,
 // so the widgets, the Live Activity and Android's feed notification follow.
 import { router } from 'expo-router';
@@ -14,7 +14,8 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { clock, sinceFigure, time } from '../../data/format';
 import { useEntries } from '../../data/log';
 import { feedingLabel, lastSide, nextStartSide, other, runningSide, sideName, totalSeconds } from '../../data/model';
-import { activeFeed, lastEvent, lastFinishedFeed, runningEvent } from '../../data/queries';
+import { activeFeed, lastEvent, lastFinishedFeed, recentFeeding, runningEvent } from '../../data/queries';
+import { useSettings } from '../../data/settings';
 import type { EventEntry, FeedEntry, Side } from '../../data/schema';
 import * as Tracker from '../../data/tracker';
 import { ButtonLabel, LineButton, useNow } from '../../ui/components';
@@ -37,14 +38,17 @@ function Screen() {
   const c = usePalette();
   const insets = useSafeAreaInsets();
   const log = useEntries();
+  const said = useSettings().feeding;
+  const now = useNow(60_000);
   const t = useMemo(
     () => ({
       feed: activeFeed(log),
       lastFeed: lastFinishedFeed(log),
       lastBottle: lastEvent(log, 'bottle'),
       bottle: runningEvent(log, 'bottle'),
+      bottles: recentFeeding(log, now, said) === 'bottles',
     }),
-    [log],
+    [log, said, now],
   );
   // Opened by a link, nothing is under it: go to Today.
   const close = () => (router.canGoBack() ? router.back() : router.replace('/'));
@@ -76,7 +80,7 @@ function Screen() {
         ) : t.bottle ? (
           <Bottle bottle={t.bottle} />
         ) : (
-          <Idle lastFeed={t.lastFeed} lastBottle={t.lastBottle} />
+          <Idle lastFeed={t.lastFeed} lastBottle={t.lastBottle} bottles={t.bottles} />
         )}
       </Fade>
     </View>
@@ -122,17 +126,29 @@ function Figure({
 
 // MARK: Between feeds
 
-/** Since the last feed or bottle (a bottle counts as a feed but doesn't change the side), and a tap anywhere starts the side up next. */
-function Idle({ lastFeed, lastBottle }: { lastFeed: FeedEntry | undefined; lastBottle: EventEntry | undefined }) {
+/**
+ * Since the last feed or bottle (a bottle counts as a feed but doesn't change the side), and a tap anywhere starts the
+ * side up next; fed only bottles lately (recentFeeding), a tap anywhere opens a bottle instead.
+ */
+function Idle({
+  lastFeed,
+  lastBottle,
+  bottles,
+}: {
+  lastFeed: FeedEntry | undefined;
+  lastBottle: EventEntry | undefined;
+  bottles: boolean;
+}) {
   const c = usePalette();
   const now = useNow(15_000);
   const next = nextStartSide(lastFeed);
-  const color = sideColor(c, next);
+  const color = bottles ? c.heather : sideColor(c, next);
   const { fill, ink } = solid(c, color);
   const bottleIsLatest = !!lastBottle && lastBottle.at > (lastFeed?.at ?? 0);
   const at = bottleIsLatest ? lastBottle.at : lastFeed?.at;
   const under = at === undefined ? 'No feeds yet' : `${bottleIsLatest ? 'Bottle' : 'Last fed'} at ${time(at)}`;
   const start = () => {
+    if (bottles) return router.push({ pathname: '/event', params: { kind: 'bottle' } });
     Tracker.start(next);
     haptic.act();
   };
@@ -140,7 +156,7 @@ function Idle({ lastFeed, lastBottle }: { lastFeed: FeedEntry | undefined; lastB
     <Pressable
       onPress={start}
       accessibilityRole="button"
-      accessibilityLabel={`Start ${sideName(next).toLowerCase()} side`}
+      accessibilityLabel={bottles ? 'Log a bottle' : `Start ${sideName(next).toLowerCase()} side`}
       accessibilityHint={at === undefined ? 'First feed' : `${sinceFigure(at, now)} since the last feed`}
       style={{ flex: 1 }}
     >
@@ -159,13 +175,13 @@ function Idle({ lastFeed, lastBottle }: { lastFeed: FeedEntry | undefined; lastB
             gap: SPACE.near,
           }}
         >
-          <Icon name="play" role="lead" color={ink} />
+          <Icon name={bottles ? 'bottle' : 'play'} role="lead" color={ink} />
           <Text size={22} weight={600} color={ink}>
-            Start {sideName(next)}
+            {bottles ? 'Bottle' : `Start ${sideName(next)}`}
           </Text>
         </View>
         <Text variant="footnote" tone="secondary" style={{ textAlign: 'center' }}>
-          Tap anywhere to start
+          {bottles ? 'Tap anywhere to log a bottle' : 'Tap anywhere to start'}
         </Text>
       </View>
     </Pressable>

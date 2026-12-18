@@ -51,9 +51,11 @@ The full tour of what Sprig does, screen by screen. The [README](../README.md) h
   (a big Start button for that side, "Where you left off" or "Only left last time",
   and a smaller ▶ for the other, which asks before starting off-turn; each side keeps its place, Left
   always left of Right), and a Bottle button whose
-  sheet picks breast milk or formula and the amount. How the baby is fed (Welcome asks; Settings › Details when
-  logging changes it, on each phone) shapes the row: Nursing drops the Bottle button (bottles are still in +),
-  Bottles makes **Bottle** the big tap with a small **Nurse** beside it, and Both is the row above. While nursing, each side keeps its own clock
+  sheet picks breast milk or formula and the amount. The row follows the last 24 hours of feeds: only bottles
+  makes **Bottle** the big tap (with the last bottle under it, "Last 120 mL of formula") and a small **Nurse** beside
+  it, and Bedside's tap-anywhere logs a bottle; any nursing brings the sides back. With no feeds in the last day it
+  goes by what Welcome's "How are you feeding?" got (Nursing drops the Bottle button, which is still in +; Bottles
+  is the bottle row; Both the row above). It isn't a setting. While nursing, each side keeps its own clock
   (tap a side to switch, the running side to pause) and **Done** saves the feed. For 8 seconds after Done, its place
   shows the side up next (**Next: Right**, a ring unwinding); a tap swaps it, and the pick is saved with the feed
   (`nextSide`), so Today ("Picked after last feed"), Bedside, the widgets and the other phone start there until the

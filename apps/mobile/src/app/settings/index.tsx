@@ -32,7 +32,7 @@ export default function Settings() {
         <SettingsRow
           glyph="diaper"
           title="Details when logging"
-          value={detailsSummary(settings.askDetails, settings.feeding)}
+          value={detailsSummary(settings.askDetails)}
           onPress={() => router.push('/settings/details')}
         />
         {!android && (
