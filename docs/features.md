@@ -58,8 +58,8 @@ The full tour of what Sprig does, screen by screen. The [README](../README.md) h
   goes by what Welcome's "How are you feeding?" got (Nursing drops the Bottle button, which is still in +; Bottles
   is the bottle row; Both the row above). It isn't a setting. While nursing, each side keeps its own clock
   (tap a side to switch, the running side to pause), the heading's figure is how long it has gone so far ("12m so
-  far", seconds in the first minute; both sides, paused time left out), and **Done**, the third tile as on the Lock Screen, saves the feed (hold it
-  to discard). For 8 seconds after Done the row stays, the sides stopped, and Done becomes **Keep feeding** (a ring
+  far", seconds in the first minute; both sides, paused time left out), and **Done**, the third tile as on the Lock Screen, saves the feed (the trash
+  on the heading, or holding Done, discards it). For 8 seconds after Done the row stays, the sides stopped, and Done becomes **Keep feeding** (a ring
   unwinding), which takes the Done back and sets the feed going again on the side that was running; then the row goes
   back to Start. Within half an hour it's also on the feed's row in Today so far, by touch and hold. A feed whose
   `nextSide` was picked (on an earlier build) still starts the next one there. Starting and finishing a

@@ -126,6 +126,7 @@ export function SectionHead({
   saved,
   inline,
   since,
+  beside,
   children,
 }: {
   title: string;
@@ -143,6 +144,8 @@ export function SectionHead({
    * running). Title and line together are as tall as a control, so nothing under the heading moves between states.
    */
   since?: { value: string; n: number; word: string } | null;
+  /** Inline only: a small control before the figure, kept with it (Feed's Discard while nursing). */
+  beside?: ReactNode;
   children?: ReactNode;
 }) {
   if (inline && since !== undefined) {
@@ -171,6 +174,7 @@ export function SectionHead({
             </Swap>
           )}
         </View>
+        {!controls && beside}
         {controls
           ? children
           : since && (

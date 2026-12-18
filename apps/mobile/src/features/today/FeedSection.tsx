@@ -58,8 +58,9 @@ type Props = {
   feeding: Feeding;
 };
 
-/** The Feed heading, with Done and Discard on its row while nursing, over the feed block. */
+/** The Feed heading (while nursing: Discard, then the time so far) over the feed block (Left, Right, Done). */
 export function FeedSection(p: Props) {
+  const c = usePalette();
   // Once, after a feed's start was moved back in the editor: how holding does it.
   const tip = useTip('feed');
   // Each second while nursing, for the time in all under the heading.
@@ -128,6 +129,17 @@ export function FeedSection(p: Props) {
         since={tip.line ? undefined : since.since}
         saved={p.feed ? null : (p.lastFeed?.id ?? null)}
         inline
+        beside={
+          p.feed && (
+            <LineButton
+              style={{ height: 44, width: 44, paddingVertical: 0, borderRadius: 10, alignItems: 'center' }}
+              onPress={discard}
+              accessibilityLabel="Discard feed"
+            >
+              <Icon name="trash" role="solo" color={c.ink} />
+            </LineButton>
+          )
+        }
       />
       <FeedBlock
         feed={p.feed}
