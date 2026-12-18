@@ -174,16 +174,20 @@ export function SectionHead({
         {controls
           ? children
           : since && (
+              // The figure over its word, both flush right, as the title sits over its line on the left: figures line up
+              // down the page whatever their word ("ago", "awake", "so far").
               <View
                 style={{ flexDirection: 'row', alignItems: 'center', gap: SPACE.part }}
                 accessible
                 accessibilityLabel={`${since.value} ${since.word}`}
               >
                 <SavedMark saved={saved ?? null} />
-                <Rolling value={since.value} n={since.n} ticking size={22} weight={600} figures />
-                <Text variant="subheadline" tone="secondary">
-                  {since.word}
-                </Text>
+                <View style={{ alignItems: 'flex-end' }}>
+                  <Rolling value={since.value} n={since.n} ticking size={22} weight={600} figures />
+                  <Text variant="footnote" tone="secondary" numberOfLines={1}>
+                    {since.word}
+                  </Text>
+                </View>
               </View>
             )}
       </View>
