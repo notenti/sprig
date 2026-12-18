@@ -18,6 +18,33 @@ export const clockOptions = (): Intl.DateTimeFormatOptions =>
     ? { hour: '2-digit', minute: '2-digit', hourCycle: 'h23' }
     : { hour: 'numeric', minute: '2-digit', hourCycle: 'h12' };
 
+/**
+ * A time typed on the number pad ("435", "4:35", "1635", "7"), put on the clock near `value`: on its day or the day
+ * before, and on a 12-hour clock the morning or the afternoon, whichever is closest to `value` without going past
+ * `max` or before `min`. Null when it isn't a time.
+ */
+export function typedTime(text: string, value: number, max: number, min = -Infinity): number | null {
+  const digits = text.replace(/\D/g, '');
+  if (!digits || digits.length > 4) return null;
+  const h = Number(digits.length <= 2 ? digits : digits.slice(0, -2));
+  const m = digits.length <= 2 ? 0 : Number(digits.slice(-2));
+  if (h > 23 || m > 59) return null;
+  // "4" on a 12-hour clock could be 4 AM or 4 PM; "16" or "0" can only be one.
+  const hours = !uses24Hour() && h >= 1 && h <= 12 ? [h % 12, (h % 12) + 12] : [h];
+  let best: number | null = null;
+  for (const back of [0, 1]) {
+    for (const hour of hours) {
+      const d = new Date(value);
+      d.setDate(d.getDate() - back);
+      d.setHours(hour, m, 0, 0);
+      const t = d.getTime();
+      if (t > max || t < min) continue;
+      if (best === null || Math.abs(t - value) < Math.abs(best - value)) best = t;
+    }
+  }
+  return best;
+}
+
 /** "45m", "1h 5m", "2h", "40s"; past a day "1d 6h", and from two days whole days, "3d", like `since`. */
 export function duration(seconds: number) {
   const total = Math.max(0, Math.round(seconds));
