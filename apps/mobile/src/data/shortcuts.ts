@@ -113,3 +113,22 @@ export function logNow(kind: ShortcutKind, running?: EventEntry) {
   if (name !== null) return router.push({ pathname: '/event', params: { kind: 'other', name } });
   router.push({ pathname: '/event', params: { kind } });
 }
+
+/**
+ * What a shortcut's tap does on Today: `now` logs it at once (nothing to fill in: a bath, something else with its
+ * name), `panel` opens a few fields under the tiles set to the last ones (a temperature, a dose of a medicine in use,
+ * pumping), `form` opens its sheet. Timers are neither: they start and stop.
+ */
+export function quickWay(kind: ShortcutKind, medicinesInUse: number): 'now' | 'panel' | 'form' {
+  if (kind === 'bath' || isNamed(kind)) return 'now';
+  if (kind === 'temperature' || kind === 'pump') return 'panel';
+  if (kind === 'medicine' && medicinesInUse > 0) return 'panel';
+  return 'form';
+}
+
+/** Logs a shortcut with nothing to fill in (`quickWay` is `now`), now. Returns the entry's id, for Undo. */
+export function logQuick(kind: ShortcutKind): string {
+  const e = { ...Tracker.blankEvent(entryKindOf(kind)), name: nameOf(kind) ?? '' };
+  Tracker.saveEvent(e);
+  return e.id;
+}

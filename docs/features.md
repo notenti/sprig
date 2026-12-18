@@ -138,8 +138,11 @@ The full tour of what Sprig does, screen by screen. The [README](../README.md) h
   dragged into another order and removed with their ×, and everything that isn't on Today yet unfolds under them as
   chips, one tap each to add (a light tap, and it joins the tiles). **Done** folds the list away. Holding a tile in
   the + sheet adds it too (or takes it off again): its line says "On Shortcuts" for a moment, and a pin marks the
-  ones on Today. A tile is one tap: a timer starts (and a running one stops), anything else opens its sheet at now.
-  Each phone keeps its own shortcuts, in its settings, not the log.
+  ones on Today. A tile is one tap: a timer starts (and a running one stops); a bath or something else with its name is
+  logged at once, its line saying "Logged now" with **Undo** for 5 seconds; a temperature, pumping and (with a
+  medicine in use) a medicine unfold their few fields under the tiles, set to the last ones logged (the temperature
+  with − and +, Left and Right for pumping, each medicine in use with its dose as a button), so one more tap logs it,
+  and **More** opens the whole sheet; anything else opens its sheet at now. Each phone keeps its own shortcuts, in its settings, not the log.
 - **Tap an entry** in Today so far or History and the row opens in place to the whole entry: how it sits among
   the others, its last seven days against the days before, then its own fields (the editor, inline), each change
   kept as it's made (typed text once the typing stops), so the week's bars move as the entry does. Its note and

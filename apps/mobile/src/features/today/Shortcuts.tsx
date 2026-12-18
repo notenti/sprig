@@ -22,7 +22,10 @@ import {
   addShortcut,
   entryKindOf,
   isTimerKind,
+  logNow,
+  logQuick,
   namedKind,
+  quickWay,
   removeShortcut,
   ROW_KINDS,
   TIMER_KINDS,
@@ -36,13 +39,18 @@ import { Icon, kindColor, solid, Text, TILE, usePalette, SPACE } from '../../ui/
 import { badge } from '../../ui/palette';
 import { shortcutCaption } from './Upcoming';
 import { Press } from '../../ui/press';
-import { Unfold } from '../../ui/unfold';
+import { Unfold, useLinger } from '../../ui/unfold';
+import { QuickPanel } from './QuickPanel';
+import { isInUse, useMedicines } from '../../data/medicines';
+import * as Tracker from '../../data/tracker';
 
 export const SHORTCUTS_TITLE = 'Shortcuts';
 export const TILE_HEIGHT = 64;
 export const GAP = 8;
 /** How long a hold takes, here and in the + sheet. */
 export const HOLD_MS = MS.hold;
+/** How long a tile just logged offers Undo. */
+const UNDO_MS = 5000;
 
 const slotOf = (i: number, tileW: number) => ({
   x: (i % 2) * (tileW + GAP),
@@ -150,8 +158,43 @@ export function Shortcuts(p: {
   const names = useMemo(() => otherNames(p.log), [p.log]);
   const addable = useMemo(() => sheetKinds(names).filter((k) => !p.kinds.includes(k)), [names, p.kinds]);
 
+  // A tile that needs a value or two has them open under the tiles; one just logged offers Undo for a moment.
+  const inUse = useMedicines().filter((m) => isInUse(m)).length;
+  const [quick, setQuick] = useState<ShortcutKind | null>(null);
+  const shownQuick = useLinger(editing ? null : quick);
+  const [just, setJust] = useState<{ kind: ShortcutKind; id: string } | null>(null);
+  const justTimer = useRef<ReturnType<typeof setTimeout>>(undefined);
+  useEffect(() => () => clearTimeout(justTimer.current), []);
+  const logged = (kind: ShortcutKind, id: string) => {
+    haptic.logged();
+    setQuick(null);
+    setJust({ kind, id });
+    clearTimeout(justTimer.current);
+    justTimer.current = setTimeout(() => setJust(null), UNDO_MS);
+  };
+  const undo = () => {
+    if (!just) return;
+    Tracker.remove(just.id);
+    haptic.undo();
+    clearTimeout(justTimer.current);
+    setJust(null);
+  };
+  const tap = (kind: ShortcutKind, running?: EventEntry) => {
+    if (isTimerKind(kind)) return tapShortcut(kind, running);
+    const way = quickWay(kind, inUse);
+    if (way === 'now') return logged(kind, logQuick(kind));
+    if (way === 'panel') {
+      haptic.act();
+      setQuick((q) => (q === kind ? null : kind));
+      return;
+    }
+    setQuick(null);
+    logNow(kind);
+  };
+
   const edit = () => {
     if (editing) return;
+    setQuick(null);
     haptic.hold();
     setEditing(true);
   };
@@ -238,7 +281,10 @@ export function Shortcuts(p: {
                 now={p.now}
                 editing={editing}
                 dragging={dragging === kind}
-                onTap={(running) => tapShortcut(kind, running)}
+                open={quick === kind && !editing}
+                just={just?.kind === kind && !editing}
+                onUndo={undo}
+                onTap={(running) => tap(kind, running)}
                 onEnterEdit={() => setEditing(true)}
                 onDragStart={() => {
                   setDragOrder(orderRef.current);
@@ -256,6 +302,9 @@ export function Shortcuts(p: {
             ))}
         </Reanimated.View>
       </Pressable>
+      <Unfold open={!!quick && !editing}>
+        {shownQuick && <QuickPanel kind={shownQuick} log={p.log} onLogged={(id) => logged(shownQuick, id)} />}
+      </Unfold>
       <Unfold open={editing}>
         <AddTray kinds={addable} hasSome={order.length > 0} />
       </Unfold>
@@ -344,6 +393,11 @@ function Tile(p: {
   now: number;
   editing: boolean;
   dragging: boolean;
+  /** Its fields are open under the tiles. */
+  open: boolean;
+  /** Just logged: its line says so, with Undo. */
+  just: boolean;
+  onUndo: () => void;
   onTap: (running?: EventEntry) => void;
   onEnterEdit: () => void;
   onDragStart: () => void;
@@ -432,14 +486,37 @@ function Tile(p: {
         style={{
           flex: 1,
           borderRadius: TILE,
-          // A running timer is live state: outlined.
-          borderWidth: running ? 2 : 0,
+          // A running timer, or one open for its fields, is live state: outlined.
+          borderWidth: running || p.open ? 2 : 0,
           borderColor: c.ink,
           overflow: 'hidden',
         }}
       >
-        <TileFace kind={kind} log={p.log} editing={p.editing} />
+        <TileFace kind={kind} log={p.log} editing={p.editing} say={p.just ? 'Logged now' : undefined} />
       </View>
+      {p.just && (
+        <Press
+          give="scale"
+          onPress={p.onUndo}
+          accessibilityRole="button"
+          accessibilityLabel={`Undo ${title.toLowerCase()}`}
+          hitSlop={SPACE.near}
+          style={{
+            position: 'absolute',
+            right: SPACE.near,
+            top: (TILE_HEIGHT - 32) / 2,
+            height: 32,
+            paddingHorizontal: SPACE.inset,
+            borderRadius: 16,
+            backgroundColor: c.paper,
+            justifyContent: 'center',
+          }}
+        >
+          <Text variant="footnote" weight={600}>
+            Undo
+          </Text>
+        </Press>
+      )}
       {p.editing && (
         <Pressable
           onPress={p.onRemove}
