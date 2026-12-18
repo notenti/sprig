@@ -57,11 +57,14 @@ const INSET = 126;
 const isFeeding = (e: Entry) => isFeed(e) || e.kind === 'bottle';
 /** The shortest stretch with nothing logged that gets its own line: anything shorter is just the next row. */
 const QUIET = 30 * 60_000;
-/** The day's one scale, for stretches of rail and long badges alike: points per hour, up to `LONGEST` hours. */
-const PER_HOUR = 24;
+/**
+ * The day's one scale, for stretches of rail and long badges alike: an hour is the same length in both, points per hour,
+ * up to `LONGEST` hours. Only something shorter than a round badge (45 minutes) is drawn longer than it lasted.
+ */
+const PER_HOUR = 48;
 const LONGEST = 8;
 /** A badge long enough to have its end time beside its foot, under the start (and "Yesterday"). */
-const TALL = 64;
+const TALL = 72;
 const BADGE = 36;
 
 /** One line of the list as drawn: an entry's row, or a line the tray adds. */
@@ -320,8 +323,8 @@ export function DayList({
 function QuietLine({ ms }: { ms: number }) {
   const c = usePalette();
   const hours = Math.min(ms / HOUR, LONGEST);
-  /* drawn: on the day's scale, less the two rows' padding it already crosses, and never under 32 */
-  const height = Math.max(2 * SPACE.group, PER_HOUR * hours - 2 * SPACE.inset);
+  /* drawn: badge foot to badge top is the stretch on the day's scale; the rows' padding (an inset each) is part of it */
+  const height = Math.max(0, PER_HOUR * hours - 2 * SPACE.inset);
   const words = duration(ms / 1000);
   return (
     <View accessible accessibilityLabel={`Nothing logged for ${words}`} style={{ justifyContent: 'center', height }}>
@@ -338,9 +341,12 @@ function QuietLine({ ms }: { ms: number }) {
           opacity: 0.35,
         }}
       />
-      <Text variant="footnote" tone="secondary" figures style={{ marginLeft: INSET }}>
-        {words} later
-      </Text>
+      {/* Over the whole rail, padding included, so a short stretch still has room for its words. */}
+      <View style={{ position: 'absolute', top: -SPACE.inset, bottom: -SPACE.inset, justifyContent: 'center' }}>
+        <Text variant="footnote" tone="secondary" figures style={{ marginLeft: INSET }}>
+          {words} later
+        </Text>
+      </View>
     </View>
   );
 }
@@ -463,7 +469,7 @@ const DayRow = memo(function DayRow({
   if (detail) notes.push(detail);
   // Something that lasted is drawn to scale: a pill from its start to its end (now, while it runs).
   const lasted = item.hasDuration ? Math.min(item.end - e.at, LONGEST * HOUR) : 0;
-  const length = BADGE + (PER_HOUR * lasted) / HOUR;
+  const length = Math.max(BADGE, (PER_HOUR * lasted) / HOUR);
   const tall = length >= TALL;
   const until = endOf(e);
   if (e.kind === 'sleep' || e.kind === 'tummyTime') {
