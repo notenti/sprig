@@ -321,6 +321,8 @@ export const VALUES = {
   doctorAddress: 'doctorAddress',
   doctorWebsite: 'doctorWebsite',
   doctorNotes: 'doctorNotes',
+  nightFrom: 'nightFrom',
+  nightUntil: 'nightUntil',
 } as const;
 /** Swift's BabySex raw values. */
 export type BabySex = 'girl' | 'boy';

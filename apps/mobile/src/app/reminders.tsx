@@ -1,6 +1,7 @@
 // Reminders, from the menu. One-off reminders are the household's: set on either phone, they show and go off on
 // both. The feed, medicine and wind-down reminders are each phone's own, off until turned on, and worked out from
 // the shared log. All of them are local notifications (src/reminders/schedule.ts).
+import { nightText, useNightHours } from '../data/night';
 import { router } from 'expo-router';
 import { useMemo, type ReactNode } from 'react';
 import { Alert, Linking, ScrollView, Switch, View } from 'react-native';
@@ -30,6 +31,7 @@ export default function RemindersScreen() {
   const saved = useMedicines();
   const { current } = useBabies();
   const custom = useReminders();
+  const night = useNightHours();
   const upcoming = useMemo(
     () => plannedReminders(log, r, custom, current.name, now),
     [log, r, custom, current.name, now],
@@ -101,7 +103,7 @@ export default function RemindersScreen() {
               title: duration(m * 60),
             }))}
           />
-          <Caption>At night, 7 PM to 6 AM</Caption>
+          <Caption>{`At night, ${nightText(night)}`}</Caption>
           <Choices<number>
             label="At night, feed every"
             value={r.feed.nightMinutes ?? 0}

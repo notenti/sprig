@@ -3,6 +3,7 @@
 // (gaps between feeds, the longest without poop, bottle and pumped volume), with small charts by day (by
 // week past 60 days); tap a day's bar to open that day. Everything is here: there's no separate charts
 // page for a range. Health lists its entries behind See all.
+import { nightText } from '../../data/night';
 import { useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 import Reanimated, { useAnimatedProps } from 'react-native-reanimated';
@@ -178,7 +179,7 @@ export function Summary({
                 : undefined
             }
           />
-          <Stat value={nightFeeds !== null ? number(nightFeeds) : '–'} label="Night feeds" sub="7 pm to 6 am" />
+          <Stat value={nightFeeds !== null ? number(nightFeeds) : '–'} label="Night feeds" sub={nightText()} />
         </Tiles>
       )}
       {mini(

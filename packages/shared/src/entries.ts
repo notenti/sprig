@@ -325,6 +325,12 @@ const VALUES = {
   doctorAddress: optional('string'),
   doctorWebsite: optional('string'),
   doctorNotes: optional('string'),
+  /**
+   * The baby's night, in minutes after midnight (7 PM and 6 AM unless set): a sleep starting in it is night sleep,
+   * and the feed reminder's night gap and History's nights follow it.
+   */
+  nightFrom: optional('number'),
+  nightUntil: optional('number'),
 } as const satisfies Record<string, CellSpec>;
 
 type TypeOf<T extends CellType> = T extends 'string' | 'date'
@@ -776,4 +782,6 @@ export const valuesSchema: Record<keyof typeof VALUES, SchemaCell> = {
   doctorAddress: toSchema(VALUES.doctorAddress, false),
   doctorWebsite: toSchema(VALUES.doctorWebsite, false),
   doctorNotes: toSchema(VALUES.doctorNotes, false),
+  nightFrom: toSchema(VALUES.nightFrom, false),
+  nightUntil: toSchema(VALUES.nightUntil, false),
 };

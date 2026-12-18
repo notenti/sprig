@@ -46,7 +46,7 @@ The full tour of what Sprig does, screen by screen. The [README](../README.md) h
   it was (Fed is a note there, not a feed). They show on its row in History, each with its time, what helped and how
   long when the sleep is opened, and in its editor under During this sleep, where one can be added (the sleep's last 10
   minutes, then moved), retimed, changed or removed; the CSV export has a `sleep_resettle` row for each, what helped in
-  `activity`. A sleep counts as a nap or night by when it began (7 PM to 6 AM is night); its sheet's **Nap or night**
+  `activity`. A sleep counts as a nap or night by when it began (in the household's night, 7 PM to 6 AM unless changed in Settings › Day and night, which both phones share); its sheet's **Nap or night**
   marks it otherwise, and History's night sleep and naps follow the mark. Just after it ends, the heading says how long ("Nap · 1h 12m") with **Keep sleeping** for 10 seconds. **Feed** holds both kinds of feeding: nursing, where each feed starts
   on the side the last one finished on, or on the other side when the last feed used only one
   (a big Start button for that side, "Where you left off" or "Only left last time",
@@ -324,7 +324,7 @@ The full tour of what Sprig does, screen by screen. The [README](../README.md) h
   household, and show under Today's To do from 12 h before until an hour after, with **Done** to
   clear them everywhere. The rest are each phone's own, all off at first: a feed due some time after
   the last feed started (every 2 to 4 h), with an optional heads-up 15 min to 1 h before it and the
-  due time under Today's Feed ("Due by 3:40 PM"), with its own gap at night, 7 PM to 6 AM (the same, or 3 to 5 h),
+  due time under Today's Feed ("Due by 3:40 PM"), with its own gap at night (the household's night hours; the same, or 3 to 5 h),
   going by when the last feed started; each dose due of a medicine on a schedule, and
   the next allowed dose of one given as needed (each medicine listed there opens it; the same switch is on the
   Medicines page); and a wind-down

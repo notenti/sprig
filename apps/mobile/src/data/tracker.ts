@@ -35,6 +35,7 @@ import { authorCells } from './author';
 import { zoneCells } from './zone';
 import { currentBaby } from './babies';
 import { DOCTOR_FIELDS, DOCTOR_VALUES, type DoctorDetails } from './doctor';
+import { DEFAULT_NIGHT, nightHours, type NightHours } from './night';
 import { faceToCell, type Face } from './face';
 import {
   dateKey,
@@ -836,5 +837,14 @@ export function setDayNote(at: number, text: string) {
     babyId: baby,
     createdAt: Date.now(),
     deleted: false,
+  });
+}
+
+/** The household's night (src/data/night.ts). Back at the default, the value is cleared (null), as if never set. */
+export function setNightHours(change: Partial<NightHours>) {
+  const next = { ...nightHours(), ...change };
+  store.transaction(() => {
+    store.setValue(VALUES.nightFrom, next.from === DEFAULT_NIGHT.from ? null : next.from);
+    store.setValue(VALUES.nightUntil, next.until === DEFAULT_NIGHT.until ? null : next.until);
   });
 }

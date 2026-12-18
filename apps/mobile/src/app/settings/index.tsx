@@ -1,11 +1,12 @@
 // Settings, grouped by who a setting reaches: this phone (Display, Details when logging, Siri on iPhone, Android's widget), the
-// household you share with (Sharing, and Caregivers and Assistants once sharing), and your data (Export, Import); then Send feedback
+// household you share with (Sharing, Day and night, and Caregivers and Assistants once sharing), and your data (Export, Import); then Send feedback
 // and About. Each
 // row shows what it's set to now, so most visits don't need to open anything. What's about the baby (Medicines,
 // Doctor, Reminders) is in the menu.
 import { router } from 'expo-router';
 import { Platform } from 'react-native';
 import { requestPinWidget } from 'react-native-android-widget';
+import { nightText, useNightHours } from '../../data/night';
 import { useSettings } from '../../data/settings';
 import { VERSION } from '../../features/settings/about';
 import { sendFeedback } from '../../features/settings/feedback';
@@ -18,6 +19,7 @@ import { WIDGET_NAME } from '../../widgets/android/SinceLastFeedWidget';
 export default function Settings() {
   const settings = useSettings();
   const sharing = useSharing();
+  const night = useNightHours();
   const android = Platform.OS === 'android';
 
   return (
@@ -61,6 +63,12 @@ export default function Settings() {
           title="Sharing"
           value={sharingSummary(sharing)}
           onPress={() => router.push('/settings/sharing')}
+        />
+        <SettingsRow
+          glyph="sleep"
+          title="Day and night"
+          value={`Night ${nightText(night)}`}
+          onPress={() => router.push('/settings/night')}
           last={!sharing.household}
         />
         {sharing.household && (

@@ -2,6 +2,7 @@
 // how often the baby was asleep at each time of day (taller where asleep on more of the days) with the usual
 // bedtime and wake-up marked, and when feeds start, a day on average, by side. "The nights": each evening's
 // bedtime, longest sleep and feeds, so it shows which way the nights are going; tap a night to open its day.
+import { nightText } from '../../data/night';
 import { useMemo, useState } from 'react';
 import { View } from 'react-native';
 import Reanimated, { useAnimatedProps } from 'react-native-reanimated';
@@ -264,7 +265,7 @@ function Nights({
 
   return (
     <>
-      <SectionHead title="The nights" sub="Each evening, 7 pm to 6 am" />
+      <SectionHead title="The nights" sub={`Each evening, ${nightText()}`} />
       <View onLayout={(e) => setWidth(e.nativeEvent.layout.width)}>
         <Line
           title="Bedtime"

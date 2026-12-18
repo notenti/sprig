@@ -1,6 +1,7 @@
 // A report for the pediatrician: one baby over a chosen number of days, as an HTML page printed to PDF
 // (app/doctor.tsx). Only what was logged: every figure says its unit and period, averages are over the days that
 // had any of that thing logged (and say how many), and a section with nothing logged is left out.
+import { nightText } from '../data/night';
 import { KIND_TITLES, methodTitle, REACTION_TITLES, sleepName } from '../data/describe';
 import { age, capitalize, correctedAge, duration, time } from '../data/format';
 import { foodsTried } from '../data/foods';
@@ -284,7 +285,7 @@ export function reportHTML(log: readonly Entry[], baby: ReportBaby, days: number
           fact(
             'Night sleep a day',
             duration(sleeps.reduce((t, s) => t + s.nightSec, 0) / sleptDays),
-            'from 7 pm to 6 am',
+            `from ${nightText()}`,
           ),
           fact(
             'Naps a day',

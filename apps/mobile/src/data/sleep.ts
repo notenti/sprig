@@ -6,18 +6,20 @@
 import { elapsed, eventIsRunning, isEvent } from './model';
 import { clockOptions } from './format';
 import { addDays, startOfDay } from './queries';
+import { inNight, nightHours } from './night';
 import type { Entry, EventEntry } from './schema';
 
 const MIN = 60_000;
 const HOUR = 60 * MIN;
 const DAY = 24 * HOUR;
 
-/** Night is 7 pm to 6 am, the day timeline's shaded hours: a sleep starting then is night sleep, else a nap. */
-export const NIGHT_FROM = 19;
-export const NIGHT_UNTIL = 6;
-
 const hourOf = (t: number) => new Date(t).getHours();
-export const isNight = (start: number) => hourOf(start) >= NIGHT_FROM || hourOf(start) < NIGHT_UNTIL;
+const minuteOfDay = (t: number) => {
+  const d = new Date(t);
+  return d.getHours() * 60 + d.getMinutes();
+};
+/** In the household's night (7 pm to 6 am unless set, src/data/night.ts): a sleep starting then is night sleep. */
+export const isNight = (start: number) => inNight(minuteOfDay(start));
 
 export const isSleep = (e: Entry): e is EventEntry => e.kind === 'sleep';
 
@@ -251,7 +253,7 @@ export function typicalDay(log: readonly Entry[], now = Date.now()): TypicalDay 
     } else napLengths.push((s.end - s.start) / MIN);
   }
   for (const n of nights.values()) {
-    if (hourOf(n.bed) >= NIGHT_FROM) beds.push(minutesOf(n.bed));
+    if (minuteOfDay(n.bed) >= nightHours().from) beds.push(minutesOf(n.bed));
     const h = hourOf(n.woke);
     if (h >= 4 && h < 11) wakes.push(minutesOf(n.woke));
   }

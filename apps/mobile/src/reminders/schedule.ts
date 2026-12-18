@@ -25,7 +25,7 @@ const MIN = 60_000;
 export type Planned = { id: string; at: number; title: string; body: string };
 
 /** When the next feed is due: `minutes` after the last feed started, nursing or bottle (`nightMinutes` after one that
- * started at night, 7 PM to 6 AM, when set). Null with no feed yet or while one runs, bottle included. Today shows it
+ * started in the household's night, when set). Null with no feed yet or while one runs, bottle included. Today shows it
  * as "Due by", and the feed reminder goes off then. */
 export function feedDue(
   log: readonly Entry[],
