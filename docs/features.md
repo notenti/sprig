@@ -58,7 +58,7 @@ The full tour of what Sprig does, screen by screen. The [README](../README.md) h
   goes by what Welcome's "How are you feeding?" got (Nursing drops the Bottle button, which is still in +; Bottles
   is the bottle row; Both the row above). It isn't a setting. While nursing, each side keeps its own clock
   (tap a side to switch, the running side to pause) and **Done** saves the feed. For 8 seconds after Done, its place
-  shows the side up next (**Next: Right**, a ring unwinding) beside **Keep feeding**, which takes the Done back and
+  shows the side up next (**Next: Right**, a ring unwinding), and the big tile becomes **Keep feeding**, which takes the Done back and
   sets the feed going again on the side that was running (for a Done tapped by mistake; within half an hour it's also
   on the feed's row in Today so far, by touch and hold); a tap on the side swaps it, and the pick is saved with the feed
   (`nextSide`), so Today ("Picked after last feed"), Bedside, the widgets and the other phone start there until the
