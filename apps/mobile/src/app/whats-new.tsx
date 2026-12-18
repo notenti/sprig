@@ -87,7 +87,7 @@ export default function WhatsNew() {
         <Question
           {...q}
           title={`How are you feeding ${who}?`}
-          sub="New: Today shows what you use. You can change it anytime in Settings."
+          sub="New: Today starts with what you use, then follows what you log."
           main={{
             title: 'Next',
             onPress: () => {

@@ -446,7 +446,7 @@ export function Questions({
         <Question
           {...q}
           title={`How are you feeding ${who}?`}
-          sub="Today shows what you use. You can change it anytime in Settings."
+          sub="Today starts with what you use, then follows what you log."
           main={{ title: 'Next', onPress: next, disabled: feeding === null }}
           quiet={skip}
         >
