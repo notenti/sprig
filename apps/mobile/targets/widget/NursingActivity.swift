@@ -40,3 +40,12 @@ struct NursingActivityAttributes: ActivityAttributes, Sendable {
 
     var startedAt: Date
 }
+
+/// The app's copy (modules/live-activity/ios/NursingActivityAttributes.swift) starts and ends the pumping
+/// session's activity; keep the two the same.
+struct PumpingActivityAttributes: ActivityAttributes, Sendable, Equatable {
+    struct ContentState: Codable, Hashable, Sendable {}
+
+    var startedAt: Date
+    var entryId: String
+}

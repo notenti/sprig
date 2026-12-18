@@ -7,7 +7,7 @@
 import { eventIsRunning, isEvent, isFeed } from '../../data/model';
 import { addDays, startOfDay } from '../../data/queries';
 import type { Entry } from '../../data/schema';
-import { NIGHT_FROM, NIGHT_UNTIL } from '../../data/sleep';
+import { nightHours } from '../../data/night';
 import type { Interval } from './stats';
 
 const MIN = 60_000;
@@ -140,13 +140,14 @@ export function rhythm(log: readonly Entry[], i: Interval, now: number): Rhythm 
       : { left: 0, right: 0, bottle: 0 };
   });
 
-  // The nights: each day's evening, 7 pm to 6 am the next morning.
+  // The nights: each day's evening to the next morning, by the household's night hours.
+  const hours = nightHours();
   const nights: Night[] = [];
   const beds: number[] = [];
   const wakes: number[] = [];
   for (let d = i.start; d < i.end; d = addDays(d, 1)) {
-    const a = d + NIGHT_FROM * HOUR;
-    const b = addDays(d, 1) + NIGHT_UNTIL * HOUR;
+    const a = d + (hours.from / 60) * HOUR;
+    const b = (hours.from > hours.until ? addDays(d, 1) : d) + (hours.until / 60) * HOUR;
     if (a > now) {
       nights.push({ day: d, bedtime: null, longestSec: null, feeds: null });
       continue;

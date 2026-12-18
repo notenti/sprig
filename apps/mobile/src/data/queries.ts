@@ -62,6 +62,20 @@ export function canResumeSleep(log: Entry[], e: Entry, now: number): e is EventE
   return log.find((x) => x.kind === 'sleep')?.id === e.id;
 }
 
+/** How long after Done a feed can still be kept going: past this, the gap is too long to count as fed. */
+export const KEEP_FEEDING_MS = 30 * 60 * 1000;
+
+/**
+ * Whether a finished feed can run again (Done tapped by mistake, often while switching sides): the latest nursing
+ * feed, ended in the last half hour, with no other feed running. Newest first, as the log is.
+ */
+export function canResumeFeed(log: Entry[], e: Entry, now: number): e is FeedEntry {
+  if (!isFeed(e) || feedIsActive(e) || e.endAt === null || !e.segments.length) return false;
+  if (e.endAt > now || now - e.endAt > KEEP_FEEDING_MS) return false;
+  if (activeFeed(log)) return false;
+  return log.find(isFeed)?.id === e.id;
+}
+
 export const lastDiaper = (log: Entry[]) => log.find(isDiaper);
 /** A pee or poop, in a diaper or the potty (an accident counts too): what "since pee" measures. */
 const withPee = (e: Entry) => (isDiaper(e) || e.kind === 'potty') && e.pee;

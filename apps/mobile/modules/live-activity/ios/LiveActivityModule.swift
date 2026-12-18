@@ -55,5 +55,11 @@ public class LiveActivityModule: Module {
             let state = json.flatMap { try? JSONDecoder().decode(NursingActivityAttributes.ContentState.self, from: Data($0.utf8)) }
             await LiveActivities.sync(state, startedAt: Date(timeIntervalSinceReferenceDate: startedAt ?? 0))
         }
+
+        /// The running pumping session's entry id and start (Swift seconds since 2001), or nil to end its activity.
+        AsyncFunction("syncPumping") { (entryId: String?, startedAt: Double?) in
+            let session = entryId.flatMap { id in startedAt.map { PumpingActivityAttributes(startedAt: Date(timeIntervalSinceReferenceDate: $0), entryId: id) } }
+            await LiveActivities.syncPumping(session)
+        }
     }
 }

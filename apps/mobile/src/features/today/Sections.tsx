@@ -1,6 +1,6 @@
 // How long since the last feed and the last diaper, for Today's Feed and Diaper headings.
 import { sinceFigure, since, time } from '../../data/format';
-import { runs, sideName } from '../../data/model';
+import { runs, sideName, sideSeconds } from '../../data/model';
 import type { DiaperEntry, EventEntry, FeedEntry } from '../../data/schema';
 import { volume } from '../../data/units';
 import { entryTime } from '../../data/zone';
@@ -8,12 +8,16 @@ import { entryTime } from '../../data/zone';
 /** A heading's figure: "1h 32m" then its word ("ago", "awake"). `n` tells the figure which way to roll. */
 export type Since = { value: string; n: number; word: string };
 
+/** "5m ago", "2h 4m ago", or "just now" in the first minute (not "just now ago"). */
+const sinceAgo = (at: number, now: number) => (now - at < 60_000 ? 'just now' : `${since(at, now)} ago`);
+
 const figure = (at: number, now: number, word = 'ago'): Since => ({ value: sinceFigure(at, now), n: now - at, word });
 
 /**
  * Feed's heading: how long since the last feed or bottle (a bottle counts as a feed), and the short line under the
  * title: when it was and what ("8:49 AM · left then right", "8:49 AM · 90 mL bottle"), or, with the feed reminder on,
- * when the next is due. While one runs, Done has the figure's place and the line says when it began.
+ * when the next is due. While nursing, the figure is the time so far and the line says when it began; a timed bottle
+ * has Done in the figure's place.
  */
 export function feedSince(p: {
   lastFeed: FeedEntry | undefined;
@@ -23,6 +27,13 @@ export function feedSince(p: {
   now: number;
 }): { since: Since | null; line: string } {
   const { lastFeed, now } = p;
+  // Nursing: how long it has gone so far, both sides as their tiles show them, paused time left out.
+  if (p.running?.kind === 'feed') {
+    const sec = Math.floor(sideSeconds(p.running, 'left', now)) + Math.floor(sideSeconds(p.running, 'right', now));
+    // Like the other headings ("12m", "1h 4m"), with seconds only in the first minute so it doesn't tick all feed.
+    const value = sec < 60 ? `${sec}s` : since(now - sec * 1000, now);
+    return { since: { value, n: sec * 1000, word: 'so far' }, line: `Started ${time(p.running.at)}` };
+  }
   if (p.running) return { since: null, line: `Started ${time(p.running.at)}` };
   const bottle = p.lastBottle;
   const bottleIsLatest = !!bottle && bottle.at > (lastFeed?.at ?? 0);
@@ -40,7 +51,8 @@ export function feedSince(p: {
 /** "left then right", "left only". */
 function sidesOf(feed: FeedEntry, now: number) {
   const sides = runs(feed, now).map((r) => sideName(r.side).toLowerCase());
-  return sides.length === 1 ? `${sides[0]} only` : sides.join(' then ');
+  // Back and forth more than once reads as both: the line stays short beside Keep feeding.
+  return sides.length === 1 ? `${sides[0]} only` : sides.length === 2 ? sides.join(' then ') : 'both sides';
 }
 
 /**
@@ -68,7 +80,7 @@ export function diaperSince(p: {
       : !pee || !poop
         ? `${entryTime(latest)} · ${pee ? 'pee' : 'poop'}`
         : pee.at > poop.at
-          ? `${entryTime(pee)} · pee, poop ${since(poop.at, now)} ago`
-          : `${entryTime(poop)} · poop, pee ${since(pee.at, now)} ago`;
+          ? `${entryTime(pee)} · pee, poop ${sinceAgo(poop.at, now)}`
+          : `${entryTime(poop)} · poop, pee ${sinceAgo(pee.at, now)}`;
   return { since: figure(latest.at, now), line };
 }

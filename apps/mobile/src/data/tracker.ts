@@ -6,7 +6,15 @@
 import { randomUUID as uuid } from 'expo-crypto';
 import { entries, entriesTable, entry } from './log';
 import { other, nextStartSide, runningSegment, totalSeconds, type DiaperKind, hasPee, hasPoop } from './model';
-import { activeFeed, canResumeSleep, lastEvent, lastFinishedFeed, runningEvent, suggestedSide } from './queries';
+import {
+  activeFeed,
+  canResumeFeed,
+  canResumeSleep,
+  lastEvent,
+  lastFinishedFeed,
+  runningEvent,
+  suggestedSide,
+} from './queries';
 import {
   DAY_NOTES,
   dayNoteId,
@@ -27,6 +35,7 @@ import { authorCells } from './author';
 import { zoneCells } from './zone';
 import { currentBaby } from './babies';
 import { DOCTOR_FIELDS, DOCTOR_VALUES, type DoctorDetails } from './doctor';
+import { DEFAULT_NIGHT, nightHours, type NightHours } from './night';
 import { faceToCell, type Face } from './face';
 import {
   dateKey,
@@ -81,6 +90,7 @@ export function blankEvent(kind: EventKind, at = Date.now()): EventEntry {
     headCM: null,
     place: null,
     sleepQuality: null,
+    sleepType: null,
     resettles: [],
     foods: '',
     solidsAmount: null,
@@ -94,6 +104,7 @@ export function blankEvent(kind: EventKind, at = Date.now()): EventEntry {
     askedAt: null,
     lot: null,
     wellVisit: null,
+    symptom: null,
   };
 }
 
@@ -118,6 +129,7 @@ export function saveDiaper(id: string | null, f: DiaperFields) {
     poopAmount: poop ? f.poopAmount : null,
     poopColor: poop ? f.poopColor : null,
     poopConsistency: poop ? f.poopConsistency : null,
+    leak: f.leak,
   });
 }
 
@@ -135,6 +147,7 @@ export function logDiaper(type: DiaperKind, at = Date.now(), id?: string) {
       poopAmount: null,
       poopColor: null,
       poopConsistency: null,
+      leak: null,
     });
     wake(at);
   });
@@ -165,8 +178,9 @@ export function saveEvent(e: EventEntry) {
   write(e);
 }
 
-/** Starts a timer (tummy time or sleep); one of each kind runs at a time. Tummy time ends a running sleep. */
-export function startTimer(kind: 'tummyTime' | 'sleep', now = Date.now()) {
+/** Starts a timer (tummy time, sleep or pumping); one of each kind runs at a time. Tummy time ends a running sleep.
+ *  Pumping ends in its sheet, where what was pumped goes in. */
+export function startTimer(kind: 'tummyTime' | 'sleep' | 'pump', now = Date.now()) {
   if (runningEvent(entries(), kind)) return;
   store.transaction(() => {
     write(blankEvent(kind, now));
@@ -198,13 +212,21 @@ function wake(at: number) {
   for (const l of wokeListeners) l({ id: sleep.id, at });
 }
 
-/** Undo for `wake`: the sleep runs again, as long as it still ended where `wake` put it and no other sleep has
- *  started since. */
-export function keepSleeping(w: Woke) {
+/** Under this long between Woke up and Keep sleeping, the tap was a mistake; from here on the baby was up a while. */
+const KEPT_AWAKE_MS = 30_000;
+
+/** Keep sleeping, up to a few minutes after `wake`: the sleep runs again, as long as it still ended where `wake` put it
+ *  and no other sleep has started since. A tap by mistake leaves no trace; after half a minute or more the time up is
+ *  kept as a resettle ("Resettled 4m"), so the record shows the baby stirred and went back down. */
+export function keepSleeping(w: Woke, now = Date.now()) {
   const e = entry(w.id);
   if (!e || e.kind !== 'sleep' || runningEvent(entries(), 'sleep')) return;
   if (e.durationSeconds === null || Math.abs(e.at + e.durationSeconds * 1000 - w.at) > 1000) return;
-  store.setPartialRow(entriesTable(), w.id, { durationSeconds: null });
+  const up = now - w.at >= KEPT_AWAKE_MS;
+  store.setPartialRow(entriesTable(), w.id, {
+    durationSeconds: null,
+    ...(up && { resettles: resettlesCell([...e.resettles, { start: w.at, end: now, helped: [] }]) }),
+  });
 }
 
 /** A sleep set going again from Today so far (`resumeSleep`): its id and how long it was, for Undo. */
@@ -329,6 +351,7 @@ function begin(side: Side, now: number) {
       endAt: null,
       segments: [{ side, start: now, end: null }],
       nextSide: null,
+      amountML: null,
     });
     wake(now);
   });
@@ -359,6 +382,27 @@ export function finish(now = Date.now()) {
   const done = { ...feed, segments };
   if (totalSeconds(done, now) < 1) return remove(feed.id);
   setSegments(feed, segments, segments.at(-1)?.end ?? now);
+}
+
+/**
+ * A feed finished by mistake keeps going, as if Done was never tapped: a side that was running at Done runs on from
+ * where it was (the time since counts as fed), and a feed that was paused comes back paused. Only when
+ * `canResumeFeed` says so. A side picked for the next feed goes with it: this feed isn't over.
+ */
+export function keepFeeding(id: string, now = Date.now()) {
+  const e = entry(id);
+  if (!e || !canResumeFeed(entries(), e, now)) return;
+  const last = e.segments.length - 1;
+  const running = e.segments[last].end === e.endAt;
+  const segments = e.segments.map((s, k) => (k === last && running ? { ...s, end: null } : s));
+  write({ ...e, segments, endAt: null, nextSide: null });
+}
+
+/** What a weighed feed took (mL), or null to clear it. Leaves its sides as they were. */
+export function setFeedAmount(id: string, amountML: number | null) {
+  const e = entry(id);
+  if (e?.kind !== 'feed' || e.amountML === amountML) return;
+  store.setPartialRow(entriesTable(), id, { amountML });
 }
 
 /** After Done: the side the next feed starts on, picked by the parent. Kept on the last finished feed, so it syncs and
@@ -434,7 +478,15 @@ export function discardActiveFeed() {
 }
 
 /** Create or rewrite a finished feed from per-side lengths in seconds (manual entry and edits). */
-export function saveFeed(id: string | null, at: number, firstSide: Side, left: number, right: number, note: string) {
+export function saveFeed(
+  id: string | null,
+  at: number,
+  firstSide: Side,
+  left: number,
+  right: number,
+  note: string,
+  amountML: number | null = null,
+) {
   const segments: Segment[] = [];
   let t = at;
   for (const side of [firstSide, other(firstSide)]) {
@@ -443,7 +495,7 @@ export function saveFeed(id: string | null, at: number, firstSide: Side, left: n
     segments.push({ side, start: t, end: t + secs * 1000 });
     t += secs * 1000;
   }
-  write({ id: id ?? newId(), kind: 'feed', at, note, endAt: t, segments, nextSide: null });
+  write({ id: id ?? newId(), kind: 'feed', at, note, endAt: t, segments, nextSide: null, amountML });
 }
 
 // MARK: Ask the doctor
@@ -793,5 +845,14 @@ export function setDayNote(at: number, text: string) {
     babyId: baby,
     createdAt: Date.now(),
     deleted: false,
+  });
+}
+
+/** The household's night (src/data/night.ts). Back at the default, the value is cleared (null), as if never set. */
+export function setNightHours(change: Partial<NightHours>) {
+  const next = { ...nightHours(), ...change };
+  store.transaction(() => {
+    store.setValue(VALUES.nightFrom, next.from === DEFAULT_NIGHT.from ? null : next.from);
+    store.setValue(VALUES.nightUntil, next.until === DEFAULT_NIGHT.until ? null : next.until);
   });
 }

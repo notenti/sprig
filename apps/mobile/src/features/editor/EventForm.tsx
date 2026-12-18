@@ -16,11 +16,14 @@ import {
   QUALITY_TITLES,
   REACTION_TITLES,
   SOLIDS_AMOUNT_TITLES,
+  SLEEP_TYPE_TITLES,
+  SYMPTOM_TITLES,
 } from '../../data/describe';
 import { duration, time, timeOnDay } from '../../data/format';
 import { entries, entry, useEntries } from '../../data/log';
 import { elapsed, eventIsRunning } from '../../data/model';
 import { lastEvent, otherKey, otherNames, recentFoods, recentMedicines, splitFoods } from '../../data/queries';
+import { isNight } from '../../data/sleep';
 import {
   BOTTLE_CONTENTS,
   isEventKind,
@@ -30,6 +33,8 @@ import {
   SLEEP_QUALITIES,
   SOLIDS_AMOUNTS,
   SOLIDS_REACTIONS,
+  SLEEP_TYPES,
+  SYMPTOMS,
   TEMPERATURE_METHODS,
   type BottleContents,
   type EventEntry,
@@ -38,6 +43,8 @@ import {
   type SleepResettle,
   type SleepPlace,
   type SleepQuality,
+  type SleepType,
+  type Symptom,
   type SolidsAmount,
   type SolidsReaction,
   type TemperatureMethod,
@@ -97,6 +104,8 @@ type Draft = {
   method: TemperatureMethod;
   place: SleepPlace | null;
   sleepQuality: SleepQuality | null;
+  sleepType: SleepType | null;
+  symptom: Symptom | null;
   foods: string;
   solidsAmount: SolidsAmount | null;
   reaction: SolidsReaction | null;
@@ -133,6 +142,8 @@ function newDraft(
       method: last?.method ?? 'armpit',
       place: kind === 'sleep' ? (last?.place ?? null) : null,
       sleepQuality: null,
+      sleepType: null,
+      symptom: null,
       foods: '',
       solidsAmount: kind === 'solids' ? (last?.solidsAmount ?? null) : null,
       reaction: null,
@@ -144,7 +155,7 @@ function newDraft(
       lot: '',
       wellVisit: false,
     },
-    ml: kind === 'bottle' ? (last?.amountML ?? (Units.usesMetric() ? 60 : Units.ml(2))) : 0,
+    ml: kind === 'bottle' ? (last?.amountML ?? (Units.usesMillilitres() ? 60 : Units.ml(2))) : 0,
     left: kind === 'pump' ? (last?.leftML ?? 0) : 0,
     right: kind === 'pump' ? (last?.rightML ?? 0) : 0,
   };
@@ -153,10 +164,11 @@ function newDraft(
 /** Whether a well-child checkup is on To do now. */
 const checkupDue = () => dueWellVisit(entries(), currentBaby().birth, Date.now()) !== null;
 
-const volumeText = (mL: number) => (mL > 0 ? numberText(Units.usesMetric() ? Math.round(mL) : Units.ounces(mL)) : '');
+const volumeText = (mL: number) =>
+  mL > 0 ? numberText(Units.usesMillilitres() ? Math.round(mL) : Math.round(Units.ounces(mL) * 10) / 10) : '';
 const mlFrom = (text: string) => {
   const v = parseNumber(text) ?? 0;
-  return Units.usesMetric() ? v : Units.ml(v);
+  return Units.usesMillilitres() ? v : Units.ml(v);
 };
 
 /** A new potty entry from Today's Potty buttons: `type` pee, poop or both, `outcome` potty or accident. */
@@ -229,6 +241,8 @@ export function EventForm({
         method: existing.method ?? 'armpit',
         place: existing.place,
         sleepQuality: existing.sleepQuality,
+        sleepType: existing.sleepType,
+        symptom: existing.symptom,
         foods: existing.foods,
         solidsAmount: existing.solidsAmount,
         reaction: existing.reaction,
@@ -361,6 +375,8 @@ export function EventForm({
       case 'vaccine':
       case 'other':
         return d.name.trim().length > 0;
+      case 'symptom':
+        return d.symptom !== null;
     }
   })();
 
@@ -388,6 +404,8 @@ export function EventForm({
       wellVisit: kind === 'growth' && d.wellVisit ? true : null,
       place: kind === 'sleep' ? d.place : null,
       sleepQuality: kind === 'sleep' ? d.sleepQuality : null,
+      sleepType: kind === 'sleep' ? d.sleepType : null,
+      symptom: kind === 'symptom' ? d.symptom : null,
       foods: kind === 'solids' ? splitFoods(d.foods).join(', ') : '',
       solidsAmount: kind === 'solids' ? d.solidsAmount : null,
       reaction: kind === 'solids' ? d.reaction : null,
@@ -413,7 +431,9 @@ export function EventForm({
       : `Add ${KIND_TITLES[kind].toLowerCase()}`
     : running && kind === 'bottle'
       ? 'Finish bottle'
-      : `Edit ${KIND_TITLES[kind].toLowerCase()}`;
+      : running && kind === 'pump'
+        ? 'Finish pumping'
+        : `Edit ${KIND_TITLES[kind].toLowerCase()}`;
   const savedMedicine = kind === 'medicine' ? findMedicine(d.name) : undefined;
   const inUse = kind === 'medicine' && !existing && !params.name ? saved.filter((m) => isInUse(m, now)) : [];
   // Recent doses as chips, but not the medicines already listed above.
@@ -449,6 +469,19 @@ export function EventForm({
             )
           ) : running ? (
             'The timer is running. Saving stops it at the end time.'
+          ) : kind === 'pump' && !existing ? (
+            <LineButton
+              look={{ kind: 'tinted', colors: [c.heather] }}
+              onPress={() => {
+                // Close first: the sheet redrawn as a running pump held it up for seconds.
+                router.back();
+                haptic.logged();
+                Tracker.startTimer('pump');
+              }}
+              accessibilityHint="Starts timing now. Done on Today asks how much."
+            >
+              <ButtonLabel title="Start pumping timer" glyph="pump" center />
+            </LineButton>
           ) : kind === 'bottle' && !existing ? (
             <LineButton
               look={{ kind: 'tinted', colors: [c.heather] }}
@@ -461,7 +494,7 @@ export function EventForm({
                   .then((ok) => (ok ? syncReminders(entries()) : undefined))
                   .catch(() => undefined);
               }}
-              accessibilityHint={`Starts timing now, with a reminder at its use-by (${d.contents === 'formula' ? '1 hour' : '2 hours'}). Set the amount when it's done.`}
+              accessibilityHint={`Starts timing now, with a reminder at its use-by (${d.contents === 'breastMilk' ? '2 hours' : '1 hour'}). Set the amount when it's done.`}
             >
               <ButtonLabel title="Start bottle timer" glyph="feed" center />
             </LineButton>
@@ -804,6 +837,40 @@ export function EventForm({
           onPlace={(place) => set({ place })}
           onQuality={(sleepQuality) => set({ sleepQuality })}
         />
+      )}
+
+      {kind === 'sleep' && (
+        <Section
+          header="Nap or night"
+          footer={
+            d.sleepType === null
+              ? `Not picked, it goes by when it started: ${isNight(d.at) ? 'night' : 'a nap'}.`
+              : 'History counts it as you picked.'
+          }
+        >
+          <View style={{ paddingVertical: SPACE.inset }}>
+            <Choices
+              label="Nap or night"
+              optional
+              value={d.sleepType}
+              onChange={(sleepType) => set({ sleepType })}
+              options={SLEEP_TYPES.map((t) => ({ value: t, title: SLEEP_TYPE_TITLES[t] }))}
+            />
+          </View>
+        </Section>
+      )}
+
+      {kind === 'symptom' && (
+        <Section header="What you noticed" footer="Anything else goes in Something else, or the note.">
+          <View style={{ paddingVertical: SPACE.inset }}>
+            <Choices
+              label="What you noticed"
+              value={d.symptom}
+              onChange={(symptom) => set({ symptom })}
+              options={SYMPTOMS.map((s) => ({ value: s, title: SYMPTOM_TITLES[s] }))}
+            />
+          </View>
+        </Section>
       )}
 
       {kind === 'solids' && (

@@ -52,6 +52,7 @@ const FULL: Entry[] = [
       { side: 'right', start: at + 16 * min, end: at + 25 * min },
     ],
     nextSide: 'left',
+    amountML: 70,
   },
   {
     id: id(),
@@ -65,6 +66,7 @@ const FULL: Entry[] = [
     poopAmount: 2,
     poopColor: 'yellow',
     poopConsistency: 'seedy',
+    leak: true,
   },
   {
     id: id(),
@@ -73,7 +75,7 @@ const FULL: Entry[] = [
     deleted: false,
     note: '',
     amountML: 90,
-    contents: 'breastMilk',
+    contents: 'mixed',
     durationSeconds: 600,
   },
   {
@@ -122,6 +124,7 @@ const FULL: Entry[] = [
       { start: at + 600_000, end: at + 1_200_000, helped: ['held', 'patted'] },
       { start: at + 3_000_000, helped: [] },
     ],
+    sleepType: 'night',
   },
   {
     id: id(),
@@ -164,6 +167,7 @@ const FULL: Entry[] = [
     lot: 'AB123C',
   },
   { id: id(), kind: 'other', at, deleted: false, note: 'While asleep', name: 'Nails' },
+  { id: id(), kind: 'symptom', at, deleted: false, note: 'After the bottle', symptom: 'spitUp' },
 ];
 const MINIMAL: Entry[] = [
   {
@@ -365,6 +369,8 @@ describe('what a phone may write', () => {
       ['doctorPhone', null],
       ['doctorAddress', '12 Elm St\nSpringfield'],
       ['doctorAfterHours', '555-0100'],
+      ['nightFrom', 20 * 60],
+      ['nightUntil', null],
     ] as const) {
       expect(isValidValue(valueId, value), `${valueId} ${value}`).toBe(true);
     }

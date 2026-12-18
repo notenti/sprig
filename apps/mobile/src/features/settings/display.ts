@@ -1,5 +1,5 @@
 import type { Glyph } from '../../ui/theme';
-import type { Appearance, AskDetails, TemperatureUnit, TimeFormat, UnitSystem } from '../../data/settings';
+import type { Appearance, AskDetails, TemperatureUnit, TimeFormat, UnitSystem, VolumeUnit } from '../../data/settings';
 
 /** What Settings › Display shows for each choice, on its row and on its page. */
 export const APPEARANCE_TITLES: Record<Appearance, string> = {
@@ -32,6 +32,11 @@ export const TEMPERATURE_TITLES: Record<TemperatureUnit, string> = {
   automatic: 'Auto',
   c: '°C',
   f: '°F',
+};
+export const VOLUME_TITLES: Record<VolumeUnit, string> = {
+  automatic: 'Auto',
+  ml: 'mL',
+  oz: 'oz',
 };
 export const TIME_TITLES: Record<TimeFormat, string> = {
   automatic: 'Auto',

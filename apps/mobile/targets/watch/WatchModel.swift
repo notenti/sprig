@@ -14,7 +14,7 @@ final class WatchModel: NSObject {
     private(set) var state = WatchState.read()
 
     var snapshot: WatchSnapshot { state.shown }
-    var usesMetric: Bool { Units.usesMetric(state.unitSystem) }
+    var usesMetric: Bool { Units.usesMillilitres(state.unitSystem, state.volumeUnit) }
     func time(_ date: Date) -> String { Fmt.time(date, format: state.timeFormat) }
 
     /// Called at launch (WatchAppDelegate), so a snapshot sent while the app was closed is delivered.
@@ -59,6 +59,7 @@ final class WatchModel: NSObject {
         state.base = base
         state.pending.removeAll { seen.contains($0.id) || $0.at < dayAgo }
         state.unitSystem = context["unitSystem"] as? String
+        state.volumeUnit = context["volumeUnit"] as? String
         state.timeFormat = context["timeFormat"] as? String
         state.save()
     }

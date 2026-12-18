@@ -70,7 +70,7 @@ function headline(d: Draft) {
 
 /** A bottle's amount a step more or less: 10 mL, or half an ounce. */
 function stepAmount(ml: number, by: 1 | -1) {
-  if (Units.usesMetric()) return Math.max(10, Math.min(360, Math.round(ml / 10) * 10 + 10 * by));
+  if (Units.usesMillilitres()) return Math.max(10, Math.min(360, Math.round(ml / 10) * 10 + 10 * by));
   const oz = Math.round(Units.ounces(ml) * 2) / 2;
   return Units.ml(Math.max(0.5, Math.min(12, oz + 0.5 * by)));
 }
@@ -261,7 +261,7 @@ export function DraftCard({
               <Stepper
                 title="Amount"
                 value={Units.volume(draft.ml)}
-                unit={Units.usesMetric() ? '10 mL' : 'half an ounce'}
+                unit={Units.usesMillilitres() ? '10 mL' : 'half an ounce'}
                 surface={card}
                 less={() =>
                   set(stepAmount(draft.ml, -1) === draft.ml ? null : { ...draft, ml: stepAmount(draft.ml, -1) })

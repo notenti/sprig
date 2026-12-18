@@ -19,6 +19,7 @@ export type ShortcutKind =
   | 'potty'
   | 'medicine'
   | 'temperature'
+  | 'symptom'
   | 'growth'
   | 'vaccine'
   | 'question'
@@ -38,6 +39,7 @@ export const ROW_KINDS: ShortcutKind[] = [
   'potty',
   'medicine',
   'temperature',
+  'symptom',
   'growth',
   'vaccine',
   'question',

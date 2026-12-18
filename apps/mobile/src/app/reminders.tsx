@@ -1,6 +1,7 @@
 // Reminders, from the menu. One-off reminders are the household's: set on either phone, they show and go off on
 // both. The feed, medicine and wind-down reminders are each phone's own, off until turned on, and worked out from
 // the shared log. All of them are local notifications (src/reminders/schedule.ts).
+import { nightText, useNightHours } from '../data/night';
 import { router } from 'expo-router';
 import { useMemo, type ReactNode } from 'react';
 import { Alert, Linking, ScrollView, Switch, View } from 'react-native';
@@ -30,6 +31,7 @@ export default function RemindersScreen() {
   const saved = useMedicines();
   const { current } = useBabies();
   const custom = useReminders();
+  const night = useNightHours();
   const upcoming = useMemo(
     () => plannedReminders(log, r, custom, current.name, now),
     [log, r, custom, current.name, now],
@@ -89,7 +91,7 @@ export default function RemindersScreen() {
           title="Feed"
           on={r.feed.on}
           onToggle={(on) => (on ? turnOn({ feed: { ...r.feed, on } }) : set({ feed: { ...r.feed, on } }))}
-          footer="Due this long after the last feed started, nursing or bottle. Today shows when; a reminder goes off then, and a heads-up before it if you pick one. Not while a feed is running."
+          footer="Due this long after the last feed started, nursing or bottle, or the night's gap after one that started at night. Today shows when; a reminder goes off then, and a heads-up before it if you pick one. Not while a feed is running."
         >
           <Caption>Feed every</Caption>
           <Choices<number>
@@ -99,6 +101,16 @@ export default function RemindersScreen() {
             options={[120, 150, 180, 210, 240].map((m) => ({
               value: m,
               title: duration(m * 60),
+            }))}
+          />
+          <Caption>{`At night, ${nightText(night)}`}</Caption>
+          <Choices<number>
+            label="At night, feed every"
+            value={r.feed.nightMinutes ?? 0}
+            onChange={(m) => m !== null && set({ feed: { ...r.feed, nightMinutes: m === 0 ? null : m } })}
+            options={[0, 180, 210, 240, 270, 300].map((m) => ({
+              value: m,
+              title: m === 0 ? 'The same' : duration(m * 60),
             }))}
           />
           <Caption>{"Heads-up before it's due"}</Caption>

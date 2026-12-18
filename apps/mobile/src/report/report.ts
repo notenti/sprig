@@ -1,6 +1,7 @@
 // A report for the pediatrician: one baby over a chosen number of days, as an HTML page printed to PDF
 // (app/doctor.tsx). Only what was logged: every figure says its unit and period, averages are over the days that
 // had any of that thing logged (and say how many), and a section with nothing logged is left out.
+import { nightText } from '../data/night';
 import { KIND_TITLES, methodTitle, REACTION_TITLES, sleepName } from '../data/describe';
 import { age, capitalize, correctedAge, duration, time } from '../data/format';
 import { foodsTried } from '../data/foods';
@@ -43,6 +44,8 @@ type Day = {
   bottles: number;
   bottleML: number;
   formulaML: number;
+  /** Breast milk and formula in one bottle. */
+  mixedML: number;
   solids: number;
   diapers: number;
   pee: number;
@@ -67,6 +70,7 @@ export function reportHTML(log: readonly Entry[], baby: ReportBaby, days: number
         bottles: 0,
         bottleML: 0,
         formulaML: 0,
+        mixedML: 0,
         solids: 0,
         diapers: 0,
         pee: 0,
@@ -103,6 +107,7 @@ export function reportHTML(log: readonly Entry[], baby: ReportBaby, days: number
       if (e.kind === 'bottle' && !eventIsRunning(e)) {
         d.bottles++;
         if (e.contents === 'formula') d.formulaML += e.amountML ?? 0;
+        else if (e.contents === 'mixed') d.mixedML += e.amountML ?? 0;
         else d.bottleML += e.amountML ?? 0;
       }
       if (e.kind === 'solids') d.solids++;
@@ -171,13 +176,15 @@ export function reportHTML(log: readonly Entry[], baby: ReportBaby, days: number
     if (bottles > 0 && bottleDays > 0) {
       const breast = sum((r) => r.bottleML);
       const formula = sum((r) => r.formulaML);
+      const mixed = sum((r) => r.mixedML);
       lines.push(
         fact(
           'Bottle volume a day',
-          volume((breast + formula) / bottleDays),
+          volume((breast + formula + mixed) / bottleDays),
           [
             breast > 0 && `breast milk ${volume(breast / bottleDays)}`,
             formula > 0 && `formula ${volume(formula / bottleDays)}`,
+            mixed > 0 && `mixed ${volume(mixed / bottleDays)}`,
             `${avg(bottles, bottleDays)} ${bottles === bottleDays ? 'bottle' : 'bottles'}, over ${plural(bottleDays, 'day')} with bottles logged`,
           ]
             .filter(Boolean)
@@ -278,7 +285,7 @@ export function reportHTML(log: readonly Entry[], baby: ReportBaby, days: number
           fact(
             'Night sleep a day',
             duration(sleeps.reduce((t, s) => t + s.nightSec, 0) / sleptDays),
-            'from 7 pm to 6 am',
+            `from ${nightText()}`,
           ),
           fact(
             'Naps a day',
@@ -411,7 +418,7 @@ export function reportHTML(log: readonly Entry[], baby: ReportBaby, days: number
         .map((r) => {
           const feedsLogged = r.nursing + r.bottles > 0;
           const cell = (logged: boolean, v: string) => `<td>${logged ? v : '<span class="muted">—</span>'}</td>`;
-          return `<tr><td>${day(r.day)}</td>${cell(feedsLogged, String(r.nursing + r.bottles))}${cell(r.nursing > 0, duration(r.nursingSec))}${cell(r.bottles > 0, volume(r.bottleML + r.formulaML))}${cell(r.diapers > 0, String(r.pee))}${cell(r.diapers > 0, String(r.poop))}${cell(r.sleepSec > 0, duration(r.sleepSec))}</tr>`;
+          return `<tr><td>${day(r.day)}</td>${cell(feedsLogged, String(r.nursing + r.bottles))}${cell(r.nursing > 0, duration(r.nursingSec))}${cell(r.bottles > 0, volume(r.bottleML + r.formulaML + r.mixedML))}${cell(r.diapers > 0, String(r.pee))}${cell(r.diapers > 0, String(r.poop))}${cell(r.sleepSec > 0, duration(r.sleepSec))}</tr>`;
         })
         .join('')}</tbody>
     </table>

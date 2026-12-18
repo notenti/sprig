@@ -34,7 +34,7 @@ import { useTip } from '../../data/tips';
 import * as Tracker from '../../data/tracker';
 import type { ToiletAct } from '../../data/tracker';
 import { DIAPER_AMOUNTS } from '../../data/describe';
-import { ButtonLabel, LineButton, SectionHead, useNow } from '../../ui/components';
+import { ButtonLabel, LineButton, SectionHead, TrashButton, useNow } from '../../ui/components';
 import { diaperSince } from './Sections';
 import { haptic } from '../../ui/haptics';
 import { Box, FoldGlyph, JoinedTo, Roll, UnderPanel, useHold, useLinger, type Surface } from '../../ui/unfold';
@@ -361,18 +361,14 @@ export function ToiletSection(p: {
       <SectionHead
         title={title}
         sub={sub}
-        since={target.kind === 'acts' && !tip.line ? diaper.since : undefined}
+        // Picking: the title over its line ("What happened?") with the controls at the right, as Feed's and Sleep's
+        // headings, so nothing below moves. A one-off tip takes the right side instead.
+        since={target.kind !== 'acts' ? null : tip.line ? undefined : diaper.since}
         saved={logged?.id ?? null}
         inline
       >
         {target.kind === 'results' ? (
-          <LineButton
-            style={{ minHeight: 44, paddingHorizontal: SPACE.group, borderRadius: 10 }}
-            onPress={cancel}
-            accessibilityHint="Goes back without logging anything"
-          >
-            <ButtonLabel title="Cancel" />
-          </LineButton>
+          <TrashButton onPress={cancel} label="Cancel" hint="Goes back without logging anything" />
         ) : target.kind === 'details' ? (
           <View style={{ flexDirection: 'row', gap: SPACE.near }}>
             <LineButton

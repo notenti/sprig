@@ -26,6 +26,7 @@ export const GROUP_OF: Record<EntryKind, Group> = {
   other: 'care',
   medicine: 'health',
   temperature: 'health',
+  symptom: 'health',
   growth: 'health',
   question: 'health',
   vaccine: 'health',

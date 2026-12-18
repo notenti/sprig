@@ -223,6 +223,8 @@ struct WatchState: Codable, Sendable {
     var base = WatchSnapshot()
     var pending: [WatchAction] = []
     var unitSystem: String?
+    /// The app's Volume choice ("ml", "oz", or absent for Automatic, which goes with `unitSystem`).
+    var volumeUnit: String?
     var timeFormat: String?
 
     /// What to draw: the phone's snapshot with the watch's own taps on top.
@@ -306,6 +308,15 @@ enum Units {
         case "metric": true
         case "us": false
         default: Locale.current.measurementSystem != .us
+        }
+    }
+
+    /// Bottles in mL? The app's Volume choice, or Automatic, which goes with its Units choice.
+    static func usesMillilitres(_ system: String?, _ volume: String?) -> Bool {
+        switch volume {
+        case "ml": true
+        case "oz": false
+        default: usesMetric(system)
         }
     }
 

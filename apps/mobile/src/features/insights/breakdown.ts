@@ -22,6 +22,8 @@ export type Bottles = {
   maxML: number;
   /** All the breast milk given in bottles (formula isn't from the stash), and all that was pumped, mL. */
   breastMilkML: number;
+  /** Breast milk and formula in one bottle: counted on its own, never as either. */
+  mixedML: number;
   formulaML: number;
   pumpedML: number;
 };
@@ -37,7 +39,8 @@ export function bottles(i: S.Interval, d: S.InsightData): Bottles | null {
     avgML: ml.reduce((a, b) => a + b, 0) / ml.length,
     minML: Math.min(...ml),
     maxML: Math.max(...ml),
-    breastMilkML: given.filter((v) => v.contents !== 'formula').reduce((t, v) => t + v.ml, 0),
+    breastMilkML: given.filter((v) => v.contents !== 'formula' && v.contents !== 'mixed').reduce((t, v) => t + v.ml, 0),
+    mixedML: given.filter((v) => v.contents === 'mixed').reduce((t, v) => t + v.ml, 0),
     formulaML: given.filter((v) => v.contents === 'formula').reduce((t, v) => t + v.ml, 0),
     pumpedML,
   };

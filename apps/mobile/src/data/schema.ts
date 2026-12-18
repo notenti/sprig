@@ -28,6 +28,7 @@ export const EVENT_KINDS = [
   'question',
   'vaccine',
   'other',
+  'symptom',
 ] as const satisfies readonly Shared.Kind[];
 export type EventKind = (typeof EVENT_KINDS)[number];
 export type EntryKind = Shared.Kind;
@@ -50,6 +51,10 @@ export const SLEEP_HELPS = Shared.SLEEP_HELPS;
 export type SleepHelp = Shared.SleepHelp;
 /** A time the baby stirred during a sleep and was settled back down, from `start` to `end`, and what helped. */
 export type SleepResettle = { start: number; end: number | null; helped: SleepHelp[] };
+export const SLEEP_TYPES = Shared.SLEEP_TYPES;
+export type SleepType = Shared.SleepType;
+export const SYMPTOMS = Shared.SYMPTOMS;
+export type Symptom = Shared.Symptom;
 export const SOLIDS_AMOUNTS = Shared.SOLIDS_AMOUNTS;
 export type SolidsAmount = (typeof SOLIDS_AMOUNTS)[number];
 export const SOLIDS_REACTIONS = Shared.SOLIDS_REACTIONS;
@@ -82,6 +87,8 @@ export type FeedEntry = Base & {
   endAt: number | null;
   segments: Segment[];
   nextSide: Side | null;
+  /** What a weighed feed took, in mL (weighed before and after), when noted. */
+  amountML: number | null;
 };
 
 export type DiaperEntry = Base & {
@@ -92,6 +99,8 @@ export type DiaperEntry = Base & {
   poopAmount: DiaperAmount | null;
   poopColor: PoopColor | null;
   poopConsistency: PoopConsistency | null;
+  /** A blowout or leak. */
+  leak: boolean | null;
 };
 
 export type EventEntry = Base & {
@@ -112,6 +121,8 @@ export type EventEntry = Base & {
   wellVisit: boolean | null;
   place: SleepPlace | null;
   sleepQuality: SleepQuality | null;
+  /** A sleep marked a nap or the night over the time-of-day rule; null goes by the clock. */
+  sleepType: SleepType | null;
   /** A sleep's resettles, oldest first; empty for anything else. Written only by Tracker.setResettles. */
   resettles: SleepResettle[];
   foods: string;
@@ -128,6 +139,8 @@ export type EventEntry = Base & {
   askedAt: number | null;
   /** A vaccine's lot number, if noted (its name is `name`). Something else (`other`) is only its `name`. */
   lot: string | null;
+  /** A symptom entry's symptom. */
+  symptom: Symptom | null;
 };
 
 export type Entry = FeedEntry | DiaperEntry | EventEntry;
@@ -176,6 +189,7 @@ export function parseEntry(id: string, row: Row): Entry | null {
           .map((s) => ({ side: s.side, start: s.start, end: orNull(s.end) }))
           .sort((x, y) => x.start - y.start),
         nextSide: orNull(e.nextSide),
+        amountML: orNull(e.amountML),
       };
     case 'diaper':
       return {
@@ -187,6 +201,7 @@ export function parseEntry(id: string, row: Row): Entry | null {
         poopAmount: orNull(e.poopAmount),
         poopColor: orNull(e.poopColor),
         poopConsistency: orNull(e.poopConsistency),
+        leak: orNull(e.leak),
       };
     default: {
       const f: Partial<Record<string, unknown>> = e;
@@ -209,6 +224,7 @@ export function parseEntry(id: string, row: Row): Entry | null {
         wellVisit: typeof f.wellVisit === 'boolean' ? f.wellVisit : null,
         place: (f.place as SleepPlace | undefined) ?? null,
         sleepQuality: (f.sleepQuality as SleepQuality | undefined) ?? null,
+        sleepType: (f.sleepType as SleepType | undefined) ?? null,
         resettles: Array.isArray(f.resettles)
           ? (f.resettles as Shared.SleepResettle[])
               .map((r) => ({ start: r.start, end: orNull(r.end), helped: r.helped }))
@@ -225,6 +241,7 @@ export function parseEntry(id: string, row: Row): Entry | null {
         text: typeof f.text === 'string' ? f.text : '',
         askedAt: n('askedAt'),
         lot: typeof f.lot === 'string' ? f.lot : null,
+        symptom: (f.symptom as Symptom | undefined) ?? null,
       };
     }
   }
@@ -257,6 +274,7 @@ export function entryToRow(entry: Entry): Row {
         endAt: orUndefined(entry.endAt),
         segments: entry.segments.map(({ side, start, end }) => (end == null ? { side, start } : { side, start, end })),
         nextSide: orUndefined(entry.nextSide),
+        amountML: orUndefined(entry.amountML),
       };
       break;
     case 'diaper':
@@ -269,6 +287,7 @@ export function entryToRow(entry: Entry): Row {
         poopAmount: orUndefined(entry.poopAmount),
         poopColor: orUndefined(entry.poopColor),
         poopConsistency: orUndefined(entry.poopConsistency),
+        leak: orUndefined(entry.leak),
       };
       break;
     default: {
@@ -302,6 +321,8 @@ export const VALUES = {
   doctorAddress: 'doctorAddress',
   doctorWebsite: 'doctorWebsite',
   doctorNotes: 'doctorNotes',
+  nightFrom: 'nightFrom',
+  nightUntil: 'nightUntil',
 } as const;
 /** Swift's BabySex raw values. */
 export type BabySex = 'girl' | 'boy';

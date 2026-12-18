@@ -13,7 +13,7 @@ import {
   startOfDay,
   toiletRow,
 } from '../data/queries';
-import type { Entry, Side } from '../data/schema';
+import type { BottleContents, Entry, Side } from '../data/schema';
 
 export type Nursing = {
   runningSide: Side | null;
@@ -33,7 +33,7 @@ export type WidgetState = {
   lastBottle: number | null;
   lastBottleML: number | null;
   /** What the last bottle held, so the watch's Bottle starts from it. */
-  lastBottleContents: 'breastMilk' | 'formula' | null;
+  lastBottleContents: BottleContents | null;
   lastPee: number | null;
   lastPoop: number | null;
   /** The last pumping session, for the Lock Screen (shown only while it's recent). */
@@ -51,6 +51,8 @@ export type WidgetState = {
   /** When the running sleep began, or when the last one ended (`sleepEnd`), for the watch's Sleep page. */
   sleepStart: number | null;
   sleepEnd: number | null;
+  /** The running pumping session, for its Live Activity on iPhone. */
+  pumping: { id: string; at: number } | null;
 };
 
 export function makeWidgetState(log: Entry[], now = Date.now()): WidgetState {
@@ -64,6 +66,7 @@ export function makeWidgetState(log: Entry[], now = Date.now()): WidgetState {
   const active = activeFeed(log);
   const pee = lastPee(log);
   const sleep = runningEvent(log, 'sleep');
+  const pump = runningEvent(log, 'pump');
   const slept = sleep ? null : lastEvent(log, 'sleep');
   let nursing: Nursing | null = null;
   if (active) {
@@ -104,6 +107,7 @@ export function makeWidgetState(log: Entry[], now = Date.now()): WidgetState {
     lastPeeWhere: !pee ? null : pee.kind === 'diaper' ? 'diaper' : pee.outcome === 'accident' ? 'accident' : 'potty',
     sleepStart: sleep?.at ?? null,
     sleepEnd: slept && slept.durationSeconds !== null ? slept.at + slept.durationSeconds * 1000 : null,
+    pumping: pump ? { id: pump.id, at: pump.at } : null,
   };
 }
 

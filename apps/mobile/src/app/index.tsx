@@ -33,7 +33,7 @@ import { AwayNote } from '../features/today/AwayNote';
 import { SyncNote } from '../features/today/SyncNote';
 import { StaleTimerNote } from '../features/today/StaleTimerNote';
 import { ToiletSection } from '../features/today/ToiletSection';
-import { SleepSection } from '../features/today/SleepSection';
+import { KEEP_SLEEPING_MS, SleepSection } from '../features/today/SleepSection';
 import { Shortcuts } from '../features/today/Shortcuts';
 import { RunningTimer, SoFar, ToDo, WOKE_UNDO_MS } from '../features/today/Upcoming';
 import * as Tracker from '../data/tracker';
@@ -64,7 +64,7 @@ export default function Today() {
     return {
       today,
       // A tummy-time timer comes to the top of Today while it runs (a sleep runs in its own section).
-      timers: [runningEvent(log, 'tummyTime')].filter((e) => !!e),
+      timers: [runningEvent(log, 'tummyTime'), runningEvent(log, 'pump')].filter((e) => !!e),
       sleep: runningEvent(log, 'sleep'),
       active: activeFeed(log),
       lastFeed: lastFinishedFeed(log),
@@ -83,8 +83,7 @@ export default function Today() {
     setTimeout(() => setEnding((x) => x.filter((i) => i !== id)), ENDED_MS + FOLD_AWAY_MS + 100);
   };
   // A sleep just ended (Woke up, or a feed, a bottle, a diaper or tummy time): Sleep's heading says how long, with Keep
-  // sleeping, for 10 seconds: long enough to notice a sleep ended by a feed or diaper.
-  const KEEP_SLEEPING_MS = 10_000;
+  // sleeping, for 5 minutes (KEEP_SLEEPING_MS).
   const [woke, setWoke] = useState<Tracker.Woke | null>(null);
   useEffect(() => Tracker.onWoke(setWoke), []);
   useEffect(() => {
@@ -105,7 +104,7 @@ export default function Today() {
       .filter((id) => !t.timers.some((r) => r.id === id))
       .flatMap((id) => {
         const e = log.find((x) => x.id === id);
-        return e && e.kind === 'tummyTime' ? [e] : [];
+        return e && (e.kind === 'tummyTime' || e.kind === 'pump') ? [e] : [];
       }),
   ];
 

@@ -386,6 +386,7 @@ const MENU_SYMBOLS = {
   potty: 'toilet',
   vaccine: 'syringe',
   other: 'tag',
+  symptom: 'facemask',
 } as const satisfies Record<'feed' | 'diaper' | Exclude<EventKind, 'question'>, string>;
 
 /** Anything from earlier: a past feed, a diaper, or any other kind, in group order. A question for the doctor has no "earlier". */

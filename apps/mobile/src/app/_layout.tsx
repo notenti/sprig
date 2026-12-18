@@ -24,6 +24,9 @@ SplashScreen.preventAutoHideAsync().catch(() => undefined);
 // Anything that throws while drawing, here or in any screen, shows this instead of a blank screen.
 export { CrashScreen as ErrorBoundary };
 
+/** A link straight to a sheet (the pumping Live Activity's Done opens /event) still has Today under it. */
+export const unstable_settings = { anchor: 'index' };
+
 export default function RootLayout() {
   const c = usePalette();
   const [ready, setReady] = useState(false);
@@ -109,6 +112,7 @@ export default function RootLayout() {
         <Stack.Screen name="settings/bring" />
         <Stack.Screen name="settings/about" />
         <Stack.Screen name="settings/siri" />
+        <Stack.Screen name="settings/night" />
         <Stack.Screen name="feed" options={sheet} />
         <Stack.Screen name="diaper" options={sheet} />
         <Stack.Screen name="event" options={sheet} />

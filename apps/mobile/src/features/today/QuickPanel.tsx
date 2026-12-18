@@ -132,7 +132,7 @@ const lastDose = (log: Entry[], name: string) => lastDoseOf(log, name)?.dose ?? 
 function Pumping({ log, onLogged }: { log: Entry[]; onLogged: Logged }) {
   const last = lastEvent(log, 'pump');
   // In the units shown: mL by 10, or ounces by a half.
-  const metric = Units.usesMetric();
+  const metric = Units.usesMillilitres();
   const by = metric ? 10 : Units.ml(0.5);
   const snap = (ml: number) => (metric ? Math.round(ml / 10) * 10 : Units.ml(Math.round(Units.ounces(ml) * 2) / 2));
   const [left, setLeft] = useState(() => snap(last?.leftML ?? 0));

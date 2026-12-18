@@ -11,12 +11,13 @@ export type CustomReminder = { id: string; at: number; title: string };
 
 /**
  * Reminders this phone shows (each parent picks their own). All off until turned on. Times in minutes.
- * - feed: due `minutes` after the last feed started; with a `lead`, a heads-up that many minutes before as well
+ * - feed: due `minutes` after the last feed started (`nightMinutes` when it started at night, if set); with a
+ *   `lead`, a heads-up that many minutes before as well
  * - medicine: when the next dose of a medicine is allowed, from its minimum gap (`medicineGaps`)
  * - windDown: before the next nap (from the baby's own wake windows) and the plan's bedtime
  */
 export type Reminders = {
-  feed: { on: boolean; minutes: number; lead: number };
+  feed: { on: boolean; minutes: number; lead: number; nightMinutes: number | null };
   medicine: { on: boolean };
   windDown: { on: boolean; minutes: number };
   custom: CustomReminder[];
@@ -25,6 +26,8 @@ export type Reminders = {
 export type UnitSystem = 'automatic' | 'metric' | 'us';
 /** Temperature on its own: 'automatic' follows the units above. */
 export type TemperatureUnit = 'automatic' | 'c' | 'f';
+/** Bottles, pumping and nursing amounts: mL, oz, or Automatic, which goes with the measurements. */
+export type VolumeUnit = 'automatic' | 'ml' | 'oz';
 /** 12- or 24-hour times: 'automatic' follows the phone's own clock setting. */
 export type TimeFormat = 'automatic' | '12h' | '24h';
 
@@ -52,6 +55,7 @@ export const FEEDINGS: readonly Feeding[] = ['nursing', 'bottles', 'both'];
 export type Settings = {
   unitSystem: UnitSystem;
   temperatureUnit: TemperatureUnit;
+  volumeUnit: VolumeUnit;
   timeFormat: TimeFormat;
   appearance: Appearance;
   /** Midnight in its hours (below), unless Appearance is Light. */
@@ -102,6 +106,7 @@ export type Settings = {
 const DEFAULTS: Settings = {
   unitSystem: 'automatic',
   temperatureUnit: 'automatic',
+  volumeUnit: 'automatic',
   timeFormat: 'automatic',
   appearance: 'system',
   midnightAtNight: true,
@@ -112,7 +117,7 @@ const DEFAULTS: Settings = {
   babyId: null,
   together: true,
   reminders: {
-    feed: { on: false, minutes: 180, lead: 0 },
+    feed: { on: false, minutes: 180, lead: 0, nightMinutes: null },
     medicine: { on: false },
     windDown: { on: false, minutes: 15 },
     custom: [],

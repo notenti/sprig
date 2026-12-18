@@ -4,6 +4,8 @@
 // give a saved medicine, set reminders and day notes, and undo their own entries. Nothing they do deletes another's.
 import {
   BOTTLE_CONTENTS,
+  SLEEP_TYPES,
+  SYMPTOMS,
   POOP_COLORS,
   POOP_CONSISTENCIES,
   POTTY_OUTCOMES,
@@ -101,8 +103,12 @@ const logShape = z.object({
       'question',
       'vaccine',
       'other',
+      'symptom',
     ])
-    .describe('What to log. "question" is something to ask the doctor; "other" is anything else, named.'),
+    .describe(
+      'What to log. "question" is something to ask the doctor; "symptom" is spit-up, vomiting, a cough, a stuffy ' +
+        'nose, a rash or teething; "other" is anything else, named.',
+    ),
   time: z
     .string()
     .max(40)
@@ -122,8 +128,19 @@ const logShape = z.object({
   leftMinutes: z.number().min(0).max(240).optional().describe('Nursing: minutes on the left.'),
   rightMinutes: z.number().min(0).max(240).optional().describe('Nursing: minutes on the right.'),
   firstSide: z.enum(SIDES).optional().describe('Nursing on both sides: which came first (left if not said).'),
-  amountML: z.number().positive().max(1000).optional().describe('Bottle: how much was drunk, mL.'),
-  contents: z.enum(BOTTLE_CONTENTS).optional().describe('Bottle: breast milk or formula.'),
+  amountML: z
+    .number()
+    .positive()
+    .max(1000)
+    .optional()
+    .describe('Bottle: how much was drunk, mL. Nursing: what a weighed feed took (weighed before and after), mL.'),
+  contents: z.enum(BOTTLE_CONTENTS).optional().describe('Bottle: breast milk, formula, or mixed in one bottle.'),
+  leak: z.boolean().optional().describe('Diaper: a blowout or leak.'),
+  sleepType: z
+    .enum(SLEEP_TYPES)
+    .optional()
+    .describe('Sleep: nap or night, only when the parent says so (otherwise it goes by the time it started).'),
+  symptom: z.enum(SYMPTOMS).optional().describe('Symptom: which.'),
   pee: z.boolean().optional().describe('Diaper or potty: wet.'),
   poop: z.boolean().optional().describe('Diaper or potty: dirty.'),
   poopColor: z.enum(POOP_COLORS).optional(),
@@ -190,7 +207,17 @@ export function buildEntry(
         segments.push({ side, start: Math.round(t), end: Math.round(t + minutes * 60_000) });
         t += minutes * 60_000;
       }
-      return { entry: { ...base, kind: 'feed', at: Math.round(start), segments, endAt: Math.round(t) }, live };
+      return {
+        entry: {
+          ...base,
+          kind: 'feed',
+          at: Math.round(start),
+          segments,
+          endAt: Math.round(t),
+          ...(input.amountML ? { amountML: Math.round(input.amountML) } : {}),
+        },
+        live,
+      };
     }
     case 'bottle':
       if (!input.amountML) return { error: 'A bottle needs amountML (convert ounces: 1 fl oz = 29.57 mL).' };
@@ -216,7 +243,11 @@ export function buildEntry(
             ...(input.poopConsistency && input.kind === 'diaper' ? { poopConsistency: input.poopConsistency } : {}),
           }
         : {};
-      if (input.kind === 'diaper') return { entry: { ...base, kind: 'diaper', at, pee, poop, ...details }, live };
+      if (input.kind === 'diaper')
+        return {
+          entry: { ...base, kind: 'diaper', at, pee, poop, ...details, ...(input.leak ? { leak: true } : {}) },
+          live,
+        };
       return { entry: { ...base, kind: 'potty', at, pee, poop, outcome: input.outcome ?? 'potty' }, live };
     }
     case 'sleep': {
@@ -238,6 +269,7 @@ export function buildEntry(
           durationSeconds: Math.round((end - start) / 1000),
           ...(input.place ? { place: input.place } : {}),
           ...(input.sleepQuality ? { sleepQuality: input.sleepQuality } : {}),
+          ...(input.sleepType ? { sleepType: input.sleepType } : {}),
         },
         live: false,
       };
@@ -336,6 +368,9 @@ export function buildEntry(
     case 'other':
       if (!input.name?.trim()) return { error: '"other" needs name: what it was.' };
       return { entry: { ...base, kind: 'other', at, name: input.name.trim() }, live: false };
+    case 'symptom':
+      if (!input.symptom) return { error: `A symptom needs symptom: one of ${SYMPTOMS.join(', ')}.` };
+      return { entry: { ...base, kind: 'symptom', at, symptom: input.symptom }, live: false };
   }
 }
 
@@ -604,6 +639,7 @@ export function assistantServer(
               'question',
               'vaccine',
               'other',
+              'symptom',
             ]),
           )
           .max(15)

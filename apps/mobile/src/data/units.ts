@@ -8,6 +8,13 @@ export function usesMetric(): boolean {
   return getLocales()[0]?.measurementSystem !== 'us';
 }
 
+/** Volume (bottles, pumping) has its own choice too, for a hospital's mL beside a home scale's pounds. */
+export function usesMillilitres(): boolean {
+  const unit = getSettings().volumeUnit;
+  if (unit === 'ml' || unit === 'oz') return unit === 'ml';
+  return usesMetric();
+}
+
 /** Temperature has its own choice; Automatic goes with the units above. */
 export function usesCelsius(): boolean {
   const unit = getSettings().temperatureUnit;
@@ -33,7 +40,7 @@ export const num = (value: number, digits: number) =>
   value.toLocaleString(undefined, { maximumFractionDigits: digits, useGrouping: false });
 
 /** "90 mL" or "3 oz" */
-export const volume = (mL: number) => (usesMetric() ? `${num(mL, 0)} mL` : `${num(ounces(mL), 1)} oz`);
+export const volume = (mL: number) => (usesMillilitres() ? `${num(mL, 0)} mL` : `${num(ounces(mL), 1)} oz`);
 
 /** "4.21 kg" or "9 lb 4 oz" */
 export function weight(kg: number) {
@@ -51,7 +58,7 @@ export const length = (cm: number) =>
 /** "37.8 °C" or "100.1 °F" */
 export const temperature = (c: number) => (usesCelsius() ? `${num(c, 1)} °C` : `${num(fahrenheit(c), 1)} °F`);
 
-export const volumeUnit = () => (usesMetric() ? 'mL' : 'oz');
+export const volumeUnit = () => (usesMillilitres() ? 'mL' : 'oz');
 export const lengthUnit = () => (usesMetric() ? 'cm' : 'in');
 export const temperatureUnit = () => (usesCelsius() ? '°C' : '°F');
 

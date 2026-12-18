@@ -39,6 +39,21 @@ type ButtonKind = { kind: 'line' } | { kind: 'tinted'; colors: string[] } | { ki
  * A flat button: a soft fill (neutral or tinted), or solid (a strong tint at Midnight: `solid`). No shadow. It gives
  * under the finger and its fill deepens, both fading back as it springs up (`Press`).
  */
+/** A section heading's trash: throws away what's running, or what's half done (Feed, Diaper, Sleep), each the same. */
+export function TrashButton({ onPress, label, hint }: { onPress: () => void; label: string; hint?: string }) {
+  const c = usePalette();
+  return (
+    <LineButton
+      style={{ height: 44, width: 44, paddingVertical: 0, borderRadius: 10, alignItems: 'center' }}
+      onPress={onPress}
+      accessibilityLabel={label}
+      accessibilityHint={hint}
+    >
+      <Icon name="trash" role="solo" color={c.ink} />
+    </LineButton>
+  );
+}
+
 export function LineButton({
   style,
   look = { kind: 'line' },
@@ -126,6 +141,7 @@ export function SectionHead({
   saved,
   inline,
   since,
+  beside,
   children,
 }: {
   title: string;
@@ -143,6 +159,8 @@ export function SectionHead({
    * running). Title and line together are as tall as a control, so nothing under the heading moves between states.
    */
   since?: { value: string; n: number; word: string } | null;
+  /** Inline only: a small control before the figure, kept with it (Feed's Discard while nursing). */
+  beside?: ReactNode;
   children?: ReactNode;
 }) {
   if (inline && since !== undefined) {
@@ -171,21 +189,42 @@ export function SectionHead({
             </Swap>
           )}
         </View>
-        {controls
-          ? children
-          : since && (
-              <View
-                style={{ flexDirection: 'row', alignItems: 'center', gap: SPACE.part }}
-                accessible
-                accessibilityLabel={`${since.value} ${since.word}`}
-              >
-                <SavedMark saved={saved ?? null} />
+        {!controls && beside}
+        {controls ? (
+          <View style={{ flexDirection: 'row', alignItems: 'center' }}>
+            {/* An unseen figure and word, no wider than nothing: the controls' side is as tall as the figure's, so
+                switching between them moves nothing below (on Android the figure stands taller than a button). */}
+            <View
+              style={{ width: 0, overflow: 'hidden' }}
+              accessibilityElementsHidden
+              importantForAccessibility="no-hide-descendants"
+            >
+              <Text size={22} weight={600} figures>
+                0
+              </Text>
+              <Text variant="footnote"> </Text>
+            </View>
+            {children}
+          </View>
+        ) : (
+          since && (
+            // The figure over its word, both flush right, as the title sits over its line on the left: figures line up
+            // down the page whatever their word ("ago", "awake", "so far").
+            <View
+              style={{ flexDirection: 'row', alignItems: 'center', gap: SPACE.part }}
+              accessible
+              accessibilityLabel={`${since.value} ${since.word}`}
+            >
+              <SavedMark saved={saved ?? null} />
+              <View style={{ alignItems: 'flex-end' }}>
                 <Rolling value={since.value} n={since.n} ticking size={22} weight={600} figures />
-                <Text variant="subheadline" tone="secondary">
+                <Text variant="footnote" tone="secondary" numberOfLines={1}>
                   {since.word}
                 </Text>
               </View>
-            )}
+            </View>
+          )
+        )}
       </View>
     );
   }
@@ -284,7 +323,13 @@ function SavedMark({ saved }: { saved: string | null }) {
   const open = useSharedValue(0);
   const pop = useSharedValue(0);
   useEffect(() => {
-    if (saved === null || saved === first) return;
+    if (saved === first) return;
+    // Taken back (a feed kept going after Done): the mark folds away at once.
+    if (saved === null) {
+      open.set(reduce ? 0 : withSpring(0, SPRINGS.fold));
+      pop.set(reduce ? 0 : withSpring(0, SPRINGS.fold));
+      return;
+    }
     open.set(reduce ? 1 : withSpring(1, SPRINGS.row));
     pop.set(0);
     pop.set(reduce ? 1 : withDelay(60, withSpring(1, SPRINGS.release)));

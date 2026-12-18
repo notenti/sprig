@@ -6,6 +6,7 @@ import { useCallback, useState, type ReactNode } from 'react';
 import { View, type ViewStyle } from 'react-native';
 import { eventIsRunning } from '../data/model';
 import { isEventKind, type Entry } from '../data/schema';
+import type { Glyph } from '../ui/glyphs';
 import { haptic } from '../ui/haptics';
 import { Press } from '../ui/press';
 import { ButtonLabel, LineButton } from '../ui/components';
@@ -58,7 +59,7 @@ export function OpenRow({
   face: ReactNode;
   /** What touching and holding the row does, if anything (Today so far: a sleep stopped by mistake goes on), and its
    *  name for VoiceOver. */
-  hold?: { onHold: () => void; label: string };
+  hold?: { onHold: () => void; label: string; glyph: Glyph };
 }) {
   const held = useHold(() => hold?.onHold());
   if (!inPlace(e)) {
@@ -119,7 +120,7 @@ function Whole({
   log: readonly Entry[];
   now: number;
   inset: number;
-  hold?: { onHold: () => void; label: string };
+  hold?: { onHold: () => void; label: string; glyph: Glyph };
 }) {
   // Shown on the clock it was logged on, among the log on theirs (data/zone.ts); the editor gets the stored entry.
   const clockLog = onClocks(log);
@@ -140,7 +141,7 @@ function Whole({
           }}
           accessibilityHint="Goes on from when it started, as if it was never stopped"
         >
-          <ButtonLabel title={hold.label} glyph="sleep" />
+          <ButtonLabel title={hold.label} glyph={hold.glyph} />
         </LineButton>
       )}
       {rows.map((r) => (

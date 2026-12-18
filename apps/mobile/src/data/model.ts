@@ -80,6 +80,8 @@ export const diaperShortTitle = (k: DiaperKind) => (k === 'both' ? 'Both' : diap
 export function eventIsRunning(e: EventEntry) {
   if (e.kind === 'tummyTime' || e.kind === 'sleep') return e.durationSeconds === null;
   if (e.kind === 'bottle') return e.amountML === null;
+  // A pumping timer: started, with nothing pumped or timed yet. Done on Today asks how much.
+  if (e.kind === 'pump') return e.durationSeconds === null && e.leftML === null && e.rightML === null;
   return false;
 }
 

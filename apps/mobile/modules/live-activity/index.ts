@@ -11,6 +11,8 @@ type Native = {
   /** Missing from builds before it was added. */
   beginBackgroundTask?(): number;
   endBackgroundTask?(id: number): void;
+  /** Missing from builds before the pumping Live Activity. */
+  syncPumping?(entryId: string | null, startedAt: number | null): Promise<void>;
   /** Missing from builds before the Apple Watch app. */
   sendToWatch?(): void;
 };
@@ -20,6 +22,11 @@ const native = Platform.OS === 'ios' ? requireOptionalNativeModule<Native>('Spri
 /** `state` is the ContentState JSON, `startedAt` Swift seconds since 2001; null ends the activity. */
 export function syncLiveActivity(state: string | null, startedAt: number | null) {
   native?.sync(state, startedAt).catch(() => undefined);
+}
+
+/** The running pumping session's entry id and start (Swift seconds since 2001); null ends its activity. */
+export function syncPumpingActivity(entryId: string | null, startedAt: number | null) {
+  native?.syncPumping?.(entryId, startedAt).catch(() => undefined);
 }
 
 export function onLiveActivityTap(listener: () => void) {

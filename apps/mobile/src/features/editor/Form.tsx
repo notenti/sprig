@@ -15,7 +15,7 @@ import {
   type ReactNode,
   type Ref,
 } from 'react';
-import { clockLocale, clockOptions, uses24Hour } from '../../data/format';
+import { clockLocale, clockOptions, typedTime, uses24Hour } from '../../data/format';
 import {
   Alert,
   Platform,
@@ -358,6 +358,7 @@ function ClockField({
         </View>
         <View style={{ width: '100%' }}>
           <Unfold open={open !== null}>
+            {wheel === 'time' && <TypeTime value={value} min={min} max={max} onChange={onChange} />}
             <NativeDateTimePicker
               key={`${wheel}-${clockLocale() ?? 'phone'}`}
               value={d}
@@ -439,6 +440,72 @@ function ClockField({
           onDismiss={() => setOpen(null)}
         />
       )}
+    </View>
+  );
+}
+
+/**
+ * Over the time wheel: the time typed on the number pad instead ("435" is 4:35), for anyone quicker typing than rolling.
+ * Each digit moves the wheel as soon as it makes a time, to the 4:35 nearest the one shown.
+ */
+function TypeTime({
+  value,
+  min,
+  max,
+  onChange,
+}: {
+  value: number;
+  min?: number;
+  max: number;
+  onChange: (t: number) => void;
+}) {
+  const c = usePalette();
+  const [text, setText] = useState('');
+  // Where the time was when typing began, so each digit is read against that, not against the last digit's time.
+  const [from, setFrom] = useState(value);
+  return (
+    <View style={{ flexDirection: 'row', alignItems: 'center', gap: SPACE.inset, paddingTop: SPACE.near }}>
+      <Text variant="footnote" tone="secondary" style={{ flex: 1 }}>
+        Or type it
+      </Text>
+      <TextInput
+        maxFontSizeMultiplier={1.6}
+        value={text}
+        onFocus={() => {
+          setFrom(value);
+          setText('');
+        }}
+        onChangeText={(t) => {
+          const digits = t.replace(/\D/g, '').slice(0, 4);
+          setText(digits.length > 2 ? `${digits.slice(0, -2)}:${digits.slice(-2)}` : digits);
+          // "4" could still become "435": a short one waits for the keyboard to close.
+          const at = digits.length >= 3 ? typedTime(digits, from, max, min) : null;
+          if (at !== null) onChange(at);
+        }}
+        onEndEditing={() => {
+          const at = text.length && text.length <= 2 ? typedTime(text, from, max, min) : null;
+          if (at !== null) onChange(at);
+        }}
+        keyboardType="number-pad"
+        placeholder={new Date(value).toLocaleTimeString([], clockOptions()).replace(/\s?[AP]M$/i, '')}
+        placeholderTextColor={c.tertiary}
+        accessibilityLabel="Type the time"
+        accessibilityHint="Four digits, like 4 3 5 for 4:35"
+        returnKeyType="done"
+        selectTextOnFocus
+        style={[
+          font(SIZES.subheadline, 400, true),
+          {
+            color: c.ink,
+            textAlign: 'center',
+            minWidth: 88,
+            paddingVertical: SPACE.near,
+            paddingHorizontal: SPACE.inset,
+            backgroundColor: c.wash,
+            borderRadius: CORNER,
+          },
+        ]}
+      />
     </View>
   );
 }

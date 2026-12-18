@@ -62,7 +62,7 @@ function valid(a: unknown): a is Action {
       return (
         typeof amountML === 'number' &&
         amountML > 0 &&
-        (contents == null || contents === 'breastMilk' || contents === 'formula')
+        (contents == null || contents === 'breastMilk' || contents === 'formula' || contents === 'mixed')
       );
     default:
       return false;

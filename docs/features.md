@@ -29,7 +29,8 @@ The full tour of what Sprig does, screen by screen. The [README](../README.md) h
   figure's place and the line says when it began ("Started 10:26 AM"). Diaper's figure counts any change; its line
   says which and how long since the other ("9:33 AM · pee and poop", "9:33 AM · pee, poop 5h ago"), and while potty
   training the figure is since the last pee ("in the potty", "accident", "diaper"). Sleep's figure is how long the
-  baby has been awake, its line what's next; while a sleep runs, Woke up takes the figure's place and the line says
+  baby has been awake, its line what's next; while a sleep runs, the figure is the time asleep so far ("42s", then "26m asleep", seconds
+  only in the first minute, as Feed's), with the trash beside it where Feed's sits, and the line says
   how long the baby was awake before it ("After 2h 10m awake"). Title and line are as tall as a button, so starting or
   ending something moves nothing below. **Sleep** knows whether the
   next sleep is a nap or the night: its big tile is **Start nap** by day, **Bedtime** from 7 PM and **Back to sleep**
@@ -37,8 +38,8 @@ The full tour of what Sprig does, screen by screen. The [README](../README.md) h
   the last sleep under it ("Last nap 1h 12m") when the heading doesn't already say it. Its line is when a nap is likely, from this baby's own wake windows over
   the last week (25th to 75th percentile, once there are four), the usual bedtime, or when tonight's sleep began;
   with too little logged, the last sleep. Touch and hold it to unfold the time ruler and start it a few minutes back, as Feed's sides do. A running
-  sleep lives in the section, as a running feed does: its clock in an outlined tile ("Since 9:58 AM · crib"), Woke up on
-  the heading where Feed has Done, and a tap or touch and hold on the clock unfolds (growing out of it, as Feed's halves do) **During this sleep**, when it began, How it's going and
+  sleep lives in the section, as a running feed does: its clock in an outlined tile ("Since 9:58 AM · crib") with **Woke up** beside it where Feed has Done (for a few seconds after, it
+  says **Keep sleeping**), a trash on the heading (asks, then discards it), and a tap or touch and hold on the clock unfolds (growing out of it, as Feed's halves do) **During this sleep**, when it began, How it's going and
   Where. During this sleep logs a time the baby stirred and was settled back down, once they're down again: tap
   **Resettled**, pick what helped (any of Held, Rocked, Pat or shush, Pacifier, Fed, Moved, On own) and how long it took
   on a ruler ending now (10 minutes to start with), and one tap logs it into the sleep; the clock's line then says so
@@ -46,38 +47,42 @@ The full tour of what Sprig does, screen by screen. The [README](../README.md) h
   it was (Fed is a note there, not a feed). They show on its row in History, each with its time, what helped and how
   long when the sleep is opened, and in its editor under During this sleep, where one can be added (the sleep's last 10
   minutes, then moved), retimed, changed or removed; the CSV export has a `sleep_resettle` row for each, what helped in
-  `activity`. Just after it ends, the heading says how long ("Nap · 1h 12m") with **Keep sleeping** for 10 seconds. **Feed** holds both kinds of feeding: nursing, where each feed starts
+  `activity`. A sleep counts as a nap or night by when it began (in the household's night, 7 PM to 6 AM unless changed in Settings › Day and night, which both phones share); its sheet's **Nap or night**
+  marks it otherwise, and History's night sleep and naps follow the mark. Just after it ends, the row's clock stops at how long it was ("1:04", "12:11 PM to 12:12 PM") and Woke up becomes Keep sleeping, with a ring that unwinds over 5 minutes (a baby who stirs often settles again). Tapped within half a minute it was a mistake and leaves no trace; later, the time up is kept on the sleep as a resettle ("Resettled 4m"). **Feed** holds both kinds of feeding: nursing, where each feed starts
   on the side the last one finished on, or on the other side when the last feed used only one
   (a big Start button for that side, "Where you left off" or "Only left last time",
   and a smaller ▶ for the other, which asks before starting off-turn; each side keeps its place, Left
   always left of Right), and a Bottle button whose
-  sheet picks breast milk or formula and the amount. The row follows the last 24 hours of feeds: only bottles
+  sheet picks breast milk, formula or mixed (both in one bottle) and the amount. The row follows the last 24 hours of feeds: only bottles
   makes **Bottle** the big tap (with the last bottle under it, "Last 120 mL of formula") and a small **Nurse** beside
   it, and Bedside's tap-anywhere logs a bottle; any nursing brings the sides back. With no feeds in the last day it
   goes by what Welcome's "How are you feeding?" got (Nursing drops the Bottle button, which is still in +; Bottles
   is the bottle row; Both the row above). It isn't a setting. While nursing, each side keeps its own clock
-  (tap a side to switch, the running side to pause) and **Done** saves the feed. For 8 seconds after Done, its place
-  shows the side up next (**Next: Right**, a ring unwinding); a tap swaps it, and the pick is saved with the feed
-  (`nextSide`), so Today ("Picked after last feed"), Bedside, the widgets and the other phone start there until the
-  next feed ends. Starting and finishing a
+  (tap a side to switch, the running side to pause), the heading's figure is how long it has gone so far ("12m so
+  far", seconds in the first minute; both sides, paused time left out), and **Done**, the third tile as on the Lock Screen, saves the feed (the trash
+  on the heading, or holding Done, discards it). For 8 seconds after Done the row stays, the sides stopped, and Done becomes **Keep feeding** (a ring
+  unwinding), which takes the Done back and sets the feed going again on the side that was running; then the row goes
+  back to Start. Within half an hour it's also on the feed's row in Today so far, by touch and hold. A feed whose
+  `nextSide` was picked (on an earlier build) still starts the next one there. Starting and finishing a
   feed move the row on the same belt as Diaper's: the side clocks come in from the left as the Start row
   leaves to the right, and the other way after Done. Bottles count as a
   feed but don't change which breast is next. A bottle can be logged afterwards or timed with the
   bottle timer. A timed bottle shows its use-by under the clock ("Use by 3:10 PM · 48m left", then "Past use by"),
-  counted from the start of the feed by the CDC's limits: formula within 1 hour, breast milk within 2 hours once
+  counted from the start of the feed by the CDC's limits: formula (and a mixed bottle) within 1 hour, breast milk within 2 hours once
   warmed or at room temperature (`src/data/milk.ts` cites the pages). Every phone in the household reminds at the
   use-by while the bottle is still running, with no switch to turn on; the first bottle timer asks to allow
   notifications. **Diaper** (headed **Diaper and potty** while potty training) is a row of what you did:
   a diaper change, a sit on the potty, or (while training) an accident, each in its own place, with the one
   done last big and solid with when it was. Tap one and the same row becomes what happened: Pee and Poop big
   in their colors, then Both, and Dry for a diaper or Nothing for the potty (an accident is pee, poop or
-  both). Tapping one logs it now, and the row turns back; Cancel on the heading goes back without logging.
+  both). Tapping one logs it now, and the row turns back; the trash on the heading (the same as Feed's and Sleep's) goes back without logging.
   A parent who turns on **Details when logging** (Settings, per phone, off by default: pee amount, poop
   amount, poop color, each its own switch) gets one more step after a diaper's Pee, Poop or Both: the diaper
   is already logged, and the row becomes a lane per detail (Small, Medium, Large in pee's or poop's color;
   the six poop colors as dots), all on one screen, headed "Saved. Size and color?". Each pick fills in the
   entry; picking everything, Done, or 5 seconds without a pick (a ring in Done unwinds as they pass) turns the
   row back, and Undo takes the diaper back out. A sit on the potty, an accident and the widgets never ask.
+  A diaper's sheet has **Blowout or leak** (not for a dry one), shown on its row and in the CSV `leak`.
   For half a minute after, Edit on the heading opens the entry for the time, amounts, poop color and
   consistency (red, white or black show a note to call the pediatrician), or to delete it. The tiles move as
   one belt: they never stretch, fade or turn, and the row is always full. Potty training starts with the
@@ -104,12 +109,15 @@ The full tour of what Sprig does, screen by screen. The [README](../README.md) h
   so both phones agree. What's still to do comes
   first; tap something checked off to see the dose. Sleep starts
   from its section, the + sheet or a shortcut (its timer keeps running with the app closed). A running
-  tummy-time timer moves to the top of Today as an ink card with its clock and Stop (a sleep runs in Sleep).
+  tummy-time timer moves to the top of Today as an ink card with its clock and Stop (a sleep runs in Sleep), and so
+  does pumping, started with **Start pumping timer** in the pumping sheet: its card says "Pumping since" and **Done**
+  opens the sheet to put in how much. On iPhone it's on the Lock Screen and in the Dynamic Island too, counting up, and
+  its Done opens the same sheet.
   Touch and hold the card to change when it started (the time ruler, up to an hour back): it unfolds in place, while
   Stop rolls to Done, which folds it back. Tapping Stop saves it at once; the card stays a moment, saying how long it
   was, then folds away. Starting something the baby is awake for (a feed or bottle, a
-  diaper or the potty from Today or a widget, tummy time) ends a running sleep then; Sleep's heading says how long it
-  was with Keep sleeping for 10 seconds, which sets the sleep going again. Entries saved from an editor, pumping,
+  diaper or the potty from Today or a widget, tummy time) ends a running sleep then; Sleep's row shows how long it
+  was with Keep sleeping for 5 minutes, which sets the sleep going again. Entries saved from an editor, pumping,
   medicine and the rest leave it running. A start more than an hour back, or a note, goes in the editor
   once it has ended (tap its row). A sleep stopped by mistake goes on again: touch and hold its row in Today so far
   (or open the row and tap Keep sleeping) and it's running in Sleep again, from when it started, so the time
@@ -128,7 +136,9 @@ The full tour of what Sprig does, screen by screen. The [README](../README.md) h
 - **The + sheet** logs everything else in one tap, as the same tiles as Shortcuts, two to a row: tummy time and sleep start their timer now;
   pumping, bath, solids (foods, how much, how it went, a possible allergic reaction), potty (pee or
   poop, in the potty or an accident), medicine, temperature (with a fever flag at 100.4 °F / 38 °C),
-  growth and vaccine open their sheet at now, each tile showing when it was last logged. **Something else** is for
+  growth and vaccine open their sheet at now, each tile showing when it was last logged. **Symptom** notes something
+  noticed (spit-up, vomiting, a cough, a stuffy nose, a rash, teething), with a note; it's under History's Health, CSV
+  type `symptom`. **Something else** is for
   anything Sprig has no place for (nails, sunscreen, reading): its sheet asks what it was, with the names used
   before to pick. Each name used is a tile of its own just before it ("Nails, 3d ago"), so it can go on Shortcuts
   like any kind; its tile opens the sheet with the name filled in. Ink, under History's Care; CSV type `other`, the
@@ -315,7 +325,8 @@ The full tour of what Sprig does, screen by screen. The [README](../README.md) h
   household, and show under Today's To do from 12 h before until an hour after, with **Done** to
   clear them everywhere. The rest are each phone's own, all off at first: a feed due some time after
   the last feed started (every 2 to 4 h), with an optional heads-up 15 min to 1 h before it and the
-  due time under Today's Feed ("Due by 3:40 PM"); each dose due of a medicine on a schedule, and
+  due time under Today's Feed ("Due by 3:40 PM"), with its own gap at night (the household's night hours; the same, or 3 to 5 h),
+  going by when the last feed started; each dose due of a medicine on a schedule, and
   the next allowed dose of one given as needed (each medicine listed there opens it; the same switch is on the
   Medicines page); and a wind-down
   before the next nap and the plan's bedtime. Local notifications worked out again after every change
@@ -373,8 +384,12 @@ The full tour of what Sprig does, screen by screen. The [README](../README.md) h
   screen. It says that what was logged is still on the phone and offers **Try again** (back to Today), **Save a copy
   of everything** (the Sprig file, as Export makes it) and **Email us what happened** (the feedback email, with the
   error). Debug builds show it with `sprig://dev?do=crash`.
+- **Typing a time**: on iPhone, an entry's time wheel has **Or type it** above it, a number-pad field ("745" is 7:45,
+  the nearest AM or PM, today or yesterday, that the entry can have). A nursing feed's sheet also takes **Amount
+  taken**, for a weighed feed (shown on its row as "Took 70 mL" and in the CSV `amount_ml`).
 - **Units**: Settings › Display › Units, three rows with a small control each. Measurements: Auto (from the region),
-  Metric or US. Temperature: Auto (goes with measurements), °C or °F. Time: Auto (the phone's 24-hour switch), 12h or
+  Metric or US. Temperature: Auto (goes with measurements), °C or °F. Volume: Auto (goes with measurements), mL or
+  oz, so bottles can be in mL while weights stay in pounds. Time: Auto (the phone's 24-hour switch), 12h or
   24h; Today, History, the editor, the charts' hour labels and the widgets all follow it.
 - **Hello**: the first time Today shows in a new part of the day (morning, afternoon, evening, or Midnight's hours),
   its title rolls through two sleepy working words in grey ("Yawning…", "Stretching…"), lands on a greeting ("Good

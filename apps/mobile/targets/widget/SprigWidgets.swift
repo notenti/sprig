@@ -14,6 +14,7 @@ struct SprigWidgetBundle: WidgetBundle {
         LogPeeAndPoopControl()
         StartNursingControl()
         NursingLiveActivity()
+        PumpingLiveActivity()
     }
 }
 

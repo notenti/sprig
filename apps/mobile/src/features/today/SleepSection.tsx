@@ -4,23 +4,26 @@
 // Awake, the big tile starts it now: Start nap by day, Bedtime in the evening, Back to sleep after a night waking (the
 // same nap-or-night rule History uses; the entry is an ordinary sleep either way). Held, it unfolds a ruler to say the
 // baby fell asleep a few minutes ago, as Feed's sides do. Asleep, the sleep lives here, as a running feed does: its clock
-// in an outlined tile, Woke up on the heading where Feed has Done; a tap or hold on the clock unfolds when it began, how
-// it's going and where. Just
-// ended (here, or by a feed or a diaper), the heading says how long for a few seconds, with Keep sleeping.
+// in an outlined tile with Woke up beside it, where Feed has Done; a tap or hold on the clock unfolds when it began, how
+// it's going and where. Just ended (here, or by a feed or a diaper), for a few seconds the clock stops and Woke up
+// becomes Keep sleeping.
 import { useState } from 'react';
-import { Pressable, View } from 'react-native';
+import { Alert, Pressable, View } from 'react-native';
 import { interpolateColor, useAnimatedStyle, useSharedValue } from 'react-native-reanimated';
-import { clock, duration, sinceFigure, time } from '../../data/format';
+import { clock, duration, since, sinceFigure, time } from '../../data/format';
 import { elapsed } from '../../data/model';
 import type { Entry, EventEntry } from '../../data/schema';
-import { resettlesLine, sleepName, placeTitle } from '../../data/describe';
-import { isNight, lastWake, nextNap, typicalDay, clockTime, isSleep, lastSleep } from '../../data/sleep';
+import { placeTitle } from '../../data/describe';
+import { isNight, isNightSleep, lastWake, nextNap, typicalDay, clockTime, isSleep, lastSleep } from '../../data/sleep';
 import * as Tracker from '../../data/tracker';
-import { ButtonLabel, LineButton, SectionHead, useNow } from '../../ui/components';
+import { ButtonLabel, LineButton, SectionHead, TrashButton, useNow } from '../../ui/components';
 import { haptic } from '../../ui/haptics';
-import { tint } from '../../ui/palette';
+import { over, pressedSolid, tint } from '../../ui/palette';
+import { CountdownRing, useCountdown } from '../../ui/countdown';
+import { Press } from '../../ui/press';
+import { BELT_GAP, beltWidths } from '../../ui/belt';
 import { Box, FoldGlyph, JoinedTo, Roll, UnderPanel, useHold, useLinger } from '../../ui/unfold';
-import { Icon, solid, Text, TILE, TILE_H, usePalette, SPACE } from '../../ui/theme';
+import { Icon, solid, Text, TILE, TILE_H, usePalette, useReduceMotion, SPACE } from '../../ui/theme';
 import type { Since } from './Sections';
 import { EarlierPanel, TimerUnfold } from './Unfolds';
 
@@ -30,10 +33,14 @@ const NIGHT_WAKING_MS = 4 * 3600_000;
 /** How far back to look for tonight's bedtime. */
 const TONIGHT_MS = 12 * 3600_000;
 
+/** How long a just-ended sleep keeps its Keep sleeping tile: 5 minutes, long enough for a baby who stirred and settled
+ *  again (Feed's Keep feeding is only seconds: a feed ended by mistake is noticed at once). */
+export const KEEP_SLEEPING_MS = 5 * 60_000;
+
 type Props = {
   log: Entry[];
   running: EventEntry | undefined;
-  /** A sleep that just ended (Woke up here, or a feed or diaper ended it): the heading says how long, with Keep sleeping. */
+  /** A sleep that just ended (Woke up here, or a feed or diaper ended it): its clock stops in the row, with Keep sleeping. */
   woke: Tracker.Woke | null;
   onKeepSleeping: () => void;
   /** Woke up was tapped here. */
@@ -56,7 +63,13 @@ export function SleepSection(p: Props) {
   }
 
   const ended = p.woke && !p.running ? p.log.find((e) => e.id === p.woke!.id) : undefined;
+  const endedSleep = ended && ended.kind === 'sleep' ? ended : undefined;
+  // Asleep, or just woken: the row is the clock and, where Feed has Done, Woke up (then Keep sleeping).
+  const side = !!p.running || !!endedSleep;
   const s = sleepState(p.log, now);
+  // Keep sleeping's ring unwinds over its 5 minutes, then the row goes back to Start nap.
+  const keepLeft = useCountdown(KEEP_SLEEPING_MS, !!endedSleep);
+  const reduce = useReduceMotion();
 
   const woke = () => {
     if (!p.running) return;
@@ -66,15 +79,22 @@ export function SleepSection(p: Props) {
     p.onWoke({ id: p.running.id, at });
   };
 
+  // Asleep: the time so far, as Feed's heading has it while nursing, with Discard (or Undo, just after a resume)
+  // beside it, so the two sections' figures and trash line up. Just woken: the plain heading; the frozen clock in the
+  // row says how long it was.
+  const asleepSec = p.running ? Math.max(0, Math.floor(elapsed(p.running, now))) : 0;
   const heading = p.running ? (
     <SectionHead
-      title={isNight(p.running.at) ? 'Night sleep' : 'Napping'}
+      title={isNightSleep(p.running) ? 'Night sleep' : 'Napping'}
       sub={asleepLine(p.running.at, lastWake(p.log))}
-      since={null}
-      inline
-    >
-      <View style={{ flexDirection: 'row', gap: SPACE.near }}>
-        {p.resumed && (
+      since={{
+        // Seconds only in the first minute, as Feed's, so it doesn't tick all nap.
+        value: asleepSec < 60 ? `${asleepSec}s` : since(now - asleepSec * 1000, now),
+        n: asleepSec * 1000,
+        word: 'asleep',
+      }}
+      beside={
+        p.resumed ? (
           <LineButton
             style={{ height: 44, paddingVertical: 0, paddingHorizontal: SPACE.group, borderRadius: 10 }}
             onPress={() => {
@@ -85,36 +105,22 @@ export function SleepSection(p: Props) {
           >
             <ButtonLabel title="Undo" />
           </LineButton>
-        )}
-        <LineButton
-          look={{ kind: 'solid', color: c.ink }}
-          style={{ height: 44, paddingVertical: 0, paddingHorizontal: SPACE.group, borderRadius: 10 }}
-          onPress={woke}
-          accessibilityLabel="Baby woke up"
-          accessibilityHint={`Ends the sleep, started ${time(p.running.at)}`}
-        >
-          <ButtonLabel title="Woke up" color={solid(c, c.ink).ink} />
-        </LineButton>
-      </View>
-    </SectionHead>
-  ) : ended && ended.kind === 'sleep' ? (
-    <SectionHead
-      title={`${sleepName(ended)} · ${duration((ended.durationSeconds ?? 0) || elapsed(ended, now))}`}
-      sub={s.line}
-      since={null}
+        ) : (
+          <TrashButton
+            label="Discard sleep"
+            onPress={() => {
+              const id = p.running?.id;
+              if (!id) return;
+              Alert.alert('Discard this sleep?', 'It won’t be saved.', [
+                { text: 'Discard sleep', style: 'destructive', onPress: () => Tracker.remove(id) },
+                { text: 'Cancel', style: 'cancel' },
+              ]);
+            }}
+          />
+        )
+      }
       inline
-    >
-      <LineButton
-        style={{ height: 44, paddingVertical: 0, paddingHorizontal: SPACE.group, borderRadius: 10 }}
-        onPress={() => {
-          haptic.undo();
-          p.onKeepSleeping();
-        }}
-        accessibilityHint="Baby is still asleep: the sleep keeps going"
-      >
-        <ButtonLabel title="Keep sleeping" />
-      </LineButton>
-    </SectionHead>
+    />
   ) : (
     <SectionHead title="Sleep" sub={s.line} since={s.since} inline />
   );
@@ -127,6 +133,7 @@ export function SleepSection(p: Props) {
   const lastEnd = lastWake(p.log);
   const [pressing, setPressing] = useState(false);
   const [row, setRow] = useState(0);
+  const clockW = side ? row - beltWidths([1, 1, 0.9], row)[2] - BELT_GAP : row;
   const growth = useSharedValue(0);
   const kind: 'earlier' | 'change' = p.running ? 'change' : 'earlier';
   const toggle = () => setOpened((o) => (o ? null : kind));
@@ -155,98 +162,167 @@ export function SleepSection(p: Props) {
   return (
     <View>
       {heading}
-      <View onLayout={(e) => setRow(e.nativeEvent.layout.width)}>
-        <JoinedTo growth={growth}>
-          {p.running ? (
-            <Box
-              key="running"
-              style={[{ height: TILE_H, borderRadius: TILE, borderWidth: 2, backgroundColor: look.fill }, outline]}
-            >
-              <Pressable
-                onPress={toggle}
-                {...hold}
-                accessibilityRole="button"
-                accessibilityLabel={`${isNight(p.running.at) ? 'Night sleep' : 'Napping'}, ${duration(elapsed(p.running, now))}`}
-                accessibilityHint={
-                  opened
-                    ? 'Folds it away. Changes are already saved'
-                    : "Changes when it began, how it's going and where"
-                }
-                accessibilityState={{ expanded: opened !== null }}
-                style={{
-                  flex: 1,
-                  flexDirection: 'row',
-                  alignItems: 'center',
-                  gap: SPACE.inset,
-                  paddingHorizontal: SPACE.group,
-                }}
-              >
-                {glyph}
-                <View style={{ flexShrink: 1 }}>
-                  <Text size={28} weight={600} figures color={c.dusk} numberOfLines={1}>
-                    {clock(elapsed(p.running, now))}
-                  </Text>
-                  <Text variant="footnote" numberOfLines={1}>
-                    {[
-                      `Since ${time(p.running.at)}`,
-                      ...(p.running.place ? [placeTitle(p.running.place)] : []),
-                      ...(p.running.resettles.length ? [resettlesLine(p.running.resettles)] : []),
-                    ]
-                      .map((part, i) => (i ? part.toLowerCase() : part))
-                      .join(' · ')}
-                  </Text>
-                </View>
-              </Pressable>
-            </Box>
-          ) : (
-            <Box key="rest" style={{ height: TILE_H, borderRadius: TILE, backgroundColor: look.fill }}>
-              <Pressable
-                onPress={() => {
-                  if (opened) return setOpened(null);
-                  Tracker.startTimer('sleep', Date.now());
-                  haptic.logged();
-                }}
-                {...hold}
-                accessibilityRole="button"
-                accessibilityLabel={s.start}
-                accessibilityValue={s.sub ? { text: s.sub } : undefined}
-                accessibilityHint={
-                  opened
-                    ? 'Folds it away'
-                    : 'Starts the sleep timer now. Touch and hold if the baby fell asleep earlier'
-                }
-                accessibilityActions={[{ name: 'longpress', label: 'Fell asleep earlier' }]}
-                onAccessibilityAction={toggle}
-                style={({ pressed }) => ({
-                  flex: 1,
-                  flexDirection: 'row',
-                  alignItems: 'center',
-                  gap: SPACE.near,
-                  paddingHorizontal: SPACE.group,
-                  opacity: pressed && !opened ? 0.85 : 1,
-                })}
-              >
-                {glyph}
-                <View style={{ flexShrink: 1 }}>
-                  <Text size={19} weight={600} color={look.ink} numberOfLines={1}>
-                    {s.start}
-                  </Text>
-                  {s.sub && (
-                    <Text
-                      variant="footnote"
-                      figures
-                      color={look.ink}
-                      style={{ opacity: c.night ? 1 : 0.8 }}
-                      numberOfLines={1}
-                    >
-                      {s.sub}
+      <View onLayout={(e) => setRow(e.nativeEvent.layout.width)} style={{ flexDirection: 'row', gap: BELT_GAP }}>
+        <View style={{ width: side ? clockW : row }}>
+          <JoinedTo growth={growth}>
+            {endedSleep ? (
+              <Box key="ended" style={{ height: TILE_H, borderRadius: TILE, backgroundColor: tint(c.dusk) }}>
+                <View
+                  style={{
+                    flex: 1,
+                    flexDirection: 'row',
+                    alignItems: 'center',
+                    gap: SPACE.inset,
+                    paddingHorizontal: SPACE.group,
+                  }}
+                >
+                  <Icon name="sleep" role="lead" text="title3" color={c.dusk} />
+                  <View style={{ flexShrink: 1 }}>
+                    <Text size={28} weight={600} figures color={c.dusk} numberOfLines={1}>
+                      {clock((endedSleep.durationSeconds ?? 0) || elapsed(endedSleep, now))}
                     </Text>
-                  )}
+                    <Text variant="footnote" numberOfLines={1}>
+                      {`${time(endedSleep.at)} to ${time(endedSleep.at + ((endedSleep.durationSeconds ?? 0) || elapsed(endedSleep, now)) * 1000)}`}
+                    </Text>
+                  </View>
                 </View>
-              </Pressable>
-            </Box>
-          )}
-        </JoinedTo>
+              </Box>
+            ) : p.running ? (
+              <Box
+                key="running"
+                style={[{ height: TILE_H, borderRadius: TILE, borderWidth: 2, backgroundColor: look.fill }, outline]}
+              >
+                <Pressable
+                  onPress={toggle}
+                  {...hold}
+                  accessibilityRole="button"
+                  accessibilityLabel={`${isNightSleep(p.running) ? 'Night sleep' : 'Napping'}, ${duration(elapsed(p.running, now))}`}
+                  accessibilityHint={
+                    opened
+                      ? 'Folds it away. Changes are already saved'
+                      : "Changes when it began, how it's going and where"
+                  }
+                  accessibilityState={{ expanded: opened !== null }}
+                  style={{
+                    flex: 1,
+                    flexDirection: 'row',
+                    alignItems: 'center',
+                    gap: SPACE.inset,
+                    paddingHorizontal: SPACE.group,
+                  }}
+                >
+                  {glyph}
+                  <View style={{ flexShrink: 1 }}>
+                    <Text size={28} weight={600} figures color={c.dusk} numberOfLines={1}>
+                      {clock(elapsed(p.running, now))}
+                    </Text>
+                    {/* Start and place only: the tile is narrower beside Woke up, and the unfold and Today so far say
+                        how often it resettled. */}
+                    <Text variant="footnote" numberOfLines={1}>
+                      {[`Since ${time(p.running.at)}`, ...(p.running.place ? [placeTitle(p.running.place)] : [])]
+                        .map((part, i) => (i ? part.toLowerCase() : part))
+                        .join(' · ')}
+                    </Text>
+                  </View>
+                </Pressable>
+              </Box>
+            ) : (
+              <Box key="rest" style={{ height: TILE_H, borderRadius: TILE, backgroundColor: look.fill }}>
+                <Pressable
+                  onPress={() => {
+                    if (opened) return setOpened(null);
+                    Tracker.startTimer('sleep', Date.now());
+                    haptic.logged();
+                  }}
+                  {...hold}
+                  accessibilityRole="button"
+                  accessibilityLabel={s.start}
+                  accessibilityValue={s.sub ? { text: s.sub } : undefined}
+                  accessibilityHint={
+                    opened
+                      ? 'Folds it away'
+                      : 'Starts the sleep timer now. Touch and hold if the baby fell asleep earlier'
+                  }
+                  accessibilityActions={[{ name: 'longpress', label: 'Fell asleep earlier' }]}
+                  onAccessibilityAction={toggle}
+                  style={({ pressed }) => ({
+                    flex: 1,
+                    flexDirection: 'row',
+                    alignItems: 'center',
+                    gap: SPACE.near,
+                    paddingHorizontal: SPACE.group,
+                    opacity: pressed && !opened ? 0.85 : 1,
+                  })}
+                >
+                  {glyph}
+                  <View style={{ flexShrink: 1 }}>
+                    <Text size={19} weight={600} color={look.ink} numberOfLines={1}>
+                      {s.start}
+                    </Text>
+                    {s.sub && (
+                      <Text
+                        variant="footnote"
+                        figures
+                        color={look.ink}
+                        style={{ opacity: c.night ? 1 : 0.8 }}
+                        numberOfLines={1}
+                      >
+                        {s.sub}
+                      </Text>
+                    )}
+                  </View>
+                </Pressable>
+              </Box>
+            )}
+          </JoinedTo>
+        </View>
+        {side && (
+          // Where Feed has Done: Woke up while asleep, then for a few seconds Keep sleeping, for a tap by mistake.
+          <Press
+            give="scale"
+            fill={{ rest: solid(c, c.ink).fill, pressed: pressedSolid(c, c.ink) }}
+            onPress={() => {
+              if (p.running) return woke();
+              haptic.undo();
+              p.onKeepSleeping();
+            }}
+            accessibilityRole="button"
+            accessibilityLabel={p.running ? 'Baby woke up' : 'Keep sleeping'}
+            accessibilityHint={
+              p.running
+                ? `Ends the sleep, started ${time(p.running.at)}`
+                : 'Baby is still asleep: the sleep keeps going'
+            }
+            style={{
+              width: row - clockW - BELT_GAP,
+              height: TILE_H,
+              borderRadius: TILE,
+              alignItems: 'center',
+              justifyContent: 'center',
+              gap: SPACE.part,
+            }}
+          >
+            {p.running || reduce ? (
+              <Icon name={p.running ? 'check' : 'sleep'} role="solo" text="subheadline" color={solid(c, c.ink).ink} />
+            ) : (
+              <CountdownRing
+                left={keepLeft}
+                ink={solid(c, c.ink).ink}
+                track={over(solid(c, c.ink).ink, 0.3, solid(c, c.ink).fill)}
+              />
+            )}
+            <Text
+              variant="subheadline"
+              weight={600}
+              color={solid(c, c.ink).ink}
+              numberOfLines={1}
+              adjustsFontSizeToFit
+              minimumFontScale={0.8}
+            >
+              {p.running ? 'Woke up' : 'Keep sleeping'}
+            </Text>
+          </Press>
+        )}
       </View>
       <UnderPanel
         open={opened !== null}
@@ -254,7 +330,7 @@ export function SleepSection(p: Props) {
         growth={growth}
         fill={look.fill}
         left={0}
-        width={row}
+        width={side ? clockW : row}
         row={row}
       >
         {joined === 'earlier' && !p.running && (

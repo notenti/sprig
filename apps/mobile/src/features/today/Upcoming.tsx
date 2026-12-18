@@ -63,10 +63,11 @@ export function RunningTimer({
   const [open, setOpen] = useState(false);
   // Just ended (Today keeps it a beat, then folds it away): its half folds first.
   if (ended && open) setOpen(false);
-  const kind = running.kind as 'sleep' | 'tummyTime';
+  const kind = running.kind as 'sleep' | 'tummyTime' | 'pump';
+  const name = kind === 'sleep' ? 'Asleep' : kind === 'pump' ? 'Pumping' : 'Tummy time';
   const title = ended
-    ? `${kind === 'sleep' ? 'Slept' : 'Tummy time'} from ${time(running.at)}`
-    : `${kind === 'sleep' ? 'Asleep' : 'Tummy time'} since ${time(running.at)}`;
+    ? `${kind === 'sleep' ? 'Slept' : kind === 'pump' ? 'Pumped' : 'Tummy time'} from ${time(running.at)}`
+    : `${name} since ${time(running.at)}`;
   const seconds = elapsed(running, now);
   // At Midnight `solid` is a strong tint, so the card doesn't light the room.
   const card = solid(c, c.ink);
@@ -76,7 +77,7 @@ export function RunningTimer({
     onPressIn: () => setPressed(true),
     onPressOut: () => setPressed(false),
   });
-  const stop = kind === 'sleep' ? 'Woke up' : 'Stop';
+  const stop = kind === 'sleep' ? 'Woke up' : kind === 'pump' ? 'Done' : 'Stop';
   const reduce = useReduceMotion();
   const undoLeft = useCountdown(WOKE_UNDO_MS, !!onUndo);
   // The button's middle word: Undo while it's offered, Done while the card is open. It keeps the last of them as it
@@ -128,6 +129,11 @@ export function RunningTimer({
               haptic.act();
               return setOpen(false);
             }
+            // Pumping ends in its sheet: how much, from each side, ending now (Save stops it).
+            if (kind === 'pump') {
+              haptic.act();
+              return router.push({ pathname: '/event', params: { id: running.id } });
+            }
             // Saved now; the card stays a beat to say how long, then folds away (Today, FoldAway).
             onEnd?.();
             Tracker.stopTimer(kind, Date.now());
@@ -144,7 +150,9 @@ export function RunningTimer({
                   ? 'Done'
                   : kind === 'sleep'
                     ? 'Baby woke up'
-                    : 'Stop tummy time'
+                    : kind === 'pump'
+                      ? 'Done pumping'
+                      : 'Stop tummy time'
           }
           accessibilityHint={
             onUndo
