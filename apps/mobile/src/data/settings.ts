@@ -11,12 +11,13 @@ export type CustomReminder = { id: string; at: number; title: string };
 
 /**
  * Reminders this phone shows (each parent picks their own). All off until turned on. Times in minutes.
- * - feed: due `minutes` after the last feed started; with a `lead`, a heads-up that many minutes before as well
+ * - feed: due `minutes` after the last feed started (`nightMinutes` when it started at night, if set); with a
+ *   `lead`, a heads-up that many minutes before as well
  * - medicine: when the next dose of a medicine is allowed, from its minimum gap (`medicineGaps`)
  * - windDown: before the next nap (from the baby's own wake windows) and the plan's bedtime
  */
 export type Reminders = {
-  feed: { on: boolean; minutes: number; lead: number };
+  feed: { on: boolean; minutes: number; lead: number; nightMinutes: number | null };
   medicine: { on: boolean };
   windDown: { on: boolean; minutes: number };
   custom: CustomReminder[];
@@ -116,7 +117,7 @@ const DEFAULTS: Settings = {
   babyId: null,
   together: true,
   reminders: {
-    feed: { on: false, minutes: 180, lead: 0 },
+    feed: { on: false, minutes: 180, lead: 0, nightMinutes: null },
     medicine: { on: false },
     windDown: { on: false, minutes: 15 },
     custom: [],

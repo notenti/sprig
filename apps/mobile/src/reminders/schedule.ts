@@ -11,7 +11,7 @@ import { eventIsRunning, feedIsActive, isFeed, isFinishedBottle } from '../data/
 import type { Entry, EventEntry } from '../data/schema';
 import { reminders as oneOffs, type Reminder } from '../data/reminders';
 import { getSettings, sleepTargetsOf, type Reminders } from '../data/settings';
-import { nextNap, sleepPlan, typicalDay } from '../data/sleep';
+import { isNight, nextNap, sleepPlan, typicalDay } from '../data/sleep';
 import { startOfDay } from '../data/queries';
 import { dueDoses, nextDoses } from './medicine';
 import { bottleRule, bottleUseBy } from '../data/milk';
@@ -24,12 +24,18 @@ const MIN = 60_000;
 
 export type Planned = { id: string; at: number; title: string; body: string };
 
-/** When the next feed is due: `minutes` after the last feed started, nursing or bottle. Null with no feed yet or
- * while one runs, bottle included. Today shows it as "Due by", and the feed reminder goes off then. */
-export function feedDue(log: readonly Entry[], feed: Reminders['feed']): { at: number; from: number } | null {
+/** When the next feed is due: `minutes` after the last feed started, nursing or bottle (`nightMinutes` after one that
+ * started at night, 7 PM to 6 AM, when set). Null with no feed yet or while one runs, bottle included. Today shows it
+ * as "Due by", and the feed reminder goes off then. */
+export function feedDue(
+  log: readonly Entry[],
+  feed: Reminders['feed'],
+): { at: number; from: number; gap: number } | null {
   if (log.some((e) => (isFeed(e) && feedIsActive(e)) || (e.kind === 'bottle' && eventIsRunning(e)))) return null;
   const last = log.find((e) => isFeed(e) || isFinishedBottle(e));
-  return last ? { at: last.at + feed.minutes * MIN, from: last.at } : null;
+  if (!last) return null;
+  const gap = feed.nightMinutes && isNight(last.at) ? feed.nightMinutes : feed.minutes;
+  return { at: last.at + gap * MIN, from: last.at, gap };
 }
 
 /** The reminders due after `now`, from the log, this phone's settings and the household's one-off reminders. Pure,
@@ -58,7 +64,7 @@ export function plannedReminders(
         id: 'feed',
         at: due.at,
         title: r.feed.lead > 0 ? 'Feed due now' : 'Feed',
-        body: `${duration(r.feed.minutes * 60)} since ${who}'s last feed started, at ${time(due.from)}.`,
+        body: `${duration(due.gap * 60)} since ${who}'s last feed started, at ${time(due.from)}.`,
       });
     }
   }

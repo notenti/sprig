@@ -89,7 +89,7 @@ export default function RemindersScreen() {
           title="Feed"
           on={r.feed.on}
           onToggle={(on) => (on ? turnOn({ feed: { ...r.feed, on } }) : set({ feed: { ...r.feed, on } }))}
-          footer="Due this long after the last feed started, nursing or bottle. Today shows when; a reminder goes off then, and a heads-up before it if you pick one. Not while a feed is running."
+          footer="Due this long after the last feed started, nursing or bottle, or the night's gap after one that started at night. Today shows when; a reminder goes off then, and a heads-up before it if you pick one. Not while a feed is running."
         >
           <Caption>Feed every</Caption>
           <Choices<number>
@@ -99,6 +99,16 @@ export default function RemindersScreen() {
             options={[120, 150, 180, 210, 240].map((m) => ({
               value: m,
               title: duration(m * 60),
+            }))}
+          />
+          <Caption>At night, 7 PM to 6 AM</Caption>
+          <Choices<number>
+            label="At night, feed every"
+            value={r.feed.nightMinutes ?? 0}
+            onChange={(m) => m !== null && set({ feed: { ...r.feed, nightMinutes: m === 0 ? null : m } })}
+            options={[0, 180, 210, 240, 270, 300].map((m) => ({
+              value: m,
+              title: m === 0 ? 'The same' : duration(m * 60),
             }))}
           />
           <Caption>{"Heads-up before it's due"}</Caption>
