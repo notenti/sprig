@@ -10,7 +10,7 @@
 import { useState } from 'react';
 import { Pressable, View } from 'react-native';
 import { interpolateColor, useAnimatedStyle, useSharedValue } from 'react-native-reanimated';
-import { clock, duration, time } from '../../data/format';
+import { clock, duration, sinceFigure, time } from '../../data/format';
 import { elapsed } from '../../data/model';
 import type { Entry, EventEntry } from '../../data/schema';
 import { resettlesLine, sleepName, placeTitle } from '../../data/describe';
@@ -21,6 +21,7 @@ import { haptic } from '../../ui/haptics';
 import { tint } from '../../ui/palette';
 import { Box, FoldGlyph, JoinedTo, Roll, UnderPanel, useHold, useLinger } from '../../ui/unfold';
 import { Icon, solid, Text, TILE, TILE_H, usePalette, SPACE } from '../../ui/theme';
+import type { Since } from './Sections';
 import { EarlierPanel, TimerUnfold } from './Unfolds';
 
 /** The big tap tiles' height, as Feed's and Diaper's. */
@@ -108,7 +109,7 @@ export function SleepSection(p: Props) {
       </LineButton>
     </SectionHead>
   ) : (
-    <SectionHead title="Sleep" sub={s.line} inline />
+    <SectionHead title="Sleep" sub={s.line} since={s.since} inline />
   );
 
   // One tile takes the row, as the running sleep does. Held, its half grows out of it as one shape, as Feed's do
@@ -201,7 +202,7 @@ export function SleepSection(p: Props) {
                 {...hold}
                 accessibilityRole="button"
                 accessibilityLabel={s.start}
-                accessibilityValue={s.awake ? { text: s.awake } : undefined}
+                accessibilityValue={s.sub ? { text: s.sub } : undefined}
                 accessibilityHint={
                   opened
                     ? 'Folds it away'
@@ -223,7 +224,7 @@ export function SleepSection(p: Props) {
                   <Text size={19} weight={600} color={look.ink} numberOfLines={1}>
                     {s.start}
                   </Text>
-                  {s.awake && (
+                  {s.sub && (
                     <Text
                       variant="footnote"
                       figures
@@ -231,7 +232,7 @@ export function SleepSection(p: Props) {
                       style={{ opacity: c.night ? 1 : 0.8 }}
                       numberOfLines={1}
                     >
-                      {s.awake}
+                      {s.sub}
                     </Text>
                   )}
                 </View>
@@ -268,8 +269,9 @@ export function SleepSection(p: Props) {
 }
 
 /**
- * What the Sleep section says while the baby is awake: the big tile's word and how long the baby has been up, and the
- * heading's line on what's worth knowing next (a likely nap, the usual bedtime, or when tonight's sleep began).
+ * What the Sleep section says while the baby is awake: the big tile's word (and the last sleep under it), how long the
+ * baby has been up as the heading's figure, and the heading's line on what's worth knowing next (a likely nap, the
+ * usual bedtime, or when tonight's sleep began).
  */
 export function sleepState(log: readonly Entry[], now: number) {
   const woke = lastWake(log);
@@ -283,9 +285,9 @@ export function sleepState(log: readonly Entry[], now: number) {
   const waking = night && bed !== null && woke !== null && now - woke < NIGHT_WAKING_MS;
   const start = waking ? 'Back to sleep' : night ? 'Bedtime' : 'Start nap';
   const upFor = woke !== null && now - woke < TONIGHT_MS ? now - woke : null;
-  const awake =
-    upFor === null ? null : upFor < 60_000 ? 'Just woke' : `${waking ? 'Up' : 'Awake'} ${duration(upFor / 1000)}`;
-
+  // The heading's figure: how long the baby has been awake (or, in the night, up).
+  const since: Since | null =
+    upFor === null ? null : { value: sinceFigure(woke!, now), n: upFor, word: waking ? 'up' : 'awake' };
   let line: string;
   if (waking) {
     const slept = tonight.reduce((sum, e) => sum + (e.durationSeconds ?? 0), 0);
@@ -299,7 +301,9 @@ export function sleepState(log: readonly Entry[], now: number) {
     else if (nap) line = `Usually naps ${time(nap.from)}–${time(nap.to)}`;
     else line = last ? lastLine(last) : 'Not logged yet';
   }
-  return { start, awake, line };
+  // Under the big tile's word: the last sleep, unless the heading's line already says it.
+  const sub = last && !waking && line !== lastLine(last) ? lastLine(last) : null;
+  return { start, since, line, sub };
 }
 
 /** The last sleep in a few words: "Last nap 1h 12m", "Slept 2h 23m last night". */

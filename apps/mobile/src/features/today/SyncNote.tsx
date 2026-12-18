@@ -1,4 +1,4 @@
-// A quiet line under the since strip when a shared log hasn't synced for a while, so a parent knows the
+// A quiet line at the top of Today when a shared log hasn't synced for a while, so a parent knows the
 // other phone may be behind. Says nothing when all is well, and nothing when the log isn't shared.
 import { dateTime, time } from '../../data/format';
 import { notSyncedSince } from '../../sync/stale';

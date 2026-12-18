@@ -33,7 +33,7 @@ sit on the potty, the Diapers and In the potty counts. A pee or poop diaper stil
 poop color, and a both diaper is those two together (the pee-then-poop split on a badge), never iris. An accident
 is ink. The fever and poop-color warnings stay as they are (`CLAUDE.md` › Data rules).
 
-**Glyphs are ink.** In rows, lists, the + sheet, Shortcuts and the since strip, a glyph is drawn in ink and its
+**Glyphs are ink.** In rows, lists, the + sheet, Shortcuts and Together's since strip, a glyph is drawn in ink and its
 color is the round badge behind it (`badge(c, color)`, `EntryBadge`, `kindColor`). A badge is stronger than
 `tint` (each palette's `badgeAlpha`, strongest in dark): with the glyph ink, the badge alone says what it is. Only a big colored tile keeps its
 glyph in the tile's color (Today's Feed and Diaper blocks, a diaper editor's pick buttons, Bedside).
@@ -76,11 +76,13 @@ before the next hairline (§4).
   "Since midnight"). The sub is a status line, not a description of the section.
 - The section's own controls sit on the heading row, right-aligned (Done and Discard while
   nursing). Don't float buttons over content.
-- Today's Feed, Diaper and Sleep put the status on the title's own line, at the right (`SectionHead inline`): titles
-  line up down the left, status down the right, and a control takes the status's place. Each line there has one job,
-  never repeated: the since strip says how long since (the past), the heading's status what's worth knowing next
-  ("Last one 18m, left then right", "Last poop 5h ago", "Nap likely 10:05–10:35"), and a big tile's second line why
-  that button or what it does ("Where you left off", "Then what was in it", "Awake 1h 50m").
+- Today's Feed, Diaper and Sleep each carry their own "since" on the title's line, at the right (`SectionHead inline`
+  with `since`): a figure and its word ("1h 32m ago", "48m ago", "2h 43m awake"), with one footnote line under it on
+  when and what the last one was, or what's next ("At 8:18 AM · 26m, left then right", "Pee at 9:02 AM · poop 5h ago",
+  "Nap likely 10:05–10:35"). There's no separate since strip: one place per section says how it stands. Titles line
+  up down the left, figures down the right, and a control (Done, Woke up, Edit) takes the figure's place while the
+  line stays. A big tile's second line says why that button or what it does ("Where you left off", "Then what was in
+  it", "Last nap 1h 12m"), never the heading's figure again.
 - Rounded containers are for things you tap or for one figure (tiles, badges). A list of rows is
   never boxed: rows are separated by hairlines.
 - Settings-like pages use `src/features/settings/Page.tsx`; sheets use
@@ -294,7 +296,7 @@ should feel like the card had that half inside it all along.
 Everything the app draws outside itself is a small Today, with the same colors, fills, glyphs,
 words and Midnight:
 
-- Since Last (medium) and Android's Since last feed: Today's since strip (since feed and since diaper,
+- Since Last (medium) and Android's Since last feed: a since strip (since feed and since diaper,
   each after its glyph, with a hairline between) over a row of tiles. Quick Log: the Feed tile over Pee, Poop and Both.
   While the potty is Today's big toilet tile, since diaper becomes since pee and the pee and poop tiles log a trip to the potty.
 - A tile is a glyph over a short word. Between feeds the side tile says which side to start;

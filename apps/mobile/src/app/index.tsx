@@ -19,8 +19,6 @@ import {
   dayCounts,
   lastEvent,
   lastFinishedFeed,
-  lastPee,
-  lastPoop,
   onDay,
   runningEvent,
   startOfDay,
@@ -33,7 +31,6 @@ import { FeedSection } from '../features/today/FeedSection';
 import { AwayNote } from '../features/today/AwayNote';
 import { SyncNote } from '../features/today/SyncNote';
 import { StaleTimerNote } from '../features/today/StaleTimerNote';
-import { SinceStrip } from '../features/today/Sections';
 import { ToiletSection } from '../features/today/ToiletSection';
 import { SleepSection } from '../features/today/SleepSection';
 import { Shortcuts } from '../features/today/Shortcuts';
@@ -48,8 +45,6 @@ import { Hairline, useNow } from '../ui/components';
 import { useKeyboardRoom } from '../ui/keyboard';
 import { usePalette, useReduceMotion, SPACE } from '../ui/theme';
 import { ENDED_MS, FOLD_AWAY_MS, FoldAway } from '../ui/unfold';
-import { entryTime } from '../data/zone';
-import type { Entry } from '../data/schema';
 
 export default function Today() {
   const c = usePalette();
@@ -74,13 +69,6 @@ export default function Today() {
       lastFeed: lastFinishedFeed(log),
       lastBottle: lastEvent(log, 'bottle'),
       runningBottle: runningEvent(log, 'bottle'),
-      lastPeeEntry: lastPee(log),
-      lastPee: lastPee(log)?.at,
-      lastPoop: lastPoop(log)?.at,
-      lastDiaper: [lastPee(log), lastPoop(log)].reduce<Entry | undefined>(
-        (a, e) => (e && (!a || e.at > a.at) ? e : a),
-        undefined,
-      ),
       toilet: toiletRow(log, now),
       counts: dayCounts(today),
     };
@@ -244,31 +232,10 @@ export default function Today() {
                 r.id,
               );
             })}
-            {part(
-              <View
-                style={{
-                  paddingTop: SPACE.inset,
-                  paddingBottom: SPACE.section,
-                }}
-              >
-                <SinceStrip
-                  activeFeed={t.active}
-                  lastFeed={t.lastFeed}
-                  lastBottle={t.lastBottle}
-                  runningBottle={t.runningBottle}
-                  lastPee={t.lastPee}
-                  lastPoop={t.lastPoop}
-                  diaperAt={t.lastDiaper ? entryTime(t.lastDiaper) : undefined}
-                  potty={t.toilet.training ? { lastPee: t.lastPeeEntry } : null}
-                  dueAt={feedReminder.on ? (feedDue(log, feedReminder)?.at ?? null) : null}
-                />
-              </View>,
-            )}
             <WelcomeNote />
             <SyncNote />
             <StaleTimerNote />
-            {/* Each section under its heading, with a hairline above it. */}
-            <Hairline />
+            {/* Each section under its heading, with a hairline between them. */}
             {part(
               <View style={{ paddingVertical: SPACE.group }}>
                 <FeedSection
@@ -276,6 +243,7 @@ export default function Today() {
                   lastFeed={t.lastFeed}
                   lastBottle={t.lastBottle}
                   runningBottle={t.runningBottle}
+                  dueAt={feedReminder.on ? (feedDue(log, feedReminder)?.at ?? null) : null}
                 />
               </View>,
             )}

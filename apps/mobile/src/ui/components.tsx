@@ -7,6 +7,7 @@ import { pressedSolid, tint } from './palette';
 import { time as timeOf } from '../data/format';
 import { CORNER, Icon, solid, Text, usePalette, useReduceMotion, type Glyph, type GlyphFit, SPACE } from './theme';
 import { SPRINGS } from './physics';
+import { Rolling } from './rolling';
 import { Press } from './press';
 import type { Surface } from './unfold';
 import { haptic } from './haptics';
@@ -124,6 +125,7 @@ export function SectionHead({
   sub,
   saved,
   inline,
+  since,
   children,
 }: {
   title: string;
@@ -134,47 +136,69 @@ export function SectionHead({
    * what's worth knowing next down the right. The section's own controls, when it has them, take the status's place.
    */
   inline?: boolean;
+  /**
+   * Inline only: how long since the section's last one, as a figure on the title's line ("1h 32m ago", "2h 43m
+   * awake"), with `sub` on a line of its own under it. Controls take the figure's place; the line stays. `null`: no
+   * figure (nothing logged yet, or one running), the line under the title's only with controls.
+   */
+  since?: { value: string; n: number; word: string } | null;
   children?: ReactNode;
 }) {
-  if (inline)
+  if (inline) {
+    const controls = Children.toArray(children).length > 0;
+    const line = (small: boolean) =>
+      sub && (
+        <Swap value={sub} fit>
+          {(l) => (
+            // A one-off tip may take two lines; a status takes one.
+            <Text
+              variant={small ? 'footnote' : 'subheadline'}
+              tone="secondary"
+              figures
+              numberOfLines={2}
+              style={{ textAlign: 'right' }}
+            >
+              {l}
+            </Text>
+          )}
+        </Swap>
+      );
+    const under = since !== undefined && (controls || since !== null);
     return (
-      <View
-        style={{
-          flexDirection: 'row',
-          alignItems: 'center',
-          gap: SPACE.group,
-          minHeight: 44,
-          marginBottom: SPACE.inset,
-        }}
-      >
-        <Text variant="title3" weight={700} accessibilityRole="header" numberOfLines={1}>
-          {title}
-        </Text>
-        <View style={{ flex: 1, flexDirection: 'row', alignItems: 'center', justifyContent: 'flex-end' }}>
-          {Children.toArray(children).length > 0
-            ? children
-            : sub && (
+      <View style={{ marginBottom: SPACE.inset }}>
+        <View style={{ flexDirection: 'row', alignItems: 'center', gap: SPACE.group, minHeight: 44 }}>
+          <Text variant="title3" weight={700} accessibilityRole="header" numberOfLines={1}>
+            {title}
+          </Text>
+          <View style={{ flex: 1, flexDirection: 'row', alignItems: 'center', justifyContent: 'flex-end' }}>
+            {controls ? (
+              children
+            ) : since ? (
+              <View
+                style={{ flexDirection: 'row', alignItems: 'center', gap: SPACE.part }}
+                accessible
+                accessibilityLabel={`${since.value} ${since.word}`}
+              >
+                <SavedMark saved={saved ?? null} />
+                <Rolling value={since.value} n={since.n} ticking size={22} weight={600} figures />
+                <Text variant="subheadline" tone="secondary">
+                  {since.word}
+                </Text>
+              </View>
+            ) : (
+              sub && (
                 <>
                   <SavedMark saved={saved ?? null} />
-                  <Swap value={sub} fit>
-                    {(line) => (
-                      // A one-off tip may take two lines; a status takes one.
-                      <Text
-                        variant="subheadline"
-                        tone="secondary"
-                        figures
-                        numberOfLines={2}
-                        style={{ textAlign: 'right' }}
-                      >
-                        {line}
-                      </Text>
-                    )}
-                  </Swap>
+                  {line(false)}
                 </>
-              )}
+              )
+            )}
+          </View>
         </View>
+        {under && sub && <View style={{ flexDirection: 'row', justifyContent: 'flex-end' }}>{line(true)}</View>}
       </View>
     );
+  }
   return (
     <View
       style={{

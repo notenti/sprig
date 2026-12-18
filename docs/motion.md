@@ -74,7 +74,7 @@ Every buzz is one word from `apps/mobile/src/ui/haptics.ts`, so the same thing a
   `LineButton` and `PillButton` are built on it.
 - **`Rolling`** (`src/ui/rolling.tsx`). Figures that roll a character at a time: up when the value grows, down when it
   shrinks. Only the characters that changed move. `ticking` marks a figure that changes by itself as time passes (a
-  clock, "since feed"). `fit` shrinks it to its space. It's used by the since strip, the count tiles and every running
+  clock, "since feed"). `fit` shrinks it to its space. It's used by Today's heading figures, the Together strip, the count tiles and every running
   clock.
 - **`useArrivals` and `Arrive`** (`src/ui/arrive.tsx`). A list's rows grow in and fold away in place, and the rows
   around them ride along. `Pop` lands a new row's badge a beat after the row opens. `ROW_LAYOUT` slides rows to their

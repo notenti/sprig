@@ -20,17 +20,19 @@ The full tour of what Sprig does, screen by screen. The [README](../README.md) h
   Such a phone gets **What's new** once instead, on its first Today after the update (never while something runs or
   at Midnight): each baby's face, how they're fed, and, if not sharing yet, sharing by QR code, each a tap past. Afterwards, an empty Today has a one-line hint
   on how to log the first thing.
-- **Today** answers three things: how long since the last feed and the last diaper, each with when it
-  was (or, with the feed reminder on, when the next is due), the side to start next, and which kind the
-  diaper was (sleep isn't there: it's logged as it happens or not at all, and Sleep below says how long the baby has
-  been awake; while a feed runs, its first column is how long: seconds through the first minute, then whole
-  minutes, so from then only the side's own clock ticks seconds); what to tap now (Feed, Diaper and Sleep); and what's
-  coming up. Feed, Diaper and Sleep each have their status on the title's line, at the right, and it never repeats
-  the since strip: Feed says what the last feed was ("Last one 18m, left then right", "Last one a 90 mL bottle"),
-  Diaper how long since the last poop (the strip counts any diaper), Sleep what's next. **Sleep** knows whether the
+- **Today** answers three things: how long since the last feed, the last diaper and the last sleep; what to tap now
+  (Feed, Diaper and Sleep); and what's coming up. There's no separate strip of figures: each of Feed, Diaper and Sleep
+  says how it stands on its own title's line, at the right, as a figure ("1h 32m ago", "48m ago", "2h 43m awake",
+  or "up" in the night), with one line under it. Feed's line is when the last feed or bottle was and what it was ("At
+  8:18 AM · 26m, left then right", "At 8:18 AM · a 90 mL bottle"), or, with the feed reminder on, when the next is due;
+  the big side tile says which side to start. While a feed runs, Done takes the figure's place and the line says when
+  it began and how long after the last ("Started 9:48 AM · 1h 30m after the last feed"). Diaper's figure counts any
+  change; its line says which and how long since the other ("At 9:02 AM · pee and poop", "Pee at 9:02 AM · poop 5h
+  ago"), and while potty training the figure is since the last pee ("in the potty", "accident", "diaper"). Sleep's
+  figure is how long the baby has been awake, its line what's next. **Sleep** knows whether the
   next sleep is a nap or the night: its big tile is **Start nap** by day, **Bedtime** from 7 PM and **Back to sleep**
   within four hours of a night waking (the same nap-or-night rule History uses; the entry is an ordinary sleep), with
-  how long the baby has been awake (or up). Its status is when a nap is likely, from this baby's own wake windows over
+  the last sleep under it ("Last nap 1h 12m") when the heading doesn't already say it. Its line is when a nap is likely, from this baby's own wake windows over
   the last week (25th to 75th percentile, once there are four), the usual bedtime, or when tonight's sleep began;
   with too little logged, the last sleep. Touch and hold it to unfold the time ruler and start it a few minutes back, as Feed's sides do. A running
   sleep lives in the section, as a running feed does: its clock in an outlined tile ("Since 9:58 AM · crib"), Woke up on
@@ -76,7 +78,7 @@ The full tour of what Sprig does, screen by screen. The [README](../README.md) h
   consistency (red, white or black show a note to call the pediatrician), or to delete it. The tiles move as
   one belt: they never stretch, fade or turn, and the row is always full. Potty training starts with the
   first sit on the potty (the small Potty tile is always there) and ends 30 days after the last; there's no
-  switch. While training, the since strip's second column is **since pee** (in the potty, an accident or a
+  switch. While training, Diaper's heading figure is **since pee** (in the potty, an accident or a
   diaper: when to offer the potty next) instead of since diaper.
   **To do** holds the day's jobs, each with its one action, checked off once done: each medicine on
   a schedule, each given as needed lately with the hours between doses set, and the household's
@@ -408,7 +410,7 @@ The full tour of what Sprig does, screen by screen. The [README](../README.md) h
   account, in `loggedBy`), widget taps included; an edit never changes it, and entries from before, or from a
   phone that isn't signed in, stay unattributed.
 - **A caregiver's page** (`sprigbaby.app/c/<token>`), for someone with a caregiver link and no app or account:
-  the baby's name, Today's since strip (since feed, since diaper), **Bottle** (a bottle now: an amount in oz or
+  the baby's name, a since strip (since feed, since diaper), **Bottle** (a bottle now: an amount in oz or
   mL by the browser's language, or no amount), **Diaper** (pee, poop, both or dry) and **Sleep** (asleep now, or 10,
   20 or 30 minutes ago; while the baby sleeps, whoever started it, the tile shows how long and ends it with **Woke
   up**), with Undo for ten seconds on what was logged, and Coming up: the household's reminders and scheduled medicine doses in the next 24 hours, a given dose

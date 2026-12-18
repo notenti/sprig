@@ -18,8 +18,8 @@ import { PRESS_SCALE } from '../../ui/physics';
 import { Press } from '../../ui/press';
 import Reanimated, { Easing, useSharedValue, withTiming } from 'react-native-reanimated';
 import { CountdownRing } from '../../ui/countdown';
-import { ago, capitalize } from '../../data/format';
-import { lastPoop } from '../../data/queries';
+import { capitalize } from '../../data/format';
+import { lastPee, lastPoop } from '../../data/queries';
 import { hasPee, hasPoop, type DiaperKind } from '../../data/model';
 import {
   POOP_COLORS,
@@ -35,6 +35,7 @@ import * as Tracker from '../../data/tracker';
 import type { ToiletAct } from '../../data/tracker';
 import { DIAPER_AMOUNTS } from '../../data/describe';
 import { ButtonLabel, LineButton, SectionHead, useNow } from '../../ui/components';
+import { diaperSince } from './Sections';
 import { haptic } from '../../ui/haptics';
 import { Box, FoldGlyph, JoinedTo, Roll, UnderPanel, useHold, useLinger, type Surface } from '../../ui/unfold';
 import { EarlierPanel } from './Unfolds';
@@ -161,8 +162,8 @@ export function ToiletSection(p: {
   last: DiaperEntry | EventEntry | undefined;
 }) {
   const reduce = useReduceMotion();
-  // The heading's "Last poop 5h ago" moves on by the minute.
-  const now = useNow(60_000);
+  // The heading's figure ("48m ago") moves on by the minute.
+  const now = useNow(30_000);
   const { askDetails } = useSettings();
   // Once, after a diaper's time was moved back in the editor: how holding a result does it.
   const tip = useTip('diaper');
@@ -324,12 +325,14 @@ export function ToiletSection(p: {
   const growth = useSharedValue(0);
 
   const target = move?.to ?? shown;
+  // At rest: how long since the last change (or, while potty training, the last pee), and what it was.
+  const diaper = diaperSince({ pee: lastPee(p.log), poop: lastPoop(p.log), training: row.training, now });
   const sub =
     target.kind === 'results'
       ? 'What happened?'
       : target.kind === 'details'
         ? `Saved. ${askLine(target.fields)}`
-        : (tip.line ?? poopLine(p.log, now));
+        : (tip.line ?? diaper.line);
   const title =
     target.kind === 'results'
       ? ACT_TITLES[target.act]
@@ -355,7 +358,13 @@ export function ToiletSection(p: {
 
   return (
     <View>
-      <SectionHead title={title} sub={sub} saved={logged?.id ?? null} inline>
+      <SectionHead
+        title={title}
+        sub={sub}
+        since={target.kind === 'acts' ? diaper.since : undefined}
+        saved={logged?.id ?? null}
+        inline
+      >
         {target.kind === 'results' ? (
           <LineButton
             style={{ minHeight: 44, paddingHorizontal: SPACE.group, borderRadius: 10 }}
@@ -785,15 +794,6 @@ function lastOf(log: Entry[], act: ToiletAct) {
       ? e.kind === 'diaper'
       : e.kind === 'potty' && e.outcome === (act === 'accident' ? 'accident' : 'potty'),
   );
-}
-
-/**
- * The heading's line: how long since the last poop (in a diaper, the potty or an accident). The since strip above
- * already says when the last change was, of any kind; how long a baby has gone without a poop is worth its own line.
- */
-function poopLine(log: Entry[], now: number) {
-  const e = lastPoop(log);
-  return e ? `Last poop ${ago(e.at, now)}` : 'No poop logged yet';
 }
 
 function a11y(t: Tile, act: ToiletAct | null, row: Row, log: Entry[], entry?: DiaperEntry) {
