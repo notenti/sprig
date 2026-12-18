@@ -8,6 +8,9 @@ import { entryTime } from '../../data/zone';
 /** A heading's figure: "1h 32m" then its word ("ago", "awake"). `n` tells the figure which way to roll. */
 export type Since = { value: string; n: number; word: string };
 
+/** "5m ago", "2h 4m ago", or "just now" in the first minute (not "just now ago"). */
+const sinceAgo = (at: number, now: number) => (now - at < 60_000 ? 'just now' : `${since(at, now)} ago`);
+
 const figure = (at: number, now: number, word = 'ago'): Since => ({ value: sinceFigure(at, now), n: now - at, word });
 
 /**
@@ -77,7 +80,7 @@ export function diaperSince(p: {
       : !pee || !poop
         ? `${entryTime(latest)} · ${pee ? 'pee' : 'poop'}`
         : pee.at > poop.at
-          ? `${entryTime(pee)} · pee, poop ${since(poop.at, now)} ago`
-          : `${entryTime(poop)} · poop, pee ${since(pee.at, now)} ago`;
+          ? `${entryTime(pee)} · pee, poop ${sinceAgo(poop.at, now)}`
+          : `${entryTime(poop)} · poop, pee ${sinceAgo(pee.at, now)}`;
   return { since: figure(latest.at, now), line };
 }

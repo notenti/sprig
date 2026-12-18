@@ -190,25 +190,41 @@ export function SectionHead({
           )}
         </View>
         {!controls && beside}
-        {controls
-          ? children
-          : since && (
-              // The figure over its word, both flush right, as the title sits over its line on the left: figures line up
-              // down the page whatever their word ("ago", "awake", "so far").
-              <View
-                style={{ flexDirection: 'row', alignItems: 'center', gap: SPACE.part }}
-                accessible
-                accessibilityLabel={`${since.value} ${since.word}`}
-              >
-                <SavedMark saved={saved ?? null} />
-                <View style={{ alignItems: 'flex-end' }}>
-                  <Rolling value={since.value} n={since.n} ticking size={22} weight={600} figures />
-                  <Text variant="footnote" tone="secondary" numberOfLines={1}>
-                    {since.word}
-                  </Text>
-                </View>
+        {controls ? (
+          <View style={{ flexDirection: 'row', alignItems: 'center' }}>
+            {/* An unseen figure and word, no wider than nothing: the controls' side is as tall as the figure's, so
+                switching between them moves nothing below (on Android the figure stands taller than a button). */}
+            <View
+              style={{ width: 0, overflow: 'hidden' }}
+              accessibilityElementsHidden
+              importantForAccessibility="no-hide-descendants"
+            >
+              <Text size={22} weight={600} figures>
+                0
+              </Text>
+              <Text variant="footnote"> </Text>
+            </View>
+            {children}
+          </View>
+        ) : (
+          since && (
+            // The figure over its word, both flush right, as the title sits over its line on the left: figures line up
+            // down the page whatever their word ("ago", "awake", "so far").
+            <View
+              style={{ flexDirection: 'row', alignItems: 'center', gap: SPACE.part }}
+              accessible
+              accessibilityLabel={`${since.value} ${since.word}`}
+            >
+              <SavedMark saved={saved ?? null} />
+              <View style={{ alignItems: 'flex-end' }}>
+                <Rolling value={since.value} n={since.n} ticking size={22} weight={600} figures />
+                <Text variant="footnote" tone="secondary" numberOfLines={1}>
+                  {since.word}
+                </Text>
               </View>
-            )}
+            </View>
+          )
+        )}
       </View>
     );
   }
