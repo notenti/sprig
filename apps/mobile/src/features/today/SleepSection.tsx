@@ -43,8 +43,6 @@ type Props = {
   /** A sleep that just ended (Woke up here, or a feed or diaper ended it): its clock stops in the row, with Keep sleeping. */
   woke: Tracker.Woke | null;
   onKeepSleeping: () => void;
-  /** A new sleep was started from the just-ended one's tile, after Keep sleeping's half minute. */
-  onSleptAgain: () => void;
   /** Woke up was tapped here. */
   onWoke: (w: Tracker.Woke) => void;
   /** A sleep set going again from Today so far: Undo on the heading for a few seconds. */
@@ -54,7 +52,7 @@ type Props = {
 
 export function SleepSection(p: Props) {
   const c = usePalette();
-  const now = useNow(p.running || p.woke ? 1000 : 30_000);
+  const now = useNow(p.running ? 1000 : 30_000);
   const [opened, setOpened] = useState<'earlier' | 'change' | null>(null);
   // Starting or ending a sleep folds whatever was open.
   const runningId = p.running?.id ?? null;
@@ -69,10 +67,7 @@ export function SleepSection(p: Props) {
   // Asleep, or just woken: the row is the clock and, where Feed has Done, Woke up (then Keep sleeping).
   const side = !!p.running || !!endedSleep;
   const s = sleepState(p.log, now);
-  // Keep sleeping's ring unwinds over its 5 minutes, then the row goes back to Start nap. Only in the first half minute
-  // is it Keep sleeping (Woke up by mistake: the sleep goes on as if never stopped); after that the baby was up a while,
-  // so the same tile starts a new sleep, and the time up isn't counted as sleep.
-  const late = !!endedSleep && !!p.woke && now - p.woke.at >= Tracker.KEEP_SLEEPING_UNDO_MS;
+  // Keep sleeping's ring unwinds over its 5 minutes, then the row goes back to Start nap.
   const keepLeft = useCountdown(KEEP_SLEEPING_MS, !!endedSleep);
   const reduce = useReduceMotion();
 
@@ -288,22 +283,15 @@ export function SleepSection(p: Props) {
             fill={{ rest: solid(c, c.ink).fill, pressed: pressedSolid(c, c.ink) }}
             onPress={() => {
               if (p.running) return woke();
-              if (late) {
-                Tracker.startTimer('sleep', Date.now());
-                haptic.logged();
-                return p.onSleptAgain();
-              }
               haptic.undo();
               p.onKeepSleeping();
             }}
             accessibilityRole="button"
-            accessibilityLabel={p.running ? 'Baby woke up' : late ? s.start : 'Keep sleeping'}
+            accessibilityLabel={p.running ? 'Baby woke up' : 'Keep sleeping'}
             accessibilityHint={
               p.running
                 ? `Ends the sleep, started ${time(p.running.at)}`
-                : late
-                  ? 'Starts a new sleep now'
-                  : 'Baby is still asleep: the sleep keeps going'
+                : 'Baby is still asleep: the sleep keeps going'
             }
             style={{
               width: row - clockW - BELT_GAP,
@@ -331,7 +319,7 @@ export function SleepSection(p: Props) {
               adjustsFontSizeToFit
               minimumFontScale={0.8}
             >
-              {p.running ? 'Woke up' : late ? s.start : 'Keep sleeping'}
+              {p.running ? 'Woke up' : 'Keep sleeping'}
             </Text>
           </Press>
         )}
