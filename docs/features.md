@@ -191,7 +191,9 @@ The full tour of what Sprig does, screen by screen. The [README](../README.md) h
 - **Sprout**, Sprig's character: the app icon's sprig come to life, a seedling with the icon's leaves and berries on
   top. It speaks for the app where the app talks to you, never beside a baby's face: on Welcome's first screen it
   waves you in, and on a day in History with nothing logged it waits for today's first entry (or sleeps, on a day gone
-  by). It's alive in small ways (it breathes, blinks, looks about, its leaves sway), and a tap makes it hop. At
+  by). It sprouts up when it appears and is alive in small ways: it breathes, blinks, looks about, its leaves sway,
+  and now and then it fidgets (a bounce, a shake of its leaves, a tilt of its head, a beam). Waiting, it leans into its
+  wave; sleepy, it nods off and z's drift up. Pressed, it crouches and looks at your finger; let go and it hops. At
   Midnight it sleeps, still. Sprig's own colors, not a family's, so it never reads as a kind of entry.
 - **Baby faces**: every baby gets a flat, drawn face (Soft classic). On Welcome it's made as the name is typed, a
   new face with every letter (a random number picked once per baby plus the name, so Backspace brings the last one

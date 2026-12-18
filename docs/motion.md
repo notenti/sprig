@@ -97,11 +97,14 @@ Every buzz is one word from `apps/mobile/src/ui/haptics.ts`, so the same thing a
   The page is keyed, so the nudge starts in the frame the page is first drawn.
 - **`Sprout`** (`src/features/sprout/Sprout.tsx`), Sprig's character, is the one thing that moves for its own sake,
   so it lives only where the app talks to you (Welcome, an empty day in History) and never beside a baby's face. Its
-  moods are states it holds: `idle` breathes (`MS.breath`), sways (`MS.sway`), blinks and glances; `happy` hops (`MS.hop`,
-  a thrown ball's arc) and lands on `squash`, arms wiggling; `waiting` waves (`MS.wave`), looks about and taps a foot;
-  `sleepy` droops on `leaf` and breathes slower. A tap makes it happy for a moment. At Midnight it sleeps and is still;
-  under Reduce Motion it keeps each mood's face and pose, with nothing travelling or looping. The motion lab shows each
-  mood.
+  moods are states it holds: `idle` breathes (`MS.breath`), sways (`MS.sway`), blinks, glances and now and then
+  fidgets (a little bounce, a shake of its leaves, a tilt of its head, a beam); `happy` hops (`MS.hop`, a thrown ball's
+  arc) and lands on `squash`, arms wiggling and leaves trailing the hop; `waiting` waves (`MS.wave`) leaning into it,
+  looks about, taps a foot and fidgets; `sleepy` droops on `leaf`, breathes slower, nods off (`MS.nod`) and jerks back
+  up on `squash`, with z's drifting up (`MS.snore`). It sprouts up out of the ground on `release` when it first appears,
+  leaves unfurling. Pressed, it crouches and looks at the finger; let go, it's happy for a moment. At Midnight it sleeps
+  and is still; under Reduce Motion it keeps each mood's face and pose (the sleeper's z's paused where they are), with
+  nothing travelling or looping. The motion lab shows each mood.
 - **`Segmented`** has a thumb that slides on `thumb`.
 - **The drawer** follows the finger and closes at the speed it's thrown.
 

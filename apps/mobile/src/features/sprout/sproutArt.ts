@@ -21,6 +21,9 @@ export const PIVOT = {
   footR: [63, 129],
   /** The eyes' line: blinks close toward it. */
   eyes: [60, 91],
+  /** Where a sleeper's z's start (by the top of the head), and where they drift to as they fade. */
+  zFrom: [80, 58],
+  zTo: [104, 18],
 } as const;
 
 export type SproutLayers = Record<
@@ -40,7 +43,9 @@ export type SproutLayers = Record<
   | 'mouthSmile'
   | 'mouthOpen'
   | 'mouthSleep'
-  | 'mouthFlat',
+  | 'mouthFlat'
+  /** A sleeper's z, on its own 10 × 10 drawing (not the whole one): Sprout floats a few up when it's asleep. */
+  | 'z',
   string
 >;
 
@@ -94,5 +99,6 @@ export function sproutLayers(c: Palette): SproutLayers {
     ),
     mouthSleep: doc(`<ellipse cx="60" cy="101" rx="2" ry="1.6" fill="${ink}"/>`),
     mouthFlat: doc(line('M56 101Q60 103 64 101', 2.3)),
+    z: `<svg viewBox="0 0 10 10"><path d="M2.2 2.4H7.8L2.2 7.6H7.8" fill="none" stroke="${c.ink}" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>`,
   };
 }

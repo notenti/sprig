@@ -108,6 +108,10 @@ export const MS = {
   hop: 190,
   /** Sprout's hand going one way in a wave, or a foot tapping. */
   wave: 170,
+  /** Sprout nodding off: its head sinking to one side, slowly, before it jerks back up. */
+  nod: 1800,
+  /** A sleeping Sprout's z drifting up from its head and fading. */
+  snore: 2700,
 } as const;
 
 /** How far something pressed gives: big tiles barely, small buttons a little more. */
