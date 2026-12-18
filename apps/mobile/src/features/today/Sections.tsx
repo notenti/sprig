@@ -1,6 +1,6 @@
 // How long since the last feed and the last diaper, for Today's Feed and Diaper headings.
 import { clock, sinceFigure, since, time } from '../../data/format';
-import { runs, sideName, totalSeconds } from '../../data/model';
+import { runs, sideName, sideSeconds } from '../../data/model';
 import type { DiaperEntry, EventEntry, FeedEntry } from '../../data/schema';
 import { volume } from '../../data/units';
 import { entryTime } from '../../data/zone';
@@ -24,13 +24,13 @@ export function feedSince(p: {
   now: number;
 }): { since: Since | null; line: string } {
   const { lastFeed, now } = p;
-  // A nursing feed adds up both sides so far, paused time left out ("Started 9:02 AM · 14:05 in all").
+  // A nursing feed adds up both sides so far, each counted as its tile shows it, paused time left out ("Started 9:02 AM · 14:05 in all").
   if (p.running)
     return {
       since: null,
       line:
         p.running.kind === 'feed'
-          ? `Started ${time(p.running.at)} · ${clock(totalSeconds(p.running, now))} in all`
+          ? `Started ${time(p.running.at)} · ${clock(Math.floor(sideSeconds(p.running, 'left', now)) + Math.floor(sideSeconds(p.running, 'right', now)))} in all`
           : `Started ${time(p.running.at)}`,
     };
   const bottle = p.lastBottle;
@@ -49,7 +49,8 @@ export function feedSince(p: {
 /** "left then right", "left only". */
 function sidesOf(feed: FeedEntry, now: number) {
   const sides = runs(feed, now).map((r) => sideName(r.side).toLowerCase());
-  return sides.length === 1 ? `${sides[0]} only` : sides.join(' then ');
+  // Back and forth more than once reads as both: the line stays short beside Keep feeding.
+  return sides.length === 1 ? `${sides[0]} only` : sides.length === 2 ? sides.join(' then ') : 'both sides';
 }
 
 /**
