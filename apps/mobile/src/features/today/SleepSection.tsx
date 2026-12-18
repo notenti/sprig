@@ -67,7 +67,12 @@ export function SleepSection(p: Props) {
   };
 
   const heading = p.running ? (
-    <SectionHead title={isNight(p.running.at) ? 'Night sleep' : 'Napping'} inline>
+    <SectionHead
+      title={isNight(p.running.at) ? 'Night sleep' : 'Napping'}
+      sub={asleepLine(p.running.at, lastWake(p.log))}
+      since={null}
+      inline
+    >
       <View style={{ flexDirection: 'row', gap: SPACE.near }}>
         {p.resumed && (
           <LineButton
@@ -95,6 +100,8 @@ export function SleepSection(p: Props) {
   ) : ended && ended.kind === 'sleep' ? (
     <SectionHead
       title={`${sleepName(ended)} · ${duration((ended.durationSeconds ?? 0) || elapsed(ended, now))}`}
+      sub={s.line}
+      since={null}
       inline
     >
       <LineButton
@@ -305,6 +312,13 @@ export function sleepState(log: readonly Entry[], now: number) {
   const sub = last && !waking && line !== lastLine(last) ? lastLine(last) : null;
   return { start, since, line, sub };
 }
+
+/** Under a running sleep's heading, as a running feed's says how long after the last feed: "Fell asleep after 2h 10m
+ * awake", or when, if there's no sleep before it. */
+const asleepLine = (at: number, woke: number | null) =>
+  woke !== null && woke < at && at - woke < TONIGHT_MS
+    ? `Fell asleep after ${duration((at - woke) / 1000)} awake`
+    : `Fell asleep at ${time(at)}`;
 
 /** The last sleep in a few words: "Last nap 1h 12m", "Slept 2h 23m last night". */
 const lastLine = (e: EventEntry) =>

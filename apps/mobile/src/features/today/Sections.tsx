@@ -13,7 +13,7 @@ const figure = (at: number, now: number, word = 'ago'): Since => ({ value: since
 /**
  * Feed's heading: how long since the last feed or bottle (a bottle counts as a feed), and under it when that was (or,
  * with the feed reminder on, when the next is due) and what it was: "At 8:18 AM · 26m, left then right". While one
- * runs, Done has the figure's place and the line says when it began: "Started 9:48 AM · 1h 30m after the last feed".
+ * runs, Done has the figure's place and the line says when it began: "Started 9:48 AM · 1h 30m after last feed".
  */
 export function feedSince(p: {
   lastFeed: FeedEntry | undefined;
@@ -30,8 +30,7 @@ export function feedSince(p: {
     const at = p.running.at;
     return {
       since: null,
-      line:
-        prev > 0 && prev < at ? `Started ${time(at)} · ${since(prev, at)} after the last feed` : `Started ${time(at)}`,
+      line: prev > 0 && prev < at ? `Started ${time(at)} · ${since(prev, at)} after last feed` : `Started ${time(at)}`,
     };
   }
   const bottleIsLatest = !!bottle && bottle.at > (lastFeed?.at ?? 0);

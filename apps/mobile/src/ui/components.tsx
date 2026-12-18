@@ -195,7 +195,20 @@ export function SectionHead({
             )}
           </View>
         </View>
-        {under && sub && <View style={{ flexDirection: 'row', justifyContent: 'flex-end' }}>{line(true)}</View>}
+        {under && sub && (
+          // Under a control it keeps clear of it; under a figure (shorter, so already clear) the same space goes below
+          // it instead, so the line belongs to the figure, and starting or ending one moves nothing under the heading.
+          <View
+            style={{
+              flexDirection: 'row',
+              justifyContent: 'flex-end',
+              paddingTop: controls ? SPACE.near : 0,
+              paddingBottom: controls ? 0 : SPACE.near,
+            }}
+          >
+            {line(true)}
+          </View>
+        )}
       </View>
     );
   }

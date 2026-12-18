@@ -26,10 +26,11 @@ The full tour of what Sprig does, screen by screen. The [README](../README.md) h
   or "up" in the night), with one line under it. Feed's line is when the last feed or bottle was and what it was ("At
   8:18 AM · 26m, left then right", "At 8:18 AM · a 90 mL bottle"), or, with the feed reminder on, when the next is due;
   the big side tile says which side to start. While a feed runs, Done takes the figure's place and the line says when
-  it began and how long after the last ("Started 9:48 AM · 1h 30m after the last feed"). Diaper's figure counts any
+  it began and how long after the last ("Started 9:48 AM · 1h 30m after last feed"). Diaper's figure counts any
   change; its line says which and how long since the other ("At 9:02 AM · pee and poop", "Pee at 9:02 AM · poop 5h
   ago"), and while potty training the figure is since the last pee ("in the potty", "accident", "diaper"). Sleep's
-  figure is how long the baby has been awake, its line what's next. **Sleep** knows whether the
+  figure is how long the baby has been awake, its line what's next; while a sleep runs, Woke up takes the figure's
+  place and the line says how long the baby was awake before it ("Fell asleep after 2h 10m awake"). **Sleep** knows whether the
   next sleep is a nap or the night: its big tile is **Start nap** by day, **Bedtime** from 7 PM and **Back to sleep**
   within four hours of a night waking (the same nap-or-night rule History uses; the entry is an ordinary sleep), with
   the last sleep under it ("Last nap 1h 12m") when the heading doesn't already say it. Its line is when a nap is likely, from this baby's own wake windows over
