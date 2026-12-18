@@ -307,7 +307,13 @@ function SavedMark({ saved }: { saved: string | null }) {
   const open = useSharedValue(0);
   const pop = useSharedValue(0);
   useEffect(() => {
-    if (saved === null || saved === first) return;
+    if (saved === first) return;
+    // Taken back (a feed kept going after Done): the mark folds away at once.
+    if (saved === null) {
+      open.set(reduce ? 0 : withSpring(0, SPRINGS.fold));
+      pop.set(reduce ? 0 : withSpring(0, SPRINGS.fold));
+      return;
+    }
     open.set(reduce ? 1 : withSpring(1, SPRINGS.row));
     pop.set(0);
     pop.set(reduce ? 1 : withDelay(60, withSpring(1, SPRINGS.release)));

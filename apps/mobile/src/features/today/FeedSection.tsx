@@ -236,7 +236,7 @@ const activeTiles = (feed: FeedEntry, now: number, kept = false, left?: SharedVa
 };
 // Done is a little narrower than the sides, which keep room for a clock past ten minutes ("12:34").
 const weightOf = (t: FeedTile) =>
-  t.kind === 'start' || (t.kind === 'bottle' && t.big) ? 2.2 : t.kind === 'done' ? 0.8 : 1;
+  t.kind === 'start' || (t.kind === 'bottle' && t.big) ? 2.2 : t.kind === 'done' ? 0.9 : 1;
 
 type Move = { spec: BeltSpec; tiles: FeedTile[]; to: Mode };
 
