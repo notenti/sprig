@@ -186,6 +186,9 @@ export function Shortcuts(p: {
   };
   const tap = (kind: ShortcutKind, running?: EventEntry) => {
     if (isTimerKind(kind)) return tapShortcut(kind, running);
+    // Pumping on its timer: the tap finishes it, in its sheet.
+    const pumping = kind === 'pump' ? runningEvent(p.log, 'pump') : undefined;
+    if (pumping) return logNow(kind, pumping);
     const way = quickWay(kind, inUse);
     if (way === 'now') return logged(kind, logQuick(kind));
     if (way === 'panel') {

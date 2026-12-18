@@ -177,8 +177,9 @@ export function saveEvent(e: EventEntry) {
   write(e);
 }
 
-/** Starts a timer (tummy time or sleep); one of each kind runs at a time. Tummy time ends a running sleep. */
-export function startTimer(kind: 'tummyTime' | 'sleep', now = Date.now()) {
+/** Starts a timer (tummy time, sleep or pumping); one of each kind runs at a time. Tummy time ends a running sleep.
+ *  Pumping ends in its sheet, where what was pumped goes in. */
+export function startTimer(kind: 'tummyTime' | 'sleep' | 'pump', now = Date.now()) {
   if (runningEvent(entries(), kind)) return;
   store.transaction(() => {
     write(blankEvent(kind, now));

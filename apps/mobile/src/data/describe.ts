@@ -120,7 +120,7 @@ export function eventTitle(e: EventEntry, now = Date.now()) {
     case 'bottle':
       return eventIsRunning(e) ? 'Bottle, running' : e.amountML !== null ? `Bottle, ${volume(e.amountML)}` : 'Bottle';
     case 'pump':
-      return `Pumped ${volume(pumpedML(e))}`;
+      return eventIsRunning(e) ? 'Pumping, running' : `Pumped ${volume(pumpedML(e))}`;
     case 'medicine':
       return e.name || 'Medicine';
     case 'temperature':
@@ -216,7 +216,7 @@ export function eventSummary(e: EventEntry, now = Date.now()) {
         ? `Running · ${duration(elapsed(e, now))}`
         : `${e.amountML !== null ? volume(e.amountML) : 'Bottle'} · ${when}`;
     case 'pump':
-      return `${volume(pumpedML(e))} · ${when}`;
+      return eventIsRunning(e) ? `Running · ${duration(elapsed(e, now))}` : `${volume(pumpedML(e))} · ${when}`;
     case 'medicine':
       return `${e.name || 'Given'} · ${when}`;
     case 'temperature':

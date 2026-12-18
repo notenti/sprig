@@ -431,7 +431,9 @@ export function EventForm({
       : `Add ${KIND_TITLES[kind].toLowerCase()}`
     : running && kind === 'bottle'
       ? 'Finish bottle'
-      : `Edit ${KIND_TITLES[kind].toLowerCase()}`;
+      : running && kind === 'pump'
+        ? 'Finish pumping'
+        : `Edit ${KIND_TITLES[kind].toLowerCase()}`;
   const savedMedicine = kind === 'medicine' ? findMedicine(d.name) : undefined;
   const inUse = kind === 'medicine' && !existing && !params.name ? saved.filter((m) => isInUse(m, now)) : [];
   // Recent doses as chips, but not the medicines already listed above.
@@ -467,6 +469,18 @@ export function EventForm({
             )
           ) : running ? (
             'The timer is running. Saving stops it at the end time.'
+          ) : kind === 'pump' && !existing ? (
+            <LineButton
+              look={{ kind: 'tinted', colors: [c.heather] }}
+              onPress={() => {
+                Tracker.startTimer('pump');
+                haptic.logged();
+                router.back();
+              }}
+              accessibilityHint="Starts timing now. Done on Today asks how much."
+            >
+              <ButtonLabel title="Start pumping timer" glyph="pump" center />
+            </LineButton>
           ) : kind === 'bottle' && !existing ? (
             <LineButton
               look={{ kind: 'tinted', colors: [c.heather] }}

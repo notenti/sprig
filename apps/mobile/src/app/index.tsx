@@ -64,7 +64,7 @@ export default function Today() {
     return {
       today,
       // A tummy-time timer comes to the top of Today while it runs (a sleep runs in its own section).
-      timers: [runningEvent(log, 'tummyTime')].filter((e) => !!e),
+      timers: [runningEvent(log, 'tummyTime'), runningEvent(log, 'pump')].filter((e) => !!e),
       sleep: runningEvent(log, 'sleep'),
       active: activeFeed(log),
       lastFeed: lastFinishedFeed(log),
@@ -105,7 +105,7 @@ export default function Today() {
       .filter((id) => !t.timers.some((r) => r.id === id))
       .flatMap((id) => {
         const e = log.find((x) => x.id === id);
-        return e && e.kind === 'tummyTime' ? [e] : [];
+        return e && (e.kind === 'tummyTime' || e.kind === 'pump') ? [e] : [];
       }),
   ];
 
