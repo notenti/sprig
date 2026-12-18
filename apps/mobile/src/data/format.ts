@@ -114,6 +114,15 @@ export function clockLocale(): string | undefined {
 /** "2:15 PM" or "14:15", in the phone's locale. */
 export const time = (at: number) => new Date(at).toLocaleTimeString([], clockOptions());
 
+/** Two times as a span, the day period once when both share it: "2:49–3:05 PM", "11:40 AM–12:10 PM", "14:49–15:05". */
+export function timeSpan(from: number, to: number) {
+  const a = time(from);
+  const b = time(to);
+  const period = (t: string) => /\d(\s+\D+)$/u.exec(t)?.[1];
+  const shared = period(a);
+  return shared && shared === period(b) ? `${a.slice(0, -shared.length)}–${b}` : `${a}–${b}`;
+}
+
 /** A time with its day when that isn't today: "2:15 PM", "2:15 PM tomorrow", "2:15 PM yesterday", "Mar 4, 2:15 PM". */
 export function timeOnDay(at: number, now = Date.now()) {
   const day = (t: number) => {

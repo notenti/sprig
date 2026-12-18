@@ -813,6 +813,6 @@ export const kindCaption = (log: readonly Entry[], kind: EventKind, now: number)
 export function shortcutCaption(log: readonly Entry[], kind: ShortcutKind, now: number) {
   const name = nameOf(kind);
   if (name !== null) return lastCaption(lastOther(log, name), now);
-  if (kind === 'other') return 'Anything you name';
+  if (kind === 'other') return 'You name it';
   return kindCaption(log, kind as EventKind, now);
 }
