@@ -15,7 +15,8 @@ import { Roll, Unfold } from '../../ui/unfold';
 import { Icon, SPACE, Text, usePalette, useReduceMotion } from '../../ui/theme';
 import { BabyFace } from './BabyFace';
 
-/** A face that settles in when it changes: the new one grows from a little smaller, a touch over and back. */
+/** A live face that settles in when it changes: the new one grows from a little smaller, a touch over and back. It
+ * follows a finger on it and smiles when it lifts. */
 export function PoppingFace({ face, size }: { face: Face; size: number }) {
   const reduce = useReduceMotion();
   const scale = useSharedValue(1);
@@ -28,7 +29,7 @@ export function PoppingFace({ face, size }: { face: Face; size: number }) {
   const style = useAnimatedStyle(() => ({ transform: [{ scale: scale.get() }] }));
   return (
     <Reanimated.View style={style}>
-      <BabyFace face={face} size={size} />
+      <BabyFace face={face} size={size} live follow />
     </Reanimated.View>
   );
 }

@@ -630,7 +630,7 @@ function Faces({ n }: { n: number }) {
             borderColor: c.wash,
           }}
         >
-          <BabyFace face={inFamily(makeFace(`${seed}|${n}|${i}`), i, seed)} size={48} />
+          <BabyFace face={inFamily(makeFace(`${seed}|${n}|${i}`), i, seed)} size={48} live />
         </View>
       ))}
     </View>
@@ -751,7 +751,7 @@ export function FaceStep({
                   borderColor: i === at ? c.ink : 'transparent',
                 }}
               >
-                <BabyFace face={faces[i]} size={52} />
+                <BabyFace face={faces[i]} size={52} live />
               </View>
               <Text variant="footnote" weight={i === at ? 600 : 400} tone={i === at ? 'ink' : 'secondary'}>
                 {names[i] || ORDER[i]}

@@ -46,6 +46,7 @@ how long it takes to come to rest (within half a point in 100).
 | `dawn`    | 1 %   | 1090 ms  | Today's greeting: the sun coming up or going down, the moon turning in.               |
 | `row`     | 0.6 % | 265 ms   | A row growing into a list, rows moving to their new place.                            |
 | `carry`   | 0     | 180 ms   | Something carried easing after the finger, never past it.                             |
+| `glance`  | 0     | 204 ms   | A baby's eyes looking somewhere and back: they dart and hold still.                   |
 
 Don't write a spring inline. If nothing here fits, add a token with its intent, and say what it's for.
 
@@ -93,6 +94,10 @@ Every buzz is one word from `apps/mobile/src/ui/haptics.ts`, so the same thing a
 - **`Turn`** (`src/ui/arrive.tsx`). Something that steps to its next or previous page (a day in History, Welcome's
   two steps) brings the new page in from the side it stepped toward, a 32-point nudge on `row` fading up from 30 %.
   The page is keyed, so the nudge starts in the frame the page is first drawn.
+- **`BabyFace`'s `live`** (`src/features/babies/BabyFace.tsx`). A baby's face blinks now and then (`MS.blink`, sometimes
+  twice) and its eyes glance off and back on `glance`, each face on its own loose clock. `follow` has the eyes look at a
+  finger on the face and follow it; lifting it smiles with the eyes for `MS.smile`. `asleep` closes the eyes (Today's
+  face while a sleep runs). Nothing moves by itself at Midnight or under Reduce Motion; a touch still smiles, in place.
 - **`Segmented`** has a thumb that slides on `thumb`.
 - **The drawer** follows the finger and closes at the speed it's thrown.
 

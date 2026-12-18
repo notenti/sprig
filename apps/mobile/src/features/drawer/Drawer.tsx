@@ -158,7 +158,7 @@ export function DrawerProvider({ children }: { children: ReactNode }) {
                   borderRadius: CORNER,
                 }}
               >
-                <BabyFace face={face} size={48} />
+                <BabyFace face={face} size={48} live />
                 <Text variant="title2" weight={700} accessibilityRole="header" numberOfLines={1} style={{ flex: 1 }}>
                   {name || 'Sprig'}
                 </Text>

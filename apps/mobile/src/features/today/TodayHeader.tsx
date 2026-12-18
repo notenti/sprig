@@ -3,6 +3,7 @@
 // a note about clocks (a new time zone, the baby on another clock) takes that line while it's there (ZoneNote.tsx).
 // Once the page scrolls under it, the title eases small, the line and the baby switcher under it fold away (no empty
 // band where they were) and a hairline fades in.
+import { useRef } from 'react';
 import { View } from 'react-native';
 import { Press } from '../../ui/press';
 import Reanimated, {
@@ -16,7 +17,7 @@ import Reanimated, {
 } from 'react-native-reanimated';
 import { SPRINGS } from '../../ui/physics';
 import { BabySwitcher } from '../babies/BabySwitcher';
-import { BabyFace } from '../babies/BabyFace';
+import { BabyFace, type BabyFaceHandle } from '../babies/BabyFace';
 import { Icon, Text, usePalette, SPACE } from '../../ui/theme';
 import { useBabies } from '../../data/babies';
 import { useZoneNote } from '../../data/zone';
@@ -24,18 +25,21 @@ import { ZoneLine } from './ZoneNote';
 import { DayLine, GreetingTitle, TITLE_LINE, useGreeting } from './Greeting';
 
 /** The menu button: the baby's face, with a small menu badge on it so it still reads as the way to the menu. */
-function MenuFace({ onPress }: { onPress: () => void }) {
+function MenuFace({ onPress, asleep }: { onPress: () => void; asleep: boolean }) {
   const c = usePalette();
   const { current } = useBabies();
+  const face = useRef<BabyFaceHandle>(null);
   return (
     <Press
       onPress={onPress}
+      onPressIn={(e) => face.current?.lookAt(e.nativeEvent.locationX, e.nativeEvent.locationY)}
+      onPressOut={() => face.current?.smile()}
       accessibilityRole="button"
       accessibilityLabel="Menu"
       hitSlop={4}
       style={{ width: 44, height: 44 }}
     >
-      <BabyFace face={current.face} size={44} />
+      <BabyFace ref={face} face={current.face} size={44} live asleep={asleep} />
       <View
         style={{
           position: 'absolute',
@@ -63,10 +67,13 @@ export function TodayHeader({
   y,
   onOpenMenu,
   onAdd,
+  asleep,
 }: {
   y: SharedValue<number>;
   onOpenMenu: () => void;
   onAdd: () => void;
+  /** A sleep is running: the face in the menu button has its eyes closed. */
+  asleep: boolean;
 }) {
   const c = usePalette();
   const g = useGreeting();
@@ -102,7 +109,7 @@ export function TodayHeader({
           paddingBottom: SPACE.inset,
         }}
       >
-        <MenuFace onPress={onOpenMenu} />
+        <MenuFace onPress={onOpenMenu} asleep={asleep} />
         <View style={{ flex: 1 }}>
           <Reanimated.View
             style={[{ transformOrigin: 'left center' }, title]}
