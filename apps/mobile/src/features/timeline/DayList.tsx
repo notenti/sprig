@@ -1,6 +1,8 @@
 // One day as a plain list, grouped by part of the day (night, morning, afternoon, evening): each entry one row with
 // its time, its badge, what it was and, where it helps, when a sleep ended or how long after the last feed it came. Not to
-// scale and with nothing to measure against: what was logged, in order, readable at a glance. Tap a row to open it in place.
+// scale and with nothing to measure against: what was logged, in order, readable at a glance. Where nothing was logged
+// for half an hour or more, a stretch of rail between the badges says how long (`QuietLine`), taller the longer it was,
+// so the day's pace shows without reading the times. Tap a row to open it in place.
 // With `adding` (the + at the top, `AddTray.tsx`), the rows part where a carried chip would land, and a sleep being
 // added sits at its start as a card unfolded to what it needs (`DraftCard.tsx`). When last night has no sleep and
 // the baby has a usual night, a card at the top offers it.
@@ -52,6 +54,8 @@ const PARTS = [
 /** Where a row's words start (its time's column, the badge and their gaps): the open half and the hairlines line up there. */
 const INSET = 126;
 const isFeeding = (e: Entry) => isFeed(e) || e.kind === 'bottle';
+/** The shortest stretch with nothing logged that gets its own line: anything shorter is just the next row. */
+const QUIET = 30 * 60_000;
 
 /** One line of the list as drawn: an entry's row, or a line the tray adds. */
 type Line =
@@ -114,6 +118,18 @@ export function DayList({
       const change = i > 0 ? clockChange(model.items[i - 1].entry, item.entry) : null;
       if (change) out.set(item.entry.id, change);
     });
+    return out;
+  }, [model.items]);
+
+  // How long nothing was logged before each row: from the latest end so far (a sleep counts until it ended) to the
+  // row's start. Only stretches of `QUIET` or more; overlapping entries have none.
+  const quiet = useMemo(() => {
+    const out = new Map<string, number>();
+    let latest = -Infinity;
+    for (const item of model.items) {
+      if (item.start - latest >= QUIET) out.set(item.entry.id, item.start - latest);
+      latest = Math.max(latest, item.end, item.start);
+    }
     return out;
   }, [model.items]);
 
@@ -195,6 +211,7 @@ export function DayList({
   const flat: {
     key: string;
     head?: number;
+    quiet?: number;
     clock?: { zone: string; ms: number };
     line?: Line;
     j: number;
@@ -205,6 +222,9 @@ export function DayList({
   lines.forEach((l, j) => {
     const starts = j === 0 || lines[j - 1].part !== l.part;
     const change = l.type === 'row' ? changes.get(l.item.entry.id) : undefined;
+    // Only between two entries: a line being added in the gap fills it, so the stretch isn't drawn there.
+    const gap = l.type === 'row' && j > 0 && lines[j - 1].type === 'row' ? quiet.get(l.item.entry.id) : undefined;
+    if (gap !== undefined) flat.push({ key: `quiet-${l.key}`, quiet: gap, j, first: false });
     // Where the clocks changed at the start of a part, the line comes first, then the part's heading.
     if (starts && change) flat.push({ key: `clock-${l.key}`, clock: change, j, first: j === 0 });
     if (starts) {
@@ -222,8 +242,12 @@ export function DayList({
     <View>
       <DayNote day={day} summary={model.items.length > 0 ? counts.join(' · ') : undefined} />
       {missed && adding && <NightCard night={missed} onAdd={() => adding.begin({ kind: 'sleep', ...missed })} />}
-      {flat.map((f) =>
-        f.clock !== undefined ? (
+      {flat.map((f, n) =>
+        f.quiet !== undefined ? (
+          <Reanimated.View key={f.key} layout={ROW_LAYOUT}>
+            <QuietLine ms={f.quiet} />
+          </Reanimated.View>
+        ) : f.clock !== undefined ? (
           <Reanimated.View key={f.key} layout={ROW_LAYOUT}>
             <ClockLine change={f.clock} top={!f.first} bottom={false} />
           </Reanimated.View>
@@ -244,7 +268,7 @@ export function DayList({
             <View ref={adding?.refFor(f.key)} collapsable={false}>
               {clockInRow(f) && f.line?.type === 'row' && <ClockLine change={changes.get(f.line.item.entry.id)!} top />}
               {/* Inset to the text, so the times and badges read as one column. */}
-              {!f.first && !clockInRow(f) && (
+              {!f.first && !clockInRow(f) && flat[n - 1]?.quiet === undefined && (
                 <View style={{ marginLeft: INSET }}>
                   <Hairline />
                 </View>
@@ -278,6 +302,37 @@ export function DayList({
           </Reanimated.View>
         ),
       )}
+    </View>
+  );
+}
+
+/**
+ * A stretch with nothing logged, between two rows: the rail runs down from one badge to the next with how long it was
+ * beside it. Taller the longer it was (up to 6 hours), so a busy morning and a long night read differently at a glance.
+ */
+function QuietLine({ ms }: { ms: number }) {
+  const c = usePalette();
+  const hours = Math.min(ms - QUIET, 6 * HOUR) / HOUR;
+  /* drawn: 24 pt for half an hour, 12 more for each hour after, so 6½ hours is 96 */
+  const height = 24 + 12 * hours;
+  const words = duration(ms / 1000);
+  return (
+    <View accessible accessibilityLabel={`Nothing logged for ${words}`} style={{ justifyContent: 'center', height }}>
+      {/* drawn: a 2 pt rail, the hairline's color, down the middle of the 36 pt badges' column */}
+      <View
+        style={{
+          position: 'absolute',
+          top: 0,
+          bottom: 0,
+          left: INSET - SPACE.inset - 18 - 1,
+          width: 2,
+          borderRadius: 1,
+          backgroundColor: c.hairline,
+        }}
+      />
+      <Text variant="footnote" tone="secondary" figures style={{ marginLeft: INSET }}>
+        {words}
+      </Text>
     </View>
   );
 }
