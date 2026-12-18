@@ -118,9 +118,9 @@ const FULL: Entry[] = [
     durationSeconds: 5400,
     place: 'crib',
     sleepQuality: 'wokeOften',
-    moments: [
-      { what: 'held', start: at + 600_000, end: at + 1_200_000 },
-      { what: 'soothed', start: at + 3_000_000 },
+    resettles: [
+      { start: at + 600_000, end: at + 1_200_000, helped: ['held', 'patted'] },
+      { start: at + 3_000_000, helped: [] },
     ],
   },
   {
@@ -305,13 +305,13 @@ describe('what a phone may write', () => {
       ['nextSide', null],
       ['segments', JSON.stringify([{ side: 'left', start: at }])],
       [
-        'moments',
+        'resettles',
         JSON.stringify([
-          { what: 'held', start: at, end: at + 600_000 },
-          { what: 'awake', start: at },
+          { start: at, end: at + 600_000, helped: ['held', 'onOwn'] },
+          { start: at, helped: [] },
         ]),
       ],
-      ['moments', null],
+      ['resettles', null],
     ] as const) {
       expect(isValidCell(ENTRIES, rowId, cellId, cell), cellId).toBe(true);
     }
@@ -337,9 +337,10 @@ describe('what a phone may write', () => {
       [ENTRIES, rowId, 'segments', 'not json'],
       [ENTRIES, rowId, 'segments', JSON.stringify([{ side: 'left', start: at, extra: 1 }])],
       [ENTRIES, rowId, 'segments', JSON.stringify({ side: 'left', start: at })],
-      [ENTRIES, rowId, 'moments', JSON.stringify([{ what: 'fed', start: at }])],
-      [ENTRIES, rowId, 'moments', JSON.stringify([{ what: 'held', start: at, end: at - 1 }])],
-      [ENTRIES, rowId, 'moments', JSON.stringify([{ what: 'held', start: at, note: 'x' }])],
+      [ENTRIES, rowId, 'resettles', JSON.stringify([{ start: at, helped: ['sang'] }])],
+      [ENTRIES, rowId, 'resettles', JSON.stringify([{ start: at }])],
+      [ENTRIES, rowId, 'resettles', JSON.stringify([{ start: at, end: at - 1, helped: [] }])],
+      [ENTRIES, rowId, 'resettles', JSON.stringify([{ start: at, helped: [], note: 'x' }])],
       ['entries:not-a-uuid', rowId, 'note', ''],
       [`entries:${rowId.toUpperCase()}`, rowId, 'note', ''],
       ['entriesx', rowId, 'note', ''],

@@ -552,7 +552,6 @@ export function Choices<T extends string | number>({
   label: string;
   optional?: boolean;
 }) {
-  const c = usePalette();
   return (
     <View
       accessibilityRole="radiogroup"
@@ -561,40 +560,103 @@ export function Choices<T extends string | number>({
     >
       {options.map((o) => {
         const selected = o.value === value;
-        // A picked chip is solid in the surface's ink; at Midnight that's a tint, so its word stays in the ink.
-        const ink = surface
-          ? selected && !c.night
-            ? surface.ink === c.paper
-              ? c.ink
-              : c.paper
-            : surface.ink
-          : selected
-            ? solid(c, c.ink).ink
-            : c.ink;
         return (
-          <LineButton
+          <Chip
             key={String(o.value)}
-            compact
-            look={
-              selected
-                ? { kind: 'solid', color: surface?.ink ?? c.ink }
-                : surface
-                  ? { kind: 'tinted', colors: [surface.ink] }
-                  : undefined
-            }
-            accessibilityRole="radio"
-            accessibilityState={{ selected }}
-            accessibilityHint={selected && optional ? 'Tap again to clear' : undefined}
+            title={o.title}
+            selected={selected}
+            surface={surface}
+            role="radio"
+            hint={selected && optional ? 'Tap again to clear' : undefined}
             onPress={() => onChange(selected && optional ? null : o.value)}
-            style={{ paddingHorizontal: SPACE.group }}
-          >
-            <Text variant="subheadline" weight={600} figures color={ink}>
-              {o.title}
-            </Text>
-          </LineButton>
+          />
         );
       })}
     </View>
+  );
+}
+
+/** Choices where any number can be picked: each chip turns on and off. `value` keeps the options' order. */
+export function ManyChoices<T extends string | number>({
+  options,
+  value,
+  onChange,
+  label,
+  surface,
+}: {
+  surface?: Surface;
+  options: { value: T; title: string }[];
+  value: readonly T[];
+  onChange: (v: T[]) => void;
+  label: string;
+}) {
+  return (
+    <View accessibilityLabel={label} style={{ flexDirection: 'row', flexWrap: 'wrap', gap: SPACE.near }}>
+      {options.map((o) => {
+        const selected = value.includes(o.value);
+        return (
+          <Chip
+            key={String(o.value)}
+            title={o.title}
+            selected={selected}
+            surface={surface}
+            role="checkbox"
+            onPress={() =>
+              onChange(options.map((x) => x.value).filter((v) => (v === o.value ? !selected : value.includes(v))))
+            }
+          />
+        );
+      })}
+    </View>
+  );
+}
+
+function Chip({
+  title,
+  selected,
+  surface,
+  role,
+  hint,
+  onPress,
+}: {
+  title: string;
+  selected: boolean;
+  surface?: Surface;
+  role: 'radio' | 'checkbox';
+  hint?: string;
+  onPress: () => void;
+}) {
+  const c = usePalette();
+  // A picked chip is solid in the surface's ink; at Midnight that's a tint, so its word stays in the ink.
+  const ink = surface
+    ? selected && !c.night
+      ? surface.ink === c.paper
+        ? c.ink
+        : c.paper
+      : surface.ink
+    : selected
+      ? solid(c, c.ink).ink
+      : c.ink;
+  return (
+    <LineButton
+      compact
+      look={
+        selected
+          ? { kind: 'solid', color: surface?.ink ?? c.ink }
+          : surface
+            ? { kind: 'tinted', colors: [surface.ink] }
+            : undefined
+      }
+      accessibilityRole={role}
+      accessibilityState={role === 'radio' ? { selected } : { checked: selected }}
+      accessibilityHint={hint}
+      onPress={onPress}
+      style={{ paddingHorizontal: SPACE.group }}
+    >
+      <Text variant="subheadline" weight={600} figures color={ink}>
+        {title}
+      </Text>
+    </LineButton>
   );
 }
 

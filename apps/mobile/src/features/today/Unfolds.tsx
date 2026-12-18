@@ -3,11 +3,11 @@
 import { useState } from 'react';
 import { View } from 'react-native';
 import { Press } from '../../ui/press';
-import { MOMENT_TITLES, placeTitle, QUALITY_TITLES } from '../../data/describe';
+import { HELP_TITLES, placeTitle, QUALITY_TITLES } from '../../data/describe';
 import { time } from '../../data/format';
-import { SLEEP_MOMENTS, SLEEP_PLACES, SLEEP_QUALITIES, type EventEntry, type SleepMomentKind } from '../../data/schema';
+import { SLEEP_HELPS, SLEEP_PLACES, SLEEP_QUALITIES, type EventEntry, type SleepHelp } from '../../data/schema';
 import * as Tracker from '../../data/tracker';
-import { Choices, TimeRuler } from '../../ui/components';
+import { Choices, ManyChoices, TimeRuler } from '../../ui/components';
 import { haptic } from '../../ui/haptics';
 import { solid, Text, usePalette, SPACE } from '../../ui/theme';
 import type { Surface } from '../../ui/unfold';
@@ -121,7 +121,7 @@ export function TimerUnfold({
       />
       {sleep && (
         <>
-          <MomentPicker running={running} surface={surface} />
+          <ResettlePicker running={running} surface={surface} />
           <View style={{ gap: SPACE.near }}>
             <Line left="How it’s going" surface={surface} />
             <Choices
@@ -156,65 +156,67 @@ export function TimerUnfold({
   );
 }
 
-/** Where a moment's ruler starts: about how long each usually takes. */
-const MOMENT_MINUTES: Record<SleepMomentKind, number> = { held: 10, soothed: 5, awake: 15 };
+/** Where the Took ruler starts. */
+const RESETTLE_MINUTES = 10;
 
 /**
- * What happened while the baby slept, logged once it's over: pick Held, Soothed or Awake and the ruler says how long,
- * ending now (it can't reach back past when the sleep began). One tap logs it into the sleep.
+ * During this sleep: the baby stirred and was settled back down, logged once they're down again. Tap Resettled, pick
+ * what helped (any of them) and how long it took, ending now (it can't reach back past when the sleep began); one tap
+ * logs it into the sleep.
  */
-function MomentPicker({ running, surface }: { running: EventEntry; surface: Surface }) {
+function ResettlePicker({ running, surface }: { running: EventEntry; surface: Surface }) {
   const c = usePalette();
-  const [what, setWhat] = useState<SleepMomentKind | null>(null);
+  const [open, setOpen] = useState(false);
+  const [helped, setHelped] = useState<SleepHelp[]>([]);
   const [end, setEnd] = useState(() => Date.now());
   const most = Math.max(1, Math.min(RULER_MINUTES, Math.floor((end - running.at) / MINUTE)));
-  const [minutes, setMinutes] = useState(10);
+  const [minutes, setMinutes] = useState(RESETTLE_MINUTES);
   const back = Math.min(most, minutes);
   const start = end - back * MINUTE;
-  const pick = (w: SleepMomentKind | null) => {
-    setWhat(w);
-    if (!w) return;
-    const now = Date.now();
-    setEnd(now);
-    setMinutes(MOMENT_MINUTES[w]);
-    haptic.select();
-  };
   const look = surface.ink === c.paper ? { fill: c.paper, ink: surface.fill } : solid(c, surface.ink);
-  const title = what ? `Log ${MOMENT_TITLES[what].toLowerCase()} ${back} min` : '';
+  const title = `Log resettled ${back} min`;
   return (
     <View style={{ gap: SPACE.near }}>
-      <Line left="While asleep" surface={surface} />
+      <Line left="During this sleep" surface={surface} />
       <Choices
         surface={surface}
-        label="While asleep"
+        label="During this sleep"
         optional
-        value={what}
-        onChange={pick}
-        options={SLEEP_MOMENTS.map((m) => ({ value: m, title: MOMENT_TITLES[m] }))}
+        value={open ? 'resettled' : null}
+        onChange={(v) => {
+          setOpen(v !== null);
+          if (v === null) return;
+          setEnd(Date.now());
+          setMinutes(RESETTLE_MINUTES);
+          setHelped([]);
+          haptic.select();
+        }}
+        options={[{ value: 'resettled', title: 'Resettled' }]}
       />
-      {what && (
-        <View style={{ gap: SPACE.near, marginTop: SPACE.near }}>
+      {open && (
+        <View style={{ gap: SPACE.inset, marginTop: SPACE.near }}>
+          <View style={{ gap: SPACE.near }}>
+            <Line left="What helped" surface={surface} />
+            <ManyChoices
+              surface={surface}
+              label="What helped"
+              value={helped}
+              onChange={(h) => {
+                setHelped(h);
+                haptic.select();
+              }}
+              options={SLEEP_HELPS.map((h) => ({ value: h, title: HELP_TITLES[h] }))}
+            />
+          </View>
           <View>
-            <Line
-              left={`${MOMENT_TITLES[what]} for`}
-              right={`${back} min · ${time(start)}–${time(end)}`}
-              surface={surface}
-            />
-            <TimeRuler
-              end={end}
-              back={back}
-              min={1}
-              max={most}
-              onChange={setMinutes}
-              label={`${MOMENT_TITLES[what]} for`}
-              surface={surface}
-            />
+            <Line left="Took" right={`${back} min · ${time(start)}–${time(end)}`} surface={surface} />
+            <TimeRuler end={end} back={back} min={1} max={most} onChange={setMinutes} label="Took" surface={surface} />
           </View>
           <Press
             onPress={() => {
-              Tracker.addMoment(running.id, { what, start, end });
+              Tracker.addResettle(running.id, { start, end, helped });
               haptic.logged();
-              setWhat(null);
+              setOpen(false);
             }}
             accessibilityRole="button"
             accessibilityLabel={title}

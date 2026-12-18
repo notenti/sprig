@@ -43,10 +43,10 @@ import {
   type EventKind,
   type FeedEntry,
   type PottyOutcome,
-  momentsCell,
+  resettlesCell,
   type Segment,
   type Side,
-  type SleepMoment,
+  type SleepResettle,
 } from './schema';
 import { store } from './store';
 
@@ -81,7 +81,7 @@ export function blankEvent(kind: EventKind, at = Date.now()): EventEntry {
     headCM: null,
     place: null,
     sleepQuality: null,
-    moments: [],
+    resettles: [],
     foods: '',
     solidsAmount: null,
     reaction: null,
@@ -256,21 +256,18 @@ export function setSleepDetail(id: string, detail: Partial<Pick<EventEntry, 'pla
   store.setPartialRow(entriesTable(), id, detail);
 }
 
-/**
- * A sleep's moments, all of them: what happened while the baby slept (held, soothed, awake). The list is one cell, so
- * the whole list is written.
- */
-export function setMoments(id: string, moments: readonly SleepMoment[]) {
+/** A sleep's resettles, all of them. The list is one cell, so the whole list is written. */
+export function setResettles(id: string, resettles: readonly SleepResettle[]) {
   const e = entry(id);
   if (!e || e.kind !== 'sleep') return;
-  store.setPartialRow(entriesTable(), id, { moments: momentsCell(moments) });
+  store.setPartialRow(entriesTable(), id, { resettles: resettlesCell(resettles) });
 }
 
-/** One more moment in a sleep. */
-export function addMoment(id: string, moment: SleepMoment) {
+/** One more time the baby was settled back down during a sleep. */
+export function addResettle(id: string, resettle: SleepResettle) {
   const e = entry(id);
   if (!e || e.kind !== 'sleep') return;
-  setMoments(id, [...e.moments, moment]);
+  setResettles(id, [...e.resettles, resettle]);
 }
 
 export const startTummyTime = (now = Date.now()) => startTimer('tummyTime', now);
