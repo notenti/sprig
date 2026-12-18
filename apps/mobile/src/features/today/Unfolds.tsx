@@ -4,7 +4,7 @@ import { useState } from 'react';
 import { View } from 'react-native';
 import { Press } from '../../ui/press';
 import { HELP_TITLES, placeTitle, QUALITY_TITLES } from '../../data/describe';
-import { time } from '../../data/format';
+import { time, timeSpan } from '../../data/format';
 import { SLEEP_HELPS, SLEEP_PLACES, SLEEP_QUALITIES, type EventEntry, type SleepHelp } from '../../data/schema';
 import * as Tracker from '../../data/tracker';
 import { Choices, ManyChoices, TimeRuler } from '../../ui/components';
@@ -209,7 +209,7 @@ function ResettlePicker({ running, surface }: { running: EventEntry; surface: Su
             />
           </View>
           <View>
-            <Line left="Took" right={`${back} min · ${time(start)}–${time(end)}`} surface={surface} />
+            <Line left="Took" right={`${back} min · ${timeSpan(start, end)}`} surface={surface} />
             <TimeRuler end={end} back={back} min={1} max={most} onChange={setMinutes} label="Took" surface={surface} />
           </View>
           <Press

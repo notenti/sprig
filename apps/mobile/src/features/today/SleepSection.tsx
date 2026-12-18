@@ -10,7 +10,7 @@
 import { useState } from 'react';
 import { Alert, Pressable, View } from 'react-native';
 import { interpolateColor, useAnimatedStyle, useSharedValue } from 'react-native-reanimated';
-import { clock, duration, since, sinceFigure, time } from '../../data/format';
+import { clock, duration, since, sinceFigure, time, timeSpan } from '../../data/format';
 import { elapsed } from '../../data/model';
 import type { Entry, EventEntry } from '../../data/schema';
 import { placeTitle } from '../../data/describe';
@@ -380,8 +380,8 @@ export function sleepState(log: readonly Entry[], now: number) {
     line = usual !== null ? `Bedtime usually ${clockTime(usual)}` : last ? lastLine(last) : 'Not logged yet';
   } else {
     const nap = nextNap(log, now);
-    if (nap && now <= nap.to) line = `Nap likely ${time(nap.from)}–${time(nap.to)}`;
-    else if (nap) line = `Usually naps ${time(nap.from)}–${time(nap.to)}`;
+    if (nap && now <= nap.to) line = `Nap likely ${timeSpan(nap.from, nap.to)}`;
+    else if (nap) line = `Usually naps ${timeSpan(nap.from, nap.to)}`;
     else line = last ? lastLine(last) : 'Not logged yet';
   }
   // Under the big tile's word: the last sleep, unless the heading's line already says it.

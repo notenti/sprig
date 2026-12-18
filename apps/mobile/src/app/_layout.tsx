@@ -2,7 +2,7 @@ import { Stack } from 'expo-router';
 import * as SplashScreen from 'expo-splash-screen';
 import { StatusBar } from 'expo-status-bar';
 import { useEffect, useState } from 'react';
-import { Appearance, useColorScheme } from 'react-native';
+import { Appearance, Platform, useColorScheme } from 'react-native';
 import { watchForeground } from '../data/away';
 import { currentBaby } from '../data/babies';
 import { entries } from '../data/log';
@@ -76,7 +76,11 @@ export default function RootLayout() {
   const bar = scheme === 'dark' ? 'light' : 'dark';
   const sheet = {
     presentation: 'formSheet' as const,
-    sheetAllowedDetents: [1],
+    // Android's full-height sheet stops under the status bar and dims it to a bare grey band; a little short of
+    // the top, the page behind shows above it, as on the iPhone.
+    sheetAllowedDetents: [Platform.OS === 'android' ? 0.96 : 1],
+    // Rounded like the + sheet (LogNowSheet), which Sprig draws itself; the iPhone keeps the system's corners.
+    ...(Platform.OS === 'android' ? { sheetCornerRadius: 26 } : {}),
     sheetGrabberVisible: true,
     headerShown: false,
     contentStyle: { backgroundColor: c.paper },
