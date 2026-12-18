@@ -514,8 +514,9 @@ const DayRow = memo(function DayRow({
         .join(', ')}
       style={{
         flexDirection: 'row',
-        // A long badge sets the row's height: the time and words sit at its top, by its glyph.
-        alignItems: tall ? 'flex-start' : 'center',
+        // Everything from the top: the badge's top and foot are where its time starts and ends, so the rail between two
+        // badges is exactly the stretch on the day's scale. A long badge sets the row's height, the words by its glyph.
+        alignItems: 'flex-start',
         paddingVertical: SPACE.inset,
         gap: SPACE.inset,
       }}
