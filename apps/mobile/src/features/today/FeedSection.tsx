@@ -28,7 +28,8 @@ import {
   sideName,
   sideSeconds,
 } from '../../data/model';
-import { useSettings, type Feeding } from '../../data/settings';
+import type { Feeding } from '../../data/settings';
+import { volume } from '../../data/units';
 import type { EventEntry, FeedEntry, Side } from '../../data/schema';
 import { useTip } from '../../data/tips';
 import * as Tracker from '../../data/tracker';
@@ -62,6 +63,8 @@ type Props = {
   runningBottle: EventEntry | undefined;
   /** When the next feed is due, while this phone's feed reminder is on. */
   dueAt: number | null;
+  /** How the baby has been fed lately (recentFeeding): bottles only makes Bottle the big tap. */
+  feeding: Feeding;
 };
 
 /** The Feed heading, with Done and Discard on its row while nursing, over the feed block. */
@@ -139,7 +142,7 @@ export function FeedSection(p: Props) {
         )}
         {!p.feed && picking && p.lastFeed && <NextSide lastFeed={p.lastFeed} onGone={() => setPicking(null)} />}
       </SectionHead>
-      <FeedBlock feed={p.feed} lastFeed={p.lastFeed} onHeld={tip.hide} />
+      <FeedBlock feed={p.feed} lastFeed={p.lastFeed} lastBottle={p.lastBottle} feeding={p.feeding} onHeld={tip.hide} />
     </View>
   );
 }
@@ -231,7 +234,7 @@ type Mode = 'idle' | 'active';
 type FeedTile =
   | { key: string; kind: 'start'; side: Side; line: string }
   | { key: string; kind: 'other'; side: Side }
-  | { key: string; kind: 'bottle'; big?: boolean }
+  | { key: string; kind: 'bottle'; big?: boolean; line?: string }
   | { key: string; kind: 'nurse'; side: Side }
   | { key: string; kind: 'side'; side: Side; running: boolean; seconds: number };
 
@@ -239,13 +242,13 @@ const heightOf = (_m: Mode) => TILE_H;
 
 /**
  * The idle row: each side keeps its place, Left's tile left of Right's, so Start Right sits right of the small Left.
- * How the baby is fed (Settings › Details when logging) shapes it: nursing only drops Bottle (it's still in +), and
- * bottles make Bottle the big tap, with a small Nurse that starts the side up next.
+ * How the baby has been fed lately (recentFeeding) shapes it: only bottles make Bottle the big tap, with the last
+ * bottle under it and a small Nurse that starts the side up next; nursing only (as the parent said) drops Bottle.
  */
-function idleTiles(next: Side, line: string, feeding: Feeding): FeedTile[] {
+function idleTiles(next: Side, line: string, feeding: Feeding, bottleLine: string): FeedTile[] {
   if (feeding === 'bottles')
     return [
-      { key: 'bottle', kind: 'bottle', big: true },
+      { key: 'bottle', kind: 'bottle', big: true, line: bottleLine },
       { key: `nurse-${next}`, kind: 'nurse', side: next },
     ];
   const sides: FeedTile[] = SIDES.map((s) =>
@@ -270,17 +273,22 @@ type Move = { spec: BeltSpec; tiles: FeedTile[]; to: Mode };
 function FeedBlock({
   feed,
   lastFeed,
+  lastBottle,
+  feeding,
   onHeld,
 }: {
   feed: FeedEntry | undefined;
   lastFeed: FeedEntry | undefined;
+  lastBottle: EventEntry | undefined;
+  feeding: Feeding;
   onHeld: () => void;
 }) {
   const c = usePalette();
   const reduce = useReduceMotion();
   const now = useNow(1000);
   const mode: Mode = feed ? 'active' : 'idle';
-  const feeding = useSettings().feeding;
+  // Under the big Bottle: what the last one was, which its sheet starts from.
+  const bottleLine = lastBottleLine(lastBottle);
   // The idle row, held while a feed runs: the block leaves from it and comes back to it.
   const suggested = Tracker.suggested();
   const [next, setNext] = useState(suggested);
@@ -322,8 +330,8 @@ function FeedBlock({
 
   useEffect(() => {
     if (mode === shown || move || reduce || !width || !held) return;
-    const from = shown === 'idle' ? idleTiles(next, line, feeding) : activeTiles(held.feed, held.now);
-    const into = mode === 'idle' ? idleTiles(next, line, feeding) : activeTiles(held.feed, held.now);
+    const from = shown === 'idle' ? idleTiles(next, line, feeding, bottleLine) : activeTiles(held.feed, held.now);
+    const into = mode === 'idle' ? idleTiles(next, line, feeding, bottleLine) : activeTiles(held.feed, held.now);
     const wFrom = beltWidths(from.map(weightOf), width);
     const wTo = beltWidths(into.map(weightOf), width);
     const leaving = from.map((t, i) => ({
@@ -384,7 +392,7 @@ function FeedBlock({
     !move && width
       ? shown === 'active' && shownFeed
         ? activeTiles(shownFeed.feed, shownFeed.now)
-        : idleTiles(next, line, feeding)
+        : idleTiles(next, line, feeding, bottleLine)
       : [];
   const ws = beltWidths(tiles.map(weightOf), width);
   const h = heightOf(shown);
@@ -492,6 +500,12 @@ function FeedBlock({
       </UnderPanel>
     </View>
   );
+}
+
+/** The last bottle, as the big Bottle tile says it: "Last 120 mL of formula". */
+function lastBottleLine(b: EventEntry | undefined) {
+  if (!b || b.amountML === null) return 'First bottle';
+  return `Last ${volume(b.amountML)}${b.contents ? ` of ${contentsTitle(b.contents).toLowerCase()}` : ''}`;
 }
 
 /** How many minutes back a side's start (or a switch to it) can go from `from`: at least one; no limit for the first. */
@@ -621,9 +635,21 @@ function FeedFace({
         ]}
       >
         <Icon name="bottle" role="lead" color={ink} />
-        <Text size={19} weight={600} color={ink} numberOfLines={1}>
-          Bottle
-        </Text>
+        <View style={{ flexShrink: 1 }}>
+          <Text size={19} weight={600} color={ink} numberOfLines={1}>
+            Bottle
+          </Text>
+          {!!t.line && (
+            <Text
+              variant="footnote"
+              color={night ? c.ink : c.paper}
+              style={{ opacity: night ? 1 : 0.8 }}
+              numberOfLines={1}
+            >
+              {t.line}
+            </Text>
+          )}
+        </View>
       </Box>
     );
   }

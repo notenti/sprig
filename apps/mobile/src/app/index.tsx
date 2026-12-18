@@ -20,6 +20,7 @@ import {
   lastEvent,
   lastFinishedFeed,
   onDay,
+  recentFeeding,
   runningEvent,
   startOfDay,
   toiletRow,
@@ -69,10 +70,11 @@ export default function Today() {
       lastFeed: lastFinishedFeed(log),
       lastBottle: lastEvent(log, 'bottle'),
       runningBottle: runningEvent(log, 'bottle'),
+      feeding: recentFeeding(log, now, settings.feeding),
       toilet: toiletRow(log, now),
       counts: dayCounts(today),
     };
-  }, [log, day, now]);
+  }, [log, day, now, settings.feeding]);
 
   // Timers just stopped from their card: kept a beat to say how long, then folded away (FoldAway).
   const [ending, setEnding] = useState<string[]>([]);
@@ -243,6 +245,7 @@ export default function Today() {
                   lastFeed={t.lastFeed}
                   lastBottle={t.lastBottle}
                   runningBottle={t.runningBottle}
+                  feeding={t.feeding}
                   dueAt={feedReminder.on ? (feedDue(log, feedReminder)?.at ?? null) : null}
                 />
               </View>,

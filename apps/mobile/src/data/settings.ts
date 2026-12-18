@@ -42,8 +42,9 @@ export type AskDetails = {
 };
 
 /**
- * How the baby is fed, which shapes Today's Feed row on this phone: nursing (the sides, no Bottle tile), bottles
- * (Bottle is the big tap, with a small Nurse beside it) or both (the sides and Bottle, as before this existed).
+ * How the parent said the baby is fed (Welcome's and What's new's "How are you feeding?"). Today's Feed row follows
+ * the last day's feeds (queries.ts recentFeeding) and falls back to this when there are none: nursing (the sides, no
+ * Bottle tile), bottles (Bottle is the big tap, with a small Nurse beside it) or both (the sides and Bottle).
  */
 export type Feeding = 'nursing' | 'bottles' | 'both';
 export const FEEDINGS: readonly Feeding[] = ['nursing', 'bottles', 'both'];

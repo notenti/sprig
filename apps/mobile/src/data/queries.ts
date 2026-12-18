@@ -2,6 +2,7 @@
 // newest-first entries list, so they work the same in the app and in the widget task.
 import { eventIsRunning, feedIsActive, isDiaper, isEvent, isFeed, isFinishedBottle, nextStartSide } from './model';
 import type { DiaperEntry, Entry, EventEntry, EventKind, FeedEntry, Side } from './schema';
+import type { Feeding } from './settings';
 
 export const startOfDay = (t: number) => {
   const d = new Date(t);
@@ -20,6 +21,28 @@ export const lastFinishedFeed = (log: Entry[]) => log.find((e): e is FeedEntry =
 
 /** The side to offer first: where the last finished feed ended. Bottles never change it. */
 export const suggestedSide = (log: Entry[]): Side => nextStartSide(lastFinishedFeed(log));
+
+/** How far back Today looks to see how the baby is being fed. */
+export const FEEDING_WINDOW_MS = 24 * 60 * 60 * 1000;
+
+/**
+ * How the baby has been fed lately, which shapes Today's Feed row: only bottles in the last day make Bottle the big
+ * tap; any nursing brings the sides back. With nothing in the last day, it's what the parent said (Welcome's "How are
+ * you feeding?"); a parent who said nursing still gets the Bottle tile back once a bottle shows up.
+ */
+export function recentFeeding(log: Entry[], now: number, said: Feeding): Feeding {
+  let nursed = false;
+  let bottles = false;
+  for (const e of log) {
+    if (e.at < now - FEEDING_WINDOW_MS) break;
+    if (isFeed(e)) nursed = true;
+    else if (e.kind === 'bottle') bottles = true;
+    if (nursed && bottles) return 'both';
+  }
+  if (bottles) return 'bottles';
+  if (nursed) return said === 'nursing' ? 'nursing' : 'both';
+  return said;
+}
 
 /** The latest finished entry of a kind; a timer still going isn't "last". */
 export const lastEvent = (log: Entry[], kind: EventKind) =>
