@@ -174,15 +174,15 @@ export const Sprout = forwardRef<SproutHandle, Props>(function Sprout({ mood = '
   const doYawn = () => {
     const p = POSE[shown];
     yawn.set(withSequence(withTiming(1, slowly(3)), withDelay(900, withTiming(0, slowly(2)))));
-    there(armL, p.armL, 70, 900);
-    there(armR, p.armR, 70, 900);
+    there(armL, p.armL, 55, 900);
+    there(armR, p.armR, 55, 900);
     there(squash, 0, -0.35, 900);
   };
   const doStretch = () => {
     const p = POSE[shown];
     there(squash, 0, -0.5, 700, 4);
-    there(armL, p.armL, 95, 700, 4);
-    there(armR, p.armR, 95, 700, 4);
+    there(armL, p.armL, 65, 700, 4);
+    there(armR, p.armR, 65, 700, 4);
     there(leaves, p.leaves, 22, 700, 4);
     lid.set(withSequence(withTiming(0.1, slowly(2)), withDelay(900, withTiming(1, slowly(2)))));
   };
