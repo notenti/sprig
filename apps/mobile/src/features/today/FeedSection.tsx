@@ -572,7 +572,7 @@ function SideHalf({ feed, side, surface, pick }: { feed: FeedEntry; side: Side; 
 function tileLook(c: Palette, t: FeedTile): Surface {
   if (t.kind === 'bottle') return t.big ? solid(c, c.heather) : { fill: tint(c.heather), ink: c.heather };
   if (t.kind === 'nurse') return { fill: tint(sideColor(c, t.side)), ink: sideColor(c, t.side) };
-  if (t.kind === 'done') return { fill: c.wash, ink: c.ink };
+  if (t.kind === 'done') return solid(c, c.ink);
   const color = sideColor(c, t.side);
   return t.kind === 'start' || (t.kind === 'side' && t.running) ? solid(c, color) : { fill: tint(color), ink: color };
 }
@@ -655,9 +655,8 @@ function FeedFace({
     gap: SPACE.part,
   };
   if (t.kind === 'done') {
-    // A wash, as Done on the Lock Screen: beside the solid running side, a second solid block would glare at night.
-    const fill = c.wash;
-    const ink = c.ink;
+    // Solid ink, the main tap's look for an action (Midnight's solid() keeps it from lighting a dark room).
+    const { fill, ink } = solid(c, c.ink);
     return (
       <Box style={[box, { backgroundColor: fill }]}>
         {t.kept && t.left ? (
