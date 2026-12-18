@@ -27,6 +27,7 @@ import {
   runningSide,
   sideName,
   sideSeconds,
+  totalSeconds,
 } from '../../data/model';
 import type { Feeding } from '../../data/settings';
 import { volume } from '../../data/units';
@@ -37,6 +38,8 @@ import { BELT_GAP, type BeltSpec, beltWidths, Moving, useBelt } from '../../ui/b
 import { ButtonLabel, LineButton, SectionHead, useNow } from '../../ui/components';
 import { CountdownRing } from '../../ui/countdown';
 import { haptic } from '../../ui/haptics';
+import { Press } from '../../ui/press';
+import { Unfold } from '../../ui/unfold';
 import { tint } from '../../ui/palette';
 import {
   Icon,
@@ -140,22 +143,33 @@ export function FeedSection(p: Props) {
             discardLabel="Discard feed"
           />
         )}
-        {!p.feed && picking && p.lastFeed && (
-          <View style={{ flexDirection: 'row', gap: SPACE.near }}>
-            <LineButton
-              style={{ height: 44, paddingVertical: 0, paddingHorizontal: SPACE.group, borderRadius: 10 }}
+        {!p.feed && picking && p.lastFeed && <NextSide lastFeed={p.lastFeed} onGone={() => setPicking(null)} />}
+      </SectionHead>
+      {/* For as long as Next shows: a line under the heading to take the Done back, so the heading keeps its time. */}
+      <Unfold open={!p.feed && picking !== null && p.lastFeed?.id === picking}>
+        {p.lastFeed && (
+          <View style={{ flexDirection: 'row', alignItems: 'center', gap: SPACE.near, paddingBottom: SPACE.near }}>
+            <Text variant="subheadline" tone="secondary" style={{ flex: 1 }} numberOfLines={1}>
+              {`Saved, ${duration(totalSeconds(p.lastFeed))}`}
+            </Text>
+            <Press
               onPress={() => {
-                Tracker.keepFeeding(picking);
+                if (picking) Tracker.keepFeeding(picking);
                 haptic.undo();
               }}
+              accessibilityRole="button"
+              accessibilityLabel="Keep feeding"
               accessibilityHint="Done was a mistake: the feed keeps going"
+              hitSlop={SPACE.near}
+              style={{ minHeight: 44, justifyContent: 'center' }}
             >
-              <ButtonLabel title="Keep feeding" />
-            </LineButton>
-            <NextSide lastFeed={p.lastFeed} onGone={() => setPicking(null)} />
+              <Text variant="subheadline" weight={600}>
+                Keep feeding
+              </Text>
+            </Press>
           </View>
         )}
-      </SectionHead>
+      </Unfold>
       <FeedBlock feed={p.feed} lastFeed={p.lastFeed} lastBottle={p.lastBottle} feeding={p.feeding} onHeld={tip.hide} />
     </View>
   );
