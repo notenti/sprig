@@ -313,25 +313,26 @@ export function DayList({
 function QuietLine({ ms }: { ms: number }) {
   const c = usePalette();
   const hours = Math.min(ms - QUIET, 6 * HOUR) / HOUR;
-  /* drawn: 24 pt for half an hour, 12 more for each hour after, so 6½ hours is 96 */
-  const height = 24 + 12 * hours;
+  /* drawn: 32 pt for half an hour, 16 more for each hour after, so 6½ hours is 128 */
+  const height = 32 + 16 * hours;
   const words = duration(ms / 1000);
   return (
     <View accessible accessibilityLabel={`Nothing logged for ${words}`} style={{ justifyContent: 'center', height }}>
-      {/* drawn: a 2 pt rail, the hairline's color, down the middle of the 36 pt badges' column */}
+      {/* drawn: a 2 pt rail down the middle of the 36 pt badges' column, through the rows' padding to the badges */}
       <View
         style={{
           position: 'absolute',
-          top: 0,
-          bottom: 0,
+          top: -SPACE.inset,
+          bottom: -SPACE.inset,
           left: INSET - SPACE.inset - 18 - 1,
           width: 2,
           borderRadius: 1,
-          backgroundColor: c.hairline,
+          backgroundColor: c.secondary,
+          opacity: 0.35,
         }}
       />
       <Text variant="footnote" tone="secondary" figures style={{ marginLeft: INSET }}>
-        {words}
+        {words} later
       </Text>
     </View>
   );
