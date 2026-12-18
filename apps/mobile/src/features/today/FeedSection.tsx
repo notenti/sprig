@@ -18,17 +18,7 @@ import Reanimated, {
 import { contentsTitle } from '../../data/describe';
 import { clock, duration, time } from '../../data/format';
 import { bottleUseBy } from '../../data/milk';
-import {
-  elapsed,
-  lastSide,
-  leftOffSide,
-  nextStartSide,
-  other,
-  runningSide,
-  sideName,
-  sideSeconds,
-  totalSeconds,
-} from '../../data/model';
+import { elapsed, lastSide, leftOffSide, other, runningSide, sideName, sideSeconds } from '../../data/model';
 import type { Feeding } from '../../data/settings';
 import { volume } from '../../data/units';
 import type { EventEntry, FeedEntry, Side } from '../../data/schema';
@@ -72,7 +62,8 @@ type Props = {
 export function FeedSection(p: Props) {
   // Once, after a feed's start was moved back in the editor: how holding does it.
   const tip = useTip('feed');
-  const now = useNow(30_000);
+  // Each second while nursing, for the time in all under the heading.
+  const now = useNow(p.feed ? 1000 : 30_000);
   const since = feedSince({
     lastFeed: p.lastFeed,
     lastBottle: p.lastBottle,
@@ -141,16 +132,9 @@ export function FeedSection(p: Props) {
             discardLabel="Discard feed"
           />
         )}
-        {!p.feed && picking && p.lastFeed && <NextSide lastFeed={p.lastFeed} onGone={() => setPicking(null)} />}
+        {!p.feed && picking && p.lastFeed && <KeepFeeding feed={p.lastFeed} onGone={() => setPicking(null)} />}
       </SectionHead>
-      <FeedBlock
-        feed={p.feed}
-        lastFeed={p.lastFeed}
-        lastBottle={p.lastBottle}
-        feeding={p.feeding}
-        onHeld={tip.hide}
-        keep={!p.feed && picking !== null && p.lastFeed?.id === picking ? p.lastFeed : null}
-      />
+      <FeedBlock feed={p.feed} lastFeed={p.lastFeed} lastBottle={p.lastBottle} feeding={p.feeding} onHeld={tip.hide} />
     </View>
   );
 }
@@ -179,44 +163,37 @@ function RunningActions(p: { onDone: () => void; doneHint: string; onDiscard: ()
   );
 }
 
-/** How long the side up next stays on the Feed heading after Done, from the last tap on it. */
-const PICK_MS = 8000;
+/** How long Keep feeding stays on the Feed heading after Done. */
+const KEEP_MS = 8000;
 
 /**
- * After Done, in Done's place: the side the next feed starts on. A tap swaps it (saved with the feed, so Today, Bedside,
- * the widgets and the other phone follow); a small ring unwinds and it goes a few seconds after the last tap.
+ * After Done, in Done's place: Keep feeding, for a Done tapped by mistake. It takes the Done back and the feed runs
+ * again on the side that was running; a small ring unwinds and it goes after a few seconds.
  */
-function NextSide({ lastFeed, onGone }: { lastFeed: FeedEntry; onGone: () => void }) {
+function KeepFeeding({ feed, onGone }: { feed: FeedEntry; onGone: () => void }) {
   const c = usePalette();
   const reduce = useReduceMotion();
-  const side = nextStartSide(lastFeed);
-  // Bumped by each tap, to start the wait again.
-  const [taps, setTaps] = useState(0);
   const left = useSharedValue(1);
   useEffect(() => {
     left.set(1);
-    if (!reduce) left.set(withTiming(0, { duration: PICK_MS, easing: Easing.linear }));
-    const t = setTimeout(onGone, PICK_MS);
+    if (!reduce) left.set(withTiming(0, { duration: KEEP_MS, easing: Easing.linear }));
+    const t = setTimeout(onGone, KEEP_MS);
     return () => clearTimeout(t);
     // oxlint-disable-next-line react/exhaustive-deps
-  }, [taps]);
-  const swap = () => {
-    Tracker.pickNextSide(other(side));
-    haptic.select();
-    setTaps((n) => n + 1);
-  };
-  const label = (s: Side) => <ButtonLabel title={`Next: ${sideName(s)}`} glyph="switchSides" />;
+  }, []);
   return (
     <LineButton
-      look={{ kind: 'tinted', colors: [sideColor(c, side)] }}
       style={{ height: 44, paddingVertical: 0, paddingHorizontal: SPACE.group, borderRadius: 10 }}
-      onPress={swap}
-      accessibilityLabel={`Next feed starts on ${sideName(side).toLowerCase()}`}
-      accessibilityHint={`Switches the next feed to ${sideName(other(side)).toLowerCase()}`}
+      onPress={() => {
+        Tracker.keepFeeding(feed.id);
+        haptic.undo();
+      }}
+      accessibilityLabel="Keep feeding"
+      accessibilityHint="Done was a mistake: the feed keeps going"
     >
       <View style={{ flexDirection: 'row', alignItems: 'center', gap: SPACE.part }}>
         {!reduce && <CountdownRing left={left} ink={c.ink} track={c.hairline} />}
-        <Roll index={side === 'left' ? 0 : 1} items={[label('left'), label('right')]} />
+        <ButtonLabel title="Keep feeding" />
       </View>
     </LineButton>
   );
@@ -241,8 +218,6 @@ const SIDES: Side[] = ['left', 'right'];
 type Mode = 'idle' | 'active';
 type FeedTile =
   | { key: string; kind: 'start'; side: Side; line: string }
-  /** For as long as Next shows after Done: the big tile takes the Done back, on the side that was running. */
-  | { key: string; kind: 'keep'; side: Side; line: string }
   | { key: string; kind: 'other'; side: Side }
   | { key: string; kind: 'bottle'; big?: boolean; line?: string }
   | { key: string; kind: 'nurse'; side: Side }
@@ -255,15 +230,7 @@ const heightOf = (_m: Mode) => TILE_H;
  * How the baby has been fed lately (recentFeeding) shapes it: only bottles make Bottle the big tap, with the last
  * bottle under it and a small Nurse that starts the side up next; nursing only (as the parent said) drops Bottle.
  */
-function idleTiles(next: Side, line: string, feeding: Feeding, bottleLine: string, keep: Keep | null): FeedTile[] {
-  if (keep && feeding !== 'bottles') {
-    const sides: FeedTile[] = SIDES.map((s) =>
-      s === keep.side
-        ? { key: `keep-${s}`, kind: 'keep', side: s, line: keep.line }
-        : { key: `other-${s}`, kind: 'other', side: s },
-    );
-    return feeding === 'nursing' ? sides : [...sides, { key: 'bottle', kind: 'bottle' }];
-  }
+function idleTiles(next: Side, line: string, feeding: Feeding, bottleLine: string): FeedTile[] {
   if (feeding === 'bottles')
     return [
       { key: 'bottle', kind: 'bottle', big: true, line: bottleLine },
@@ -284,8 +251,7 @@ const activeTiles = (feed: FeedEntry, now: number): FeedTile[] => {
     seconds: sideSeconds(feed, s, now),
   }));
 };
-type Keep = { side: Side; line: string };
-const weightOf = (t: FeedTile) => (t.kind === 'start' || t.kind === 'keep' || (t.kind === 'bottle' && t.big) ? 2.2 : 1);
+const weightOf = (t: FeedTile) => (t.kind === 'start' || (t.kind === 'bottle' && t.big) ? 2.2 : 1);
 
 type Move = { spec: BeltSpec; tiles: FeedTile[]; to: Mode };
 
@@ -295,15 +261,12 @@ function FeedBlock({
   lastBottle,
   feeding,
   onHeld,
-  keep: kept,
 }: {
   feed: FeedEntry | undefined;
   lastFeed: FeedEntry | undefined;
   lastBottle: EventEntry | undefined;
   feeding: Feeding;
   onHeld: () => void;
-  /** The feed just finished here, while Next shows: the big tile keeps it going. */
-  keep: FeedEntry | null;
 }) {
   const c = usePalette();
   const reduce = useReduceMotion();
@@ -325,10 +288,6 @@ function FeedBlock({
       : leftOff
         ? 'Where you left off'
         : `Only ${sideName(other(next)).toLowerCase()} last time`;
-
-  const keepSide = kept ? lastSide(kept) : null;
-  const keep: Keep | null =
-    kept && keepSide ? { side: keepSide, line: `${sideName(keepSide)} · ${duration(totalSeconds(kept))}` } : null;
 
   const [width, setWidth] = useState(0);
   // The tile that's been held open, with its half unfolded under the row. Starting or finishing a feed folds it.
@@ -356,8 +315,8 @@ function FeedBlock({
 
   useEffect(() => {
     if (mode === shown || move || reduce || !width || !held) return;
-    const from = shown === 'idle' ? idleTiles(next, line, feeding, bottleLine, keep) : activeTiles(held.feed, held.now);
-    const into = mode === 'idle' ? idleTiles(next, line, feeding, bottleLine, keep) : activeTiles(held.feed, held.now);
+    const from = shown === 'idle' ? idleTiles(next, line, feeding, bottleLine) : activeTiles(held.feed, held.now);
+    const into = mode === 'idle' ? idleTiles(next, line, feeding, bottleLine) : activeTiles(held.feed, held.now);
     const wFrom = beltWidths(from.map(weightOf), width);
     const wTo = beltWidths(into.map(weightOf), width);
     const leaving = from.map((t, i) => ({
@@ -418,7 +377,7 @@ function FeedBlock({
     !move && width
       ? shown === 'active' && shownFeed
         ? activeTiles(shownFeed.feed, shownFeed.now)
-        : idleTiles(next, line, feeding, bottleLine, keep)
+        : idleTiles(next, line, feeding, bottleLine)
       : [];
   const ws = beltWidths(tiles.map(weightOf), width);
   const h = heightOf(shown);
@@ -427,20 +386,11 @@ function FeedBlock({
     // With a half open, any tap on the row only folds it: the half's own button is what does anything.
     if (opened) return setOpened(null);
     if (t.kind === 'start') start(t.side);
-    else if (t.kind === 'keep') {
-      if (kept) Tracker.keepFeeding(kept.id);
-      haptic.undo();
-    } else if (t.kind === 'other' && t.side === next) start(next);
     else if (t.kind === 'other') startOther();
     else if (t.kind === 'side' || t.kind === 'nurse') start(t.side);
     else router.push({ pathname: '/event', params: { kind: 'bottle' } });
   };
   const a11y = (t: FeedTile) => {
-    if (t.kind === 'keep')
-      return {
-        accessibilityLabel: `Keep feeding, ${sideName(t.side).toLowerCase()} side`,
-        accessibilityHint: 'Done was a mistake: the feed keeps going',
-      };
     if (t.kind === 'start')
       return {
         accessibilityLabel: `Start ${sideName(t.side).toLowerCase()} side`,
@@ -606,7 +556,7 @@ function HeldTile(p: {
   height: number;
 }) {
   const c = usePalette();
-  const holdable = p.tile.kind !== 'bottle' && p.tile.kind !== 'keep';
+  const holdable = p.tile.kind !== 'bottle';
   const hold = useHold(p.onHold, {
     charging: holdable && p.charging,
     onPressIn: () => p.onPressing(true),
@@ -713,7 +663,7 @@ function FeedFace({
         <Text variant="subheadline">{sideName(t.side)}</Text>
       </Box>
     );
-  if (t.kind === 'start' || t.kind === 'keep')
+  if (t.kind === 'start')
     return (
       <Box
         style={[
@@ -729,16 +679,8 @@ function FeedFace({
       >
         <Glyphs names={['play', 'fold']} index={open ? 1 : 0} role="lead" color={ink} />
         <View style={{ flexShrink: 1 }}>
-          {/* "Keep feeding" is a few letters wider than "Start Right": it shrinks a little rather than cut off. */}
-          <Text
-            size={19}
-            weight={600}
-            color={ink}
-            numberOfLines={1}
-            adjustsFontSizeToFit={t.kind === 'keep'}
-            minimumFontScale={0.8}
-          >
-            {t.kind === 'keep' ? 'Keep feeding' : `Start ${sideName(t.side)}`}
+          <Text size={19} weight={600} color={ink} numberOfLines={1}>
+            Start {sideName(t.side)}
           </Text>
           <Text
             variant="footnote"

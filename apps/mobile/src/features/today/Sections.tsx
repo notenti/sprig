@@ -1,6 +1,6 @@
 // How long since the last feed and the last diaper, for Today's Feed and Diaper headings.
-import { sinceFigure, since, time } from '../../data/format';
-import { runs, sideName } from '../../data/model';
+import { clock, sinceFigure, since, time } from '../../data/format';
+import { runs, sideName, totalSeconds } from '../../data/model';
 import type { DiaperEntry, EventEntry, FeedEntry } from '../../data/schema';
 import { volume } from '../../data/units';
 import { entryTime } from '../../data/zone';
@@ -13,7 +13,8 @@ const figure = (at: number, now: number, word = 'ago'): Since => ({ value: since
 /**
  * Feed's heading: how long since the last feed or bottle (a bottle counts as a feed), and the short line under the
  * title: when it was and what ("8:49 AM · left then right", "8:49 AM · 90 mL bottle"), or, with the feed reminder on,
- * when the next is due. While one runs, Done has the figure's place and the line says when it began.
+ * when the next is due. While one runs, Done has the figure's place and the line says when it began and, nursing,
+ * the time on both sides so far.
  */
 export function feedSince(p: {
   lastFeed: FeedEntry | undefined;
@@ -23,7 +24,15 @@ export function feedSince(p: {
   now: number;
 }): { since: Since | null; line: string } {
   const { lastFeed, now } = p;
-  if (p.running) return { since: null, line: `Started ${time(p.running.at)}` };
+  // A nursing feed adds up both sides so far, paused time left out ("Started 9:02 AM · 14:05 in all").
+  if (p.running)
+    return {
+      since: null,
+      line:
+        p.running.kind === 'feed'
+          ? `Started ${time(p.running.at)} · ${clock(totalSeconds(p.running, now))} in all`
+          : `Started ${time(p.running.at)}`,
+    };
   const bottle = p.lastBottle;
   const bottleIsLatest = !!bottle && bottle.at > (lastFeed?.at ?? 0);
   const latest: FeedEntry | EventEntry | undefined = bottleIsLatest ? bottle : lastFeed;

@@ -57,12 +57,11 @@ The full tour of what Sprig does, screen by screen. The [README](../README.md) h
   it, and Bedside's tap-anywhere logs a bottle; any nursing brings the sides back. With no feeds in the last day it
   goes by what Welcome's "How are you feeding?" got (Nursing drops the Bottle button, which is still in +; Bottles
   is the bottle row; Both the row above). It isn't a setting. While nursing, each side keeps its own clock
-  (tap a side to switch, the running side to pause) and **Done** saves the feed. For 8 seconds after Done, its place
-  shows the side up next (**Next: Right**, a ring unwinding), and the big tile becomes **Keep feeding**, which takes the Done back and
-  sets the feed going again on the side that was running (for a Done tapped by mistake; within half an hour it's also
-  on the feed's row in Today so far, by touch and hold); a tap on the side swaps it, and the pick is saved with the feed
-  (`nextSide`), so Today ("Picked after last feed"), Bedside, the widgets and the other phone start there until the
-  next feed ends. Starting and finishing a
+  (tap a side to switch, the running side to pause), the heading's line adds up both sides so far ("Started 9:02 AM ·
+  14:05 in all"), and **Done** saves the feed. For 8 seconds after Done, its place shows **Keep feeding** (a ring
+  unwinding), which takes the Done back and sets the feed going again on the side that was running (for a Done tapped
+  by mistake; within half an hour it's also on the feed's row in Today so far, by touch and hold). A feed whose
+  `nextSide` was picked (on an earlier build) still starts the next one there. Starting and finishing a
   feed move the row on the same belt as Diaper's: the side clocks come in from the left as the Start row
   leaves to the right, and the other way after Done. Bottles count as a
   feed but don't change which breast is next. A bottle can be logged afterwards or timed with the
