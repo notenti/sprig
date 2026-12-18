@@ -30,12 +30,13 @@ let ids = 0;
 /** Where the eyes' line sits in the drawing, as a share of its height: blinks and squints close toward it. */
 export const EYE_LINE = (62 + (55 - 62) * 1.12) / 100;
 
-export type FaceLayers = { back: string; eyes: string; front: string };
+/** The face in layers. `smile` is the eyes as happy arcs, shown in place of `eyes` while the face smiles back. */
+export type FaceLayers = { back: string; eyes: string; smile: string; front: string };
 
 /**
  * The face as three SVG documents drawn on top of each other, in this palette's light, dark or
  * Midnight: `back` (the background, head, hair, brows, cheeks, nose
- * and mouth), `eyes`, and `front` (a hat, which covers the brows under its band). `asleep` closes the eyes.
+ * and mouth), `eyes` (and `smile`, the eyes smiling), and `front` (a hat, which covers the brows under its band). `asleep` closes the eyes.
  */
 export function faceLayers(t: Face, c: Palette, { asleep = false }: { asleep?: boolean } = {}): FaceLayers {
   const tone = (h: string) => faceTone(c, h);
@@ -283,6 +284,7 @@ export function faceLayers(t: Face, c: Palette, { asleep = false }: { asleep?: b
       )
       .join('');
   const eyeLayer = s;
+  const smileLayer = arc(L, true) + arc(R, true);
   s = '';
   const brows = FACE_PARTS.brows[t.brows],
     by = ey - es - 4.6,
@@ -444,5 +446,10 @@ export function faceLayers(t: Face, c: Palette, { asleep = false }: { asleep?: b
   if (hat === 'clip')
     s += `<g transform="translate(${f(cx + rx * 0.5)} ${f(cy - ry * 0.62)}) rotate(-28)"><rect x="-5.5" y="-2" width="11" height="4" rx="2" fill="${out}"/><rect x="-5.5" y="-2" width="11" height="4" rx="2" fill="none" stroke="${outDeep}" stroke-width="1"/></g>`;
 
-  return { back: back + close, eyes: open() + eyeLayer + close, front: open() + s + close };
+  return {
+    back: back + close,
+    eyes: open() + eyeLayer + close,
+    smile: open() + smileLayer + close,
+    front: open() + s + close,
+  };
 }

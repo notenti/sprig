@@ -1,8 +1,8 @@
 // A baby's face (src/data/face.ts), drawn round at `size` in this palette (light, dark or Midnight).
 //
 // A `live` face is a little alive, the way a baby is: now and then it blinks (sometimes twice) and its eyes glance
-// off somewhere and come back. Touch it and it looks at your finger, follows it while you drag, and smiles with its
-// eyes when you let go. `asleep` closes its eyes (Today's face while a sleep is running). All of it runs on the UI
+// off somewhere and come back. Touch it and it looks at your finger, follows it while you drag, and its eyes turn
+// to happy arcs, a smile, when you let go. `asleep` closes its eyes (Today's face while a sleep is running). All of it runs on the UI
 // thread. Nothing moves by itself at Midnight or under Reduce Motion: a touch still gets its smile, in place.
 import { forwardRef, useEffect, useImperativeHandle, useMemo, useRef } from 'react';
 import { AppState, View, type GestureResponderEvent } from 'react-native';
@@ -23,8 +23,6 @@ import { EYE_LINE, faceLayers } from './faceArt';
 
 /** How far the eyes travel when they look somewhere, as a share of the face's size. */
 const LOOK = { x: 0.022, y: 0.014 };
-/** How closed the eyes are in a smile. */
-const SMILE = 0.45;
 
 export type BabyFaceHandle = {
   /** Look at a point on the face (its own coordinates), as a finger lands or moves on it. */
@@ -57,6 +55,7 @@ export const BabyFace = forwardRef<BabyFaceHandle, Props>(function BabyFace(
   const lid = useSharedValue(1); // 1 open, 0 shut
   const gx = useSharedValue(0); // -1 … 1 across
   const gy = useSharedValue(0);
+  const joy = useSharedValue(0); // 1: the eyes are happy arcs
 
   // Idle life: blinks and glances, each on its own loose clock so two faces never move together.
   const idle = live && !asleep && !reduce && !midnight;
@@ -109,7 +108,9 @@ export const BabyFace = forwardRef<BabyFaceHandle, Props>(function BabyFace(
         const tx = k((x - size / 2) / (size * 0.4));
         const ty = k((y - size * EYE_LINE) / (size * 0.4));
         cancelAnimation(lid);
+        cancelAnimation(joy);
         lid.set(1);
+        joy.set(0);
         gx.set(reduce ? tx : withSpring(tx, SPRINGS.glance));
         gy.set(reduce ? ty : withSpring(ty, SPRINGS.glance));
       },
@@ -117,14 +118,17 @@ export const BabyFace = forwardRef<BabyFaceHandle, Props>(function BabyFace(
         if (asleep) return;
         gx.set(reduce ? 0 : withSpring(0, SPRINGS.glance));
         gy.set(reduce ? 0 : withSpring(0, SPRINGS.glance));
-        lid.set(
+        joy.set(
           reduce
-            ? withSequence(withTiming(SMILE, { duration: 0 }), withDelay(MS.smile, withTiming(1, { duration: 0 })))
-            : withSequence(withSpring(SMILE, SPRINGS.release), withDelay(MS.smile, withSpring(1, SPRINGS.glance))),
+            ? withSequence(withTiming(1, { duration: 0 }), withDelay(MS.smile, withTiming(0, { duration: 0 })))
+            : withSequence(
+                withTiming(1, { duration: MS.blink }),
+                withDelay(MS.smile, withTiming(0, { duration: MS.blink * 2 })),
+              ),
         );
       },
     }),
-    [asleep, size, reduce, lid, gx, gy],
+    [asleep, size, reduce, lid, gx, gy, joy],
   );
   useImperativeHandle(ref, () => handle, [handle]);
   const at = (e: GestureResponderEvent) => handle.lookAt(e.nativeEvent.locationX, e.nativeEvent.locationY);
@@ -136,8 +140,18 @@ export const BabyFace = forwardRef<BabyFaceHandle, Props>(function BabyFace(
     transform: [
       { translateX: gx.get() * LOOK.x * size },
       { translateY: gy.get() * LOOK.y * size },
-      { scaleY: Math.max(0.06, lid.get()) },
+      // Closing as the smile opens: the two cross at the eye line, like a blink into a grin.
+      { scaleY: Math.max(0.06, lid.get() * (1 - joy.get())) },
     ],
+    opacity: joy.get() > 0.95 ? 0 : 1,
+  }));
+  const smiling = useAnimatedStyle(() => ({
+    transform: [
+      { translateX: gx.get() * LOOK.x * size },
+      { translateY: gy.get() * LOOK.y * size },
+      { scaleY: Math.max(0.06, joy.get()) },
+    ],
+    opacity: joy.get() > 0.05 ? 1 : 0,
   }));
 
   return (
@@ -155,6 +169,14 @@ export const BabyFace = forwardRef<BabyFaceHandle, Props>(function BabyFace(
         ]}
       >
         <SvgXml xml={layers.eyes} width={size} height={size} />
+      </Reanimated.View>
+      <Reanimated.View
+        style={[
+          { position: 'absolute', width: size, height: size, transformOrigin: ['50%', `${EYE_LINE * 100}%`, 0] },
+          smiling,
+        ]}
+      >
+        <SvgXml xml={layers.smile} width={size} height={size} />
       </Reanimated.View>
       <SvgXml xml={layers.front} width={size} height={size} style={{ position: 'absolute' }} />
     </View>
