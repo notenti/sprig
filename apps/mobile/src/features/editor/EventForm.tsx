@@ -165,7 +165,7 @@ function newDraft(
 const checkupDue = () => dueWellVisit(entries(), currentBaby().birth, Date.now()) !== null;
 
 const volumeText = (mL: number) =>
-  mL > 0 ? numberText(Units.usesMillilitres() ? Math.round(mL) : Units.ounces(mL)) : '';
+  mL > 0 ? numberText(Units.usesMillilitres() ? Math.round(mL) : Math.round(Units.ounces(mL) * 10) / 10) : '';
 const mlFrom = (text: string) => {
   const v = parseNumber(text) ?? 0;
   return Units.usesMillilitres() ? v : Units.ml(v);
@@ -473,9 +473,10 @@ export function EventForm({
             <LineButton
               look={{ kind: 'tinted', colors: [c.heather] }}
               onPress={() => {
-                Tracker.startTimer('pump');
-                haptic.logged();
+                // Close first: the sheet redrawn as a running pump held it up for seconds.
                 router.back();
+                haptic.logged();
+                Tracker.startTimer('pump');
               }}
               accessibilityHint="Starts timing now. Done on Today asks how much."
             >
@@ -841,7 +842,11 @@ export function EventForm({
       {kind === 'sleep' && (
         <Section
           header="Nap or night"
-          footer={`Not picked, it goes by when it started: ${isNight(d.at) ? 'night' : 'a nap'}.`}
+          footer={
+            d.sleepType === null
+              ? `Not picked, it goes by when it started: ${isNight(d.at) ? 'night' : 'a nap'}.`
+              : 'History counts it as you picked.'
+          }
         >
           <View style={{ paddingVertical: SPACE.inset }}>
             <Choices

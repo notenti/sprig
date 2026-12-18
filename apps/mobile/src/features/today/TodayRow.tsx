@@ -85,9 +85,9 @@ function Row({ e, log, now, open, onToggle }: RowProps) {
       onToggle={onToggle}
       hold={
         resumable
-          ? { onHold: () => Tracker.resumeSleep(e.id), label: 'Keep sleeping' }
+          ? { onHold: () => Tracker.resumeSleep(e.id), label: 'Keep sleeping', glyph: 'sleep' }
           : feedResumable
-            ? { onHold: () => Tracker.keepFeeding(e.id), label: 'Keep feeding' }
+            ? { onHold: () => Tracker.keepFeeding(e.id), label: 'Keep feeding', glyph: 'feed' }
             : undefined
       }
       label={[`${time(shown)}${zone ? ` ${zonePlace(zone)} time` : ''}, ${ago(e.at, now)}`, title, detail]
