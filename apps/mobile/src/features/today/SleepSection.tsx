@@ -13,7 +13,7 @@ import { interpolateColor, useAnimatedStyle, useSharedValue } from 'react-native
 import { clock, duration, since, sinceFigure, time } from '../../data/format';
 import { elapsed } from '../../data/model';
 import type { Entry, EventEntry } from '../../data/schema';
-import { resettlesLine, placeTitle } from '../../data/describe';
+import { placeTitle } from '../../data/describe';
 import { isNight, isNightSleep, lastWake, nextNap, typicalDay, clockTime, isSleep, lastSleep } from '../../data/sleep';
 import * as Tracker from '../../data/tracker';
 import { ButtonLabel, LineButton, SectionHead, TrashButton, useNow } from '../../ui/components';
@@ -216,12 +216,10 @@ export function SleepSection(p: Props) {
                     <Text size={28} weight={600} figures color={c.dusk} numberOfLines={1}>
                       {clock(elapsed(p.running, now))}
                     </Text>
+                    {/* Start and place only: the tile is narrower beside Woke up, and the unfold and Today so far say
+                        how often it resettled. */}
                     <Text variant="footnote" numberOfLines={1}>
-                      {[
-                        `Since ${time(p.running.at)}`,
-                        ...(p.running.place ? [placeTitle(p.running.place)] : []),
-                        ...(p.running.resettles.length ? [resettlesLine(p.running.resettles)] : []),
-                      ]
+                      {[`Since ${time(p.running.at)}`, ...(p.running.place ? [placeTitle(p.running.place)] : [])]
                         .map((part, i) => (i ? part.toLowerCase() : part))
                         .join(' · ')}
                     </Text>
