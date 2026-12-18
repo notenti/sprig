@@ -1,4 +1,4 @@
-// Making a baby's face (src/data/face.ts): the face, New face to roll again, and Change face, which unfolds in place
+// Making a baby's face (src/data/face.ts): the face, Shuffle to roll again, and Customize, which unfolds in place
 // (ui skill §9) into the parts, each choice drawn as the baby's own face with that part, so there's nothing to read.
 // Welcome uses it for one baby (`FaceStudio`) and, beside each name, for twins (`FaceChip` and `FacePanel`); Baby ›
 // Details uses `FaceStudio`, with the baby's name and age as its caption.
@@ -183,7 +183,7 @@ const say = (part: FacePart, i: number) => {
 };
 
 /**
- * The parts, a tab at a time. `top` sits above the tabs (twins: New face and Done). A part picked here goes to
+ * The parts, a tab at a time. `top` sits above the tabs (twins: Shuffle and Done). A part picked here goes to
  * `onPick`; the face shown in each choice is `face` with that one part changed.
  */
 export function FacePanel({
@@ -276,7 +276,7 @@ function Pill({
   );
 }
 
-/** One baby's face, big, with New face and Change face; Change face unfolds the parts under it and becomes Done. */
+/** One baby's face, big, with Shuffle and Customize; Customize unfolds the parts under it and becomes Done. */
 export function FaceStudio({
   face,
   onRoll,
@@ -288,7 +288,7 @@ export function FaceStudio({
   face: Face;
   onRoll: () => void;
   onPick: (part: FacePart, value: number) => void;
-  /** Told when Change face opens or folds the parts (Welcome makes room for them). */
+  /** Told when Customize opens or folds the parts (Welcome makes room for them). */
   onOpenChange?: (open: boolean) => void;
   size?: number;
   /** Between the face and its buttons: who it is (Details puts the name and age there). */
@@ -309,20 +309,20 @@ export function FaceStudio({
         <PoppingFace face={face} size={size} />
         {caption}
         <View style={{ flexDirection: 'row', gap: SPACE.near }}>
-          <Pill glyph="repeat" title="New face" onPress={roll} hint="Makes another face" />
+          <Pill glyph="repeat" title="Shuffle" onPress={roll} hint="Makes another face" />
           <LineButton
             compact
             onPress={() => {
               haptic.act();
               setOpen(!open);
             }}
-            accessibilityLabel={open ? 'Done' : 'Change face'}
+            accessibilityLabel={open ? 'Done' : 'Customize face'}
             accessibilityHint={open ? 'Folds the face parts away' : 'Shows the parts of the face to change'}
           >
             <Roll
               index={open ? 1 : 0}
               items={[
-                <ButtonLabel key="change" title="Change face" glyph="edit" />,
+                <ButtonLabel key="change" title="Customize" glyph="edit" />,
                 <ButtonLabel key="done" title="Done" glyph="check" />,
               ]}
             />
@@ -385,7 +385,7 @@ export function FaceChip({
   );
 }
 
-/** Under a twin's row: New face and Done, then the parts. */
+/** Under a twin's row: Shuffle and Done, then the parts. */
 export function TwinFacePanel({
   open,
   face,
@@ -408,7 +408,7 @@ export function TwinFacePanel({
           <View style={{ flexDirection: 'row', justifyContent: 'space-between' }}>
             <Pill
               glyph="repeat"
-              title="New face"
+              title="Shuffle"
               onPress={() => {
                 haptic.select();
                 onRoll();

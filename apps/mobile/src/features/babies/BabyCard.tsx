@@ -1,5 +1,5 @@
 // The parts of the Baby page that are about who the baby is: the card at its top (their face, big and alive, their
-// name typed straight onto the page, their age, New face and Change face), and at its foot their Birth (date, due date,
+// name typed straight onto the page, their age, Shuffle and Customize), and at its foot their Birth (date, due date,
 // sex: shared by the household, used by the growth charts) and the household's Babies, a row of faces to switch
 // between, add to or remove from.
 import { useState } from 'react';
@@ -35,7 +35,7 @@ export function BabiesSection() {
   );
 }
 
-/** The face, with the name and age as its caption, and New face and Change face. Keyed by baby where it's used, so
+/** The face, with the name and age as its caption, and Shuffle and Customize. Keyed by baby where it's used, so
  * switching shows the other one's name, not this one's half-typed one. */
 export function BabyCard() {
   const c = usePalette();

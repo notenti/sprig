@@ -141,7 +141,7 @@ export function Questions({
   const [feeding, setFeeding] = useState<Feeding | null>(saved.feeding ?? null);
   const [pumping, setPumping] = useState(saved.pumping ?? false);
   // Each baby's face: made from a random number picked once for them here and the name as typed, so every letter gives
-  // a new face, Backspace the last one, and no two Olives look alike. New face rolls again; parts picked by hand stay,
+  // a new face, Backspace the last one, and no two Olives look alike. Shuffle rolls again; parts picked by hand stay,
   // and once one is picked the face stops following the name (it's theirs now).
   const [salts] = useState(() => saved.salts ?? [faceSalt(), faceSalt(), faceSalt()]);
   const [rolls, setRolls] = useState(saved.rolls ?? [0, 0, 0]);
@@ -404,7 +404,7 @@ export function Questions({
         <Question
           {...q}
           title={`Meet ${who}`}
-          sub="Change anything, or tap New face."
+          sub="Customize anything, or tap Shuffle."
           main={{ title: 'Looks good', onPress: next }}
         >
           <FaceStep
@@ -770,7 +770,7 @@ export function FaceStep({
           }}
           accessibilityHint="Makes another face"
         >
-          <ButtonLabel title="New face" glyph="repeat" />
+          <ButtonLabel title="Shuffle" glyph="repeat" />
         </LineButton>
       </View>
       <FacePanel face={faces[at]} onPick={onPick} />

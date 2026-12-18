@@ -59,7 +59,7 @@ export default function WhatsNew() {
         <Question
           {...q}
           title={babies.length === 1 ? `Meet ${who}’s face` : 'Meet their faces'}
-          sub="New in Sprig: a face for each baby, beside their name. Change anything, or tap New face."
+          sub="New in Sprig: a face for each baby, beside their name. Customize anything, or tap Shuffle."
           main={{ title: 'Looks good', onPress: next }}
         >
           <FaceStep

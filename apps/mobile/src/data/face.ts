@@ -150,7 +150,7 @@ function random(seed: number) {
 export const faceSalt = () => Math.random().toString(36).slice(2, 10);
 
 /**
- * The face for this seed (a baby's salt and the name as typed so far, and how many times New face was tapped). The
+ * The face for this seed (a baby's salt and the name as typed so far, and how many times Shuffle was tapped). The
  * same seed always gives the same face. `keep` is what the parent picked by hand: it stays.
  */
 export function makeFace(seed: string, keep: Partial<Face> = {}): Face {

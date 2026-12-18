@@ -6,7 +6,7 @@ The full tour of what Sprig does, screen by screen. The [README](../README.md) h
   Welcome until the phone joins). Asking which first keeps details typed here from overwriting a partner's when the
   two phones merge. Get started walks through one question a screen, with a progress line, Back, and a quiet Skip or
   Not now on each: who are we keeping track of (one baby, twins or triplets: a tap goes on), their names (a face made
-  with every letter), Meet them (the face, New face and every part), when they were born (Today, Yesterday or another
+  with every letter), Meet them (the face, Shuffle and every part), when they were born (Today, Yesterday or another
   day, and "Born early?" for the due date), how they're fed (Nursing, Bottles or Both, which shapes Today's Feed row,
   and Pumping too, which puts Pumping on Today), their size (at birth for a newborn, otherwise now: a growth entry)
   and sex for the growth charts' curves (or Prefer not to say), the pediatrician (name, practice, phone, after-hours
@@ -194,12 +194,12 @@ The full tour of what Sprig does, screen by screen. The [README](../README.md) h
   face, beside their name.
 - **Baby faces**: every baby gets a flat, drawn face (Soft classic). On Welcome it's made as the name is typed, a
   new face with every letter (a random number picked once per baby plus the name, so Backspace brings the last one
-  back and no two Olives look alike); **New face** rolls again and **Change face** unfolds the parts in place: skin,
+  back and no two Olives look alike); **Shuffle** rolls again and **Customize** unfolds the parts in place: skin,
   hair and its color, eyes and brows, mouth, nose and cheeks, a hat, bonnet, bow or flowers, neckline and outfit
   color, and one of 16 soft background colors. Each part has back and next buttons to flip through it one tap at a
   time while watching the face, as well as its row of choices. Twins each have a face beside their name; a tap
   unfolds theirs, and twins keep backgrounds of different color families. The current baby's face is Today's menu
-  button (with a small menu badge) and heads the menu, where a tap opens Baby. Parts picked by hand stay through New face. Baby's card changes it later (New face there keeps the
+  button (with a small menu badge) and heads the menu, where a tap opens Baby. Parts picked by hand stay through Shuffle. Baby's card changes it later (Shuffle there keeps the
   skin and hair color). The parts are saved (`babies.face`, the first baby's `babyFace`), never a seed, so a later
   build never redraws a baby; a baby from before faces shows one made from their id until a parent changes it, and
   an older build shows their initial on their color.
@@ -270,7 +270,7 @@ The full tour of what Sprig does, screen by screen. The [README](../README.md) h
   the last seven days of the same thing against the days before. Add a note in place, step to the
   previous or next entry, or edit (Cancel and Save come back to it) and delete.
 - **Baby**: one page about the baby (the menu's Baby, or the baby's face atop the menu). It opens on their card: their
-  face, big, with their name typed straight onto the page, their age under it, New face and Change face. For a baby born early with a **due date** (Birth, under
+  face, big, with their name typed straight onto the page, their age under it, Shuffle and Customize. For a baby born early with a **due date** (Birth, under
   Born, which says how the birth fell against it, "1 week early" or "6 days late"; it may be up to 6 weeks before the
   birth, for a baby born late, who has no corrected age), the corrected age shows under the real one ("10 weeks old", "6 weeks corrected", counted from the due date in
   the same steps), and the doctor report says it beside the birth date: only the number, no advice. Before the due date
