@@ -1,6 +1,7 @@
 // The baby: age, the first weeks by day of life (under three weeks old), weight, length and head over time against
 // the WHO curves, every measurement, the CDC's milestone checklist, sleep (the plan and the newborn rhythm guide) and
-// the foods tried. Name, birth date, sex and the other babies are on Details (babies.tsx).
+// the foods tried, headed by the baby's card (face, name, age) and ending with their Birth and the household's Babies
+// (features/babies/BabyCard.tsx): one page about the baby.
 // Debug builds: /baby?preview=1 shows made-up measurements, /baby?preview=first those and a made-up first nine days;
 // neither touches the log.
 import { router, useLocalSearchParams } from 'expo-router';
@@ -8,12 +9,12 @@ import { useMemo, useState } from 'react';
 import { ScrollView, View } from 'react-native';
 import { Press } from '../ui/press';
 import { useBabies } from '../data/babies';
-import { age, correctedAge } from '../data/format';
 import { firstWeeks, type FirstWeeks as Weeks } from '../data/firstWeeks';
 import { allergensTried, foodsTried } from '../data/foods';
 import { useEntries } from '../data/log';
 import { isEvent } from '../data/model';
 import { type EventEntry } from '../data/schema';
+import { BabiesSection, BabyCard, Birth } from '../features/babies/BabyCard';
 import { FirstWeeks } from '../features/growth/FirstWeeks';
 import { GrowthChart, METRICS, format, type Point, type Profile } from '../features/growth/GrowthChart';
 import { LinkRow } from '../features/insights/charts';
@@ -92,7 +93,7 @@ export default function Baby() {
   const isPreview = __DEV__ && (params.preview === '1' || params.preview === 'first');
   const log = useEntries();
   const { current } = useBabies();
-  const { birth, sex, name } = current;
+  const { birth, sex } = current;
   const [opened] = useState(() => Date.now());
   const foods = useMemo(() => foodsTried(log), [log]);
   const weeks = useMemo(
@@ -126,39 +127,18 @@ export default function Baby() {
   const key = { weight: 'weightKG', length: 'lengthCM', head: 'headCM' } as const;
 
   const shownBirth = isPreview ? profile?.birth : birth;
-  const years = shownBirth != null ? age(shownBirth, opened) : null;
-  const corrected = isPreview ? null : correctedAge(birth, current.due, opened);
 
   return (
     <View style={{ flex: 1, backgroundColor: c.paper }}>
-      <ScreenHeader divider={divider} title={name || 'Baby'}>
+      <ScreenHeader divider={divider} title="">
         {!isPreview && measurements.length > 0 && <HeaderPill title="Measure" glyph="plus" onPress={add} />}
       </ScreenHeader>
       <ScrollView
         {...scrollProps}
         contentContainerStyle={{ paddingHorizontal: SPACE.screen, paddingBottom: SPACE.end }}
       >
-        <View style={{ flexDirection: 'row', alignItems: 'center', gap: SPACE.near, paddingTop: SPACE.part }}>
-          {corrected ? (
-            <View style={{ flex: 1, gap: SPACE.part }}>
-              <Text variant="body">{years}</Text>
-              <Text variant="body" tone="secondary">
-                {corrected}
-              </Text>
-            </View>
-          ) : (
-            <Text variant="body" tone="secondary" style={{ flex: 1 }}>
-              {years ?? 'Birth date not set'}
-            </Text>
-          )}
-          <LineButton
-            compact
-            onPress={() => router.push('/babies')}
-            accessibilityHint="Name, birth date, due date, sex and the other babies"
-          >
-            <ButtonLabel title="Details" glyph="edit" />
-          </LineButton>
-        </View>
+        {/* Keyed by baby: switching (in Babies, at the foot) shows the other one's card, not a half-typed name. */}
+        <BabyCard key={current.id ?? 'first'} />
         {weeks && <FirstWeeks weeks={weeks} />}
         <Section
           title="Growth"
@@ -188,7 +168,7 @@ export default function Baby() {
             <Text variant="footnote" tone="secondary" style={{ paddingTop: SPACE.group }}>
               {profile
                 ? 'Shaded: WHO Child Growth Standards, 15th–85th and 3rd–97th percentiles; the dashed line is the median. Curves run from birth to 24 months by age since birth. For a baby born early, ask your pediatrician about using corrected age.'
-                : 'Add the birth date and sex in Details to compare with the WHO growth curves.'}
+                : 'Add the birth date and sex under Birth, below, to compare with the WHO growth curves.'}
             </Text>
             <Measurements measurements={measurements} disabled={isPreview} />
           </>
@@ -218,6 +198,8 @@ export default function Baby() {
             <Foods foods={foods} />
           </>
         )}
+        <Birth key={`birth-${current.id ?? 'first'}`} />
+        <BabiesSection />
       </ScrollView>
     </View>
   );

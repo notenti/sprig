@@ -97,7 +97,6 @@ export default function RootLayout() {
         <Stack.Screen name="counted" />
         <Stack.Screen name="pick-dates" options={sheet} />
         <Stack.Screen name="baby" />
-        <Stack.Screen name="babies" />
         <Stack.Screen name="settings/index" />
         <Stack.Screen name="settings/sharing" />
         <Stack.Screen name="settings/caregivers" />

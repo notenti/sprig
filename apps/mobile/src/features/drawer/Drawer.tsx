@@ -142,10 +142,10 @@ export function DrawerProvider({ children }: { children: ReactNode }) {
               {/* The baby, face and name; a tap opens their details, where the face can change. */}
               <Press
                 give="none"
-                onPress={() => go('/babies')}
+                onPress={() => go('/baby')}
                 accessibilityRole="button"
                 accessibilityLabel={name || 'Your baby'}
-                accessibilityHint="Opens your baby’s details"
+                accessibilityHint="Opens your baby’s page"
                 fill={{ rest: `${c.wash}00`, pressed: c.wash }}
                 style={{
                   flexDirection: 'row',

@@ -1,19 +1,19 @@
-// One baby's page, headed like a card for them: their face, big and alive, with their name (typed straight onto the
-// page) and age under it, and New face and Change face. Then their birth (date, due date, sex: shared by the household,
-// used by the growth charts), then the household's babies as a row of faces to switch between, add to or remove from.
+// The parts of the Baby page that are about who the baby is: the card at its top (their face, big and alive, their
+// name typed straight onto the page, their age, New face and Change face), and at its foot their Birth (date, due date,
+// sex: shared by the household, used by the growth charts) and the household's Babies, a row of faces to switch
+// between, add to or remove from.
 import { useState } from 'react';
 import { TextInput, View } from 'react-native';
-import { useBabies } from '../data/babies';
-import { faceSalt, makeFace, withPick } from '../data/face';
-import { age, correctedAge } from '../data/format';
-import { type BabySex } from '../data/schema';
-import { FaceStudio } from '../features/babies/FaceStudio';
-import * as Tracker from '../data/tracker';
-import { BabyList } from '../features/babies/BabyList';
-import { DateTimeField, Row } from '../features/editor/Form';
-import { SettingsPage } from '../features/settings/Page';
-import { ButtonLabel, LineButton, Segmented, Section } from '../ui/components';
-import { font, Icon, SIZES, Text, usePalette, SPACE } from '../ui/theme';
+import { useBabies } from '../../data/babies';
+import { faceSalt, makeFace, withPick } from '../../data/face';
+import { age, correctedAge } from '../../data/format';
+import { type BabySex } from '../../data/schema';
+import { FaceStudio } from './FaceStudio';
+import * as Tracker from '../../data/tracker';
+import { BabyList } from './BabyList';
+import { DateTimeField, Row } from '../editor/Form';
+import { ButtonLabel, LineButton, Segmented, Section } from '../../ui/components';
+import { font, Icon, SIZES, Text, usePalette, SPACE } from '../../ui/theme';
 
 const WEEK_MS = 7 * 86_400_000;
 /** The latest a due date may be: 20 weeks after the birth, a baby born at 20 weeks. */
@@ -21,24 +21,23 @@ const MAX_EARLY_MS = 20 * WEEK_MS;
 /** The earliest: 6 weeks before the birth, a baby born late (no corrected age then, but the date is still theirs). */
 const MAX_LATE_MS = 6 * WEEK_MS;
 
-export default function Babies() {
+/** The household's babies, under a heading that says which one this phone shows. */
+export function BabiesSection() {
   const { current, babies } = useBabies();
   const name = current.name.trim();
-  const many = babies.length > 1;
   return (
-    <SettingsPage title="">
-      {/* Keyed by baby: switching below shows the other one's card, not this one's half-typed name. */}
-      <Card key={current.id ?? 'first'} />
-      <Birth key={`birth-${current.id ?? 'first'}`} />
-      <Section title="Babies" sub={many ? `${name || 'This one'} on this phone` : `Just ${name || 'one'} for now`}>
-        <BabyList />
-      </Section>
-    </SettingsPage>
+    <Section
+      title="Babies"
+      sub={babies.length > 1 ? `${name || 'This one'} on this phone` : `Just ${name || 'one'} for now`}
+    >
+      <BabyList />
+    </Section>
   );
 }
 
-/** The face, with the name and age as its caption, and New face and Change face. */
-function Card() {
+/** The face, with the name and age as its caption, and New face and Change face. Keyed by baby where it's used, so
+ * switching shows the other one's name, not this one's half-typed one. */
+export function BabyCard() {
   const c = usePalette();
   const { current } = useBabies();
   const { birth, due, id } = current;
@@ -97,7 +96,7 @@ function Card() {
 }
 
 /** When they were born, against when they were due, and their sex: what places them on the growth charts. */
-function Birth() {
+export function Birth() {
   const { current } = useBabies();
   const { name, birth, due, sex, id } = current;
   const who = name.trim() || 'the baby';
