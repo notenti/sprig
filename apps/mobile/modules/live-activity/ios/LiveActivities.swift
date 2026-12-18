@@ -40,6 +40,18 @@ public enum LiveActivities {
         request(state, startedAt: startedAt)
     }
 
+    /// The pumping session's activity to match the log: nil ends it. It only counts up from its start, so it
+    /// never updates; a different session is a new activity.
+    static func syncPumping(_ session: PumpingActivityAttributes?) async {
+        let activities = Activity<PumpingActivityAttributes>.activities
+        if let session, activities.contains(where: { $0.attributes == session }) { return }
+        for activity in activities {
+            await activity.end(nil, dismissalPolicy: .immediate)
+        }
+        guard let session, ActivityAuthorizationInfo().areActivitiesEnabled else { return }
+        _ = try? Activity.request(attributes: session, content: ActivityContent(state: .init(), staleDate: nil))
+    }
+
     private static func request(_ state: NursingActivityAttributes.ContentState, startedAt: Date) {
         guard ActivityAuthorizationInfo().areActivitiesEnabled else { return }
         // Fails when the app isn't allowed to start one now (in the background); the next sync tries again.

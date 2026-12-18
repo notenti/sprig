@@ -3,7 +3,7 @@
 import { ExtensionStorage } from '@bacons/apple-targets';
 import Constants from 'expo-constants';
 import { Platform } from 'react-native';
-import { sendToWatch, syncLiveActivity } from '../../modules/live-activity';
+import { sendToWatch, syncLiveActivity, syncPumpingActivity } from '../../modules/live-activity';
 import type { Settings } from '../data/settings';
 import type { WidgetState } from './snapshot';
 
@@ -58,6 +58,8 @@ export function writeIOSSnapshot(s: WidgetState, settings: Settings) {
     json.nursing ? JSON.stringify(json.nursing) : null,
     s.nursingStart === null ? null : swift(s.nursingStart),
   );
+  // And a running pumping session has its own (PumpingActivityAttributes).
+  syncPumpingActivity(s.pumping ? s.pumping.id : null, s.pumping ? swift(s.pumping.at) : null);
   // The widget's Settings reads this key with the same raw values.
   storage.set('unitSystem', settings.unitSystem);
   storage.set('temperatureUnit', settings.temperatureUnit);

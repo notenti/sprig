@@ -61,3 +61,20 @@ public struct NursingActivityAttributes: ActivityAttributes, Sendable {
 
     public init(startedAt: Date) { self.startedAt = startedAt }
 }
+
+/// The pumping session's Live Activity: a count-up from its start, and Done opens the session's sheet in the app
+/// to log how much. The widget extension's copy (targets/widget/NursingActivity.swift) must stay the same.
+public struct PumpingActivityAttributes: ActivityAttributes, Sendable, Equatable {
+    public struct ContentState: Codable, Hashable, Sendable {
+        public init() {}
+    }
+
+    public var startedAt: Date
+    /// The pump entry's id, for Done's link (sprig://event?id=…).
+    public var entryId: String
+
+    public init(startedAt: Date, entryId: String) {
+        self.startedAt = startedAt
+        self.entryId = entryId
+    }
+}
