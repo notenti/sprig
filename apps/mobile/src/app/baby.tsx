@@ -138,7 +138,7 @@ export default function Baby() {
         contentContainerStyle={{ paddingHorizontal: SPACE.screen, paddingBottom: SPACE.end }}
       >
         {/* Keyed by baby: switching (in Babies, at the foot) shows the other one's card, not a half-typed name. */}
-        <BabyCard key={current.id ?? 'first'} />
+        <BabyCard key={`card-${current.id ?? 'first'}`} />
         {weeks && <FirstWeeks weeks={weeks} />}
         <Section
           title="Growth"
