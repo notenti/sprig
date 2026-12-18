@@ -43,8 +43,10 @@ import {
   type EventKind,
   type FeedEntry,
   type PottyOutcome,
+  momentsCell,
   type Segment,
   type Side,
+  type SleepMoment,
 } from './schema';
 import { store } from './store';
 
@@ -79,6 +81,7 @@ export function blankEvent(kind: EventKind, at = Date.now()): EventEntry {
     headCM: null,
     place: null,
     sleepQuality: null,
+    moments: [],
     foods: '',
     solidsAmount: null,
     reaction: null,
@@ -251,6 +254,23 @@ export function setSleepDetail(id: string, detail: Partial<Pick<EventEntry, 'pla
   const e = entry(id);
   if (!e || e.kind !== 'sleep' || !Object.keys(detail).length) return;
   store.setPartialRow(entriesTable(), id, detail);
+}
+
+/**
+ * A sleep's moments, all of them: what happened while the baby slept (held, soothed, awake). The list is one cell, so
+ * the whole list is written.
+ */
+export function setMoments(id: string, moments: readonly SleepMoment[]) {
+  const e = entry(id);
+  if (!e || e.kind !== 'sleep') return;
+  store.setPartialRow(entriesTable(), id, { moments: momentsCell(moments) });
+}
+
+/** One more moment in a sleep. */
+export function addMoment(id: string, moment: SleepMoment) {
+  const e = entry(id);
+  if (!e || e.kind !== 'sleep') return;
+  setMoments(id, [...e.moments, moment]);
 }
 
 export const startTummyTime = (now = Date.now()) => startTimer('tummyTime', now);

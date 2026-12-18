@@ -44,7 +44,7 @@ const by = (e: Entry) => esc(e.loggedByName ?? '');
 
 /**
  * Oldest first within each type, like the Swift export. Running feeds are left out. Something else is type `other`
- * with its name in `activity`. Notes for whole days follow the entries as type `day_note`: start is the day's midnight,
+ * with its name in `activity`, and each moment of a sleep (held, soothed, awake) a `sleep_moment` row right after it. Notes for whole days follow the entries as type `day_note`: start is the day's midnight,
  * the note in the note column. Milestones ticked off come next,
  * as type `milestone` with the CDC's words in the note column and when it was seen as the start. Then the household's
  * freezer bags, as `freezer_bag` rows: start is when it was pumped, end when it left the freezer, and `bag` says where
@@ -165,7 +165,18 @@ export function toCSV(
         e.kind === 'other' ? esc(e.name) : '',
         e.zone ?? '',
       ),
-    );
+    ); // What happened during a sleep follows it, a row each: type `sleep_moment`, its times, and held, soothed or awake
+    // in `activity`.
+    for (const m of e.moments)
+      rows.push(
+        full(
+          ['sleep_moment', iso(m.start, zone), m.end !== null ? iso(m.end, zone) : ''],
+          by(e),
+          '',
+          m.what,
+          e.zone ?? '',
+        ),
+      );
   }
   for (const d of [...dayNotes].sort((a, b) => a.day.localeCompare(b.day))) {
     const [y, mo, da] = d.day.split('-').map(Number);

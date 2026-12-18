@@ -69,6 +69,11 @@ export const BABY_COLORS = ['lilac', 'rose', 'slate', 'sand'] as const;
 export const SLEEP_PLACES = ['crib', 'bassinet', 'bed', 'arms', 'carrier', 'stroller', 'car'] as const;
 /** How a sleep went: settled, fussy, or woke a lot. */
 export const SLEEP_QUALITIES = ['settled', 'fussy', 'wokeOften'] as const;
+/**
+ * Something that happened in the middle of a sleep: picked up and held, soothed back where the baby lay (a pat, a
+ * shush, a pacifier), or awake for a while. Part of the sleep: it doesn't change how long the sleep was.
+ */
+export const SLEEP_MOMENTS = ['held', 'soothed', 'awake'] as const;
 export const SOLIDS_AMOUNTS = ['taste', 'some', 'lots'] as const;
 export const SOLIDS_REACTIONS = ['liked', 'okay', 'disliked'] as const;
 export const POTTY_OUTCOMES = ['potty', 'accident'] as const;
@@ -77,6 +82,7 @@ export const MILK_BAG_OUTS = ['used', 'thrownOut'] as const;
 
 export type Kind = (typeof KINDS)[number];
 export type Side = (typeof SIDES)[number];
+export type SleepMomentKind = (typeof SLEEP_MOMENTS)[number];
 export type BabySex = (typeof BABY_SEXES)[number];
 export type BabyColor = (typeof BABY_COLORS)[number];
 
@@ -93,10 +99,12 @@ export const isEntryId = (id: string): id is EntryId => UUID.test(id);
 
 /** One turn on a side within a feed. `end` is absent while that side is running. */
 export type Segment = { side: Side; start: number; end?: number };
+/** A moment within a sleep (`SLEEP_MOMENTS`). `end` is absent for one that took no time worth timing. */
+export type SleepMoment = { what: SleepMomentKind; start: number; end?: number };
 
 type Choices = readonly [string | number, ...(string | number)[]];
-/** `segments` is a JSON string, `date` is yyyy-mm-dd, and a tuple is the list of allowed values. */
-type CellType = 'string' | 'number' | 'boolean' | 'segments' | 'date' | Choices;
+/** `segments` and `moments` are JSON strings, `date` is yyyy-mm-dd, and a tuple is the list of allowed values. */
+type CellType = 'string' | 'number' | 'boolean' | 'segments' | 'moments' | 'date' | Choices;
 type CellSpec = { readonly type: CellType; readonly optional: boolean };
 
 const required = <T extends CellType>(type: T) => ({ type, optional: false as const });
@@ -154,11 +162,15 @@ const KIND_CELLS = {
   },
   tummyTime: { durationSeconds: optional('number') },
   bath: {},
-  /** `durationSeconds` is absent or null while the baby is still asleep. */
+  /**
+   * `durationSeconds` is absent or null while the baby is still asleep. `moments` is what happened during it (held,
+   * soothed, awake), one cell so two phones' lists never half-merge, as a feed's segments.
+   */
   sleep: {
     durationSeconds: optional('number'),
     place: optional(SLEEP_PLACES),
     sleepQuality: optional(SLEEP_QUALITIES),
+    moments: optional('moments'),
   },
   /** `foods` as typed, comma-separated: "Avocado, banana". */
   solids: {
@@ -300,9 +312,11 @@ type TypeOf<T extends CellType> = T extends 'string' | 'date'
       ? boolean
       : T extends 'segments'
         ? Segment[]
-        : T extends Choices
-          ? T[number]
-          : never;
+        : T extends 'moments'
+          ? SleepMoment[]
+          : T extends Choices
+            ? T[number]
+            : never;
 type Fields<S extends Record<string, CellSpec>> = {
   [C in keyof S as S[C]['optional'] extends true ? never : C]: TypeOf<S[C]['type']>;
 } & {
@@ -388,6 +402,26 @@ function parseSegments(json: string): Segment[] | undefined {
   return segments;
 }
 
+function parseMoments(json: string): SleepMoment[] | undefined {
+  let list: unknown;
+  try {
+    list = JSON.parse(json);
+  } catch {
+    return undefined;
+  }
+  if (!Array.isArray(list)) return undefined;
+  const moments: SleepMoment[] = [];
+  for (const item of list) {
+    if (typeof item !== 'object' || item === null) return undefined;
+    const { what, start, end, ...extra }: Record<string, unknown> = item;
+    if (Object.keys(extra).length > 0 || !isOneOf(SLEEP_MOMENTS, what) || !isTime(start)) return undefined;
+    if (end === undefined) moments.push({ what, start });
+    else if (isTime(end) && end >= start) moments.push({ what, start, end });
+    else return undefined;
+  }
+  return moments;
+}
+
 /** Whether a present, non-null cell or value holds its type. Numbers are finite and never negative. */
 function isOfType(type: CellType, value: unknown): boolean {
   switch (type) {
@@ -399,6 +433,8 @@ function isOfType(type: CellType, value: unknown): boolean {
       return typeof value === 'boolean';
     case 'segments':
       return typeof value === 'string' && parseSegments(value) !== undefined;
+    case 'moments':
+      return typeof value === 'string' && parseMoments(value) !== undefined;
     case 'date':
       return typeof value === 'string' && isDate(value);
     default:
@@ -630,7 +666,12 @@ export function parseEntry(id: string, row: Readonly<Record<string, unknown>>): 
       return { ok: false, problem: `${cellId} is missing` };
     }
     if (!isOfType(spec.type, cell)) return { ok: false, problem: `${cellId} holds ${JSON.stringify(cell)}` };
-    entry[cellId] = typeof cell === 'string' && spec.type === 'segments' ? parseSegments(cell) : cell;
+    entry[cellId] =
+      typeof cell === 'string' && spec.type === 'segments'
+        ? parseSegments(cell)
+        : typeof cell === 'string' && spec.type === 'moments'
+          ? parseMoments(cell)
+          : cell;
   }
   // Every cell of this kind was checked against the spec the Entry type is derived from.
   return { ok: true, entry: entry as Entry };
@@ -644,7 +685,7 @@ export function parseEntry(id: string, row: Readonly<Record<string, unknown>>): 
  * refuses.
  */
 export function entryToRow(entry: Entry): EntryRow {
-  const fields: Readonly<Record<string, string | number | boolean | Segment[] | undefined>> = entry;
+  const fields: Readonly<Record<string, string | number | boolean | Segment[] | SleepMoment[] | undefined>> = entry;
   const row: EntryRow = { kind: entry.kind };
   for (const cellId of Object.keys(cellsOf(entry.kind))) {
     const value = fields[cellId];
@@ -664,7 +705,7 @@ function toSchema({ type, optional }: CellSpec, onEveryRow: boolean): SchemaCell
   // A kind's required cell is absent on other kinds' rows, so only the common cells are required table-wide.
   const presence = optional ? { allowNull: true } : onEveryRow ? { required: true } : {};
   if (typeof type !== 'string') return { enum: type, ...presence };
-  return { type: type === 'segments' || type === 'date' ? 'string' : type, ...presence };
+  return { type: type === 'segments' || type === 'moments' || type === 'date' ? 'string' : type, ...presence };
 }
 
 /** The schema of any baby's entries table (`entries`, `entries:<baby id>`). */

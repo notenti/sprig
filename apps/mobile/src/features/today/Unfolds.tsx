@@ -3,9 +3,9 @@
 import { useState } from 'react';
 import { View } from 'react-native';
 import { Press } from '../../ui/press';
-import { placeTitle, QUALITY_TITLES } from '../../data/describe';
+import { MOMENT_TITLES, placeTitle, QUALITY_TITLES } from '../../data/describe';
 import { time } from '../../data/format';
-import { SLEEP_PLACES, SLEEP_QUALITIES, type EventEntry } from '../../data/schema';
+import { SLEEP_MOMENTS, SLEEP_PLACES, SLEEP_QUALITIES, type EventEntry, type SleepMomentKind } from '../../data/schema';
 import * as Tracker from '../../data/tracker';
 import { Choices, TimeRuler } from '../../ui/components';
 import { haptic } from '../../ui/haptics';
@@ -121,6 +121,7 @@ export function TimerUnfold({
       />
       {sleep && (
         <>
+          <MomentPicker running={running} surface={surface} />
           <View style={{ gap: SPACE.near }}>
             <Line left="How it’s going" surface={surface} />
             <Choices
@@ -150,6 +151,89 @@ export function TimerUnfold({
             />
           </View>
         </>
+      )}
+    </View>
+  );
+}
+
+/** Where a moment's ruler starts: about how long each usually takes. */
+const MOMENT_MINUTES: Record<SleepMomentKind, number> = { held: 10, soothed: 5, awake: 15 };
+
+/**
+ * What happened while the baby slept, logged once it's over: pick Held, Soothed or Awake and the ruler says how long,
+ * ending now (it can't reach back past when the sleep began). One tap logs it into the sleep.
+ */
+function MomentPicker({ running, surface }: { running: EventEntry; surface: Surface }) {
+  const c = usePalette();
+  const [what, setWhat] = useState<SleepMomentKind | null>(null);
+  const [end, setEnd] = useState(() => Date.now());
+  const most = Math.max(1, Math.min(RULER_MINUTES, Math.floor((end - running.at) / MINUTE)));
+  const [minutes, setMinutes] = useState(10);
+  const back = Math.min(most, minutes);
+  const start = end - back * MINUTE;
+  const pick = (w: SleepMomentKind | null) => {
+    setWhat(w);
+    if (!w) return;
+    const now = Date.now();
+    setEnd(now);
+    setMinutes(MOMENT_MINUTES[w]);
+    haptic.select();
+  };
+  const look = surface.ink === c.paper ? { fill: c.paper, ink: surface.fill } : solid(c, surface.ink);
+  const title = what ? `Log ${MOMENT_TITLES[what].toLowerCase()} ${back} min` : '';
+  return (
+    <View style={{ gap: SPACE.near }}>
+      <Line left="While asleep" surface={surface} />
+      <Choices
+        surface={surface}
+        label="While asleep"
+        optional
+        value={what}
+        onChange={pick}
+        options={SLEEP_MOMENTS.map((m) => ({ value: m, title: MOMENT_TITLES[m] }))}
+      />
+      {what && (
+        <View style={{ gap: SPACE.near, marginTop: SPACE.near }}>
+          <View>
+            <Line
+              left={`${MOMENT_TITLES[what]} for`}
+              right={`${back} min · ${time(start)}–${time(end)}`}
+              surface={surface}
+            />
+            <TimeRuler
+              end={end}
+              back={back}
+              min={1}
+              max={most}
+              onChange={setMinutes}
+              label={`${MOMENT_TITLES[what]} for`}
+              surface={surface}
+            />
+          </View>
+          <Press
+            onPress={() => {
+              Tracker.addMoment(running.id, { what, start, end });
+              haptic.logged();
+              setWhat(null);
+            }}
+            accessibilityRole="button"
+            accessibilityLabel={title}
+            accessibilityHint={`Logs it in this sleep, from ${time(start)} to ${time(end)}`}
+            style={{
+              minHeight: 52,
+              borderRadius: 12,
+              backgroundColor: look.fill,
+              borderWidth: c.night ? 1.5 : 0,
+              borderColor: surface.ink,
+              alignItems: 'center',
+              justifyContent: 'center',
+            }}
+          >
+            <Text variant="body" weight={600} figures color={look.ink}>
+              {title}
+            </Text>
+          </Press>
+        </View>
       )}
     </View>
   );

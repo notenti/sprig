@@ -8,6 +8,8 @@ import {
   placeTitle,
   pottyWhat,
   QUALITY_TITLES,
+  MOMENT_TITLES,
+  momentSeconds,
   REACTION_TITLES,
   SOLIDS_AMOUNT_TITLES,
 } from '../../data/describe';
@@ -119,6 +121,11 @@ export function facts(e: Entry, now: number): Fact[] {
       out.push({
         label: eventIsRunning(e) ? 'How it’s going' : 'How it went',
         value: QUALITY_TITLES[e.sleepQuality],
+      });
+    for (const m of e.moments)
+      out.push({
+        label: `${MOMENT_TITLES[m.what]} · ${time(m.start)}`,
+        value: m.end === null ? '—' : duration(momentSeconds(m)),
       });
     return out;
   }

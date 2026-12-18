@@ -9,6 +9,8 @@ import {
   contentsTitle,
   KIND_TITLES,
   methodTitle,
+  MOMENT_TITLES,
+  momentSeconds,
   OUTCOME_TITLES,
   placeTitle,
   QUALITY_TITLES,
@@ -16,13 +18,14 @@ import {
   SOLIDS_AMOUNT_TITLES,
 } from '../../data/describe';
 import { duration, time, timeOnDay } from '../../data/format';
-import { entries, entry } from '../../data/log';
+import { entries, entry, useEntries } from '../../data/log';
 import { elapsed, eventIsRunning } from '../../data/model';
 import { lastEvent, otherKey, otherNames, recentFoods, recentMedicines, splitFoods } from '../../data/queries';
 import {
   BOTTLE_CONTENTS,
   isEventKind,
   POTTY_OUTCOMES,
+  SLEEP_MOMENTS,
   SLEEP_PLACES,
   SLEEP_QUALITIES,
   SOLIDS_AMOUNTS,
@@ -32,6 +35,8 @@ import {
   type EventEntry,
   type EventKind,
   type PottyOutcome,
+  type SleepMoment,
+  type SleepMomentKind,
   type SleepPlace,
   type SleepQuality,
   type SolidsAmount,
@@ -790,6 +795,8 @@ export function EventForm({
         </Section>
       )}
 
+      {kind === 'sleep' && existing && <SleepMoments id={existing.id} from={d.at} to={still ? now : end} />}
+
       {kind === 'sleep' && (
         <SleepDetails
           live={still}
@@ -1056,6 +1063,97 @@ function GiveNow({ medicines, now }: { medicines: Medicine[]; now: number }) {
           </View>
         );
       })}
+    </Section>
+  );
+}
+
+/** Where a moment added here starts: about how long each usually takes. */
+const MOMENT_MINUTES: Record<SleepMomentKind, number> = { held: 10, soothed: 5, awake: 15 };
+
+/**
+ * What happened during the sleep (held, soothed, awake), each with its times. Saved as it's changed, as Today's panel
+ * does, so a moment a partner logs meanwhile is kept. A new one goes at the end of the sleep; move it from there.
+ */
+function SleepMoments({ id, from, to }: { id: string; from: number; to: number }) {
+  const c = usePalette();
+  const log = useEntries();
+  const sleep = log.find((e) => e.id === id);
+  const moments = sleep && sleep.kind === 'sleep' ? sleep.moments : [];
+  const set = (next: SleepMoment[]) => Tracker.setMoments(id, next);
+  const change = (i: number, m: SleepMoment) => set(moments.map((x, j) => (j === i ? m : x)));
+  return (
+    <Section
+      header="While asleep"
+      footer={
+        <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: SPACE.near }}>
+          {SLEEP_MOMENTS.map((what) => (
+            <LineButton
+              key={what}
+              compact
+              onPress={() => {
+                const end = Math.max(from, to);
+                const start = Math.max(from, end - MOMENT_MINUTES[what] * MIN);
+                set([...moments, { what, start, end }]);
+                haptic.select();
+              }}
+              accessibilityHint="Adds it at the end of the sleep. Move it from there"
+            >
+              <ButtonLabel title={MOMENT_TITLES[what]} glyph="plus" />
+            </LineButton>
+          ))}
+        </View>
+      }
+    >
+      {moments.length === 0 ? (
+        <Row label="Nothing yet" last>
+          {null}
+        </Row>
+      ) : (
+        moments.map((m, i) => (
+          <Row
+            key={`${m.what}-${m.start}-${i}`}
+            label={MOMENT_TITLES[m.what]}
+            sub={m.end === null ? undefined : duration(momentSeconds(m))}
+            last={i === moments.length - 1}
+          >
+            <DateTimeField
+              timeOnly
+              value={m.start}
+              min={from}
+              max={m.end ?? to}
+              onChange={(start) => change(i, { ...m, start: Math.min(start, m.end ?? start) })}
+            />
+            {m.end !== null && (
+              <DateTimeField
+                timeOnly
+                value={m.end}
+                min={m.start}
+                max={Math.max(m.start, to)}
+                onChange={(end) => change(i, { ...m, end: Math.max(end, m.start) })}
+              />
+            )}
+            <Press
+              onPress={() => {
+                set(moments.filter((_, j) => j !== i));
+                haptic.undo();
+              }}
+              accessibilityRole="button"
+              accessibilityLabel={`Remove ${MOMENT_TITLES[m.what].toLowerCase()} at ${time(m.start)}`}
+              hitSlop={SPACE.near}
+              style={{
+                width: 32,
+                height: 32,
+                borderRadius: 16,
+                alignItems: 'center',
+                justifyContent: 'center',
+                backgroundColor: c.wash,
+              }}
+            >
+              <Icon name="close" text="footnote" color={c.secondary} />
+            </Press>
+          </Row>
+        ))
+      )}
     </Section>
   );
 }

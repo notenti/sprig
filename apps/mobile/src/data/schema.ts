@@ -46,6 +46,10 @@ export const SLEEP_PLACES = Shared.SLEEP_PLACES;
 export type SleepPlace = (typeof SLEEP_PLACES)[number];
 export const SLEEP_QUALITIES = Shared.SLEEP_QUALITIES;
 export type SleepQuality = (typeof SLEEP_QUALITIES)[number];
+export const SLEEP_MOMENTS = Shared.SLEEP_MOMENTS;
+export type SleepMomentKind = Shared.SleepMomentKind;
+/** Something that happened during a sleep: held, soothed or awake, from `start` to `end`. */
+export type SleepMoment = { what: SleepMomentKind; start: number; end: number | null };
 export const SOLIDS_AMOUNTS = Shared.SOLIDS_AMOUNTS;
 export type SolidsAmount = (typeof SOLIDS_AMOUNTS)[number];
 export const SOLIDS_REACTIONS = Shared.SOLIDS_REACTIONS;
@@ -108,6 +112,9 @@ export type EventEntry = Base & {
   wellVisit: boolean | null;
   place: SleepPlace | null;
   sleepQuality: SleepQuality | null;
+  /** A sleep's moments (held, soothed, awake), oldest first; empty for anything else. Written only by
+   * Tracker.setMoments. */
+  moments: SleepMoment[];
   foods: string;
   solidsAmount: SolidsAmount | null;
   reaction: SolidsReaction | null;
@@ -203,6 +210,11 @@ export function parseEntry(id: string, row: Row): Entry | null {
         wellVisit: typeof f.wellVisit === 'boolean' ? f.wellVisit : null,
         place: (f.place as SleepPlace | undefined) ?? null,
         sleepQuality: (f.sleepQuality as SleepQuality | undefined) ?? null,
+        moments: Array.isArray(f.moments)
+          ? (f.moments as Shared.SleepMoment[])
+              .map((m) => ({ what: m.what, start: m.start, end: orNull(m.end) }))
+              .sort((x, y) => x.start - y.start)
+          : [],
         foods: typeof f.foods === 'string' ? f.foods : '',
         solidsAmount: (f.solidsAmount as SolidsAmount | undefined) ?? null,
         reaction: (f.reaction as SolidsReaction | undefined) ?? null,
@@ -220,6 +232,14 @@ export function parseEntry(id: string, row: Row): Entry | null {
 }
 
 const orUndefined = <T>(v: T | null): T | undefined => (v === null ? undefined : v);
+
+/** A sleep's moments as the cell to store: JSON, oldest first, no `end` on one that has none. */
+export const momentsCell = (moments: readonly SleepMoment[]): string =>
+  JSON.stringify(
+    [...moments]
+      .sort((x, y) => x.start - y.start)
+      .map(({ what, start, end }) => (end == null ? { what, start } : { what, start, end })),
+  );
 
 /** An entry as the cells to store: shared's entryToRow, every cell of its kind, null when not set. */
 export function entryToRow(entry: Entry): Row {
@@ -254,7 +274,8 @@ export function entryToRow(entry: Entry): Row {
       break;
     default: {
       // Shared's entryToRow keeps only the cells of the entry's kind.
-      const { id, at, note, kind, name, dose, foods, pee, poop, ...rest } = entry;
+      // A sleep's moments are written only by Tracker.setMoments, so an edit never undoes a moment logged meanwhile.
+      const { id, at, note, kind, name, dose, foods, pee, poop, moments, ...rest } = entry;
       const fields = Object.fromEntries(Object.entries(rest).filter(([, v]) => v !== null));
       shared = { ...common, ...fields, kind, name, dose, foods, pee, poop } as Shared.Entry;
     }
@@ -263,6 +284,7 @@ export function entryToRow(entry: Entry): Row {
   // A feed's picked side is written only once it's picked: never as null, so writing a feed doesn't need a Worker
   // that knows the cell, and clearing it is never needed (a pick is replaced by the other side or by the next feed).
   if (entry.kind === 'feed' && row.nextSide === null) delete row.nextSide;
+  delete row.moments;
   return row;
 }
 

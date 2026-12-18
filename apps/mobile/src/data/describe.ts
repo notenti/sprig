@@ -21,6 +21,8 @@ import type {
   EventKind,
   FeedEntry,
   PottyOutcome,
+  SleepMoment,
+  SleepMomentKind,
   SleepPlace,
   SleepQuality,
   SolidsAmount,
@@ -52,6 +54,27 @@ export const QUALITY_TITLES: Record<SleepQuality, string> = {
   fussy: 'Fussy',
   wokeOften: 'Woke a lot',
 };
+export const MOMENT_TITLES: Record<SleepMomentKind, string> = {
+  held: 'Held',
+  soothed: 'Soothed',
+  awake: 'Awake',
+};
+/** How long a moment of a sleep took, in seconds: 0 for one with no end. */
+export const momentSeconds = (m: SleepMoment) => (m.end === null ? 0 : Math.max(0, (m.end - m.start) / 1000));
+/**
+ * A sleep's moments in a few words, one part per kind, in the order they first happened: "Held 10m", "Awake 2× 25m".
+ * Empty for none.
+ */
+export function momentParts(moments: readonly SleepMoment[]): string[] {
+  const kinds = [...new Set(moments.map((m) => m.what))];
+  return kinds.map((what) => {
+    const these = moments.filter((m) => m.what === what);
+    const seconds = these.reduce((sum, m) => sum + momentSeconds(m), 0);
+    const times = these.length > 1 ? ` ${these.length}×` : '';
+    return `${MOMENT_TITLES[what]}${times}${seconds >= 60 ? ` ${duration(seconds)}` : ''}`;
+  });
+}
+
 export const SOLIDS_AMOUNT_TITLES: Record<SolidsAmount, string> = {
   taste: 'A taste',
   some: 'Some',
@@ -144,6 +167,7 @@ export function eventDetail(e: EventEntry): string | null {
     case 'sleep':
       if (e.place) parts.push(placeTitle(e.place));
       if (e.sleepQuality) parts.push(QUALITY_TITLES[e.sleepQuality]);
+      parts.push(...momentParts(e.moments));
       break;
     case 'solids':
       if (e.solidsAmount) parts.push(SOLIDS_AMOUNT_TITLES[e.solidsAmount]);

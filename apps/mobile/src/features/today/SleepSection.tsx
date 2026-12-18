@@ -13,7 +13,7 @@ import { interpolateColor, useAnimatedStyle, useSharedValue } from 'react-native
 import { clock, duration, time } from '../../data/format';
 import { elapsed } from '../../data/model';
 import type { Entry, EventEntry } from '../../data/schema';
-import { sleepName, placeTitle } from '../../data/describe';
+import { momentParts, sleepName, placeTitle } from '../../data/describe';
 import { isNight, lastWake, nextNap, typicalDay, clockTime, isSleep, lastSleep } from '../../data/sleep';
 import * as Tracker from '../../data/tracker';
 import { ButtonLabel, LineButton, SectionHead, useNow } from '../../ui/components';
@@ -179,7 +179,13 @@ export function SleepSection(p: Props) {
                     {clock(elapsed(p.running, now))}
                   </Text>
                   <Text variant="footnote" numberOfLines={1}>
-                    {`Since ${time(p.running.at)}${p.running.place ? ` · ${placeTitle(p.running.place).toLowerCase()}` : ''}`}
+                    {[
+                      `Since ${time(p.running.at)}`,
+                      ...(p.running.place ? [placeTitle(p.running.place)] : []),
+                      ...momentParts(p.running.moments),
+                    ]
+                      .map((part, i) => (i ? part.toLowerCase() : part))
+                      .join(' · ')}
                   </Text>
                 </View>
               </Pressable>

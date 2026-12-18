@@ -34,8 +34,13 @@ The full tour of what Sprig does, screen by screen. The [README](../README.md) h
   the last week (25th to 75th percentile, once there are four), the usual bedtime, or when tonight's sleep began;
   with too little logged, the last sleep. Touch and hold it to unfold the time ruler and start it a few minutes back, as Feed's sides do. A running
   sleep lives in the section, as a running feed does: its clock in an outlined tile ("Since 9:58 AM · crib"), Woke up on
-  the heading where Feed has Done, and a tap or touch and hold on the clock unfolds (growing out of it, as Feed's halves do) when it began, How it's going and
-  Where. Just after it ends, the heading says how long ("Nap · 1h 12m") with **Keep sleeping** for 10 seconds. **Feed** holds both kinds of feeding: nursing, where each feed starts
+  the heading where Feed has Done, and a tap or touch and hold on the clock unfolds (growing out of it, as Feed's halves do) **While asleep**, when it began, How it's going and
+  Where. While asleep logs what happened in the middle of the sleep once it's over: **Held** (picked up, in arms),
+  **Soothed** (settled where the baby lay) or **Awake** (up for a while). Pick one and a ruler says how long, ending now
+  (10, 5 and 15 minutes to start with), and one tap logs it into the sleep; the clock's line then says so ("Since 8:58 PM ·
+  bassinet · held 10m"). Moments are part of the sleep and don't change how long it was. They show on its row in History
+  ("Held 10m, Awake 2× 25m"), each with its times when the sleep is opened, and in its editor under While asleep, where
+  one can be added (at the end of the sleep, then moved), retimed or removed; the CSV export has a `sleep_moment` row for each. Just after it ends, the heading says how long ("Nap · 1h 12m") with **Keep sleeping** for 10 seconds. **Feed** holds both kinds of feeding: nursing, where each feed starts
   on the side the last one finished on, or on the other side when the last feed used only one
   (a big Start button for that side, "Where you left off" or "Only left last time",
   and a smaller ▶ for the other, which asks before starting off-turn; each side keeps its place, Left

@@ -118,6 +118,10 @@ const FULL: Entry[] = [
     durationSeconds: 5400,
     place: 'crib',
     sleepQuality: 'wokeOften',
+    moments: [
+      { what: 'held', start: at + 600_000, end: at + 1_200_000 },
+      { what: 'soothed', start: at + 3_000_000 },
+    ],
   },
   {
     id: id(),
@@ -300,6 +304,14 @@ describe('what a phone may write', () => {
       ['nextSide', 'right'],
       ['nextSide', null],
       ['segments', JSON.stringify([{ side: 'left', start: at }])],
+      [
+        'moments',
+        JSON.stringify([
+          { what: 'held', start: at, end: at + 600_000 },
+          { what: 'awake', start: at },
+        ]),
+      ],
+      ['moments', null],
     ] as const) {
       expect(isValidCell(ENTRIES, rowId, cellId, cell), cellId).toBe(true);
     }
@@ -325,6 +337,9 @@ describe('what a phone may write', () => {
       [ENTRIES, rowId, 'segments', 'not json'],
       [ENTRIES, rowId, 'segments', JSON.stringify([{ side: 'left', start: at, extra: 1 }])],
       [ENTRIES, rowId, 'segments', JSON.stringify({ side: 'left', start: at })],
+      [ENTRIES, rowId, 'moments', JSON.stringify([{ what: 'fed', start: at }])],
+      [ENTRIES, rowId, 'moments', JSON.stringify([{ what: 'held', start: at, end: at - 1 }])],
+      [ENTRIES, rowId, 'moments', JSON.stringify([{ what: 'held', start: at, note: 'x' }])],
       ['entries:not-a-uuid', rowId, 'note', ''],
       [`entries:${rowId.toUpperCase()}`, rowId, 'note', ''],
       ['entriesx', rowId, 'note', ''],
