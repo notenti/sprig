@@ -1,7 +1,7 @@
 // Settings › Assistants: connect an AI assistant (Claude, or any MCP client) to the household. The parent adds Sprig's
 // address to the assistant; its sign-in page shows a code; they type it here, see what's asking, and allow it, with
 // Log entries on or off. Connected assistants are listed with Disconnect. An assistant acts as the parent who allowed
-// it: what it logs is theirs, and it can't edit or delete anyone's entries (only undo its own).
+// it: what it logs is theirs; it can fix an entry's times and amounts but never delete anyone's (only undo its own).
 import { useFocusEffect } from 'expo-router';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { MenuView } from '@react-native-menu/menu';
@@ -146,8 +146,8 @@ export default function Assistants() {
               <ButtonLabel title="Cancel" center />
             </LineButton>
             <Text variant="footnote" tone="secondary">
-              What it reads goes to the company behind the assistant. It can’t change or delete what anyone logged, only
-              undo its own entries.
+              What it reads goes to the company behind the assistant. It can fix a time or amount, but never delete what
+              anyone logged.
             </Text>
           </View>
         </Section>

@@ -1,6 +1,11 @@
 import {
+  DAY_NOTES,
+  dayNoteId,
   entryToRow,
   ENTRIES,
+  MEDICINES,
+  medicineToRow,
+  REMINDERS,
   parseEntry,
   type AssistantRequest,
   type AssistantsResponse,
@@ -414,6 +419,119 @@ describe('what an assistant logs', () => {
     });
   });
 
+  it('fixes anyone’s entry: its time and amounts, never who logged it or whether it exists', async () => {
+    const { a, b } = await household();
+    const phone = a.phone();
+    await phone.online();
+    const client = await mcp(await connect(b));
+    const now = Date.now();
+    const bottle: Entry = {
+      id: newId(),
+      kind: 'bottle',
+      at: now - 60 * MINUTE,
+      deleted: false,
+      note: '',
+      amountML: 90,
+    };
+    const feed: Entry = {
+      id: newId(),
+      kind: 'feed',
+      at: now - 120 * MINUTE,
+      deleted: false,
+      note: '',
+      segments: [
+        { side: 'left', start: now - 120 * MINUTE, end: now - 110 * MINUTE },
+        { side: 'right', start: now - 110 * MINUTE, end: now - 100 * MINUTE },
+      ],
+      endAt: now - 100 * MINUTE,
+    };
+    phone.save(bottle);
+    phone.save(feed);
+    phone.store.setCell(ENTRIES, bottle.id, 'loggedBy', a.user);
+    await until(async () => expect((await tool(client, 'list_entries')).value.count).toBe(2));
+
+    const fixed = await tool(client, 'edit_entry', { id: bottle.id, amountML: 120 });
+    expect(fixed.error, fixed.text).toBe(false);
+    await until(() => expect(phone.row(bottle.id)).toMatchObject({ amountML: 120, loggedBy: a.user, deleted: false }));
+
+    // A feed moves whole; minutes rebuild its sides in the same order.
+    const later = new Date(now - 90 * MINUTE).toISOString();
+    expect((await tool(client, 'edit_entry', { id: feed.id, time: later })).error).toBe(false);
+    await until(() => expect(phone.row(feed.id).endAt).toBe(now - 70 * MINUTE));
+    expect((await tool(client, 'edit_entry', { id: feed.id, leftMinutes: 5 })).error).toBe(false);
+    await until(() => expect(phone.row(feed.id).endAt).toBe(now - 75 * MINUTE));
+
+    for (const wrong of [
+      { id: feed.id, amountML: 100 },
+      { id: bottle.id, temperatureC: 38 },
+      { id: bottle.id, time: new Date(now + 60 * MINUTE).toISOString() },
+      { id: bottle.id },
+      { id: newId() },
+    ])
+      expect((await tool(client, 'edit_entry', wrong)).error, JSON.stringify(wrong)).toBe(true);
+    await phone.offline();
+  });
+
+  it('gives a saved medicine with its dose, and holds a dose sooner than the wait the parents set', async () => {
+    const { a, b } = await household();
+    const phone = a.phone();
+    await phone.online();
+    const client = await mcp(await connect(b));
+    const now = Date.now();
+    const id = newId();
+    phone.store.setPartialRow(
+      MEDICINES,
+      id,
+      medicineToRow({ id, name: 'Tylenol', dose: '2.5 mL', gapHours: 4, createdAt: now - 86_400_000, deleted: false }),
+    );
+    await until(async () => expect((await tool(client, 'list_medicines')).value.medicines).toHaveLength(1));
+
+    const given = await tool(client, 'give_medicine', {
+      name: 'tylenol',
+      time: new Date(now - 60 * MINUTE).toISOString(),
+    });
+    expect(given.error, given.text).toBe(false);
+    expect(given.value.logged).toMatchObject({ kind: 'medicine', name: 'Tylenol', dose: '2.5 mL' });
+    expect(given.value.medicine).toMatchObject({ allowedNow: false, minHoursBetweenDoses: 4 });
+
+    const early = await tool(client, 'give_medicine', { name: 'Tylenol' });
+    expect(early.error).toBe(true);
+    expect(early.text).toContain('4 hours');
+    expect((await tool(client, 'give_medicine', { name: 'Tylenol', early: true })).error).toBe(false);
+    expect((await tool(client, 'give_medicine', { name: 'Motrin' })).error).toBe(true);
+    const list = (await tool(client, 'list_medicines')).value.medicines[0];
+    expect(list).toMatchObject({ name: 'Tylenol', given: 'as needed', dosesLast24h: 2, allowedNow: false });
+    await phone.offline();
+  });
+
+  it('sets reminders for every phone and notes for a day', async () => {
+    const { a, b } = await household();
+    const phone = a.phone();
+    await phone.online();
+    const client = await mcp(await connect(b));
+    const at = new Date(Date.now() + 3 * 60 * MINUTE).toISOString();
+    const added = await tool(client, 'add_reminder', { title: 'Vitamin D', time: at, timeZone: 'UTC' });
+    expect(added.error, added.text).toBe(false);
+    await until(() =>
+      expect(phone.store.getRow(REMINDERS, added.value.reminder.id)).toMatchObject({ title: 'Vitamin D' }),
+    );
+    expect((await tool(client, 'list_reminders')).value.reminders).toHaveLength(1);
+    expect(
+      (await tool(client, 'add_reminder', { title: 'Late', time: new Date(Date.now() - MINUTE).toISOString() })).error,
+    ).toBe(true);
+
+    const today = new Date().toISOString().slice(0, 10);
+    expect((await tool(client, 'set_day_note', { text: 'First laugh', timeZone: 'UTC' })).error).toBe(false);
+    const both = await tool(client, 'set_day_note', { text: 'Grandma visited', timeZone: 'UTC' });
+    expect(both.value).toMatchObject({ before: 'First laugh', note: 'First laugh\nGrandma visited' });
+    await until(() => expect(phone.store.getRow(DAY_NOTES, dayNoteId(null, today))).toMatchObject({ day: today }));
+    const summary = await tool(client, 'get_summary', { from: today, timeZone: 'UTC' });
+    expect(summary.value.days[0].dayNote).toBe('First laugh\nGrandma visited');
+    const tomorrow = new Date(Date.now() + 86_400_000).toISOString().slice(0, 10);
+    expect((await tool(client, 'set_day_note', { text: 'x', day: tomorrow, timeZone: 'UTC' })).error).toBe(true);
+    await phone.offline();
+  });
+
   it('can only read when the parent turned Log entries off', async () => {
     const { a } = await household();
     const client = await mcp(await connect(a, ['sprig:read']));
@@ -421,6 +539,13 @@ describe('what an assistant logs', () => {
     const refused = await tool(client, 'log_entry', { kind: 'bath' });
     expect(refused.error).toBe(true);
     expect(refused.text).toContain('can only read');
+    for (const [name, args] of [
+      ['edit_entry', { id: newId(), note: 'x' }],
+      ['give_medicine', { name: 'Tylenol' }],
+      ['add_reminder', { title: 'x', time: new Date(Date.now() + 3_600_000).toISOString() }],
+      ['set_day_note', { text: 'x' }],
+    ] as const)
+      expect((await tool(client, name, args)).text).toContain('can only read');
   });
 });
 

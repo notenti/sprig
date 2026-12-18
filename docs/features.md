@@ -442,9 +442,14 @@ The full tour of what Sprig does, screen by screen. The [README](../README.md) h
   long ago, the next nursing side, the last diaper and sleep, the baby's age), `list_entries` (by time and kind),
   `get_summary` (totals per day on the household's clock, with days with nothing logged marked, not counted as zero),
   `log_entry` (any kind; something logged now ends a running sleep, as a tap on Today does), `start_timer` and
-  `stop_timer` (nursing on a side, switching sides, and sleep, like Today's buttons) and `undo_entry` (only what that
-  assistant logged, in the last 48 hours). It can't edit or delete anyone's entries, change settings, invite people or
-  make caregiver links. Times go out in the zone of the household's latest entry unless the assistant names one;
+  `stop_timer` (nursing on a side, switching sides, and sleep, like Today's buttons), `edit_entry` (anyone's entry:
+  its time, duration, amounts, a medicine's dose or the note; never its kind, who logged it, or whether it exists),
+  `list_medicines` and `give_medicine` (the baby's saved medicines: dose, last dose, the next allowed by the gap the
+  parents set or the times it's due; a dose sooner than the gap is refused unless the parent says it was really given),
+  `list_reminders` and `add_reminder` (the household's one-off reminders, which every phone shows), `set_day_note`
+  (adds to or replaces a day's note; `get_summary` shows them) and `undo_entry` (only what that assistant logged, in
+  the last 48 hours). It can't delete anyone's entries, change settings or medicines, invite people or make caregiver
+  links. Times go out in the zone of the household's latest entry unless the assistant names one;
   amounts in metric, with the unit in the name.
 - **Widgets**. iPhone: "Since last feed" (small, medium with buttons, and the Lock Screen sizes; the rectangular
   Lock Screen one adds the time since the last pump when there was one in the last day) and
