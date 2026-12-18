@@ -9,6 +9,8 @@ import {
   contentsTitle,
   KIND_TITLES,
   methodTitle,
+  HELP_TITLES,
+  resettleSeconds,
   OUTCOME_TITLES,
   placeTitle,
   QUALITY_TITLES,
@@ -16,13 +18,14 @@ import {
   SOLIDS_AMOUNT_TITLES,
 } from '../../data/describe';
 import { duration, time, timeOnDay } from '../../data/format';
-import { entries, entry } from '../../data/log';
+import { entries, entry, useEntries } from '../../data/log';
 import { elapsed, eventIsRunning } from '../../data/model';
 import { lastEvent, otherKey, otherNames, recentFoods, recentMedicines, splitFoods } from '../../data/queries';
 import {
   BOTTLE_CONTENTS,
   isEventKind,
   POTTY_OUTCOMES,
+  SLEEP_HELPS,
   SLEEP_PLACES,
   SLEEP_QUALITIES,
   SOLIDS_AMOUNTS,
@@ -32,6 +35,7 @@ import {
   type EventEntry,
   type EventKind,
   type PottyOutcome,
+  type SleepResettle,
   type SleepPlace,
   type SleepQuality,
   type SolidsAmount,
@@ -73,7 +77,7 @@ import {
   TextField,
   Toggle,
 } from './Form';
-import { ButtonLabel, Choices, Hairline, LineButton, Segmented, useNow } from '../../ui/components';
+import { ButtonLabel, Choices, Hairline, LineButton, ManyChoices, Segmented, useNow } from '../../ui/components';
 import { haptic } from '../../ui/haptics';
 import { Icon, solid, switchColors, Text, usePalette, SPACE } from '../../ui/theme';
 
@@ -790,6 +794,8 @@ export function EventForm({
         </Section>
       )}
 
+      {kind === 'sleep' && existing && <Resettles id={existing.id} from={d.at} to={still ? now : end} />}
+
       {kind === 'sleep' && (
         <SleepDetails
           live={still}
@@ -1056,6 +1062,99 @@ function GiveNow({ medicines, now }: { medicines: Medicine[]; now: number }) {
           </View>
         );
       })}
+    </Section>
+  );
+}
+
+/**
+ * Each time the baby stirred during the sleep and was settled back down: its times and what helped. Saved as it's
+ * changed, as Today's panel does, so one a partner logs meanwhile is kept. A new one is the sleep's last 10 minutes;
+ * move it from there.
+ */
+function Resettles({ id, from, to }: { id: string; from: number; to: number }) {
+  const c = usePalette();
+  const log = useEntries();
+  const sleep = log.find((e) => e.id === id);
+  const resettles = sleep && sleep.kind === 'sleep' ? sleep.resettles : [];
+  const set = (next: SleepResettle[]) => Tracker.setResettles(id, next);
+  const change = (i: number, r: SleepResettle) => set(resettles.map((x, j) => (j === i ? r : x)));
+  return (
+    <Section
+      header="During this sleep"
+      footer={
+        <LineButton
+          compact
+          style={{ alignSelf: 'flex-start' }}
+          onPress={() => {
+            const end = Math.max(from, to);
+            set([...resettles, { start: Math.max(from, end - 10 * MIN), end, helped: [] }]);
+            haptic.select();
+          }}
+          accessibilityHint="Adds the sleep's last 10 minutes. Move it from there"
+        >
+          <ButtonLabel title="Resettled" glyph="plus" />
+        </LineButton>
+      }
+    >
+      {resettles.length === 0 ? (
+        <Row label="Nothing yet" last>
+          {null}
+        </Row>
+      ) : (
+        resettles.map((r, i) => (
+          <View key={`${r.start}-${i}`}>
+            <Row label="Resettled" sub={r.end === null ? undefined : duration(resettleSeconds(r))} last>
+              <DateTimeField
+                timeOnly
+                value={r.start}
+                min={from}
+                max={r.end ?? to}
+                onChange={(start) => change(i, { ...r, start: Math.min(start, r.end ?? start) })}
+              />
+              {r.end !== null && (
+                <DateTimeField
+                  timeOnly
+                  value={r.end}
+                  min={r.start}
+                  max={Math.max(r.start, to)}
+                  onChange={(end) => change(i, { ...r, end: Math.max(end, r.start) })}
+                />
+              )}
+              <Press
+                onPress={() => {
+                  set(resettles.filter((_, j) => j !== i));
+                  haptic.undo();
+                }}
+                accessibilityRole="button"
+                accessibilityLabel={`Remove the resettle at ${time(r.start)}`}
+                hitSlop={SPACE.near}
+                style={{
+                  width: 32,
+                  height: 32,
+                  borderRadius: 16,
+                  alignItems: 'center',
+                  justifyContent: 'center',
+                  backgroundColor: c.wash,
+                }}
+              >
+                <Icon name="close" text="footnote" color={c.secondary} />
+              </Press>
+            </Row>
+            <View style={{ paddingBottom: SPACE.inset }}>
+              <ManyChoices
+                label="What helped"
+                value={r.helped}
+                onChange={(helped) => {
+                  change(i, { ...r, helped });
+                  haptic.select();
+                }}
+                options={SLEEP_HELPS.map((h) => ({ value: h, title: HELP_TITLES[h] }))}
+              />
+            </View>
+            {i < resettles.length - 1 && <Hairline />}
+          </View>
+        ))
+      )}
     </Section>
   );
 }

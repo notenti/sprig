@@ -21,6 +21,8 @@ import type {
   EventKind,
   FeedEntry,
   PottyOutcome,
+  SleepHelp,
+  SleepResettle,
   SleepPlace,
   SleepQuality,
   SolidsAmount,
@@ -52,6 +54,28 @@ export const QUALITY_TITLES: Record<SleepQuality, string> = {
   fussy: 'Fussy',
   wokeOften: 'Woke a lot',
 };
+export const HELP_TITLES: Record<SleepHelp, string> = {
+  held: 'Held',
+  rocked: 'Rocked',
+  patted: 'Pat or shush',
+  pacifier: 'Pacifier',
+  fed: 'Fed',
+  moved: 'Moved',
+  onOwn: 'On own',
+};
+/** How long a resettle took, in seconds: 0 for one that wasn't timed. */
+export const resettleSeconds = (r: SleepResettle) => (r.end === null ? 0 : Math.max(0, (r.end - r.start) / 1000));
+/** What helped, in a few words: "Held, pat or shush". Empty when not said. */
+export const helpedLine = (r: SleepResettle) =>
+  capitalize(r.helped.map((h, i) => (i ? HELP_TITLES[h].toLowerCase() : HELP_TITLES[h])).join(', '));
+/** A sleep's resettles in a few words: "Resettled 10m", "Resettled 3×", "" for none. */
+export function resettlesLine(resettles: readonly SleepResettle[]): string {
+  if (!resettles.length) return '';
+  if (resettles.length > 1) return `Resettled ${resettles.length}×`;
+  const seconds = resettleSeconds(resettles[0]);
+  return seconds >= 60 ? `Resettled ${duration(seconds)}` : 'Resettled';
+}
+
 export const SOLIDS_AMOUNT_TITLES: Record<SolidsAmount, string> = {
   taste: 'A taste',
   some: 'Some',
@@ -144,6 +168,7 @@ export function eventDetail(e: EventEntry): string | null {
     case 'sleep':
       if (e.place) parts.push(placeTitle(e.place));
       if (e.sleepQuality) parts.push(QUALITY_TITLES[e.sleepQuality]);
+      if (e.resettles.length) parts.push(resettlesLine(e.resettles));
       break;
     case 'solids':
       if (e.solidsAmount) parts.push(SOLIDS_AMOUNT_TITLES[e.solidsAmount]);

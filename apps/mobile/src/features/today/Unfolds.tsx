@@ -3,11 +3,11 @@
 import { useState } from 'react';
 import { View } from 'react-native';
 import { Press } from '../../ui/press';
-import { placeTitle, QUALITY_TITLES } from '../../data/describe';
+import { HELP_TITLES, placeTitle, QUALITY_TITLES } from '../../data/describe';
 import { time } from '../../data/format';
-import { SLEEP_PLACES, SLEEP_QUALITIES, type EventEntry } from '../../data/schema';
+import { SLEEP_HELPS, SLEEP_PLACES, SLEEP_QUALITIES, type EventEntry, type SleepHelp } from '../../data/schema';
 import * as Tracker from '../../data/tracker';
-import { Choices, TimeRuler } from '../../ui/components';
+import { Choices, ManyChoices, TimeRuler } from '../../ui/components';
 import { haptic } from '../../ui/haptics';
 import { solid, Text, usePalette, SPACE } from '../../ui/theme';
 import type { Surface } from '../../ui/unfold';
@@ -121,6 +121,7 @@ export function TimerUnfold({
       />
       {sleep && (
         <>
+          <ResettlePicker running={running} surface={surface} />
           <View style={{ gap: SPACE.near }}>
             <Line left="How it’s going" surface={surface} />
             <Choices
@@ -150,6 +151,91 @@ export function TimerUnfold({
             />
           </View>
         </>
+      )}
+    </View>
+  );
+}
+
+/** Where the Took ruler starts. */
+const RESETTLE_MINUTES = 10;
+
+/**
+ * During this sleep: the baby stirred and was settled back down, logged once they're down again. Tap Resettled, pick
+ * what helped (any of them) and how long it took, ending now (it can't reach back past when the sleep began); one tap
+ * logs it into the sleep.
+ */
+function ResettlePicker({ running, surface }: { running: EventEntry; surface: Surface }) {
+  const c = usePalette();
+  const [open, setOpen] = useState(false);
+  const [helped, setHelped] = useState<SleepHelp[]>([]);
+  const [end, setEnd] = useState(() => Date.now());
+  const most = Math.max(1, Math.min(RULER_MINUTES, Math.floor((end - running.at) / MINUTE)));
+  const [minutes, setMinutes] = useState(RESETTLE_MINUTES);
+  const back = Math.min(most, minutes);
+  const start = end - back * MINUTE;
+  const look = surface.ink === c.paper ? { fill: c.paper, ink: surface.fill } : solid(c, surface.ink);
+  const title = `Log resettled ${back} min`;
+  return (
+    <View style={{ gap: SPACE.near }}>
+      <Line left="During this sleep" surface={surface} />
+      <Choices
+        surface={surface}
+        label="During this sleep"
+        optional
+        value={open ? 'resettled' : null}
+        onChange={(v) => {
+          setOpen(v !== null);
+          if (v === null) return;
+          setEnd(Date.now());
+          setMinutes(RESETTLE_MINUTES);
+          setHelped([]);
+          haptic.select();
+        }}
+        options={[{ value: 'resettled', title: 'Resettled' }]}
+      />
+      {open && (
+        <View style={{ gap: SPACE.inset, marginTop: SPACE.near }}>
+          <View style={{ gap: SPACE.near }}>
+            <Line left="What helped" surface={surface} />
+            <ManyChoices
+              surface={surface}
+              label="What helped"
+              value={helped}
+              onChange={(h) => {
+                setHelped(h);
+                haptic.select();
+              }}
+              options={SLEEP_HELPS.map((h) => ({ value: h, title: HELP_TITLES[h] }))}
+            />
+          </View>
+          <View>
+            <Line left="Took" right={`${back} min · ${time(start)}–${time(end)}`} surface={surface} />
+            <TimeRuler end={end} back={back} min={1} max={most} onChange={setMinutes} label="Took" surface={surface} />
+          </View>
+          <Press
+            onPress={() => {
+              Tracker.addResettle(running.id, { start, end, helped });
+              haptic.logged();
+              setOpen(false);
+            }}
+            accessibilityRole="button"
+            accessibilityLabel={title}
+            accessibilityHint={`Logs it in this sleep, from ${time(start)} to ${time(end)}`}
+            style={{
+              minHeight: 52,
+              borderRadius: 12,
+              backgroundColor: look.fill,
+              borderWidth: c.night ? 1.5 : 0,
+              borderColor: surface.ink,
+              alignItems: 'center',
+              justifyContent: 'center',
+            }}
+          >
+            <Text variant="body" weight={600} figures color={look.ink}>
+              {title}
+            </Text>
+          </Press>
+        </View>
       )}
     </View>
   );

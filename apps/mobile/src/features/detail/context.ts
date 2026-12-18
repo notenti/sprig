@@ -8,6 +8,8 @@ import {
   placeTitle,
   pottyWhat,
   QUALITY_TITLES,
+  helpedLine,
+  resettleSeconds,
   REACTION_TITLES,
   SOLIDS_AMOUNT_TITLES,
 } from '../../data/describe';
@@ -119,6 +121,11 @@ export function facts(e: Entry, now: number): Fact[] {
       out.push({
         label: eventIsRunning(e) ? 'How it’s going' : 'How it went',
         value: QUALITY_TITLES[e.sleepQuality],
+      });
+    for (const r of e.resettles)
+      out.push({
+        label: `Resettled · ${time(r.start)}`,
+        value: [helpedLine(r), r.end === null ? '' : duration(resettleSeconds(r))].filter(Boolean).join(' · '),
       });
     return out;
   }
