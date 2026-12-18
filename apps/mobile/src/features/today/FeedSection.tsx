@@ -28,7 +28,7 @@ import { BELT_GAP, type BeltSpec, beltWidths, Moving, useBelt } from '../../ui/b
 import { ButtonLabel, LineButton, SectionHead, useNow } from '../../ui/components';
 import { CountdownRing } from '../../ui/countdown';
 import { haptic } from '../../ui/haptics';
-import { tint } from '../../ui/palette';
+import { over, tint } from '../../ui/palette';
 import {
   Icon,
   sideColor,
@@ -71,9 +71,19 @@ export function FeedSection(p: Props) {
     dueAt: p.dueAt,
     now,
   });
-  // The feed just finished here with Done: for a few seconds Done's place holds the side up next, to swap.
+  // The feed just finished here with Done: for a few seconds the row stays, its Done tile turned to Keep feeding.
   const [picking, setPicking] = useState<string | null>(null);
   if (picking && (p.feed || p.lastFeed?.id !== picking)) setPicking(null);
+  const keepLeft = useSharedValue(1);
+  const reduce = useReduceMotion();
+  useEffect(() => {
+    if (!picking) return;
+    keepLeft.set(1);
+    if (!reduce) keepLeft.set(withTiming(0, { duration: KEEP_MS, easing: Easing.linear }));
+    const t = setTimeout(() => setPicking(null), KEEP_MS);
+    return () => clearTimeout(t);
+    // oxlint-disable-next-line react/exhaustive-deps
+  }, [picking]);
   if (!p.feed && p.runningBottle) {
     const bottle = p.runningBottle;
     const discardBottle = () =>
@@ -99,7 +109,7 @@ export function FeedSection(p: Props) {
       </View>
     );
   }
-  // How long since the last feed, and when and what it was (while one runs, Done takes the figure's place).
+  // How long since the last feed, and when and what it was; while one runs, how long it has gone so far.
   const discard = () =>
     Alert.alert('Discard this feed?', undefined, [
       {
@@ -118,28 +128,28 @@ export function FeedSection(p: Props) {
         since={tip.line ? undefined : since.since}
         saved={p.lastFeed?.id ?? null}
         inline
-      >
-        {p.feed && (
-          <RunningActions
-            onDone={() => {
-              const id = p.feed?.id ?? null;
-              Tracker.finish();
-              haptic.logged();
-              setPicking(id);
-            }}
-            doneHint={`Saves the feed, started ${time(p.feed.at)}`}
-            onDiscard={discard}
-            discardLabel="Discard feed"
-          />
-        )}
-        {!p.feed && picking && p.lastFeed && <KeepFeeding feed={p.lastFeed} onGone={() => setPicking(null)} />}
-      </SectionHead>
-      <FeedBlock feed={p.feed} lastFeed={p.lastFeed} lastBottle={p.lastBottle} feeding={p.feeding} onHeld={tip.hide} />
+      />
+      <FeedBlock
+        feed={p.feed}
+        lastFeed={p.lastFeed}
+        lastBottle={p.lastBottle}
+        feeding={p.feeding}
+        onHeld={tip.hide}
+        onDone={() => {
+          const id = p.feed?.id ?? null;
+          Tracker.finish();
+          haptic.logged();
+          setPicking(id);
+        }}
+        onDiscard={discard}
+        keep={!p.feed && picking !== null && p.lastFeed?.id === picking ? p.lastFeed : null}
+        keepLeft={keepLeft}
+      />
     </View>
   );
 }
 
-/** Done and Discard, on the Feed heading's row while a feed (nursing or a bottle) is running. */
+/** Done and Discard, on the Feed heading's row while a bottle is timed (nursing has Done in its row). */
 function RunningActions(p: { onDone: () => void; doneHint: string; onDiscard: () => void; discardLabel: string }) {
   const c = usePalette();
   return (
@@ -163,41 +173,8 @@ function RunningActions(p: { onDone: () => void; doneHint: string; onDiscard: ()
   );
 }
 
-/** How long Keep feeding stays on the Feed heading after Done. */
+/** How long the row stays after Done, its Done tile turned to Keep feeding. */
 const KEEP_MS = 8000;
-
-/**
- * After Done, in Done's place: Keep feeding, for a Done tapped by mistake. It takes the Done back and the feed runs
- * again on the side that was running; a small ring unwinds and it goes after a few seconds.
- */
-function KeepFeeding({ feed, onGone }: { feed: FeedEntry; onGone: () => void }) {
-  const c = usePalette();
-  const reduce = useReduceMotion();
-  const left = useSharedValue(1);
-  useEffect(() => {
-    left.set(1);
-    if (!reduce) left.set(withTiming(0, { duration: KEEP_MS, easing: Easing.linear }));
-    const t = setTimeout(onGone, KEEP_MS);
-    return () => clearTimeout(t);
-    // oxlint-disable-next-line react/exhaustive-deps
-  }, []);
-  return (
-    <LineButton
-      style={{ height: 44, paddingVertical: 0, paddingHorizontal: SPACE.group, borderRadius: 10 }}
-      onPress={() => {
-        Tracker.keepFeeding(feed.id);
-        haptic.undo();
-      }}
-      accessibilityLabel="Keep feeding"
-      accessibilityHint="Done was a mistake: the feed keeps going"
-    >
-      <View style={{ flexDirection: 'row', alignItems: 'center', gap: SPACE.part }}>
-        {!reduce && <CountdownRing left={left} ink={c.ink} track={c.hairline} />}
-        <ButtonLabel title="Keep feeding" />
-      </View>
-    </LineButton>
-  );
-}
 
 function start(side: Side) {
   Tracker.tap(side);
@@ -221,7 +198,9 @@ type FeedTile =
   | { key: string; kind: 'other'; side: Side }
   | { key: string; kind: 'bottle'; big?: boolean; line?: string }
   | { key: string; kind: 'nurse'; side: Side }
-  | { key: string; kind: 'side'; side: Side; running: boolean; seconds: number };
+  | { key: string; kind: 'side'; side: Side; running: boolean; seconds: number }
+  /** The third tile while nursing, as on the Lock Screen: Done, then for a few seconds after it Keep feeding. */
+  | { key: string; kind: 'done'; kept: boolean; left?: SharedValue<number> };
 
 const heightOf = (_m: Mode) => TILE_H;
 
@@ -241,15 +220,18 @@ function idleTiles(next: Side, line: string, feeding: Feeding, bottleLine: strin
   );
   return feeding === 'nursing' ? sides : [...sides, { key: 'bottle', kind: 'bottle' }];
 }
-const activeTiles = (feed: FeedEntry, now: number): FeedTile[] => {
+const activeTiles = (feed: FeedEntry, now: number, kept = false, left?: SharedValue<number>): FeedTile[] => {
   const running = runningSide(feed);
-  return SIDES.map((s) => ({
-    key: `side-${s}`,
-    kind: 'side',
-    side: s,
-    running: running === s,
-    seconds: sideSeconds(feed, s, now),
-  }));
+  return [
+    ...SIDES.map((s): FeedTile => ({
+      key: `side-${s}`,
+      kind: 'side',
+      side: s,
+      running: running === s,
+      seconds: sideSeconds(feed, s, now),
+    })),
+    { key: 'done', kind: 'done', kept, left },
+  ];
 };
 const weightOf = (t: FeedTile) => (t.kind === 'start' || (t.kind === 'bottle' && t.big) ? 2.2 : 1);
 
@@ -261,17 +243,26 @@ function FeedBlock({
   lastBottle,
   feeding,
   onHeld,
+  onDone,
+  onDiscard,
+  keep,
+  keepLeft,
 }: {
   feed: FeedEntry | undefined;
   lastFeed: FeedEntry | undefined;
   lastBottle: EventEntry | undefined;
   feeding: Feeding;
   onHeld: () => void;
+  onDone: () => void;
+  onDiscard: () => void;
+  /** The feed just finished here: for a few seconds the row stays, with Keep feeding where Done was. */
+  keep: FeedEntry | null;
+  keepLeft: SharedValue<number>;
 }) {
   const c = usePalette();
   const reduce = useReduceMotion();
   const now = useNow(1000);
-  const mode: Mode = feed ? 'active' : 'idle';
+  const mode: Mode = feed || keep ? 'active' : 'idle';
   // Under the big Bottle: what the last one was, which its sheet starts from.
   const bottleLine = lastBottleLine(lastBottle);
   // The idle row, held while a feed runs: the block leaves from it and comes back to it.
@@ -307,16 +298,27 @@ function FeedBlock({
   const [move, setMove] = useState<Move | null>(null);
   const { layout, heightStyle, run } = useBelt(!!move);
   // The feed on the tiles, kept so they can still show it while they go out after Done or Discard.
-  const [held, setHeld] = useState<{ feed: FeedEntry; now: number } | null>(feed ? { feed, now } : null);
-  if (feed && (held?.feed !== feed || held.now !== now)) setHeld({ feed, now });
+  const showing = feed ?? keep ?? undefined;
+  const kept = !feed && !!keep;
+  const [held, setHeld] = useState<{ feed: FeedEntry; now: number; kept: boolean } | null>(
+    showing ? { feed: showing, now, kept } : null,
+  );
+  if (showing && (held?.feed !== showing || held.now !== now || held.kept !== kept))
+    setHeld({ feed: showing, now, kept });
 
   // Nothing to move yet, or Reduce Motion: the block just changes.
   if (mode !== shown && !move && (reduce || !width)) setShown(mode);
 
   useEffect(() => {
     if (mode === shown || move || reduce || !width || !held) return;
-    const from = shown === 'idle' ? idleTiles(next, line, feeding, bottleLine) : activeTiles(held.feed, held.now);
-    const into = mode === 'idle' ? idleTiles(next, line, feeding, bottleLine) : activeTiles(held.feed, held.now);
+    const from =
+      shown === 'idle'
+        ? idleTiles(next, line, feeding, bottleLine)
+        : activeTiles(held.feed, held.now, held.kept, keepLeft);
+    const into =
+      mode === 'idle'
+        ? idleTiles(next, line, feeding, bottleLine)
+        : activeTiles(held.feed, held.now, held.kept, keepLeft);
     const wFrom = beltWidths(from.map(weightOf), width);
     const wTo = beltWidths(into.map(weightOf), width);
     const leaving = from.map((t, i) => ({
@@ -372,11 +374,11 @@ function FeedBlock({
   };
 
   // At rest, the row the block is showing; until the belt picks up a change, that's still the row before it.
-  const shownFeed = feed ? { feed, now } : held;
+  const shownFeed = showing ? { feed: showing, now, kept } : held;
   const tiles =
     !move && width
       ? shown === 'active' && shownFeed
-        ? activeTiles(shownFeed.feed, shownFeed.now)
+        ? activeTiles(shownFeed.feed, shownFeed.now, shownFeed.kept, keepLeft)
         : idleTiles(next, line, feeding, bottleLine)
       : [];
   const ws = beltWidths(tiles.map(weightOf), width);
@@ -385,12 +387,24 @@ function FeedBlock({
   const press = (t: FeedTile) => {
     // With a half open, any tap on the row only folds it: the half's own button is what does anything.
     if (opened) return setOpened(null);
+    if (t.kind === 'done') {
+      if (!t.kept) return onDone();
+      if (keep) Tracker.keepFeeding(keep.id);
+      return haptic.undo();
+    }
     if (t.kind === 'start') start(t.side);
     else if (t.kind === 'other') startOther();
     else if (t.kind === 'side' || t.kind === 'nurse') start(t.side);
     else router.push({ pathname: '/event', params: { kind: 'bottle' } });
   };
   const a11y = (t: FeedTile) => {
+    if (t.kind === 'done')
+      return t.kept
+        ? { accessibilityLabel: 'Keep feeding', accessibilityHint: 'Done was a mistake: the feed keeps going' }
+        : {
+            accessibilityLabel: 'Done',
+            accessibilityHint: `Saves the feed${feed ? `, started ${time(feed.at)}` : ''}. Touch and hold to discard it`,
+          };
     if (t.kind === 'start')
       return {
         accessibilityLabel: `Start ${sideName(t.side).toLowerCase()} side`,
@@ -439,12 +453,16 @@ function FeedBlock({
             tile={t}
             open={opened?.key === t.key}
             growth={t.key === (joined?.key ?? pressing) ? growth : null}
-            charging={!opened && !move}
+            charging={!opened && !move && !kept}
             onPressing={(on) => setPressing(on ? t.key : null)}
             a11y={a11y(t)}
             onPress={() => press(t)}
             onHold={() => {
-              if (t.kind === 'bottle') return;
+              if (t.kind === 'done') {
+                if (!t.kept) onDiscard();
+                return;
+              }
+              if (t.kind === 'bottle' || kept) return;
               onHeld();
               setBack(5);
               setOpened((o) => (o?.key === t.key ? null : { key: t.key, side: t.side, mode, end: Date.now() }));
@@ -534,6 +552,7 @@ function SideHalf({ feed, side, surface, pick }: { feed: FeedEntry; side: Side; 
 function tileLook(c: Palette, t: FeedTile): Surface {
   if (t.kind === 'bottle') return t.big ? solid(c, c.heather) : { fill: tint(c.heather), ink: c.heather };
   if (t.kind === 'nurse') return { fill: tint(sideColor(c, t.side)), ink: sideColor(c, t.side) };
+  if (t.kind === 'done') return solid(c, c.ink);
   const color = sideColor(c, t.side);
   return t.kind === 'start' || (t.kind === 'side' && t.running) ? solid(c, color) : { fill: tint(color), ink: color };
 }
@@ -556,7 +575,9 @@ function HeldTile(p: {
   height: number;
 }) {
   const c = usePalette();
-  const holdable = p.tile.kind !== 'bottle';
+  // Done's hold is Discard, asked in an alert: no half unfolds under it.
+  const holdable = p.tile.kind !== 'bottle' && p.tile.kind !== 'done';
+  const discardable = p.tile.kind === 'done' && !p.tile.kept;
   const hold = useHold(p.onHold, {
     charging: holdable && p.charging,
     onPressIn: () => p.onPressing(true),
@@ -578,6 +599,10 @@ function HeldTile(p: {
         accessibilityActions={holdable ? [{ name: 'longpress', label: p.open ? 'Fold it away' : label }] : undefined}
         onAccessibilityAction={holdable ? p.onHold : undefined}
         onPress={p.onPress}
+        onLongPress={discardable ? p.onHold : undefined}
+        {...(discardable
+          ? { accessibilityActions: [{ name: 'longpress', label: 'Discard feed' }], onAccessibilityAction: p.onHold }
+          : {})}
         style={{ flex: 1 }}
       >
         <JoinedTo growth={p.growth}>
@@ -609,6 +634,28 @@ function FeedFace({
     justifyContent: 'center' as const,
     gap: SPACE.part,
   };
+  if (t.kind === 'done') {
+    const { fill, ink } = solid(c, c.ink);
+    return (
+      <Box style={[box, { backgroundColor: fill }]}>
+        {t.kept && t.left ? (
+          <CountdownRing left={t.left} ink={ink} track={over(ink, 0.3, fill)} />
+        ) : (
+          <Icon name="check" role="solo" text="subheadline" color={ink} />
+        )}
+        <Text
+          variant="subheadline"
+          weight={600}
+          color={ink}
+          numberOfLines={1}
+          adjustsFontSizeToFit
+          minimumFontScale={0.8}
+        >
+          {t.kept ? 'Keep feeding' : 'Done'}
+        </Text>
+      </Box>
+    );
+  }
   if (t.kind === 'bottle' && t.big) {
     const { fill, ink } = solid(c, c.heather);
     return (

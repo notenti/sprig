@@ -13,8 +13,8 @@ const figure = (at: number, now: number, word = 'ago'): Since => ({ value: since
 /**
  * Feed's heading: how long since the last feed or bottle (a bottle counts as a feed), and the short line under the
  * title: when it was and what ("8:49 AM · left then right", "8:49 AM · 90 mL bottle"), or, with the feed reminder on,
- * when the next is due. While one runs, Done has the figure's place and the line says when it began and, nursing,
- * the time on both sides so far.
+ * when the next is due. While nursing, the figure is the time so far and the line says when it began; a timed bottle
+ * has Done in the figure's place.
  */
 export function feedSince(p: {
   lastFeed: FeedEntry | undefined;
@@ -24,15 +24,12 @@ export function feedSince(p: {
   now: number;
 }): { since: Since | null; line: string } {
   const { lastFeed, now } = p;
-  // A nursing feed adds up both sides so far, each counted as its tile shows it, paused time left out ("Started 9:02 AM · 14:05 in all").
-  if (p.running)
-    return {
-      since: null,
-      line:
-        p.running.kind === 'feed'
-          ? `Started ${time(p.running.at)} · ${clock(Math.floor(sideSeconds(p.running, 'left', now)) + Math.floor(sideSeconds(p.running, 'right', now)))} in all`
-          : `Started ${time(p.running.at)}`,
-    };
+  // Nursing: how long it has gone so far, both sides as their tiles show them, paused time left out.
+  if (p.running?.kind === 'feed') {
+    const sec = Math.floor(sideSeconds(p.running, 'left', now)) + Math.floor(sideSeconds(p.running, 'right', now));
+    return { since: { value: clock(sec), n: sec * 1000, word: 'so far' }, line: `Started ${time(p.running.at)}` };
+  }
+  if (p.running) return { since: null, line: `Started ${time(p.running.at)}` };
   const bottle = p.lastBottle;
   const bottleIsLatest = !!bottle && bottle.at > (lastFeed?.at ?? 0);
   const latest: FeedEntry | EventEntry | undefined = bottleIsLatest ? bottle : lastFeed;
