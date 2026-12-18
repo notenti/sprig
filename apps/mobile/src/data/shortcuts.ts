@@ -1,6 +1,6 @@
 // Shortcuts: kinds from the + sheet this phone keeps on Today, two to a row under Diaper. Something else the parent
-// named ("Nails") is a shortcut of its own, `other:Nails`, as it's a row of its own in the + sheet. Holding one in + adds it;
-// Edit on Today moves and removes them. Each phone keeps its own, like the rest of its settings: never synced and
+// named ("Nails") is a shortcut of its own, `other:Nails`, as it's a tile of its own in the + sheet. Edit on Today (or
+// holding the section) adds, moves and removes them; holding a tile in + adds it or takes it off. Each phone keeps its own, like the rest of its settings: never synced and
 // never part of the log.
 import { router } from 'expo-router';
 import { useMemo } from 'react';
@@ -112,4 +112,23 @@ export function logNow(kind: ShortcutKind, running?: EventEntry) {
   const name = nameOf(kind);
   if (name !== null) return router.push({ pathname: '/event', params: { kind: 'other', name } });
   router.push({ pathname: '/event', params: { kind } });
+}
+
+/**
+ * What a shortcut's tap does on Today: `now` logs it at once (nothing to fill in: a bath, something else with its
+ * name), `panel` opens a few fields under the tiles set to the last ones (a temperature, a dose of a medicine in use,
+ * pumping), `form` opens its sheet. Timers are neither: they start and stop.
+ */
+export function quickWay(kind: ShortcutKind, medicinesInUse: number): 'now' | 'panel' | 'form' {
+  if (kind === 'bath' || isNamed(kind)) return 'now';
+  if (kind === 'temperature' || kind === 'pump') return 'panel';
+  if (kind === 'medicine' && medicinesInUse > 0) return 'panel';
+  return 'form';
+}
+
+/** Logs a shortcut with nothing to fill in (`quickWay` is `now`), now. Returns the entry's id, for Undo. */
+export function logQuick(kind: ShortcutKind): string {
+  const e = { ...Tracker.blankEvent(entryKindOf(kind)), name: nameOf(kind) ?? '' };
+  Tracker.saveEvent(e);
+  return e.id;
 }

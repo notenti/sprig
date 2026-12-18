@@ -112,12 +112,12 @@ The full tour of what Sprig does, screen by screen. The [README](../README.md) h
   ended on, the diapers (and potty trips) with how many had pee and poop, and the sleep with when the baby woke
   (or "Asleep since"). It shows only when one of those was logged, and only on Today; Got it, a tap outside it or a
   swipe down puts it away. When the app was last open is kept on the phone, not in the shared log.
-- **The + sheet** logs everything else in one tap: tummy time and sleep start their timer now;
+- **The + sheet** logs everything else in one tap, as the same tiles as Shortcuts, two to a row: tummy time and sleep start their timer now;
   pumping, bath, solids (foods, how much, how it went, a possible allergic reaction), potty (pee or
   poop, in the potty or an accident), medicine, temperature (with a fever flag at 100.4 °F / 38 °C),
   growth and vaccine open their sheet at now, each tile showing when it was last logged. **Something else** is for
   anything Sprig has no place for (nails, sunscreen, reading): its sheet asks what it was, with the names used
-  before to pick. Each name used is a row of its own just above it ("Nails, 3d ago"), so it can be held onto Shortcuts
+  before to pick. Each name used is a tile of its own just before it ("Nails, 3d ago"), so it can go on Shortcuts
   like any kind; its tile opens the sheet with the name filled in. Ink, under History's Care; CSV type `other`, the
   name in `activity`. **Ask the doctor** notes something
   to ask at the next visit: its sheet has a field for a new one, then what's still to ask (oldest first, each with
@@ -133,17 +133,16 @@ The full tour of what Sprig does, screen by screen. The [README](../README.md) h
   out are listed under it, to put one back. A bag over 6 months old says "best used soon" and one over 12 months
   "past the CDC's limit" (the CDC's freezer times, cited in `src/data/milk.ts`). Bags are in the CSV export
   (`freezer_bag` rows) and the Sprig file.
-- **Shortcuts**: holding anything in the + sheet adds it to a Shortcuts section on Today, under
-  Diaper, two tiles to a row. While it's held the item rises and its line says "Adding to
-  Shortcuts", the rest of the sheet steps back, with soft
-  taps that build to a firm one as it lets go; then the sheet dissolves, leaving the item over Today,
-  and it flies down into its new slot, becoming the tile on the way. It lands without a
-  bounce. Keep holding and the tile stays under the finger: carry it over Shortcuts and the slot
-  moves to the place under it (a light tick each time), and letting go drops it there. Let go
-  without moving and it goes at the end. Holding one that's already there says "Already on Today" and goes nowhere. A tile is one tap: a timer starts (and a running one stops), anything else opens
-  its sheet at now. **Edit** (or holding a tile) lets the tiles be dragged into another order and
-  removed with their ×; a removed kind stays in the + sheet. Each phone keeps its own shortcuts,
-  in its settings, not the log. With none, the section isn't there.
+- **Shortcuts**: a section on Today under Sleep, two tiles to a row, always there. With none yet it's one dashed
+  **Add a shortcut** tile. **Edit**, or holding anywhere on the section, opens it for editing: the tiles can be
+  dragged into another order and removed with their ×, and everything that isn't on Today yet unfolds under them as
+  chips, one tap each to add (a light tap, and it joins the tiles). **Done** folds the list away. Holding a tile in
+  the + sheet adds it too (or takes it off again): its line says "On Shortcuts" for a moment, and a pin marks the
+  ones on Today. A tile is one tap: a timer starts (and a running one stops); a bath or something else with its name is
+  logged at once, its line saying "Logged" with **Undo** for 5 seconds; a temperature, pumping and (with a
+  medicine in use) a medicine unfold their few fields under the tiles, set to the last ones logged (the temperature
+  with − and +, Left and Right for pumping, each medicine in use with its dose as a button), so one more tap logs it,
+  and **More** opens the whole sheet; anything else opens its sheet at now. Each phone keeps its own shortcuts, in its settings, not the log.
 - **Tap an entry** in Today so far or History and the row opens in place to the whole entry: how it sits among
   the others, its last seven days against the days before, then its own fields (the editor, inline), each change
   kept as it's made (typed text once the typing stops), so the week's bars move as the entry does. Its note and
