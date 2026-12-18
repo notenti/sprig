@@ -1,9 +1,9 @@
-// One day as a plain list, grouped by part of the day (night, morning, afternoon, evening): each entry one row with
-// its time, its badge, what it was and, where it helps, when a sleep ended or how long after the last feed it came. Not to
-// scale and with nothing to measure against: what was logged, in order, readable at a glance. Where nothing was logged
-// for half an hour or more, a stretch of rail between the badges says how long (`QuietLine`), and something that
-// lasted (a sleep, a feed, tummy time) has its badge drawn long, a pill from its start to its end. Both on one scale
-// (`PER_HOUR`), so the day's pace shows without reading the times. Tap a row to open it in place.
+// One day as a timeline, like a day in a calendar: each entry one row with its time, its badge, what it was and, where
+// it helps, how long after the last feed it came, all on one rail down the badges. Something that lasted (a sleep, a
+// feed, tummy time) has its badge drawn long, a pill from its start to its end; where nothing was logged for half an
+// hour or more, the rail between two badges is drawn as long as the stretch was, with how long beside it
+// (`QuietLine`). Both on one scale (`PER_HOUR`), with the hours marked beside them where there's room, so the day's
+// pace shows without reading the times. Tap a row to open it in place.
 // With `adding` (the + at the top, `AddTray.tsx`), the rows part where a carried chip would land, and a sleep being
 // added sits at its start as a card unfolded to what it needs (`DraftCard.tsx`). When last night has no sleep and
 // the baby has a usual night, a card at the top offers it.
@@ -21,7 +21,7 @@ import { AddedBadge, Flash, useFresh } from './JustAdded';
 import { DraftCard } from './DraftCard';
 import { DayNote } from './DayNote';
 import { entryDetail, entryTitle } from '../../data/describe';
-import { duration, time } from '../../data/format';
+import { duration, time, uses24Hour } from '../../data/format';
 import { endOf, isFeed } from '../../data/model';
 import { addDays } from '../../data/queries';
 import type { Entry } from '../../data/schema';
@@ -66,6 +66,8 @@ const LONGEST = 8;
 /** A badge long enough to have its end time beside its foot, under the start (and "Yesterday"). */
 const TALL = 72;
 const BADGE = 36;
+/** The room an hour's mark needs: a caption line, and clear space above and below it. */
+const MARK = 24;
 
 /** How long something's badge is drawn: to scale from its start to its end (now, while it runs), round when short. */
 const badgeLength = (item: Item) =>
@@ -226,41 +228,39 @@ export function DayList({
     );
   }
 
-  // One flat run of siblings, each part's heading before its first line, every one keyed by what it is (a part, an
-  // entry, a line being added). Nothing is wrapped per part: a line carried from Night into Morning only moves among
-  // its siblings, so the view under the finger is never torn down mid-drag, and `ROW_LAYOUT` moves the rest.
+  // One flat run of siblings, every one keyed by what it is (an entry, a stretch, a line being added), so a line being
+  // carried only moves among its siblings, the view under the finger is never torn down mid-drag, and `ROW_LAYOUT`
+  // moves the rest.
   const flat: {
     key: string;
-    head?: number;
     quiet?: number;
-    /** A heading the rail runs through: a stretch with nothing logged goes on into the new part of the day. */
-    rail?: boolean;
+    /** When the stretch began (the latest end before it). */
+    since?: number;
     clock?: { zone: string; ms: number };
     line?: Line;
     j: number;
     first: boolean;
   }[] = [];
-  // A part can come twice on a day the clocks went back (Morning on each clock): its key counts which time it is.
-  const seen = new Map<number, number>();
   lines.forEach((l, j) => {
-    const starts = j === 0 || lines[j - 1].part !== l.part;
     const change = l.type === 'row' ? changes.get(l.item.entry.id) : undefined;
     // Only between two entries: a line being added in the gap fills it, so the stretch isn't drawn there.
     const gap = l.type === 'row' && j > 0 && lines[j - 1].type === 'row' ? quiet.get(l.item.entry.id) : undefined;
-    if (gap !== undefined) flat.push({ key: `quiet-${l.key}`, quiet: gap, j, first: false });
-    // Where the clocks changed at the start of a part, the line comes first, then the part's heading.
-    if (starts && change) flat.push({ key: `clock-${l.key}`, clock: change, j, first: j === 0 });
-    if (starts) {
-      const n = seen.get(l.part) ?? 0;
-      seen.set(l.part, n + 1);
-      const rail = gap !== undefined && !change;
-      flat.push({ key: n === 0 ? `part-${l.part}` : `part-${l.part}-${n}`, head: l.part, rail, j, first: true });
+    if (gap !== undefined && l.type === 'row' && !change) {
+      flat.push({ key: `quiet-${l.key}`, quiet: gap, since: l.item.start - gap, j, first: false });
     }
-    flat.push({ key: l.key, line: l, j, first: starts });
+    // Where the clocks changed (a flight, or a partner somewhere else), a line says so before the entry.
+    if (change) flat.push({ key: `clock-${l.key}`, clock: change, j, first: j === 0 });
+    flat.push({ key: l.key, line: l, j, first: j === 0 });
   });
-  /** A row whose clock line is drawn in the row itself: the clocks changed mid-part. */
-  const clockInRow = (f: (typeof flat)[number]) =>
-    !f.first && f.line?.type === 'row' && changes.has(f.line.item.entry.id);
+  /** Whether a row's rail joins the one before it: a row (or a stretch) right above, not a line being added. */
+  const joins = (n: number) => {
+    const p = flat[n - 1];
+    return p !== undefined && (p.quiet !== undefined || p.line?.type === 'row');
+  };
+  const joinsNext = (n: number) => {
+    const p = flat[n + 1];
+    return p !== undefined && (p.quiet !== undefined || p.line?.type === 'row');
+  };
 
   return (
     <View>
@@ -271,42 +271,17 @@ export function DayList({
           <Reanimated.View key={f.key} layout={ROW_LAYOUT}>
             <QuietLine
               ms={f.quiet}
+              since={f.since!}
               hang={f.j > 0 && lines[f.j - 1].type === 'row' ? (below[lines[f.j - 1].key] ?? 0) : 0}
-              heading={flat[n + 1]?.rail ? (below[flat[n + 1].key] ?? 0) : undefined}
             />
           </Reanimated.View>
         ) : f.clock !== undefined ? (
           <Reanimated.View key={f.key} layout={ROW_LAYOUT}>
-            <ClockLine change={f.clock} top={!f.first} bottom={false} />
-          </Reanimated.View>
-        ) : f.head !== undefined ? (
-          <Reanimated.View
-            key={f.key}
-            layout={ROW_LAYOUT}
-            // Its height is part of the stretch the rail runs through: the stretch's own line is that much shorter.
-            onLayout={f.rail ? (ev) => onBelow(f.key, ev.nativeEvent.layout.height) : undefined}
-          >
-            {f.rail && <Rail bottom={-SPACE.inset} />}
-            <Text
-              variant="footnote"
-              weight={600}
-              tone="secondary"
-              accessibilityRole="header"
-              style={{ paddingTop: SPACE.section, paddingBottom: SPACE.part }}
-            >
-              {PARTS[f.head].title}
-            </Text>
+            <ClockLine change={f.clock} top={false} bottom={false} />
           </Reanimated.View>
         ) : (
           <Reanimated.View key={f.key} layout={ROW_LAYOUT}>
             <View ref={adding?.refFor(f.key)} collapsable={false}>
-              {clockInRow(f) && f.line?.type === 'row' && <ClockLine change={changes.get(f.line.item.entry.id)!} top />}
-              {/* Inset to the text, so the times and badges read as one column. */}
-              {!f.first && !clockInRow(f) && flat[n - 1]?.quiet === undefined && (
-                <View style={{ marginLeft: INSET }}>
-                  <Hairline />
-                </View>
-              )}
               {f.line?.type === 'row' && fresh.includes(f.line.item.entry.id) && <Flash />}
               {f.line?.type === 'row' ? (
                 <DayRow
@@ -317,6 +292,8 @@ export function DayList({
                   now={now}
                   feedStarts={feedStarts}
                   onBelow={onBelow}
+                  joins={joins(n)}
+                  joinsNext={joinsNext(n)}
                   open={opens.openId === f.line.item.entry.id}
                   onToggle={opens.toggle}
                 />
@@ -345,35 +322,23 @@ export function DayList({
  * A stretch with nothing logged, between two rows: the rail runs down from one badge to the next with how long it was
  * beside it. On the day's scale (up to `LONGEST` hours), so a busy morning and a long night read differently at a glance.
  */
-function QuietLine({
-  ms,
-  hang = 0,
-  heading,
-}: {
-  ms: number;
-  /** How far the row above's words hang below its badge: the stretch starts at the badge's foot, above them. */
-  hang?: number;
-  /** The height of a part's heading that follows, which the rail runs on through to the next badge. */
-  heading?: number;
-}) {
+function QuietLine({ ms, since, hang = 0 }: { ms: number; since: number; hang?: number }) {
   const hours = Math.min(ms / HOUR, LONGEST);
-  /* drawn: badge foot to badge top is the stretch on the day's scale; the rows' padding (an inset each), the words
-     hanging below the badge above and a heading the rail runs through are part of it */
-  const height = Math.max(0, PER_HOUR * hours - 2 * SPACE.inset - hang - (heading ?? 0));
+  /* drawn: badge foot to badge top is the stretch on the day's scale; the rows' padding (an inset each, drawn with
+     their own rail) and the words hanging below the badge above are part of it */
+  const height = Math.max(0, PER_HOUR * hours - 2 * SPACE.inset - hang);
   const words = duration(ms / 1000);
+  // The stretch starts at the badge above's foot, this far above this line's top.
+  const from = SPACE.inset + hang;
   return (
     <View style={{ justifyContent: 'center', height }}>
-      <Rail top={-SPACE.inset - hang} bottom={heading !== undefined ? 0 : -SPACE.inset} />
+      <Rail />
+      <HourMarks since={since} until={since + ms} top={-from} bottom={height + SPACE.inset} origin={-from} />
       {/* Over the whole rail, padding included, so a short stretch still has room for its words. */}
       <View
         accessible
         accessibilityLabel={`Nothing logged for ${words}`}
-        style={{
-          position: 'absolute',
-          top: -SPACE.inset,
-          bottom: heading !== undefined ? 0 : -SPACE.inset,
-          justifyContent: 'center',
-        }}
+        style={{ position: 'absolute', top: -SPACE.inset, bottom: -SPACE.inset, justifyContent: 'center' }}
       >
         <Text variant="footnote" tone="secondary" figures style={{ marginLeft: INSET }}>
           {words} later
@@ -383,8 +348,67 @@ function QuietLine({
   );
 }
 
+/** "3 AM" (or "03:00"): an hour on the day's scale. */
+function hourMark(t: number) {
+  const h = new Date(t).getHours();
+  if (uses24Hour()) return `${String(h).padStart(2, '0')}:00`;
+  return `${h % 12 === 0 ? 12 : h % 12} ${h < 12 ? 'AM' : 'PM'}`;
+}
+
+/**
+ * The whole hours between `since` and `until`, in the times' column at their place on the day's scale (`origin` is
+ * where `since` falls, in points from the top of what it's drawn in), as in a day in a calendar. Only where one fits
+ * whole between `top` and `bottom`, clear of the times there; never moved off its hour.
+ */
+function HourMarks({
+  since,
+  until,
+  top,
+  bottom,
+  origin,
+}: {
+  since: number;
+  until: number;
+  top: number;
+  bottom: number;
+  origin: number;
+}) {
+  const marks: { at: number; y: number }[] = [];
+  const first = new Date(since);
+  first.setMinutes(0, 0, 0);
+  for (let t = first.getTime() + HOUR; t < Math.min(until, since + LONGEST * HOUR); t += HOUR) {
+    const y = origin + ((t - since) / HOUR) * PER_HOUR;
+    if (y - MARK >= top && y + MARK <= bottom) marks.push({ at: t, y });
+  }
+  return (
+    <>
+      {marks.map((m) => (
+        <View
+          key={m.at}
+          importantForAccessibility="no-hide-descendants"
+          style={{ position: 'absolute', left: 0, top: m.y - MARK / 2, height: MARK, justifyContent: 'center' }}
+        >
+          <Text variant="caption" tone="tertiary" figures numberOfLines={1}>
+            {hourMark(m.at)}
+          </Text>
+        </View>
+      ))}
+    </>
+  );
+}
+
 /** The rail, down the middle of the 36 pt badges' column; by default the whole height of what it's in. */
-function Rail({ top = 0, bottom = 0 }: { top?: number; bottom?: number }) {
+function Rail({
+  top = 0,
+  bottom,
+  height,
+  left = INSET - SPACE.inset - BADGE / 2 - 1,
+}: {
+  top?: number;
+  bottom?: number;
+  height?: number;
+  left?: number;
+}) {
   const c = usePalette();
   return (
     /* drawn: a 2 pt rail */
@@ -392,8 +416,9 @@ function Rail({ top = 0, bottom = 0 }: { top?: number; bottom?: number }) {
       style={{
         position: 'absolute',
         top,
-        bottom,
-        left: INSET - SPACE.inset - BADGE / 2 - 1,
+        bottom: height === undefined ? (bottom ?? 0) : undefined,
+        height,
+        left,
         width: 2,
         borderRadius: 1,
         backgroundColor: c.secondary,
@@ -503,7 +528,11 @@ const DayRow = memo(function DayRow({
   onToggle,
   fresh,
   onBelow,
+  joins,
+  joinsNext,
 }: {
+  joins: boolean;
+  joinsNext: boolean;
   fresh: boolean;
   onBelow: (id: string, pt: number) => void;
   item: Item;
@@ -591,11 +620,20 @@ const DayRow = memo(function DayRow({
                 {item.running ? 'Now' : until !== null ? time(until) : ''}
               </Text>
             )}
+            {/* The hours it ran through, beside the pill, clear of its start (and "Yesterday") and its end. */}
+            {tall && (
+              <HourMarks since={e.at} until={item.end} top={under !== '' ? 40 : 24} bottom={length - 20} origin={0} />
+            )}
           </View>
-          <View style={{ borderRadius: BADGE / 2, backgroundColor: c.paper }}>
-            <AddedBadge fresh={fresh} size={BADGE}>
-              <EntryBadge e={e} size={BADGE} length={length} />
-            </AddedBadge>
+          <View style={{ alignSelf: 'stretch', width: BADGE }}>
+            {/* The rail on from the row above to this badge's top, and from its foot to the row below. */}
+            {joins && <Rail top={-SPACE.inset} height={SPACE.inset} left={BADGE / 2 - 1} />}
+            {joinsNext && <Rail top={length} bottom={-SPACE.inset} left={BADGE / 2 - 1} />}
+            <View style={{ borderRadius: BADGE / 2, backgroundColor: c.paper }}>
+              <AddedBadge fresh={fresh} size={BADGE}>
+                <EntryBadge e={e} size={BADGE} length={length} />
+              </AddedBadge>
+            </View>
           </View>
           <View
             style={{ flex: 1, gap: SPACE.part }}
