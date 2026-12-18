@@ -37,8 +37,8 @@ The full tour of what Sprig does, screen by screen. The [README](../README.md) h
   the last sleep under it ("Last nap 1h 12m") when the heading doesn't already say it. Its line is when a nap is likely, from this baby's own wake windows over
   the last week (25th to 75th percentile, once there are four), the usual bedtime, or when tonight's sleep began;
   with too little logged, the last sleep. Touch and hold it to unfold the time ruler and start it a few minutes back, as Feed's sides do. A running
-  sleep lives in the section, as a running feed does: its clock in an outlined tile ("Since 9:58 AM · crib"), a trash (asks, then discards it) and Woke up on
-  the heading where Feed has Done, and a tap or touch and hold on the clock unfolds (growing out of it, as Feed's halves do) **During this sleep**, when it began, How it's going and
+  sleep lives in the section, as a running feed does: its clock in an outlined tile ("Since 9:58 AM · crib") with **Woke up** beside it where Feed has Done (for a few seconds after, it
+  says **Keep sleeping**), a trash on the heading (asks, then discards it), and a tap or touch and hold on the clock unfolds (growing out of it, as Feed's halves do) **During this sleep**, when it began, How it's going and
   Where. During this sleep logs a time the baby stirred and was settled back down, once they're down again: tap
   **Resettled**, pick what helped (any of Held, Rocked, Pat or shush, Pacifier, Fed, Moved, On own) and how long it took
   on a ruler ending now (10 minutes to start with), and one tap logs it into the sleep; the clock's line then says so
@@ -47,7 +47,7 @@ The full tour of what Sprig does, screen by screen. The [README](../README.md) h
   long when the sleep is opened, and in its editor under During this sleep, where one can be added (the sleep's last 10
   minutes, then moved), retimed, changed or removed; the CSV export has a `sleep_resettle` row for each, what helped in
   `activity`. A sleep counts as a nap or night by when it began (in the household's night, 7 PM to 6 AM unless changed in Settings › Day and night, which both phones share); its sheet's **Nap or night**
-  marks it otherwise, and History's night sleep and naps follow the mark. Just after it ends, the heading says how long ("Nap · 1h 12m") with **Keep sleeping** for 10 seconds. **Feed** holds both kinds of feeding: nursing, where each feed starts
+  marks it otherwise, and History's night sleep and naps follow the mark. Just after it ends, the heading says how long ("Nap · 1h 12m") and the row stays with Keep sleeping for 10 seconds. **Feed** holds both kinds of feeding: nursing, where each feed starts
   on the side the last one finished on, or on the other side when the last feed used only one
   (a big Start button for that side, "Where you left off" or "Only left last time",
   and a smaller ▶ for the other, which asks before starting off-turn; each side keeps its place, Left
