@@ -1,5 +1,5 @@
-// The Log's own range: a month calendar (swipe or the arrows for another month), tap the first day and then the last,
-// or hold a day and drag to the other end, then Show. Days still to come can't be picked. The range is saved as this phone's Log range, so the Log
+// The Log's own range: a month calendar (swipe or the arrows for another month), tap the first day and then the last
+// (either way round; a third tap starts over), then Show. Days still to come can't be picked. The range is saved as this phone's Log range, so the Log
 // opens on it next time too. A small dot under a day says something was logged that day, so a gap shows before its
 // averages do (History doesn't count days not logged as days the baby did less).
 import { haptic } from '../ui/haptics';
@@ -12,15 +12,7 @@ import { updateSettings } from '../data/settings';
 import { Sheet } from '../features/editor/Form';
 import { rangeTitle } from '../features/insights/stats';
 import { DayGrid, Weekdays } from '../features/calendar/DayGrid';
-import {
-  dragRange,
-  firstWeekday,
-  monthDays,
-  monthOf,
-  type Picked,
-  tapRange,
-  weekdayNames,
-} from '../features/calendar/days';
+import { firstWeekday, monthDays, monthOf, type Picked, tapRange, weekdayNames } from '../features/calendar/days';
 import { MonthPager } from '../features/calendar/MonthPager';
 import { useNow } from '../ui/components';
 import { Text, usePalette, SPACE } from '../ui/theme';
@@ -39,7 +31,6 @@ export default function PickDates() {
   const log = useEntries();
   const logged = useMemo(() => loggedDays(log), [log]);
   const [month, setMonth] = useState(() => monthOf(last ?? today));
-  const [dragging, setDragging] = useState(false);
   const fw = firstWeekday();
 
   const pick = (p: Picked) => {
@@ -64,17 +55,12 @@ export default function PickDates() {
         tone="secondary"
         style={{ paddingTop: SPACE.part, paddingBottom: SPACE.group, textAlign: 'center' }}
       >
-        {first === null
-          ? 'Tap the first day, or hold one and drag'
-          : last === null
-            ? 'Now tap the last day'
-            : 'Tap a day to start again'}
+        {first === null ? 'Tap the first day' : last === null ? 'Now tap the last day' : 'Tap a day to start again'}
       </Text>
       <MonthPager
         month={month}
         onMonth={setMonth}
         latest={monthOf(today)}
-        locked={dragging}
         above={<Weekdays names={weekdayNames(fw)} />}
       >
         {(m) => (
@@ -99,11 +85,6 @@ export default function PickDates() {
               haptic.select();
               pick(tapRange(picked, d));
             }}
-            onDrag={(held, at) => {
-              setDragging(true);
-              pick(dragRange(held, at));
-            }}
-            onDragEnd={() => setDragging(false)}
           />
         )}
       </MonthPager>

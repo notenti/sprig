@@ -15,7 +15,6 @@ export function MonthPager({
   month,
   onMonth,
   latest,
-  locked,
   below,
   above,
   children,
@@ -25,8 +24,6 @@ export function MonthPager({
   onMonth: (month: number) => void;
   /** The first of the last month there is to show. */
   latest: number;
-  /** Holds the months still while a finger drags across the days. */
-  locked?: boolean;
   /** The month's name and arrows under the days (History's strip, near the thumb) instead of over them. */
   below?: boolean;
   /** What sits over the pages and doesn't move with them: the weekday letters. */
@@ -88,12 +85,13 @@ export function MonthPager({
       {!below && title}
       {above}
       <View onLayout={(e) => setWidth(e.nativeEvent.layout.width)}>
+        {/* Until its width is known the shown month stands alone, so the days are there on the first frame. */}
+        {width === 0 && children(month)}
         {width > 0 && (
           <ScrollView
             ref={pager}
             horizontal
             pagingEnabled
-            scrollEnabled={!locked}
             showsHorizontalScrollIndicator={false}
             contentOffset={{ x: width, y: 0 }}
             scrollEventThrottle={16}

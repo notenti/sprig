@@ -1,11 +1,8 @@
 // Draws a list of days (`days.ts`) as week rows, and takes every touch on them itself: a tap picks the day under the
-// finger, and where `onDrag` is given, a day held for a moment starts a drag that follows the finger across the grid
-// (a range in Pick dates). The days are plain views, not buttons, so a month is one touch target and 42 labels.
+// finger. The days are plain views, not buttons, so a month is one touch target and 42 labels.
 // VoiceOver and TalkBack still get each day as a button with its date and whether anything was logged.
 import { useRef, useState } from 'react';
 import { type GestureResponderEvent, View } from 'react-native';
-import { haptic } from '../../ui/haptics';
-import { MS } from '../../ui/physics';
 import { CORNER, solid, SPACE, Text, usePalette } from '../../ui/theme';
 
 /** A day row's height: a 44 pt touch target. */
@@ -29,26 +26,19 @@ export function DayGrid({
   days,
   look,
   onTap,
-  onDrag,
-  onDragEnd,
   shownRows = [0, Math.ceil(days.length / 7) - 1],
 }: {
   days: number[];
   look: (day: number) => DayLook;
   onTap: (day: number) => void;
-  /** A held day dragged to another: from where it was held to where the finger is. */
-  onDrag?: (held: number, at: number) => void;
-  onDragEnd?: () => void;
   /** The rows on screen (the others are clipped away), for screen readers. */
   shownRows?: [number, number];
 }) {
   const c = usePalette();
   const on = solid(c, c.ink);
   const [width, setWidth] = useState(0);
-  const touch = useRef<{ x: number; y: number; day: number | null; held: boolean; moved: boolean; at: number | null }>(
-    null as never,
-  );
-  const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  // Where the finger landed and on which day; a finger that moves off is a swipe (the months), not a tap.
+  const touch = useRef<{ x: number; y: number; day: number | null } | null>(null);
   const rows = Math.ceil(days.length / 7);
 
   const dayAt = (x: number, y: number) => {
@@ -58,57 +48,28 @@ export function DayGrid({
     const d = days[row * 7 + col];
     return d === undefined || look(d).disabled ? null : d;
   };
-  const stop = () => {
-    if (timer.current) clearTimeout(timer.current);
-    timer.current = null;
-  };
 
   return (
     <View
+      // The grid takes the touch, not the day under the finger, so the finger's place is measured across the grid.
+      pointerEvents="box-only"
       onLayout={(e) => setWidth(e.nativeEvent.layout.width)}
       onStartShouldSetResponder={() => true}
-      // Once a drag has started, the finger stays with the grid: a page or a sheet around it can't take it away.
-      onResponderTerminationRequest={() => !touch.current?.held}
       onResponderGrant={(e: GestureResponderEvent) => {
         const { locationX: x, locationY: y } = e.nativeEvent;
-        const day = dayAt(x, y);
-        touch.current = { x, y, day, held: false, moved: false, at: day };
-        stop();
-        if (onDrag && day !== null)
-          timer.current = setTimeout(() => {
-            if (!touch.current || touch.current.moved) return;
-            touch.current.held = true;
-            haptic.hold();
-            onDrag(day, day);
-          }, MS.hold);
+        touch.current = { x, y, day: dayAt(x, y) };
       }}
       onResponderMove={(e) => {
         const t = touch.current;
-        if (!t) return;
-        const { locationX: x, locationY: y } = e.nativeEvent;
-        if (!t.held) {
-          if (Math.hypot(x - t.x, y - t.y) > 10) t.moved = true;
-          return;
-        }
-        const day = dayAt(x, y);
-        if (day !== null && day !== t.at && t.day !== null) {
-          t.at = day;
-          haptic.select();
-          onDrag?.(t.day, day);
-        }
+        if (t && Math.hypot(e.nativeEvent.locationX - t.x, e.nativeEvent.locationY - t.y) > 10) touch.current = null;
       }}
       onResponderRelease={() => {
-        stop();
         const t = touch.current;
-        touch.current = null as never;
-        if (!t) return;
-        if (t.held) onDragEnd?.();
-        else if (!t.moved && t.day !== null) onTap(t.day);
+        touch.current = null;
+        if (t?.day != null) onTap(t.day);
       }}
       onResponderTerminate={() => {
-        stop();
-        if (touch.current?.held) onDragEnd?.();
-        touch.current = null as never;
+        touch.current = null;
       }}
     >
       {Array.from({ length: rows }, (_, r) => {
