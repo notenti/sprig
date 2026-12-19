@@ -15,7 +15,7 @@ import { haptic } from '../../ui/haptics';
 import { tint } from '../../ui/palette';
 import { SPRINGS } from '../../ui/physics';
 import { Press } from '../../ui/press';
-import { Icon, Text, TILE, usePalette, useReduceMotion, SPACE } from '../../ui/theme';
+import { Icon, Text, TILE, usePalette, useReduceMotion, SPACE, CORNER, PILL } from '../../ui/theme';
 import { Roll, Unfold } from '../../ui/unfold';
 import { place, SHORTEST_SLEEP, startAt, type AddKind, type Draft, type Spot } from './adding';
 
@@ -542,7 +542,7 @@ function Chip({
         gap: SPACE.near,
         minHeight: 48,
         paddingHorizontal: SPACE.inset,
-        borderRadius: 12,
+        borderRadius: CORNER,
         backgroundColor: col.fill,
         opacity: s.carry?.kind === kind ? 0.4 : 1,
       }}
@@ -641,7 +641,7 @@ export function Ghost({ s, day }: { s: AddingState; day: number }) {
           minHeight: 44,
           paddingLeft: SPACE.near,
           paddingRight: SPACE.group,
-          borderRadius: 22,
+          borderRadius: PILL,
           backgroundColor: c.paper,
           shadowRadius: 12,
           shadowOffset: { width: 0, height: 6 },

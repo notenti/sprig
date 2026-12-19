@@ -32,6 +32,7 @@ import { over, tint } from '../../ui/palette';
 import {
   Icon,
   sideColor,
+  SIZES,
   solid,
   Text,
   TILE,
@@ -587,9 +588,13 @@ function HeldTile(p: {
         accessibilityActions={holdable ? [{ name: 'longpress', label: p.open ? 'Fold it away' : label }] : undefined}
         onAccessibilityAction={holdable ? p.onHold : undefined}
         onPress={p.onPress}
-        onLongPress={discardable ? p.onHold : undefined}
+        // Only a Done tile sets its own long press (Discard): an explicit undefined here would wipe out the hold's.
         {...(discardable
-          ? { accessibilityActions: [{ name: 'longpress', label: 'Discard feed' }], onAccessibilityAction: p.onHold }
+          ? {
+              onLongPress: p.onHold,
+              accessibilityActions: [{ name: 'longpress', label: 'Discard feed' }],
+              onAccessibilityAction: p.onHold,
+            }
           : {})}
         style={{ flex: 1 }}
       >
@@ -657,7 +662,7 @@ function FeedFace({
       >
         <Icon name="bottle" role="lead" color={ink} />
         <View style={{ flexShrink: 1 }}>
-          <Text size={19} weight={600} color={ink} numberOfLines={1}>
+          <Text variant="title3" weight={600} color={ink} numberOfLines={1}>
             Bottle
           </Text>
           {!!t.line && (
@@ -715,7 +720,7 @@ function FeedFace({
       >
         <Glyphs names={['play', 'fold']} index={open ? 1 : 0} role="lead" color={ink} />
         <View style={{ flexShrink: 1 }}>
-          <Text size={19} weight={600} color={ink} numberOfLines={1}>
+          <Text variant="title3" weight={600} color={ink} numberOfLines={1}>
             Start {sideName(t.side)}
           </Text>
           <Text
@@ -765,7 +770,7 @@ function TileFace({
         paddingVertical: SPACE.near,
       }}
     >
-      <TimerFace glyph="nursing" title={sideName(side)} seconds={seconds} ink={ink} size={28} />
+      <TimerFace glyph="nursing" title={sideName(side)} seconds={seconds} ink={ink} size={SIZES.title} />
       <View style={{ opacity: open ? 1 : 0.8 }}>
         <Glyphs names={[glyph, 'fold']} index={open ? 1 : 0} role="solo" text="footnote" color={ink} />
       </View>
@@ -852,7 +857,7 @@ function BottleTile({ bottle }: { bottle: EventEntry }) {
                 title={title}
                 seconds={seconds}
                 ink={ink}
-                size={28}
+                size={SIZES.title}
                 aside={
                   useBy && (
                     <Text

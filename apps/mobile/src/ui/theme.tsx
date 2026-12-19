@@ -87,7 +87,7 @@ export function switchColors(c: Palette, on: boolean) {
   const android = Platform.OS === 'android' && !c.night;
   return {
     trackColor: { true: android ? `${c.ink}80` : s.fill, false: c.hairline },
-    thumbColor: on ? (android ? c.ink : s.ink) : c.stone,
+    thumbColor: on ? (android ? c.ink : s.ink) : c.tertiary,
   };
 }
 
@@ -129,6 +129,11 @@ export const POOP_SWATCH_INK: Record<PoopColor, string> = {
 export const CORNER = 10;
 /** Today's big tiles (Feed, Diaper): rounder than controls. */
 export const TILE = 16;
+/** A box that holds controls (a tile's unfolded half, a running timer's card, the medicine panel), with them
+ *  `SPACE.group` in from its edge: a control's corner plus that space, so the two curves run parallel. */
+export const PANEL = CORNER + SPACE.group;
+/** A pill: as round as it is tall, whatever its height. A circle is half its size. */
+export const PILL = 999;
 /** Height of Today's big tap tiles (Feed, Diaper, Sleep): well over a 44 pt target, slim enough that three
  *  sections stack without the top of Today feeling heavy. */
 export const TILE_H = 76;
@@ -154,12 +159,16 @@ export const SIZES = {
   title2: 22,
   title3: 20,
   body: 17,
-  callout: 16,
   subheadline: 15,
   footnote: 13,
+  /** Charts only: axis ticks, legends and the marks on a ruler or clock, where 13 doesn't fit. */
   caption: 12,
 } as const;
 export type TextVariant = keyof typeof SIZES;
+/** Bedside's figure, read from across a dark room: the one size outside `SIZES`. */
+export const BEDSIDE_FIGURE = 88;
+/** A text size: one of the styles', so no screen invents its own. */
+export type TextSize = (typeof SIZES)[TextVariant] | typeof BEDSIDE_FIGURE;
 
 /**
  * How far the phone's text size may grow a style. Body text goes to 1.6× (about Accessibility Large); titles
@@ -184,7 +193,7 @@ export function font(size: number, weight: Weight = 400, figures = false): TextS
 
 type Props = TextProps & {
   variant?: TextVariant;
-  size?: number;
+  size?: TextSize;
   weight?: Weight;
   color?: string;
   /** Tabular digits, so timers don't jitter. */

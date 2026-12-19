@@ -7,7 +7,7 @@ import * as Tracker from '../../data/tracker';
 import { Hairline, LineButton } from '../../ui/components';
 import { haptic } from '../../ui/haptics';
 import { Press } from '../../ui/press';
-import { Icon, Text, usePalette, SPACE } from '../../ui/theme';
+import { Icon, Text, usePalette, SPACE, PILL } from '../../ui/theme';
 
 /** One question: its text and when it was noted, with Asked; once asked, struck through with the day. Tap to edit. */
 export function QuestionRow({ q, first }: { q: EventEntry; first: boolean }) {
@@ -44,7 +44,7 @@ export function QuestionRow({ q, first }: { q: EventEntry; first: boolean }) {
         </Press>
         {!isAsked && (
           <LineButton
-            style={{ minHeight: 44, paddingHorizontal: SPACE.group, borderRadius: 22 }}
+            style={{ minHeight: 44, paddingHorizontal: SPACE.group, borderRadius: PILL }}
             onPress={() => {
               Tracker.markAsked(q.id, true);
               haptic.logged();

@@ -2,15 +2,13 @@
 // Okabe and Ito's set for color blindness, each darkened (or, in dark, lightened) until it also differs
 // from the others in lightness. Color goes by family: pine left, amber right, heather
 // bottle (and pumping and solids), rain pee, bark poop, iris diaper and potty, dusk sleep, tide care and play
-// (tummy time, bath). Health, actions (moss) and a running timer (berry) are ink. Glyphs themselves are ink; the
+// (tummy time, bath). Health, actions and a running timer are ink, and have no color of their own. Glyphs themselves are ink; the
 // color is on what's behind them (a badge, a tile) and on charts.
-// The names stay from the woodland palette so every screen keeps its meaning.
+// The family colors keep their woodland names; everything else is named for what it does.
 
 export type Palette = {
-  moss: string;
   pine: string;
   amber: string;
-  berry: string;
   rain: string;
   bark: string;
   heather: string;
@@ -20,12 +18,10 @@ export type Palette = {
   dusk: string;
   /** Care and play (tummy time, bath): aqua, lighter than pine and rain so it isn't read as either. */
   tide: string;
-  clay: string;
   ink: string;
   /** Secondary text: ink at reduced strength, as SwiftUI's .secondary. */
   secondary: string;
   tertiary: string;
-  stone: string;
   paper: string;
   wash: string;
   hairline: string;
@@ -38,21 +34,17 @@ export type Palette = {
 };
 
 export const light: Palette = {
-  moss: '#15181C',
   pine: '#007A5E',
   amber: '#B75905',
-  berry: '#15181C',
   rain: '#0066B3',
   bark: '#6E5540',
   heather: '#A8457F',
   iris: '#4E388A',
   dusk: '#1E40B8',
   tide: '#0096B4',
-  clay: '#15181C',
   ink: '#15181C',
   secondary: '#5E656D',
   tertiary: '#A3AAB2',
-  stone: '#A3AAB2',
   paper: '#FFFFFF',
   wash: '#F2F3F4',
   hairline: '#DFE2E5',
@@ -62,21 +54,17 @@ export const light: Palette = {
 };
 
 export const dark: Palette = {
-  moss: '#F1F3F5',
   pine: '#2FC79B',
   amber: '#F59749',
-  berry: '#F1F3F5',
   rain: '#5BB4F0',
   bark: '#C4A182',
   heather: '#EE8FC6',
   iris: '#CFBCFF',
   dusk: '#7088FF',
   tide: '#7FDDE6',
-  clay: '#F1F3F5',
   ink: '#F1F3F5',
   secondary: '#A3AAB2',
   tertiary: '#5E656D',
-  stone: '#5E656D',
   paper: '#111316',
   wash: '#1F2328',
   hairline: '#2F343A',
@@ -93,21 +81,17 @@ export const dark: Palette = {
  * Activity follow it too.
  */
 export const midnight: Palette = {
-  moss: '#CDB896',
   pine: '#4FA585',
   amber: '#D88E57',
-  berry: '#CDB896',
   rain: '#6F9FCB',
   bark: '#B09378',
   heather: '#C98AB0',
   iris: '#B7ABE0',
   dusk: '#6070B8',
   tide: '#70B0B8',
-  clay: '#CDB896',
   ink: '#CDB896',
   secondary: '#968670',
   tertiary: '#6B5F4D',
-  stone: '#6B5F4D',
   paper: '#000000',
   wash: '#16130F',
   hairline: '#2A241C',

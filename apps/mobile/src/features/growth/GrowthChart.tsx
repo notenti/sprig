@@ -164,7 +164,7 @@ export function GrowthChart({
             data: curve.map((x) => ({ value: (x ?? curve[c0])?.p50 ?? axis.bottom })),
             startIndex: c0,
             endIndex: c1,
-            color: c.stone,
+            color: c.tertiary,
             thickness: 1,
             strokeDashArray: [3, 3],
             hideDataPoints: true,
@@ -230,7 +230,13 @@ export function GrowthChart({
       accessory={
         <View style={{ alignItems: 'flex-end', gap: SPACE.part }}>
           {/* A new measurement rolls the figure to its value, up or down, where the parent is already looking. */}
-          <Rolling value={format(metric, shownPoint.value)} n={shownPoint.value} size={22} weight={600} figures />
+          <Rolling
+            value={format(metric, shownPoint.value)}
+            n={shownPoint.value}
+            variant="title2"
+            weight={600}
+            figures
+          />
           {p !== null && (
             <Text variant="footnote" tone="secondary">
               {describePercentile(p)}

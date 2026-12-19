@@ -26,7 +26,7 @@ import { endOf, isFeed } from '../../data/model';
 import { addDays } from '../../data/queries';
 import type { Entry } from '../../data/schema';
 import { Hairline } from '../../ui/components';
-import { CORNER, Icon, solid, Text, usePalette, SPACE } from '../../ui/theme';
+import { CORNER, Icon, solid, Text, usePalette, SPACE, TILE } from '../../ui/theme';
 import { EntryBadge } from '../EntryRow';
 import { OpenRow, useOpenRows } from '../OpenRow';
 import { dayModel, type Item } from './model';
@@ -467,7 +467,7 @@ function NightCard({ night, onAdd }: { night: { start: number; end: number }; on
       style={{
         marginTop: SPACE.group,
         padding: SPACE.group,
-        borderRadius: 16,
+        borderRadius: TILE,
         backgroundColor: c.wash,
         flexDirection: 'row',
         gap: SPACE.inset,
@@ -610,7 +610,7 @@ const DayRow = memo(function DayRow({
                 {time(clockAt)}
               </Text>
               {under !== '' && (
-                <Text variant="caption" tone="secondary" numberOfLines={2}>
+                <Text variant="footnote" tone="secondary" numberOfLines={2}>
                   {under}
                 </Text>
               )}

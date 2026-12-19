@@ -11,7 +11,7 @@ import { tickMilestone } from '../../data/tracker';
 import { ButtonLabel, Hairline, LineButton, Section } from '../../ui/components';
 import { Unfold } from '../../ui/unfold';
 import { haptic } from '../../ui/haptics';
-import { Icon, solid, Text, usePalette, useReduceMotion, SPACE } from '../../ui/theme';
+import { Icon, solid, Text, usePalette, useReduceMotion, SPACE, PILL } from '../../ui/theme';
 import Reanimated, { withDelay, withSpring, withTiming } from 'react-native-reanimated';
 import { Burst } from '../../ui/burst';
 import { SPRINGS } from '../../ui/physics';
@@ -258,7 +258,7 @@ function AgeChips({ selected, onChoose }: { selected: number; onChoose: (months:
             style={{
               minHeight: 44,
               paddingHorizontal: SPACE.group,
-              borderRadius: 22,
+              borderRadius: PILL,
               justifyContent: 'center',
               backgroundColor: picked ? on.fill : c.wash,
             }}

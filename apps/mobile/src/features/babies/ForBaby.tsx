@@ -4,7 +4,7 @@ import { View, type StyleProp, type ViewStyle } from 'react-native';
 import { pickForNow, useBabies } from '../../data/babies';
 import { haptic } from '../../ui/haptics';
 import { Press } from '../../ui/press';
-import { solid, Text, usePalette, SPACE } from '../../ui/theme';
+import { solid, Text, usePalette, SPACE, PILL } from '../../ui/theme';
 import { BabyMark } from './BabyMark';
 import { babyTitle } from './BabySwitcher';
 
@@ -42,7 +42,7 @@ export function ForBaby({ style }: { style?: StyleProp<ViewStyle> }) {
               minHeight: 44,
               paddingLeft: SPACE.near,
               paddingRight: SPACE.inset,
-              borderRadius: 22,
+              borderRadius: PILL,
             }}
           >
             <BabyMark baby={b} role="lead" text="subheadline" />

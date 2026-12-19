@@ -139,7 +139,7 @@ function Figures() {
           <Text variant="footnote" weight={600} tone="secondary">
             Count
           </Text>
-          <Rolling value={String(n)} n={n} size={28} weight={600} figures fit />
+          <Rolling value={String(n)} n={n} variant="title" weight={600} figures fit />
         </View>
         <View
           style={{
@@ -158,7 +158,7 @@ function Figures() {
             value={`${Math.floor(seconds / 60)}:${String(seconds % 60).padStart(2, '0')}`}
             n={seconds}
             ticking
-            size={28}
+            variant="title"
             weight={600}
             figures
             fit

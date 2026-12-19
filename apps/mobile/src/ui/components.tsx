@@ -32,6 +32,7 @@ import {
   type Glyph,
   type GlyphFit,
   SPACE,
+  PILL,
 } from './theme';
 import { SPRINGS } from './physics';
 import { Rolling } from './rolling';
@@ -362,7 +363,7 @@ export function SectionHead({
               accessibilityElementsHidden
               importantForAccessibility="no-hide-descendants"
             >
-              <Text size={22} weight={600} figures>
+              <Text variant="title2" weight={600} figures>
                 0
               </Text>
               <Text variant="footnote"> </Text>
@@ -380,7 +381,7 @@ export function SectionHead({
             >
               <SavedMark saved={saved ?? null} />
               <View style={{ alignItems: 'flex-end' }}>
-                <Rolling value={since.value} n={since.n} ticking size={22} weight={600} figures />
+                <Rolling value={since.value} n={since.n} ticking variant="title2" weight={600} figures />
                 <Text variant="footnote" tone="secondary" numberOfLines={1}>
                   {since.word}
                 </Text>
@@ -436,7 +437,8 @@ export function SectionHead({
         flexDirection: 'row',
         alignItems: 'center',
         gap: SPACE.near,
-        minHeight: 44,
+        // As tall as a control only when there is something to line up with it: a heading alone sits on its content.
+        minHeight: sub || Children.toArray(children).length > 0 ? 44 : undefined,
         marginBottom: SPACE.inset,
       }}
     >
@@ -645,7 +647,7 @@ export function PillButton({
         minHeight: 44,
         paddingLeft: SPACE.group,
         paddingRight: chevron ? SPACE.inset : SPACE.group,
-        borderRadius: 22,
+        borderRadius: PILL,
         flexDirection: 'row',
         alignItems: 'center',
         gap: SPACE.part,
