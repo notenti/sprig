@@ -40,7 +40,7 @@ The full tour of what Sprig does, screen by screen. The [README](../README.md) h
   what's next under it: when a nap is likely ("Likely 1:10–2:05 PM"), from this baby's own wake windows over the last
   week (25th to 75th percentile, once there are four), the usual bedtime ("Usually 8:07 PM"), or how long tonight's
   sleep has gone. Touch and hold it to unfold the time ruler and start it a few minutes back, as Feed's sides do. A running
-  sleep lives in the section, as a running feed does: its clock in an outlined tile ("Since 9:58 AM, crib") with **Woke up** beside it where Feed has Done (for a few seconds after, it
+  sleep lives in the section, as a running feed does: its clock in an outlined tile (with where, "Crib", under it; the heading says when it began) with **Woke up** beside it where Feed has Done (for a few seconds after, it
   says **Keep sleeping**), a trash on the heading (asks, then discards it), and a tap or touch and hold on the clock unfolds (growing out of it, as Feed's halves do) **During this sleep**, when it began, How it's going and
   Where. During this sleep logs a time the baby stirred and was settled back down, once they're down again: tap
   **Resettled**, pick what helped (any of Held, Rocked, Pat or shush, Pacifier, Fed, Moved, On own) and how long it took

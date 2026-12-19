@@ -224,13 +224,13 @@ export function SleepSection(p: Props) {
                     <Text variant="title" weight={600} figures color={c.dusk} numberOfLines={1}>
                       {clock(elapsed(p.running, now))}
                     </Text>
-                    {/* Start and place only: the tile is narrower beside Woke up, and the unfold and Today so far say
-                        how often it resettled. */}
-                    <Text variant="footnote" numberOfLines={1}>
-                      {[`Since ${time(p.running.at)}`, ...(p.running.place ? [placeTitle(p.running.place)] : [])]
-                        .map((part, i) => (i ? part.toLowerCase() : part))
-                        .join(', ')}
-                    </Text>
+                    {/* Where only: the heading says when it began, and the unfold and Today so far say how often it
+                        resettled. */}
+                    {p.running.place && (
+                      <Text variant="footnote" numberOfLines={1}>
+                        {placeTitle(p.running.place)}
+                      </Text>
+                    )}
                   </View>
                 </Pressable>
               </Box>

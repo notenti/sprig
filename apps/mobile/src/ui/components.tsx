@@ -378,7 +378,8 @@ export function SectionHead({
             {/* An unseen figure, no wider than nothing: the title's line is as tall with or without one, so nothing
                 below moves between states. */}
             <View
-              style={{ width: 0, overflow: 'hidden' }}
+              // Out of the row's gap, so the title starts where the line under it does.
+              style={{ width: 0, marginRight: -SPACE.group, overflow: 'hidden' }}
               accessibilityElementsHidden
               importantForAccessibility="no-hide-descendants"
             >
@@ -389,7 +390,6 @@ export function SectionHead({
             <Text variant="title3" weight={700} accessibilityRole="header" numberOfLines={1} style={{ flex: 1 }}>
               {title}
             </Text>
-            {!controls && beside}
             {!controls && since && (
               // How long since, the number a parent looks for: big, on the title's line, its word beside it.
               <View
@@ -419,6 +419,9 @@ export function SectionHead({
             </Swap>
           )}
         </View>
+        {/* Controls, and a small one beside the figure (Discard while something runs), stand at the right across both
+            lines, so they don't make the title's line taller and move what's below. */}
+        {!controls && beside}
         {controls && <View style={{ flexDirection: 'row', alignItems: 'center' }}>{children}</View>}
       </View>
     );
