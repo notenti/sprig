@@ -664,7 +664,7 @@ function Face({
         >
           <Icon name={ACT_GLYPHS[a]} role="lead" color={ink} />
           <View style={{ flexShrink: 1 }}>
-            <Text size={19} weight={600} color={ink} numberOfLines={1}>
+            <Text variant="title3" weight={600} color={ink} numberOfLines={1}>
               {ACT_TITLES[a]}
             </Text>
             <Text variant="footnote" color={ink} style={{ opacity: c.night ? 1 : 0.8 }} numberOfLines={1}>

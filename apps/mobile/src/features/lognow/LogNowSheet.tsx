@@ -322,7 +322,7 @@ const rowStyle = {
   gap: SPACE.inset,
   minHeight: 56,
   paddingVertical: SPACE.near,
-  borderRadius: CORNER + 4,
+  borderRadius: CORNER,
 } as const;
 /** The freezer stash: a page of its own, not a kind to log, so it isn't held into Shortcuts. */
 function FreezerRow({ onOpen }: { onOpen: () => void }) {

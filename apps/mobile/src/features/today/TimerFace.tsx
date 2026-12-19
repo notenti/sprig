@@ -5,7 +5,7 @@ import type { ReactNode } from 'react';
 import { View } from 'react-native';
 import { clock } from '../../data/format';
 import { type Glyph } from '../../ui/glyphs';
-import { Icon, Text, SPACE } from '../../ui/theme';
+import { Icon, SIZES, Text, type TextSize, SPACE } from '../../ui/theme';
 import { Rolling } from '../../ui/rolling';
 
 export function TimerFace({
@@ -13,15 +13,15 @@ export function TimerFace({
   title,
   seconds,
   ink,
-  size = 32,
+  size = SIZES.largeTitle,
   aside,
 }: {
   glyph: Glyph;
   title: string;
   seconds: number;
   ink: string;
-  /** The clock's size: 28 inside Today's slimmer tiles. */
-  size?: number;
+  /** The clock's size: `title` (28) inside Today's slimmer tiles. */
+  size?: TextSize;
   /** A short line beside the clock (a bottle's use-by), so the face stays two lines tall. */
   aside?: ReactNode;
 }) {

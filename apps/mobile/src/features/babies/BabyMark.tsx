@@ -2,10 +2,10 @@
 // sits beside the baby's name wherever twins are shown together, so a glance tells them apart; an initial where names
 // share a first letter (Mia, Max) carries the letters that don't (`shortNames`). It names a baby; it is never a
 // button's or tile's color, which stay their family's.
-import { View } from 'react-native';
+import { Text, View } from 'react-native';
 import { type Baby } from '../../data/babies';
 import { babyHue } from '../../ui/palette';
-import { solid, Text, useGlyphSize, usePalette, type GlyphFit } from '../../ui/theme';
+import { font, solid, useGlyphSize, usePalette, type GlyphFit } from '../../ui/theme';
 import { BabyFace } from './BabyFace';
 
 /** The mark at the size a glyph would take in that place (`role` and `text`), or a fixed `size`. */
@@ -38,10 +38,9 @@ export function BabyMark({
         justifyContent: 'center',
       }}
     >
+      {/* A monogram drawn to its circle, like a glyph: its size follows the mark's, not a text style. */}
       <Text
-        size={Math.round(d * (shown.length > 1 ? 0.4 : 0.5))}
-        weight={700}
-        color={look.ink}
+        style={[font(Math.round(d * (shown.length > 1 ? 0.4 : 0.5)), 700), { color: look.ink }]}
         allowFontScaling={false}
       >
         {shown}

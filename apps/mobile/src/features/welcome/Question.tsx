@@ -18,7 +18,7 @@ import { useKeyboardUp } from '../../ui/keyboard';
 import { Press } from '../../ui/press';
 import { type Glyph } from '../../ui/glyphs';
 import { pressedSolid } from '../../ui/palette';
-import { Icon, solid, SPACE, Text, usePalette } from '../../ui/theme';
+import { Icon, solid, SPACE, Text, usePalette, PILL, TILE } from '../../ui/theme';
 
 /** How far along the questions are: a short line per question, the ones done in ink. */
 function Progress({ at, of }: { at: number; of: number }) {
@@ -77,7 +77,7 @@ export function Quiet({ title, onPress, hint }: { title: string; onPress: () => 
       fill={{ rest: `${c.wash}00`, pressed: c.wash }}
       style={{
         minHeight: 48,
-        borderRadius: 24,
+        borderRadius: PILL,
         alignItems: 'center',
         justifyContent: 'center',
       }}
@@ -255,7 +255,7 @@ export function Answer({
         minHeight: 80,
         paddingHorizontal: SPACE.group,
         paddingVertical: SPACE.inset,
-        borderRadius: 18,
+        borderRadius: TILE,
         marginBottom: SPACE.inset,
       }}
     >

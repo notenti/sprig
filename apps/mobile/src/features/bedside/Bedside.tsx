@@ -21,7 +21,18 @@ import * as Tracker from '../../data/tracker';
 import { ButtonLabel, LineButton, useNow } from '../../ui/components';
 import { haptic } from '../../ui/haptics';
 import { tint } from '../../ui/palette';
-import { Icon, MidnightScope, sideColor, solid, Text, TILE, usePalette, useReduceMotion, SPACE } from '../../ui/theme';
+import {
+  BEDSIDE_FIGURE,
+  Icon,
+  MidnightScope,
+  sideColor,
+  solid,
+  Text,
+  TILE,
+  usePalette,
+  useReduceMotion,
+  SPACE,
+} from '../../ui/theme';
 
 export function Bedside() {
   return (
@@ -31,7 +42,7 @@ export function Bedside() {
   );
 }
 
-const FIGURE = 88;
+const FIGURE = BEDSIDE_FIGURE;
 
 function Screen() {
   useKeepAwake();
@@ -176,7 +187,7 @@ function Idle({
           }}
         >
           <Icon name={bottles ? 'bottle' : 'play'} role="lead" color={ink} />
-          <Text size={22} weight={600} color={ink}>
+          <Text variant="title2" weight={600} color={ink}>
             {bottles ? 'Bottle' : `Start ${sideName(next)}`}
           </Text>
         </View>

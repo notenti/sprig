@@ -446,7 +446,7 @@ export function reportHTML(log: readonly Entry[], baby: ReportBaby, days: number
   .fact { display: flex; gap: ${SPACE.inset}px; padding: ${SPACE.part}px 0; }
   .fact .label { width: 170px; color: ${light.secondary}; flex-shrink: 0; }
   .fact .value { font-weight: 600; }
-  .fact.alert .value { color: ${light.berry}; }
+  .fact.alert .value { color: ${light.ink}; }
   .fact .note { color: ${light.secondary}; font-weight: 400; }
   table { border-collapse: collapse; width: 100%; font-size: 10pt; }
   th, td { text-align: left; padding: ${SPACE.part}px ${SPACE.near}px; border-bottom: 1px solid ${light.hairline}; font-variant-numeric: tabular-nums; }

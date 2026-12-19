@@ -7,21 +7,17 @@ import UIKit
 /// emoji, and woodland colors that each stand for one thing and show up wherever that thing does.
 enum Theme {
     // Clear sight (src/ui/palette.ts). Color by family: left, right, bottle (pumping, solids), pee, poop, diaper and potty, sleep, care and play; health is ink.
-    static let moss = dynamic(light: 0x15181C, dark: 0xF1F3F5, midnight: 0xCDB896)   // app accent, primary actions
     static let pine = dynamic(light: 0x007A5E, dark: 0x2FC79B, midnight: 0x4FA585)   // left side
     static let amber = dynamic(light: 0xB75905, dark: 0xF59749, midnight: 0xD88E57)  // right side
-    static let berry = dynamic(light: 0x15181C, dark: 0xF1F3F5, midnight: 0xCDB896)  // something running right now
     static let rain = dynamic(light: 0x0066B3, dark: 0x5BB4F0, midnight: 0x6F9FCB)   // pee
     static let bark = dynamic(light: 0x6E5540, dark: 0xC4A182, midnight: 0xB09378)   // poop
     static let heather = dynamic(light: 0xA8457F, dark: 0xEE8FC6, midnight: 0xC98AB0) // bottle
     static let iris = dynamic(light: 0x4E388A, dark: 0xCFBCFF, midnight: 0xB7ABE0)    // diaper and potty
     static let dusk = dynamic(light: 0x1E40B8, dark: 0x7088FF, midnight: 0x6070B8)    // sleep
     static let tide = dynamic(light: 0x0096B4, dark: 0x7FDDE6, midnight: 0x70B0B8)    // care and play: tummy time, bath
-    static let clay = dynamic(light: 0x15181C, dark: 0xF1F3F5, midnight: 0xCDB896)   // pumping
 
     // Neutrals: near-black on white, near-white on charcoal.
     static let ink = dynamic(light: 0x15181C, dark: 0xF1F3F5, midnight: 0xCDB896)
-    static let stone = dynamic(light: 0xA3AAB2, dark: 0x5E656D, midnight: 0x6B5F4D)  // second series in charts
     static let paper = dynamic(light: 0xFFFFFF, dark: 0x111316, midnight: 0x000000)
     static let sidebar = dynamic(light: 0xF2F3F4, dark: 0x1F2328, midnight: 0x0E0C09)  // grey off-white behind the sidebar
     static let wash = dynamic(light: 0xF2F3F4, dark: 0x1F2328, midnight: 0x16130F)   // quiet fill behind controls
@@ -41,17 +37,17 @@ enum Theme {
     static let right = amber
     static let pee = rain
     static let poop = bark
-    static let live = berry
+    static let live = ink  // something running right now: ink, as actions are
     static let bottle = heather
     static let diaper = iris
-    static let pump = clay
+    static let pump = heather  // pumping is in the bottle family, as in the app
 
     /// Each log type's color. Health and care entries stay in ink.
     static func color(_ kind: EventKind) -> Color {
         switch kind {
         case .bottle: bottle
         case .pump: pump
-        // Care and health stay in plain ink, so moss keeps meaning "do this".
+        // Care and health stay in plain ink.
         case .medicine, .temperature, .growth, .tummyTime, .bath: ink
         }
     }
@@ -275,53 +271,6 @@ struct DiaperGlyph: View {
             }
         }
         .accessibilityLabel(kind.title)
-    }
-}
-
-/// A small berry sprig — a curved stem, alternating leaves and a cluster of berries.
-/// Drawn with Canvas so it works in the app and in widgets.
-struct SprigMark: View {
-    var leaf: Color = Theme.moss
-    var berry: Color = Theme.berry
-
-    var body: some View {
-        Canvas { ctx, size in
-            let s = min(size.width, size.height)
-            let ox = (size.width - s) / 2, oy = (size.height - s) / 2
-            func p(_ x: CGFloat, _ y: CGFloat) -> CGPoint { CGPoint(x: ox + x * s, y: oy + y * s) }
-
-            // Stem: from bottom-left, curving up to the berries at top-right.
-            var stem = Path()
-            stem.move(to: p(0.22, 0.94))
-            stem.addCurve(to: p(0.66, 0.24), control1: p(0.30, 0.62), control2: p(0.48, 0.36))
-            ctx.stroke(stem, with: .color(leaf), style: StrokeStyle(lineWidth: max(1, s * 0.045), lineCap: .round))
-
-            // Leaves along the stem, alternating sides.
-            let leaves: [(CGPoint, Double)] = [
-                (p(0.27, 0.74), -2.35), (p(0.37, 0.58), 0.35),
-                (p(0.42, 0.50), -2.20), (p(0.53, 0.37), 0.20),
-            ]
-            for (at, angle) in leaves {
-                var leafPath = Path()
-                let len = s * 0.25, wid = s * 0.10
-                leafPath.move(to: .zero)
-                leafPath.addQuadCurve(to: CGPoint(x: len, y: 0), control: CGPoint(x: len * 0.5, y: -wid))
-                leafPath.addQuadCurve(to: .zero, control: CGPoint(x: len * 0.5, y: wid))
-                let t = CGAffineTransform(translationX: at.x, y: at.y).rotated(by: angle)
-                ctx.fill(leafPath.applying(t), with: .color(leaf))
-            }
-
-            // Berry cluster.
-            let r = s * 0.075
-            for c in [p(0.70, 0.17), p(0.82, 0.22), p(0.74, 0.30), p(0.62, 0.13)] {
-                ctx.fill(Path(ellipseIn: CGRect(x: c.x - r, y: c.y - r, width: r * 2, height: r * 2)), with: .color(berry))
-                // A tiny highlight so the berries read as round.
-                let h = r * 0.35
-                ctx.fill(Path(ellipseIn: CGRect(x: c.x - r * 0.45, y: c.y - r * 0.55, width: h, height: h)),
-                         with: .color(.white.opacity(0.45)))
-            }
-        }
-        .accessibilityHidden(true)
     }
 }
 

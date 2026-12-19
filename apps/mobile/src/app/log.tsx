@@ -38,7 +38,7 @@ import { DayList } from '../features/timeline/DayList';
 import { PeriodRhythm } from '../features/timeline/PeriodRhythm';
 import { Hairline, RoundButton, Segmented, useNow } from '../ui/components';
 import { useKeyboardRoom } from '../ui/keyboard';
-import { Icon, solid, Text, usePalette, useReduceMotion, SPACE } from '../ui/theme';
+import { Icon, solid, Text, usePalette, useReduceMotion, SPACE, PILL } from '../ui/theme';
 
 export default function Log() {
   const c = usePalette();
@@ -362,7 +362,7 @@ function RangeChips({
             minWidth: 44,
             minHeight: 44,
             paddingHorizontal: SPACE.inset,
-            borderRadius: 22,
+            borderRadius: PILL,
             alignItems: 'center',
             justifyContent: 'center',
             backgroundColor: picked ? on.fill : c.wash,
@@ -401,7 +401,7 @@ function Chip({
       style={{
         minHeight: 44,
         paddingHorizontal: SPACE.group,
-        borderRadius: 22,
+        borderRadius: PILL,
         justifyContent: 'center',
         backgroundColor: selected ? on.fill : c.wash,
       }}

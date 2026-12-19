@@ -181,7 +181,7 @@ export function SleepSection(p: Props) {
                 >
                   <Icon name="sleep" role="lead" text="title3" color={c.dusk} />
                   <View style={{ flexShrink: 1 }}>
-                    <Text size={28} weight={600} figures color={c.dusk} numberOfLines={1}>
+                    <Text variant="title" weight={600} figures color={c.dusk} numberOfLines={1}>
                       {clock((endedSleep.durationSeconds ?? 0) || elapsed(endedSleep, now))}
                     </Text>
                     <Text variant="footnote" numberOfLines={1}>
@@ -219,7 +219,7 @@ export function SleepSection(p: Props) {
                 >
                   {glyph}
                   <View style={{ flexShrink: 1 }}>
-                    <Text size={28} weight={600} figures color={c.dusk} numberOfLines={1}>
+                    <Text variant="title" weight={600} figures color={c.dusk} numberOfLines={1}>
                       {clock(elapsed(p.running, now))}
                     </Text>
                     {/* Start and place only: the tile is narrower beside Woke up, and the unfold and Today so far say
@@ -262,7 +262,7 @@ export function SleepSection(p: Props) {
                 >
                   {glyph}
                   <View style={{ flexShrink: 1 }}>
-                    <Text size={19} weight={600} color={look.ink} numberOfLines={1}>
+                    <Text variant="title3" weight={600} color={look.ink} numberOfLines={1}>
                       {s.start}
                     </Text>
                     {s.sub && (

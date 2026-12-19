@@ -26,8 +26,9 @@ Everything comes from `src/ui/palette.ts` and `src/ui/theme.tsx` (the iPhone wid
 | Aqua      | care and play: tummy time, bath (lighter than pine and rain) | `tide`      |
 
 Health (medicine, temperature, growth, vaccines, questions), actions, a running timer, navigation and settings
-are ink. A running tummy-time card on Today stays ink; a running sleep lives in Today's Sleep section, outlined in its blue, as a running feed is in Feed. The keys `moss`, `berry` and `clay`
-still exist so old call sites keep working, but they are ink; don't reach for them to add color.
+are ink. A running tummy-time card on Today stays ink; a running sleep lives in Today's Sleep section, outlined in its blue, as a running feed is in Feed. There are no
+color keys for them: use `ink`. Every color is named for what it does (`ink`, `secondary`, `tertiary`) or for its
+family; never add a second name for the same value.
 Iris is the act, rain and bark what came of it: Today's Diaper and Potty tiles, a dry diaper, a
 sit on the potty, the Diapers and In the potty counts. A pee or poop diaper still shows its pee or
 poop color, and a both diaper is those two together (the pee-then-poop split on a badge), never iris. An accident
@@ -161,8 +162,10 @@ kind of relationship needs it, and say which in `space.ts`.
 
 ## 5. Tiles
 
-- Corner `TILE` (16) for tiles, `CORNER` (10) for ordinary buttons and segmented tracks, a full
-  circle for badges. Tiles in a row are `SPACE.near` (8) apart.
+- Corner `TILE` (16) for tiles, `CORNER` (10) for ordinary buttons and segmented tracks, `PILL` for
+  a pill, half its size for a circle (badges). A box that holds controls (an unfolded half, a running timer's card,
+  the medicine panel) is `PANEL` (26): a control's `CORNER` plus the `SPACE.group` around it, so nested corners run
+  parallel. Nothing else: no corner is picked by eye. Tiles in a row are `SPACE.near` (8) apart.
 - Today's big tap tiles are `TILE_H` (76 pt: Feed, Diaper, Sleep), and their sections sit `SPACE.group` from the
   hairlines, so three stack without the top feeling heavy; a secondary bar is
   52 pt (Both); nothing tappable is under 44 × 44.
@@ -184,7 +187,10 @@ A nursing feed adds its sides bar (pine and amber segments as long as each turn)
 ## 7. Type
 
 - Allo for everything, through `Text` (`variant`, `weight`, `tone`, `figures`). Weights 400,
-  500, 600, 700 only.
+  500, 600, 700 only. Sizes are the variants' only (`TextSize`; the type check refuses any other number):
+  34 screen title, 28 big figure, 22 section, 20 tile label, 17 body, 15 row, 13 secondary, and 12 for charts'
+  axes and legends. Bedside's 88 is the one exception. Hierarchy can also come from tone: a lighter neutral
+  before a bigger size.
 - Screen title `largeTitle` 700 (the pinned header shrinks it); section `title2` 700; tile
   label `title3` 600; row title `subheadline` 600; secondary lines `footnote`/`subheadline` in
   `tone="secondary"`.

@@ -35,7 +35,7 @@ import {
   type ShortcutKind,
 } from '../../data/shortcuts';
 import { Hairline, PillButton, SectionHead, useNow } from '../../ui/components';
-import { Icon, kindColor, solid, Text, TILE, usePalette, SPACE } from '../../ui/theme';
+import { Icon, kindColor, solid, Text, TILE, usePalette, SPACE, PILL } from '../../ui/theme';
 import { badge } from '../../ui/palette';
 import { shortcutCaption } from './Upcoming';
 import { Press } from '../../ui/press';
@@ -261,7 +261,7 @@ export function Shortcuts(p: {
               borderRadius: TILE,
               borderWidth: 2,
               borderStyle: 'dashed',
-              borderColor: c.stone,
+              borderColor: c.tertiary,
               flexDirection: 'row',
               alignItems: 'center',
               justifyContent: 'center',
@@ -360,7 +360,7 @@ function AddChip({ kind }: { kind: ShortcutKind }) {
       accessibilityLabel={`Add ${title} to ${SHORTCUTS_TITLE}`}
       style={{
         minHeight: 44,
-        borderRadius: 22,
+        borderRadius: PILL,
         backgroundColor: c.paper,
         flexDirection: 'row',
         alignItems: 'center',

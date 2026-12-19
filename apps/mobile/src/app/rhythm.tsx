@@ -127,7 +127,7 @@ function RhythmCanvas({ now, blocks }: { now: number; blocks: RhythmBlock[] }) {
                 return bar(c.ink, 0.4);
               case 'nap':
               case 'sleep':
-                return bar(c.stone);
+                return bar(c.tertiary);
             }
           })}
           <NowLine y={nowY} gutter={sizes.gutter} />

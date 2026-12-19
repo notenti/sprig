@@ -908,7 +908,7 @@ function WeekByWeek({ weeks, now, open }: { weeks: B.Week[]; now: number; open: 
                 {title(w)}
               </Text>
               {n && (
-                <Text variant="caption" tone="secondary" numberOfLines={2}>
+                <Text variant="footnote" tone="secondary" numberOfLines={2}>
                   {n}
                 </Text>
               )}

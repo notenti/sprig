@@ -23,7 +23,7 @@ import { dueCaption, medicineGap, nextDoses, scheduledMedicines } from '../../re
 import { Hairline, LineButton, SectionHead, useNow } from '../../ui/components';
 import { haptic } from '../../ui/haptics';
 import { tint } from '../../ui/palette';
-import { Icon, solid, Text, TILE, usePalette, useReduceMotion, type Glyph, SPACE } from '../../ui/theme';
+import { Icon, solid, Text, TILE, usePalette, useReduceMotion, type Glyph, SPACE, PILL, PANEL } from '../../ui/theme';
 import { TimerFace } from './TimerFace';
 import { CountdownRing, useCountdown, UNDO_MS } from '../../ui/countdown';
 import { Rolling } from '../../ui/rolling';
@@ -93,7 +93,7 @@ export function RunningTimer({
     hadUndo.current = !!onUndo;
   }, [onUndo]);
   return (
-    <View style={{ borderRadius: TILE, backgroundColor: card.fill, overflow: 'hidden' }}>
+    <View style={{ borderRadius: PANEL, backgroundColor: card.fill, overflow: 'hidden' }}>
       <View
         style={{
           flexDirection: 'row',
@@ -166,7 +166,7 @@ export function RunningTimer({
           style={{
             minHeight: 48,
             paddingHorizontal: SPACE.screen,
-            borderRadius: 24,
+            borderRadius: PILL,
             justifyContent: 'center',
             backgroundColor: c.night ? 'transparent' : c.paper,
             borderWidth: c.night ? 1.5 : 0,
@@ -223,7 +223,7 @@ export function Label({ title, note }: { title: string; note?: string }) {
         marginBottom: SPACE.part,
       }}
     >
-      <Text size={15} weight={600} tone="secondary" accessibilityRole="header">
+      <Text variant="subheadline" weight={600} tone="secondary" accessibilityRole="header">
         {title}
       </Text>
       {note && (
@@ -565,7 +565,7 @@ export function ToDo({ log, now, babies }: { log: Entry[]; now: number; babies?:
                   style={{
                     minHeight: 44,
                     paddingHorizontal: SPACE.group,
-                    borderRadius: 22,
+                    borderRadius: PILL,
                   }}
                   onPress={it.onPress}
                   onLongPress={it.onLongPress}
@@ -637,7 +637,7 @@ export function SoFar({
     <View style={{ gap: SPACE.near }}>
       <Hairline />
       <View style={{ height: SPACE.inset }} />
-      <SectionHead title="Today so far" sub="Since midnight" />
+      <SectionHead title="Today so far" />
       <View style={{ flexDirection: 'row', gap: SPACE.near, paddingBottom: SPACE.near }}>
         <Stat
           value={String(counts.feeds)}
@@ -757,7 +757,7 @@ export function Stat({
       </View>
       {/* A count rolls up when something is logged, and down if it's taken back. */}
       <View>
-        <Rolling value={value} n={n} size={28} weight={600} color={color ?? c.ink} figures fit />
+        <Rolling value={value} n={n} variant="title" weight={600} color={color ?? c.ink} figures fit />
         {sub ? (
           <Text
             variant="footnote"

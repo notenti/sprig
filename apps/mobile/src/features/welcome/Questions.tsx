@@ -30,7 +30,7 @@ import { ButtonLabel, Choices, Hairline, LineButton, Segmented, useNow, Toggle }
 import { haptic } from '../../ui/haptics';
 import { badge, pressedSolid } from '../../ui/palette';
 import { Press } from '../../ui/press';
-import { Icon, kindColor, sideColor, solid, SPACE, Text, usePalette } from '../../ui/theme';
+import { Icon, kindColor, sideColor, solid, SPACE, Text, usePalette, PILL } from '../../ui/theme';
 import { type Glyph } from '../../ui/glyphs';
 import { Answer, Question, useReveal } from './Question';
 import { duration } from '../../data/format';
@@ -1082,7 +1082,7 @@ function Daily({ picked: chosen, onToggle }: { picked: ShortcutKind[]; onToggle:
               minHeight: 48,
               paddingLeft: SPACE.near,
               paddingRight: SPACE.group,
-              borderRadius: 24,
+              borderRadius: PILL,
             }}
           >
             <Badge glyph={k as Glyph} color={color} size={32} />

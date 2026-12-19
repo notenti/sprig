@@ -9,7 +9,7 @@ import { SLEEP_HELPS, SLEEP_PLACES, SLEEP_QUALITIES, type EventEntry, type Sleep
 import * as Tracker from '../../data/tracker';
 import { Choices, ManyChoices, TimeRuler } from '../../ui/components';
 import { haptic } from '../../ui/haptics';
-import { solid, Text, usePalette, SPACE } from '../../ui/theme';
+import { solid, Text, usePalette, SPACE, CORNER } from '../../ui/theme';
 import type { Surface } from '../../ui/unfold';
 
 const MINUTE = 60_000;
@@ -223,7 +223,7 @@ function ResettlePicker({ running, surface }: { running: EventEntry; surface: Su
             accessibilityHint={`Logs it in this sleep, from ${time(start)} to ${time(end)}`}
             style={{
               minHeight: 52,
-              borderRadius: 12,
+              borderRadius: CORNER,
               backgroundColor: look.fill,
               borderWidth: c.night ? 1.5 : 0,
               borderColor: surface.ink,
@@ -293,7 +293,7 @@ export function EarlierPanel({
         accessibilityLabel={title}
         style={{
           minHeight: 52,
-          borderRadius: 12,
+          borderRadius: CORNER,
           backgroundColor: look.fill,
           borderWidth: c.night ? 1.5 : 0,
           borderColor: surface.ink,

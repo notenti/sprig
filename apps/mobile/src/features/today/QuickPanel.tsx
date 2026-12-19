@@ -11,7 +11,7 @@ import * as Tracker from '../../data/tracker';
 import * as Units from '../../data/units';
 import { LineButton } from '../../ui/components';
 import { Press } from '../../ui/press';
-import { Icon, solid, Text, TILE, usePalette, SPACE } from '../../ui/theme';
+import { Icon, solid, Text, usePalette, SPACE, CORNER, PANEL } from '../../ui/theme';
 
 /** Logged from the panel: the new entry's id, for the tile's Undo. */
 type Logged = (id: string) => void;
@@ -20,7 +20,7 @@ export function QuickPanel({ kind, log, onLogged }: { kind: ShortcutKind; log: E
   const c = usePalette();
   return (
     <View style={{ paddingTop: SPACE.inset }}>
-      <View style={{ backgroundColor: c.wash, borderRadius: TILE, padding: SPACE.inset, gap: SPACE.near }}>
+      <View style={{ backgroundColor: c.wash, borderRadius: PANEL, padding: SPACE.group, gap: SPACE.near }}>
         {kind === 'temperature' && <Temperature log={log} onLogged={onLogged} />}
         {kind === 'medicine' && <Medicine log={log} onLogged={onLogged} />}
         {kind === 'pump' && <Pumping log={log} onLogged={onLogged} />}
@@ -102,7 +102,7 @@ function Medicine({ log, onLogged }: { log: Entry[]; onLogged: Logged }) {
             accessibilityLabel={`Log ${m.name}${dose ? `, ${dose}` : ''}`}
             style={{
               minHeight: 52,
-              borderRadius: TILE - 4,
+              borderRadius: CORNER,
               backgroundColor: c.paper,
               flexDirection: 'row',
               alignItems: 'center',

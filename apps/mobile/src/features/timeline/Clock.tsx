@@ -184,7 +184,7 @@ export function ClockBackdrop({
   );
 }
 
-/** The berry line at now, across the gutter to the rail. */
+/** The running (ink) line at now, across the gutter to the rail. */
 export function NowLine({ y, gutter }: { y: number; gutter: number }) {
   const c = usePalette();
   return <Rect x={gutter + 2} y={y - 1} width={railX(gutter) - gutter + 6} height={2} rx={1} fill={c.ink} />;

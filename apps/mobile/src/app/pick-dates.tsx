@@ -13,7 +13,7 @@ import { updateSettings } from '../data/settings';
 import { Sheet } from '../features/editor/Form';
 import { rangeTitle } from '../features/insights/stats';
 import { RoundButton, useNow } from '../ui/components';
-import { solid, Text, usePalette, SPACE } from '../ui/theme';
+import { solid, Text, usePalette, SPACE, CORNER } from '../ui/theme';
 
 /** A seventh of the row, a hair under so seven always fit on one line. */
 const CELL = '14.28%';
@@ -124,7 +124,7 @@ export default function PickDates() {
                 accessibilityLabel={`${new Date(d).toLocaleDateString([], { weekday: 'long', month: 'long', day: 'numeric' })}${has || future ? '' : ', nothing logged'}`}
                 style={({ pressed }) => ({
                   flex: 1,
-                  borderRadius: 10,
+                  borderRadius: CORNER,
                   alignItems: 'center',
                   justifyContent: 'center',
                   backgroundColor: ends ? on.fill : inside ? c.wash : pressed ? c.hairline : 'transparent',
@@ -134,7 +134,7 @@ export default function PickDates() {
                   variant="subheadline"
                   figures
                   weight={ends || d === today ? 600 : 400}
-                  color={ends ? on.ink : future ? c.stone : c.ink}
+                  color={ends ? on.ink : future ? c.tertiary : c.ink}
                 >
                   {new Date(d).getDate()}
                 </Text>

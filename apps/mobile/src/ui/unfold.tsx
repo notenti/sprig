@@ -17,7 +17,7 @@ import Reanimated, {
   type SharedValue,
 } from 'react-native-reanimated';
 import { MS, SPRINGS } from './physics';
-import { Icon, TILE, useReduceMotion, SPACE } from './theme';
+import { Icon, PANEL, TILE, useReduceMotion, SPACE } from './theme';
 
 /** The tiles' spring: about 6% over, settled in about 420 ms. */
 export const SPRING = SPRINGS.tile;
@@ -345,11 +345,14 @@ function underShape(l: number, r: number, w: number, h: number) {
       `A ${L.k} ${L.k} 0 0 0 ${pl} ${Y(L.f + L.k)}`,
     );
   }
+  // The bottom corners: the tile's own while it only stretches, a panel's (`PANEL`) once it has spread, so they run
+  // parallel to the corners of the controls inside it.
+  const b = T + (PANEL - T) * s;
   d.push(
-    `L ${pl} ${Y(h - T)}`,
-    `A ${T} ${T} 0 0 0 ${pl + T} ${Y(h)}`,
-    `L ${pr - T} ${Y(h)}`,
-    `A ${T} ${T} 0 0 0 ${pr} ${Y(h - T)}`,
+    `L ${pl} ${Y(h - b)}`,
+    `A ${b} ${b} 0 0 0 ${pl + b} ${Y(h)}`,
+    `L ${pr - b} ${Y(h)}`,
+    `A ${b} ${b} 0 0 0 ${pr} ${Y(h - b)}`,
   );
   if (deep) {
     d.push(

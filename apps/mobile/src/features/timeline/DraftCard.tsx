@@ -16,7 +16,7 @@ import { haptic } from '../../ui/haptics';
 import { pressedSolid, tint, type Palette } from '../../ui/palette';
 import { Press } from '../../ui/press';
 import { DiaperGlyph } from '../../ui/components';
-import { Icon, solid, Text, TILE, usePalette, SPACE } from '../../ui/theme';
+import { Icon, solid, Text, TILE, usePalette, SPACE, PILL } from '../../ui/theme';
 import { Unfold, type Surface } from '../../ui/unfold';
 import { draftLength, SHORTEST_SLEEP, type AddKind, type Draft } from './adding';
 
@@ -136,7 +136,7 @@ export function DraftCard({
             {time(live.start)}
           </Text>
           {live.start < day && (
-            <Text variant="caption" color={card.ink} style={{ opacity: 0.75 }}>
+            <Text variant="footnote" color={card.ink} style={{ opacity: 0.75 }}>
               Yesterday
             </Text>
           )}
@@ -180,7 +180,7 @@ export function DraftCard({
           style={{
             minHeight: 44,
             paddingHorizontal: SPACE.screen,
-            borderRadius: 22,
+            borderRadius: PILL,
             justifyContent: 'center',
             backgroundColor: c.night ? 'transparent' : c.paper,
             borderWidth: c.night ? 1.5 : 0,
@@ -300,7 +300,7 @@ export function DraftCard({
               style={{
                 minHeight: 40,
                 paddingHorizontal: SPACE.group,
-                borderRadius: 20,
+                borderRadius: PILL,
                 justifyContent: 'center',
                 backgroundColor: tint(card.ink),
               }}
@@ -421,7 +421,7 @@ function Choices<T extends string>({
               style={{
                 minHeight: 40,
                 paddingHorizontal: SPACE.group,
-                borderRadius: 20,
+                borderRadius: PILL,
                 justifyContent: 'center',
                 backgroundColor: fill,
                 borderWidth: on && c.night && !own ? 1.5 : 0,
@@ -468,7 +468,7 @@ function Stepper({
       </Text>
       <View style={{ flexDirection: 'row', alignItems: 'center', gap: SPACE.part }}>
         <Arrow glyph="previous" label={`${title} ${unit} ${l}`} onPress={less} surface={surface} />
-        <Text variant="callout" weight={700} figures color={surface.ink} style={{ minWidth: 76, textAlign: 'center' }}>
+        <Text variant="body" weight={700} figures color={surface.ink} style={{ minWidth: 76, textAlign: 'center' }}>
           {value}
         </Text>
         <Arrow glyph="chevron" label={`${title} ${unit} ${m}`} onPress={more} surface={surface} />

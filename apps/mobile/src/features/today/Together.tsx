@@ -168,7 +168,7 @@ function StripRow({
         </Text>
       </View>
       <View style={{ flex: 1, gap: SPACE.part }}>
-        <Text size={28} weight={600} figures numberOfLines={1}>
+        <Text variant="title" weight={600} figures numberOfLines={1}>
           {feedFigure}
         </Text>
         <Text variant="footnote" tone="secondary" numberOfLines={1}>
@@ -189,7 +189,7 @@ function StripRow({
         </Text>
       </View>
       <View style={{ flex: 1, gap: SPACE.part }}>
-        <Text size={28} weight={600} figures numberOfLines={1}>
+        <Text variant="title" weight={600} figures numberOfLines={1}>
           {s.diaperAt === undefined ? '—' : sinceFigure(s.diaperAt, now)}
         </Text>
         <Text variant="footnote" tone="secondary" numberOfLines={1}>
@@ -556,7 +556,7 @@ function FeedTile({ baby, title, feed, now }: { baby: Baby; title: string; feed:
           {title}
         </Text>
       </View>
-      <Text size={28} weight={600} figures color={color}>
+      <Text variant="title" weight={600} figures color={color}>
         {clockFor(totalSeconds(feed, now))}
       </Text>
       <View style={{ flexDirection: 'row', alignItems: 'center', gap: SPACE.part }}>
@@ -809,7 +809,7 @@ export function TogetherSoFar({ babies, day }: { babies: Baby[]; day: number }) 
   const short = shortNames(babies, babyTitle);
   return (
     <View>
-      <SectionHead title="Today so far" sub="Since midnight" />
+      <SectionHead title="Today so far" />
       <View>
         {babies.map((b, i) => (
           <SoFarRow
