@@ -401,12 +401,12 @@ export function sleepState(log: readonly Entry[], now: number) {
   return { start, since, line, sub, mark };
 }
 
-/** Under a running sleep's title: when it began and how long the baby was awake before it ("Fell asleep at 8:56 PM
- * after 2h 10m awake"). */
+/** Under a running sleep's title: when it began and how long the baby was awake before it ("Since 8:56 PM, after 2h
+ * 10m awake"): short enough for one line beside Discard. */
 const asleepLine = (e: EventEntry, woke: number | null) =>
   woke !== null && woke < e.at && e.at - woke < TONIGHT_MS
-    ? `Fell asleep at ${entryTime(e)} after ${duration((e.at - woke) / 1000)} awake`
-    : `Fell asleep at ${entryTime(e)}`;
+    ? `Since ${entryTime(e)}, after ${duration((e.at - woke) / 1000)} awake`
+    : `Since ${entryTime(e)}`;
 
 /** When the last sleep ended and what it was: "Woke at 7:28 PM from a 1h 12m nap", "Woke at 6:40 AM after 10h 5m
  * asleep". The time on the clock where it was logged, as Feed's and Diaper's lines have theirs (`entryTime`). */

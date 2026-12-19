@@ -32,8 +32,8 @@ The full tour of what Sprig does, screen by screen. The [README](../README.md) h
   pee ("in the potty", "accident", "diaper"). Sleep's figure is how long the baby has been awake, its line when the
   baby woke and from what ("Woke at 7:28 PM from a 1h 12m nap"); while a sleep runs, the figure is the time asleep so
   far ("42s", then "26m asleep", seconds only in the first minute, as Feed's), with the trash beside it where Feed's
-  sits, and the line says when it began and how long the baby was awake before it ("Fell asleep at 8:56 PM after 2h
-  10m awake"). The heading keeps its height whether a figure or a button is at its right, so starting or
+  sits, and the line says when it began and how long the baby was awake before it ("Since 8:56 PM, after 2h 10m
+  awake"). The heading keeps its height whether a figure or a button is at its right, so starting or
   ending something moves nothing below. **Sleep** knows whether the
   next sleep is a nap or the night: its big tile is **Start nap** by day, **Bedtime** from 7 PM and **Back to sleep**
   within four hours of a night waking (the same nap-or-night rule History uses; the entry is an ordinary sleep), with
