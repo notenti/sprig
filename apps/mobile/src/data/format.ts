@@ -143,6 +143,12 @@ export function dayTitle(day: number, now = Date.now()) {
 export const dateTime = (at: number) =>
   new Date(at).toLocaleString([], { month: 'short', day: 'numeric', ...clockOptions() });
 
+/**
+ * A range, written one way everywhere: an en dash, with spaces when either end has one ("8:53 AM – 9:22 AM",
+ * "60 mL – 120 mL"), tight between bare figures ("3–5"). Spoken labels say "from … to …" instead.
+ */
+export const range = (a: string, b: string) => (/\s/.test(a + b) ? `${a} – ${b}` : `${a}–${b}`);
+
 export const capitalize = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
 
 /**

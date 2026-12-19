@@ -16,6 +16,6 @@ export async function shareBackup() {
       UTI: 'public.json',
     });
   } catch (error) {
-    Alert.alert("Couldn't back up", String(error));
+    Alert.alert('Couldn’t back up', String(error));
   }
 }

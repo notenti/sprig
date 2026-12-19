@@ -12,8 +12,8 @@ import {
   type NativeScrollEvent,
   type NativeSyntheticEvent,
 } from 'react-native';
-import { HeaderIcon, useHeaderDivider } from '../timeline/Clock';
-import { LineButton } from '../../ui/components';
+import { useHeaderDivider } from '../timeline/Clock';
+import { LineButton, RoundButton } from '../../ui/components';
 import { useKeyboardUp } from '../../ui/keyboard';
 import { Press } from '../../ui/press';
 import { type Glyph } from '../../ui/glyphs';
@@ -172,7 +172,7 @@ export function Question({
           paddingBottom: SPACE.near,
         }}
       >
-        <HeaderIcon glyph="back" label="Back" onPress={onBack} />
+        <RoundButton glyph="back" label="Back" onPress={onBack} />
         <Progress at={at} of={of} />
         <View style={{ width: 44 }} />
         {divider && (

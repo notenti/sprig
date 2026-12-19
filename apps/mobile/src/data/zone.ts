@@ -274,7 +274,7 @@ export function zoneNote(log: readonly Entry[], now: number, babyName: string | 
       const toHome = home ? shiftOf(home, now) : 0;
       return note(
         `here:${here}`,
-        `You're on ${zonePlace(here)} time now`,
+        `You’re on ${zonePlace(here)} time now`,
         !home || home === here || toHome === 0 ? null : capitalize(relation(-toHome, 'home')),
         dismiss,
       );
@@ -292,7 +292,7 @@ export function zoneNote(log: readonly Entry[], now: number, babyName: string | 
   const there = time(now + ahead);
   return note(
     `baby:${o.zone}`,
-    `${babyName ?? 'The baby'}'s on ${zonePlace(o.zone)} time`,
+    `${babyName ?? 'The baby'}’s on ${zonePlace(o.zone)} time`,
     `${there} there, ${relation(ahead, 'you')}`,
   );
 }

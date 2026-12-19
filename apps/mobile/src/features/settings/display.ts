@@ -17,7 +17,7 @@ export const APPEARANCE_GLYPHS: Record<Appearance, Glyph> = {
 };
 /** What the chosen look does, under the control. */
 export const APPEARANCE_NOTES: Record<Appearance, string> = {
-  system: "Follows the phone's light or dark mode.",
+  system: 'Follows the phone’s light or dark mode.',
   light: 'Always light.',
   dark: 'Always dark.',
   midnight: 'Dimmer and warmer, for a dark room. The widgets switch with it.',

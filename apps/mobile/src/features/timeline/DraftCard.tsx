@@ -374,7 +374,7 @@ function FeedFields({
   );
 }
 
-const minutes = (m: number) => (m === 0 ? 'None' : `${m} min`);
+const minutes = (m: number) => (m === 0 ? 'None' : duration(m * 60));
 
 /**
  * Picks one of a few: the one picked is solid paper (an outline at Midnight), or solid in its own color when it has

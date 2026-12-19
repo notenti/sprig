@@ -18,7 +18,7 @@ export function SyncNote() {
   return (
     <View
       accessible
-      accessibilityLabel={`Not synced since ${when}. Your partner's phone may be behind.`}
+      accessibilityLabel={`Not synced since ${when}. Your partner’s phone may be behind.`}
       style={{ flexDirection: 'row', alignItems: 'center', gap: SPACE.near, paddingBottom: SPACE.inset }}
     >
       <Icon name="sync" role="lead" text="footnote" color={c.secondary} />

@@ -5,7 +5,7 @@ import { formatInviteCode, parseInviteCode, type InviteCode } from '@sprig/share
 import * as AppleAuthentication from 'expo-apple-authentication';
 import { router } from 'expo-router';
 import { useState, type ReactNode } from 'react';
-import { Alert, Platform, Share, Switch, useColorScheme, View } from 'react-native';
+import { Alert, Platform, Share, useColorScheme, View } from 'react-native';
 import { canSignInWithGoogle } from '../../../modules/google-sign-in';
 import { dateTime } from '../../data/format';
 import { SERVER_URL } from '../../sync/config';
@@ -26,9 +26,9 @@ import {
   signOut,
   useSharing,
 } from '../../sync/session';
-import { ButtonLabel, Hairline, LineButton, SectionHead } from '../../ui/components';
+import { ButtonLabel, Hairline, LineButton, SectionHead, Toggle } from '../../ui/components';
 import { SettingsRow } from '../settings/Page';
-import { CORNER, Icon, solid, switchColors, Text, usePalette, SPACE, GLYPH_ROW_TEXT } from '../../ui/theme';
+import { CORNER, Icon, solid, Text, usePalette, SPACE, GLYPH_ROW_TEXT } from '../../ui/theme';
 import { updateSettings, useSettings } from '../../data/settings';
 import { TextField } from '../editor/Form';
 import { GoogleSignInButton } from './GoogleSignInButton';
@@ -168,11 +168,10 @@ function WhoDidWhatRow() {
             Night feeds and diapers, in History
           </Text>
         </View>
-        <Switch
+        <Toggle
           accessibilityLabel="Who did what in History"
           value={whoDidWhat}
           onValueChange={(on) => updateSettings({ whoDidWhat: on })}
-          {...switchColors(c, whoDidWhat)}
         />
       </View>
       <Hairline inset={GLYPH_ROW_TEXT} />

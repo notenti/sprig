@@ -1,7 +1,7 @@
 // Add or edit a diaper: type (Today's tiles), time, amounts, and a poop's color and consistency.
 import { router, useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
-import { Pressable, View } from 'react-native';
+import { View } from 'react-native';
 import { PRESS_SCALE } from '../../ui/physics';
 import { Press } from '../../ui/press';
 import { DIAPER_AMOUNTS } from '../../data/describe';
@@ -39,7 +39,6 @@ import {
   POOP_SWATCH as SWATCH,
   POOP_SWATCH_INK as SWATCH_INK,
   solid,
-  switchColors,
   Text,
   TILE,
   usePalette,
@@ -125,7 +124,6 @@ export function DiaperForm({ params, existing }: { params: Params; existing: Dia
               accessibilityHint="It got past the diaper"
               value={leak}
               onValueChange={setLeak}
-              {...switchColors(c, leak)}
             />
           </Row>
         )}
@@ -170,13 +168,17 @@ export function DiaperForm({ params, existing }: { params: Params; existing: Dia
           </View>
           <View style={{ flexDirection: 'row' }} accessibilityRole="radiogroup" accessibilityLabel="Color">
             {POOP_COLORS.map((p) => (
-              <Pressable
+              <Press
                 key={p}
+                give="scale"
                 accessibilityRole="radio"
                 accessibilityLabel={capitalize(p)}
                 accessibilityState={{ selected: color === p }}
                 // Tapping the chosen one again clears it.
-                onPress={() => setColor(color === p ? null : p)}
+                onPress={() => {
+                  haptic.select();
+                  setColor(color === p ? null : p);
+                }}
                 style={{
                   flex: 1,
                   minHeight: 48,
@@ -198,7 +200,7 @@ export function DiaperForm({ params, existing }: { params: Params; existing: Dia
                 >
                   {color === p && <Icon name="check" size={12} color={SWATCH_INK[p]} />}
                 </View>
-              </Pressable>
+              </Press>
             ))}
           </View>
           <Text

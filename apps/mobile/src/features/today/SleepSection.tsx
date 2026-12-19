@@ -8,24 +8,25 @@
 // it's going and where. Just ended (here, or by a feed or a diaper), for a few seconds the clock stops and Woke up
 // becomes Keep sleeping.
 import { useState } from 'react';
-import { Alert, Pressable, View } from 'react-native';
+import { Pressable, View } from 'react-native';
 import { interpolateColor, useAnimatedStyle, useSharedValue } from 'react-native-reanimated';
-import { clock, duration, since, sinceFigure, time } from '../../data/format';
+import { clock, duration, since, sinceFigure, time, range } from '../../data/format';
 import { elapsed } from '../../data/model';
 import type { Entry, EventEntry } from '../../data/schema';
 import { placeTitle } from '../../data/describe';
 import { isNight, isNightSleep, lastWake, nextNap, typicalDay, clockTime, isSleep, lastSleep } from '../../data/sleep';
 import * as Tracker from '../../data/tracker';
-import { ButtonLabel, LineButton, SectionHead, TrashButton, useNow } from '../../ui/components';
+import { SectionHead, TrashButton, useNow, HeadButton } from '../../ui/components';
 import { haptic } from '../../ui/haptics';
 import { over, pressedSolid, tint } from '../../ui/palette';
-import { CountdownRing, useCountdown } from '../../ui/countdown';
+import { CountdownRing, UNDO_MS, useCountdown } from '../../ui/countdown';
 import { Press } from '../../ui/press';
 import { BELT_GAP, beltWidths } from '../../ui/belt';
 import { Box, FoldGlyph, JoinedTo, Roll, UnderPanel, useHold, useLinger } from '../../ui/unfold';
 import { Icon, solid, Text, TILE, TILE_H, usePalette, useReduceMotion, SPACE } from '../../ui/theme';
 import type { Since } from './Sections';
 import { EarlierPanel, TimerUnfold } from './Unfolds';
+import { confirm } from '../../ui/confirm';
 
 /** The big tap tiles' height, as Feed's and Diaper's. */
 /** How long ago a night sleep can have ended and still make this "back to sleep" rather than bedtime. */
@@ -69,6 +70,7 @@ export function SleepSection(p: Props) {
   const s = sleepState(p.log, now);
   // Keep sleeping's ring unwinds over its 5 minutes, then the row goes back to Start nap.
   const keepLeft = useCountdown(KEEP_SLEEPING_MS, !!endedSleep);
+  const resumeLeft = useCountdown(UNDO_MS, !!p.resumed);
   const reduce = useReduceMotion();
 
   const woke = () => {
@@ -95,26 +97,27 @@ export function SleepSection(p: Props) {
       }}
       beside={
         p.resumed ? (
-          <LineButton
-            style={{ height: 44, paddingVertical: 0, paddingHorizontal: SPACE.group, borderRadius: 10 }}
+          <HeadButton
+            title="Undo"
+            ring={resumeLeft}
             onPress={() => {
               haptic.undo();
               p.onUnresume();
             }}
-            accessibilityHint="The sleep ends where it had"
-          >
-            <ButtonLabel title="Undo" />
-          </LineButton>
+            hint="The sleep ends where it had"
+          />
         ) : (
           <TrashButton
             label="Discard sleep"
             onPress={() => {
               const id = p.running?.id;
               if (!id) return;
-              Alert.alert('Discard this sleep?', 'It won’t be saved.', [
-                { text: 'Discard sleep', style: 'destructive', onPress: () => Tracker.remove(id) },
-                { text: 'Cancel', style: 'cancel' },
-              ]);
+              confirm({
+                title: 'Discard this sleep?',
+                message: 'It won’t be saved.',
+                action: 'Discard sleep',
+                onConfirm: () => Tracker.remove(id),
+              });
             }}
           />
         )
@@ -182,7 +185,10 @@ export function SleepSection(p: Props) {
                       {clock((endedSleep.durationSeconds ?? 0) || elapsed(endedSleep, now))}
                     </Text>
                     <Text variant="footnote" numberOfLines={1}>
-                      {`${time(endedSleep.at)} to ${time(endedSleep.at + ((endedSleep.durationSeconds ?? 0) || elapsed(endedSleep, now)) * 1000)}`}
+                      {range(
+                        time(endedSleep.at),
+                        time(endedSleep.at + ((endedSleep.durationSeconds ?? 0) || elapsed(endedSleep, now)) * 1000),
+                      )}
                     </Text>
                   </View>
                 </View>
@@ -200,7 +206,7 @@ export function SleepSection(p: Props) {
                   accessibilityHint={
                     opened
                       ? 'Folds it away. Changes are already saved'
-                      : "Changes when it began, how it's going and where"
+                      : 'Changes when it began, how it’s going and where'
                   }
                   accessibilityState={{ expanded: opened !== null }}
                   style={{
@@ -380,8 +386,8 @@ export function sleepState(log: readonly Entry[], now: number) {
     line = usual !== null ? `Bedtime usually ${clockTime(usual)}` : last ? lastLine(last) : 'Not logged yet';
   } else {
     const nap = nextNap(log, now);
-    if (nap && now <= nap.to) line = `Nap likely ${time(nap.from)}–${time(nap.to)}`;
-    else if (nap) line = `Usually naps ${time(nap.from)}–${time(nap.to)}`;
+    if (nap && now <= nap.to) line = `Nap likely ${range(time(nap.from), time(nap.to))}`;
+    else if (nap) line = `Usually naps ${range(time(nap.from), time(nap.to))}`;
     else line = last ? lastLine(last) : 'Not logged yet';
   }
   // Under the big tile's word: the last sleep, unless the heading's line already says it.

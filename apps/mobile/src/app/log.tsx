@@ -32,11 +32,11 @@ import * as S from '../features/insights/stats';
 import { Summary } from '../features/insights/Summary';
 import { useTrends } from '../features/insights/Topics';
 import { WhoDidWhat } from '../features/insights/WhoDidWhat';
-import { HeaderIcon, HeaderPill, ScreenHeader } from '../features/timeline/Clock';
+import { HeaderPill, ScreenHeader } from '../features/timeline/Clock';
 import { AddButton, AddPanel, Ghost, useAdding } from '../features/timeline/AddTray';
 import { DayList } from '../features/timeline/DayList';
 import { PeriodRhythm } from '../features/timeline/PeriodRhythm';
-import { Hairline, Segmented, useNow } from '../ui/components';
+import { Hairline, RoundButton, Segmented, useNow } from '../ui/components';
 import { useKeyboardRoom } from '../ui/keyboard';
 import { Icon, solid, Text, usePalette, useReduceMotion, SPACE } from '../ui/theme';
 
@@ -210,8 +210,8 @@ export default function Log() {
             <View style={{ height: 44 }} />
           ) : (
             <>
-              <HeaderIcon glyph="previous" label={`Previous ${unit}`} onPress={() => step(-1)} />
-              <HeaderIcon glyph="chevron" label={`Next ${unit}`} onPress={() => step(1)} disabled={isCurrent} />
+              <RoundButton glyph="previous" label={`Previous ${unit}`} onPress={() => step(-1)} />
+              <RoundButton glyph="chevron" label={`Next ${unit}`} onPress={() => step(1)} disabled={isCurrent} />
             </>
           )
         }

@@ -3,25 +3,14 @@
 import { router } from 'expo-router';
 import { useCallback, useMemo, useState, type ReactNode } from 'react';
 import { StyleSheet, useWindowDimensions, View, type NativeScrollEvent, type NativeSyntheticEvent } from 'react-native';
-import { pressedSolid } from '../../ui/palette';
 import { Press } from '../../ui/press';
 import Reanimated, { LayoutAnimationConfig, withSpring, withTiming } from 'react-native-reanimated';
 import { MS, SPRINGS } from '../../ui/physics';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Line, Rect } from 'react-native-svg';
 import { time } from '../../data/format';
-import {
-  glyphSize,
-  Icon,
-  scaleFor,
-  SIZES,
-  solid,
-  Text,
-  usePalette,
-  useReduceMotion,
-  type Glyph,
-  SPACE,
-} from '../../ui/theme';
+import { glyphSize, Icon, scaleFor, SIZES, Text, usePalette, useReduceMotion, type Glyph, SPACE } from '../../ui/theme';
+import { RoundButton } from '../../ui/components';
 import { CLOCK, hourLabel, railX } from './model';
 
 /** The clock's sizes, grown with the text size like @ScaledMetric. */
@@ -39,49 +28,6 @@ export function useClockSizes() {
       gutter: CLOCK.gutter * Math.min(k, 1.6),
     };
   }, [fontScale]);
-}
-
-/** A round button in a screen header. */
-export function HeaderIcon({
-  glyph,
-  label,
-  onPress,
-  disabled,
-  selected,
-}: {
-  glyph: Glyph;
-  label: string;
-  onPress: () => void;
-  disabled?: boolean;
-  selected?: boolean;
-}) {
-  const c = usePalette();
-  return (
-    <Press
-      onPress={onPress}
-      disabled={disabled}
-      accessibilityRole="button"
-      accessibilityLabel={label}
-      accessibilityState={selected === undefined ? { disabled } : { disabled, selected }}
-      hitSlop={4}
-      fill={
-        selected
-          ? { rest: solid(c, c.ink).fill, pressed: pressedSolid(c, c.ink) }
-          : { rest: c.wash, pressed: c.hairline }
-      }
-      style={{
-        width: 44,
-        height: 44,
-        borderRadius: 22,
-        backgroundColor: selected ? solid(c, c.ink).fill : c.wash,
-        alignItems: 'center',
-        justifyContent: 'center',
-        opacity: disabled ? 0.4 : 1,
-      }}
-    >
-      <Icon name={glyph} role="solo" color={selected ? solid(c, c.ink).ink : c.ink} />
-    </Press>
-  );
 }
 
 /** A labelled button in the header, for anything a glyph alone wouldn't explain. */
@@ -175,7 +121,7 @@ export function ScreenHeader({
         />
       )}
       <View style={{ flexDirection: 'row', alignItems: 'center', gap: SPACE.near }}>
-        <HeaderIcon glyph="back" label="Back" onPress={onBack ?? (() => router.back())} />
+        <RoundButton glyph="back" label="Back" onPress={onBack ?? (() => router.back())} />
         <View style={{ flex: 1 }} />
         {/* What's there when the screen opens is simply there; a pill that comes later pops in. */}
         <LayoutAnimationConfig skipEntering>{children}</LayoutAnimationConfig>

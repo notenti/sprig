@@ -95,7 +95,7 @@ export default function MedicineSheet() {
   })();
 
   return (
-    <Sheet title={existing ? 'Edit medicine' : 'Add a medicine'} onSave={save} canSave={canSave}>
+    <Sheet title={existing ? 'Edit medicine' : 'Add medicine'} onSave={save} canSave={canSave}>
       <Section
         footer={
           taken
@@ -118,7 +118,7 @@ export default function MedicineSheet() {
 
       <Section header="When">
         <Segmented
-          label="When it's given"
+          label="When it’s given"
           value={when}
           onChange={setWhen}
           options={[
@@ -136,7 +136,7 @@ export default function MedicineSheet() {
         </Section>
       ) : (
         <>
-          <Section footer="The times it's due each day, as the label or your pediatrician says. Sprig shows when a dose is due or late, and can remind you.">
+          <Section footer="The times it’s due each day, as the label or your pediatrician says. Sprig shows when a dose is due or late, and can remind you.">
             {times.map((m, i) => (
               <Row key={i} label={times.length > 1 ? `Dose ${i + 1}` : 'Time'}>
                 <DateTimeField
@@ -162,7 +162,7 @@ export default function MedicineSheet() {
               </Row>
             ))}
             <LineButton style={{ marginTop: SPACE.inset }} onPress={() => setTimes([...times, nextTime(times)])}>
-              <ButtonLabel title="Add a time" glyph="plus" center />
+              <ButtonLabel title="Add time" glyph="plus" center />
             </LineButton>
           </Section>
 

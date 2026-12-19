@@ -7,8 +7,8 @@ import { useBabies } from '../data/babies';
 import { isInUse, medicineSummary, useMedicines, type Medicine } from '../data/medicines';
 import { SettingsPage } from '../features/settings/Page';
 import { MedicineReminderSwitch } from '../reminders/MedicineReminderSwitch';
-import { ButtonLabel, Hairline, LineButton, Section, SectionHead } from '../ui/components';
-import { Icon, Text, usePalette, SPACE, GLYPH_ROW_TEXT } from '../ui/theme';
+import { ButtonLabel, GlyphBadge, Hairline, LineButton, Section, SectionHead } from '../ui/components';
+import { Icon, Text, usePalette, SPACE, ROW_TEXT } from '../ui/theme';
 
 export default function Medicines() {
   const all = useMedicines();
@@ -16,12 +16,12 @@ export default function Medicines() {
   // A course that has run its days is done too, though nobody tapped Finished.
   const inUse = all.filter((m) => isInUse(m));
   const finished = all.filter((m) => !isInUse(m));
-  const whose = babies.length > 1 && current.name ? `${current.name}'s medicines` : 'Your medicines';
+  const whose = babies.length > 1 && current.name ? `${current.name}’s medicines` : 'Your medicines';
 
   return (
     <SettingsPage
       title="Medicines"
-      intro="Set a medicine up once and it's one tap to give, on both phones when you share."
+      intro="Set a medicine up once and it’s one tap to give, on both phones when you share."
     >
       <View style={{ paddingTop: SPACE.section }}>
         <SectionHead title={whose} />
@@ -34,7 +34,7 @@ export default function Medicines() {
           <MedicineRow key={m.id} m={m} first={i === 0} />
         ))}
         <LineButton style={{ marginTop: SPACE.inset }} onPress={() => router.push('/medicine')}>
-          <ButtonLabel title="Add a medicine" glyph="plus" center />
+          <ButtonLabel title="Add medicine" glyph="plus" center />
         </LineButton>
       </View>
 
@@ -65,7 +65,7 @@ function MedicineRow({ m, first }: { m: Medicine; first: boolean }) {
   const done = !isInUse(m);
   return (
     <>
-      {!first && <Hairline inset={GLYPH_ROW_TEXT} />}
+      {!first && <Hairline inset={ROW_TEXT} />}
       <Press
         give="fade"
         onPress={() => router.push({ pathname: '/medicine', params: { id: m.id } })}
@@ -76,13 +76,12 @@ function MedicineRow({ m, first }: { m: Medicine; first: boolean }) {
           flexDirection: 'row',
           alignItems: 'center',
           gap: SPACE.inset,
-          minHeight: 56,
-          paddingVertical: SPACE.near,
+          paddingVertical: SPACE.inset,
         }}
       >
-        <Icon name="medicine" role="lead" color={done ? c.tertiary : c.ink} />
+        <GlyphBadge glyph="medicine" muted={done} />
         <View style={{ flex: 1, gap: SPACE.part }}>
-          <Text variant="body" weight={500} color={done ? c.secondary : c.ink} numberOfLines={1}>
+          <Text variant="subheadline" weight={600} color={done ? c.secondary : c.ink} numberOfLines={1}>
             {m.name}
           </Text>
           {summary !== '' && (

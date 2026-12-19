@@ -43,14 +43,13 @@ import { Unfold, useLinger } from '../../ui/unfold';
 import { QuickPanel } from './QuickPanel';
 import { isInUse, useMedicines } from '../../data/medicines';
 import * as Tracker from '../../data/tracker';
+import { UNDO_MS } from '../../ui/countdown';
 
 export const SHORTCUTS_TITLE = 'Shortcuts';
 export const TILE_HEIGHT = 64;
 export const GAP = 8;
 /** How long a hold takes, here and in the + sheet. */
 export const HOLD_MS = MS.hold;
-/** How long a tile just logged offers Undo. */
-const UNDO_MS = 5000;
 /** Room the Undo pill takes at a tile's right, so the line beside it ends before it. */
 const UNDO_ROOM = 72;
 
@@ -271,7 +270,7 @@ export function Shortcuts(p: {
           >
             <Icon name="plus" text="subheadline" color={c.secondary} />
             <Text variant="subheadline" weight={600} tone="secondary">
-              Add a shortcut
+              Add shortcut
             </Text>
           </Press>
         )}
@@ -527,6 +526,7 @@ function Tile(p: {
             justifyContent: 'center',
           }}
         >
+          {/* No ring here: a half-width tile has no room for it beside its name. */}
           <Text variant="footnote" weight={600}>
             Undo
           </Text>

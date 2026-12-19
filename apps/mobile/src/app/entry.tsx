@@ -16,7 +16,7 @@ import * as D from '../features/detail/context';
 import { DeleteButton } from '../features/editor/Form';
 import { ContextRow, FactGrid, WeekBars } from '../features/detail/parts';
 import { EntryGlyph, editEntry } from '../features/EntryRow';
-import { Hairline } from '../ui/components';
+import { Hairline, RoundButton } from '../ui/components';
 import { CORNER, font, Icon, SIZES, Text, usePalette, type Glyph, SPACE } from '../ui/theme';
 
 export default function EntryDetail() {
@@ -62,11 +62,11 @@ export default function EntryDetail() {
           backgroundColor: c.paper,
         }}
       >
-        <Round glyph="close" label="Close" onPress={() => router.back()} />
+        <RoundButton glyph="close" label="Close" onPress={() => router.back()} />
         <Step target={previous} glyph="previous" label="Previous entry" onPress={setCurrentId} now={now} leading />
         <View style={{ flex: 1 }} />
         <Step target={next} glyph="chevron" label="Next entry" onPress={setCurrentId} now={now} />
-        {current && <Round glyph="edit" label="Edit" onPress={() => editEntry(current)} />}
+        {current && <RoundButton glyph="edit" label="Edit" onPress={() => editEntry(current)} />}
       </View>
       <ScrollView
         keyboardShouldPersistTaps="handled"
@@ -82,28 +82,6 @@ export default function EntryDetail() {
         {current ? <Body key={current.id} e={current} log={log} now={now} /> : null}
       </ScrollView>
     </>
-  );
-}
-
-function Round({ glyph, label, onPress }: { glyph: Glyph; label: string; onPress: () => void }) {
-  const c = usePalette();
-  return (
-    <Press
-      onPress={onPress}
-      accessibilityRole="button"
-      accessibilityLabel={label}
-      hitSlop={8}
-      fill={{ rest: c.wash, pressed: c.hairline }}
-      style={{
-        width: 44,
-        height: 44,
-        borderRadius: 22,
-        alignItems: 'center',
-        justifyContent: 'center',
-      }}
-    >
-      <Icon name={glyph} role="solo" color={c.ink} />
-    </Press>
   );
 }
 

@@ -20,6 +20,7 @@ import {
 import { SharingError, useSharing } from '../../sync/session';
 import { ButtonLabel, Hairline, LineButton, Section, Segmented, useNow } from '../../ui/components';
 import { Icon, solid, Text, usePalette, SPACE } from '../../ui/theme';
+import { confirm } from '../../ui/confirm';
 
 const day = (t: number) => new Date(t).toLocaleDateString([], { month: 'short', day: 'numeric' });
 
@@ -224,8 +225,10 @@ function LinkRow({
 }
 
 function confirmRevoke(link: Caregiver, then: () => void) {
-  Alert.alert(`Turn off ${link.name}’s link?`, 'It stops working at once. What they logged stays.', [
-    { text: 'Cancel', style: 'cancel' },
-    { text: 'Turn off', style: 'destructive', onPress: then },
-  ]);
+  confirm({
+    title: `Turn off ${link.name}’s link?`,
+    message: 'It stops working at once. What they logged stays.',
+    action: 'Turn off link',
+    onConfirm: then,
+  });
 }

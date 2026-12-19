@@ -1,11 +1,38 @@
 // Sprig's building blocks (the `ui` skill): flat buttons, section headings, hairlines, the diaper glyph.
 import { Children, useEffect, useRef, useState, type ComponentRef, type ReactNode } from 'react';
-import { Pressable, StyleSheet, View, type PressableProps, type StyleProp, type ViewStyle } from 'react-native';
-import Reanimated, { useAnimatedStyle, useSharedValue, withDelay, withSpring } from 'react-native-reanimated';
+import {
+  Pressable,
+  StyleSheet,
+  Switch,
+  View,
+  type PressableProps,
+  type StyleProp,
+  type SwitchProps,
+  type ViewStyle,
+} from 'react-native';
+import Reanimated, {
+  type SharedValue,
+  useAnimatedStyle,
+  useSharedValue,
+  withDelay,
+  withSpring,
+} from 'react-native-reanimated';
+import { CountdownRing } from './countdown';
 import type { DiaperKind } from '../data/model';
-import { pressedSolid, tint } from './palette';
+import { badge, over, pressedSolid, tint } from './palette';
 import { time as timeOf } from '../data/format';
-import { CORNER, Icon, solid, Text, usePalette, useReduceMotion, type Glyph, type GlyphFit, SPACE } from './theme';
+import {
+  CORNER,
+  Icon,
+  solid,
+  switchColors,
+  Text,
+  usePalette,
+  useReduceMotion,
+  type Glyph,
+  type GlyphFit,
+  SPACE,
+} from './theme';
 import { SPRINGS } from './physics';
 import { Rolling } from './rolling';
 import { Press } from './press';
@@ -39,18 +66,154 @@ type ButtonKind = { kind: 'line' } | { kind: 'tinted'; colors: string[] } | { ki
  * A flat button: a soft fill (neutral or tinted), or solid (a strong tint at Midnight: `solid`). No shadow. It gives
  * under the finger and its fill deepens, both fading back as it springs up (`Press`).
  */
-/** A section heading's trash: throws away what's running, or what's half done (Feed, Diaper, Sleep), each the same. */
-export function TrashButton({ onPress, label, hint }: { onPress: () => void; label: string; hint?: string }) {
+/**
+ * A control on a section heading's row (the ui skill §3): Done, Undo, Edit, Keep feeding, the trash. One size and
+ * shape for all of them, 44 pt tall with ordinary corners, so a heading's controls never differ from section to
+ * section. `solid` for the one that finishes the thing (Done); `ring` shows a wait running out on a button that goes
+ * away by itself (Undo, Done while details wait), hidden under Reduce Motion.
+ */
+export function HeadButton({
+  title,
+  glyph,
+  solid: isSolid,
+  ring,
+  onPress,
+  label,
+  hint,
+}: {
+  title?: string;
+  glyph?: Glyph;
+  solid?: boolean;
+  ring?: SharedValue<number>;
+  onPress: () => void;
+  label?: string;
+  hint?: string;
+}) {
   const c = usePalette();
+  const reduce = useReduceMotion();
+  const ink = isSolid ? solid(c, c.ink).ink : c.ink;
   return (
     <LineButton
-      style={{ height: 44, width: 44, paddingVertical: 0, borderRadius: 10, alignItems: 'center' }}
+      look={isSolid ? { kind: 'solid', color: c.ink } : undefined}
+      style={{
+        height: 44,
+        paddingVertical: 0,
+        paddingHorizontal: title ? SPACE.group : 0,
+        width: title ? undefined : 44,
+        alignItems: 'center',
+      }}
       onPress={onPress}
-      accessibilityLabel={label}
+      accessibilityLabel={label ?? title}
       accessibilityHint={hint}
     >
-      <Icon name="trash" role="solo" color={c.ink} />
+      <View style={{ flexDirection: 'row', alignItems: 'center', gap: SPACE.near }}>
+        {ring && !reduce ? (
+          <CountdownRing left={ring} ink={ink} track={isSolid ? over(ink, 0.3, solid(c, c.ink).fill) : c.hairline} />
+        ) : (
+          glyph &&
+          (title ? <Icon name={glyph} text="subheadline" color={ink} /> : <Icon name={glyph} role="solo" color={ink} />)
+        )}
+        {title && (
+          <Text variant="subheadline" weight={500} color={ink}>
+            {title}
+          </Text>
+        )}
+      </View>
     </LineButton>
+  );
+}
+
+/** A section heading's trash: throws away what's running, or what's half done (Feed, Diaper, Sleep), each the same. */
+export function TrashButton({ onPress, label, hint }: { onPress: () => void; label: string; hint?: string }) {
+  return <HeadButton glyph="trash" onPress={onPress} label={label} hint={hint} />;
+}
+
+/**
+ * The round 44 pt glyph button: a screen header's (Back, Previous, Next), a sheet's Cancel and Save, an entry's Close.
+ * Wash at rest; solid ink when it's the one that saves (`prominent`) or is switched on (`selected`).
+ */
+export function RoundButton({
+  glyph,
+  label,
+  onPress,
+  disabled,
+  selected,
+  prominent,
+  hint,
+}: {
+  glyph: Glyph;
+  label: string;
+  onPress: () => void;
+  disabled?: boolean;
+  selected?: boolean;
+  prominent?: boolean;
+  hint?: string;
+}) {
+  const c = usePalette();
+  return (
+    <Press
+      onPress={onPress}
+      disabled={disabled}
+      accessibilityRole="button"
+      accessibilityLabel={label}
+      accessibilityHint={hint}
+      accessibilityState={selected === undefined ? { disabled } : { disabled, selected }}
+      hitSlop={8}
+      fill={
+        selected || prominent
+          ? { rest: solid(c, c.ink).fill, pressed: pressedSolid(c, c.ink) }
+          : { rest: c.wash, pressed: c.hairline }
+      }
+      style={{
+        width: 44,
+        height: 44,
+        borderRadius: 22,
+        backgroundColor: selected || prominent ? solid(c, c.ink).fill : c.wash,
+        alignItems: 'center',
+        justifyContent: 'center',
+        opacity: disabled ? 0.4 : 1,
+      }}
+    >
+      <Icon name={glyph} role="solo" color={selected || prominent ? solid(c, c.ink).ink : c.ink} />
+    </Press>
+  );
+}
+
+/**
+ * A list row's round badge (the ui skill §6): 44 pt, the glyph in ink on its family's badge color, or on wash for an
+ * ink thing. Every list's rows lead with it, so medicines, bags and reminders read like entries.
+ */
+export function GlyphBadge({ glyph, color, muted }: { glyph: Glyph; color?: string; muted?: boolean }) {
+  const c = usePalette();
+  return (
+    <View
+      style={{
+        width: 44,
+        height: 44,
+        borderRadius: 22,
+        backgroundColor: color ? badge(c, color) : c.wash,
+        alignItems: 'center',
+        justifyContent: 'center',
+      }}
+    >
+      <Icon name={glyph} role="lead" text="body" color={muted ? c.secondary : c.ink} />
+    </View>
+  );
+}
+
+/** A switch, in Sprig's colors (on is solid ink), that clicks as it turns like every other choice. */
+export function Toggle({ value, onValueChange, ...rest }: SwitchProps & { value: boolean }) {
+  const c = usePalette();
+  return (
+    <Switch
+      {...switchColors(c, value)}
+      {...rest}
+      value={value}
+      onValueChange={(on) => {
+        haptic.select();
+        void onValueChange?.(on);
+      }}
+    />
   );
 }
 
@@ -666,7 +829,10 @@ export function Choices<T extends string | number>({
             surface={surface}
             role="radio"
             hint={selected && optional ? 'Tap again to clear' : undefined}
-            onPress={() => onChange(selected && optional ? null : o.value)}
+            onPress={() => {
+              haptic.select();
+              onChange(selected && optional ? null : o.value);
+            }}
           />
         );
       })}
@@ -699,9 +865,10 @@ export function ManyChoices<T extends string | number>({
             selected={selected}
             surface={surface}
             role="checkbox"
-            onPress={() =>
-              onChange(options.map((x) => x.value).filter((v) => (v === o.value ? !selected : value.includes(v))))
-            }
+            onPress={() => {
+              haptic.select();
+              onChange(options.map((x) => x.value).filter((v) => (v === o.value ? !selected : value.includes(v))));
+            }}
           />
         );
       })}

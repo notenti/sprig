@@ -21,6 +21,7 @@ import {
 import { SharingError, useSharing } from '../../sync/session';
 import { ButtonLabel, Hairline, LineButton, Section, Segmented } from '../../ui/components';
 import { Icon, solid, Text, usePalette, SPACE } from '../../ui/theme';
+import { confirm } from '../../ui/confirm';
 
 const day = (t: number) => new Date(t).toLocaleDateString([], { month: 'short', day: 'numeric' });
 
@@ -249,8 +250,10 @@ function AssistantRow({ assistant, onDisconnect }: { assistant: Assistant; onDis
 }
 
 function confirmDisconnect(a: Assistant, then: () => void) {
-  Alert.alert(`Disconnect ${a.name}?`, 'It stops working at once. What it logged stays.', [
-    { text: 'Cancel', style: 'cancel' },
-    { text: 'Disconnect', style: 'destructive', onPress: then },
-  ]);
+  confirm({
+    title: `Disconnect ${a.name}?`,
+    message: 'It stops working at once. What it logged stays.',
+    action: `Disconnect ${a.name}`,
+    onConfirm: then,
+  });
 }

@@ -33,7 +33,7 @@ import {
 import type { Entry, FeedEntry, Side } from '../../data/schema';
 import { store } from '../../data/store';
 import * as Tracker from '../../data/tracker';
-import { DiaperGlyph, Hairline, LineButton, SectionHead, useNow } from '../../ui/components';
+import { DiaperGlyph, Hairline, LineButton, SectionHead, useNow, HeadButton } from '../../ui/components';
 import { haptic } from '../../ui/haptics';
 import { Press } from '../../ui/press';
 import { PRESS_SCALE } from '../../ui/physics';
@@ -41,9 +41,9 @@ import { Icon, sideColor, solid, Text, TILE, TILE_H, usePalette, SPACE } from '.
 import { tint } from '../../ui/palette';
 import { BabyMark } from '../babies/BabyMark';
 import { babyTitle } from '../babies/BabySwitcher';
+import { UNDO_MS, useCountdown } from '../../ui/countdown';
 
 /** How long "Pee for Ben · Undo" stays after a tap. */
-const UNDO_MS = 6000;
 
 /** A baby's name as the household knows it ("Baby 2" until one is typed). */
 const useTitles = (babies: Baby[]) => babies.map((b, i) => babyTitle(b, i));
@@ -605,6 +605,7 @@ export function TogetherDiaper({ babies }: { babies: Baby[] }) {
     const t = setTimeout(() => setLogged(null), UNDO_MS);
     return () => clearTimeout(t);
   }, [logged]);
+  const loggedLeft = useCountdown(UNDO_MS, !!logged);
   const logs = useBabiesEntries(babies.map((b) => b.id));
   const lasts = logs.map((log) => {
     return Math.max(lastPee(log)?.at ?? 0, lastPoop(log)?.at ?? 0) || undefined;
@@ -680,19 +681,16 @@ export function TogetherDiaper({ babies }: { babies: Baby[] }) {
           <Text variant="subheadline" weight={600} style={{ flex: 1 }} accessibilityLiveRegion="polite">
             {logged.kind === 'both' ? 'Pee + poop' : logged.kind === 'pee' ? 'Pee' : 'Poop'} for {logged.title}
           </Text>
-          <LineButton
-            compact
+          <HeadButton
+            title="Undo"
+            ring={loggedLeft}
             onPress={() => {
               haptic.undo();
               forBaby(logged.babyId, () => Tracker.remove(logged.id));
               setLogged(null);
             }}
-            accessibilityLabel={`Undo the diaper for ${logged.title}`}
-          >
-            <Text variant="subheadline" weight={600}>
-              Undo
-            </Text>
-          </LineButton>
+            label={`Undo the diaper for ${logged.title}`}
+          />
         </View>
       )}
     </View>

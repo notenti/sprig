@@ -1,7 +1,7 @@
 // Settings › Display: light, dark or midnight, Today's hello, the units numbers are shown in, 12- or 24-hour times,
 // and home's time zone.
 import type { ReactNode } from 'react';
-import { Switch, View } from 'react-native';
+import { View } from 'react-native';
 import Reanimated, { FadeIn, FadeOut } from 'react-native-reanimated';
 import { ROW_LAYOUT } from '../../ui/arrive';
 import { MS } from '../../ui/physics';
@@ -26,13 +26,12 @@ import {
 import { DateTimeField } from '../../features/editor/Form';
 import { SettingsPage } from '../../features/settings/Page';
 import { startOfDay } from '../../data/queries';
-import { ButtonLabel, Hairline, LineButton, Segmented, useNow, Section } from '../../ui/components';
-import { switchColors, Text, usePalette, useReduceMotion, SPACE } from '../../ui/theme';
+import { ButtonLabel, Hairline, LineButton, Segmented, useNow, Section, Toggle } from '../../ui/components';
+import { Text, useReduceMotion, SPACE } from '../../ui/theme';
 import { hereZone, hoursApart, shiftOf, useHereZone, zonePlace } from '../../data/zone';
 
 export default function DisplaySettings() {
   const settings = useSettings();
-  const c = usePalette();
   // Only where it changes something: Light keeps the day look all night, Midnight is already on.
   const canSchedule = settings.appearance !== 'light' && settings.appearance !== 'midnight';
   // Midnight's hours come and go with Appearance and its switch: they fade, and what's below slides, rather than
@@ -66,11 +65,10 @@ export default function DisplaySettings() {
           <Reanimated.View entering={appear} exiting={leave} layout={move}>
             <Hairline />
             <UnitRow label="Midnight at night" last>
-              <Switch
+              <Toggle
                 accessibilityLabel="Midnight at night"
                 value={settings.midnightAtNight}
                 onValueChange={(midnightAtNight) => updateSettings({ midnightAtNight })}
-                {...switchColors(c, settings.midnightAtNight)}
               />
             </UnitRow>
             {settings.midnightAtNight && (
@@ -88,11 +86,10 @@ export default function DisplaySettings() {
           footer="When you open Sprig in a new part of the day, the title says hello with a little sky, then goes back to Today."
         >
           <UnitRow label="Say hello" last>
-            <Switch
+            <Toggle
               accessibilityLabel="Say hello"
               value={settings.greeting}
               onValueChange={(greeting) => updateSettings({ greeting })}
-              {...switchColors(c, settings.greeting)}
             />
           </UnitRow>
         </Section>

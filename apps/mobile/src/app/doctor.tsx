@@ -69,7 +69,7 @@ export default function Doctor() {
         UTI: 'com.adobe.pdf',
       });
     } catch (error) {
-      Alert.alert("Couldn't make the report", String(error));
+      Alert.alert('Couldn’t make the report', String(error));
     } finally {
       setBusy(false);
     }

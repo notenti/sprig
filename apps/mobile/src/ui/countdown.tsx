@@ -10,6 +10,14 @@ import Reanimated, {
 } from 'react-native-reanimated';
 import Svg, { Circle } from 'react-native-svg';
 
+/**
+ * How long anything just done offers to take it back, everywhere in Sprig: Undo on a shortcut, a dose or a diaper,
+ * Keep feeding after Done, Undo after a sleep was set going again, Woke up's Undo. One length, so a parent learns it
+ * once; the ring on the button shows it running out (except on a half-width Shortcuts tile, which has no room for it). (Keep sleeping is its own, longer wait: a baby who stirs often
+ * settles again.)
+ */
+export const UNDO_MS = 8000;
+
 const RING_R = 8;
 const RING_LENGTH = 2 * Math.PI * RING_R;
 const AnimatedCircle = Reanimated.createAnimatedComponent(Circle);

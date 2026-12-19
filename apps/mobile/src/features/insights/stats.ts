@@ -5,6 +5,7 @@ import { addDays, splitFoods, startOfDay } from '../../data/queries';
 import type { BottleContents, Entry, Side } from '../../data/schema';
 import { isNight } from '../../data/sleep';
 import { instantOf } from '../../data/zone';
+import { range } from '../../data/format';
 
 export type Interval = { start: number; end: number };
 /** The Log shows a day, or a range of days. */
@@ -66,7 +67,7 @@ export function rangeTitle(i: Interval, now = Date.now()) {
       day: 'numeric',
       ...(year ? { year: 'numeric' } : {}),
     });
-  return i.end - i.start <= DAY ? f(first) : `${f(first)} – ${f(last)}`;
+  return i.end - i.start <= DAY ? f(first) : range(f(first), f(last));
 }
 
 /** "Today", "Yesterday" or "Wednesday, Dec 9". */

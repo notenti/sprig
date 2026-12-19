@@ -40,7 +40,7 @@ async function exportCSV() {
       UTI: 'public.comma-separated-values-text',
     });
   } catch (error) {
-    Alert.alert("Couldn't export", String(error));
+    Alert.alert('Couldn’t export', String(error));
   }
 }
 
