@@ -4,7 +4,7 @@
 // Starting and finishing a feed move the block from one row of tiles to the other on the belt (FeedBlock).
 import { router } from 'expo-router';
 import { useEffect, useRef, useState, type ComponentProps } from 'react';
-import { Pressable, View } from 'react-native';
+import { PixelRatio, Pressable, View } from 'react-native';
 import Reanimated, {
   cancelAnimation,
   Easing,
@@ -578,7 +578,15 @@ function HeldTile(p: {
   });
   const label = p.tile.kind === 'side' ? 'Change when it started' : 'Start it earlier';
   return (
-    <View style={{ position: 'absolute', top: 0, left: p.left, height: p.height, ...edge(p) }}>
+    <View
+      style={{
+        position: 'absolute',
+        top: 0,
+        left: PixelRatio.roundToNearestPixel(p.left),
+        height: p.height,
+        ...edge(p),
+      }}
+    >
       <Pressable
         accessibilityRole="button"
         {...p.a11y}

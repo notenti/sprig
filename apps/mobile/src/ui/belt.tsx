@@ -19,8 +19,9 @@ import { SPACE } from './space';
 export const BELT_GAP = SPACE.near;
 
 /**
- * A resting tile's right side: its width, or, the row's last, the row's own right edge. Laid out from a fractional
- * left and width, the last tile could round a pixel past the row (and past the half that unfolds under it).
+ * A resting tile's right side: its width, or, the row's last, the row's own right edge. Give it a left on a whole
+ * pixel too (`PixelRatio.roundToNearestPixel`): from a fractional left and width, the last tile rounded a pixel past
+ * the row, the hairlines and the half that unfolds under it.
  */
 export const edge = (t: { width: number; last?: boolean }) => (t.last ? { right: 0 } : { width: t.width });
 /**

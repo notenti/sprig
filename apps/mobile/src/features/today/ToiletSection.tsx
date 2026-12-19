@@ -13,7 +13,7 @@
 // or Cancel runs it left. The detail lanes below the first ride the same way, just behind it. Under Reduce Motion
 // the row just changes.
 import { useEffect, useState, type ReactNode } from 'react';
-import { Pressable, View } from 'react-native';
+import { PixelRatio, Pressable, View } from 'react-native';
 import { PRESS_SCALE } from '../../ui/physics';
 import { Press } from '../../ui/press';
 import Reanimated, { Easing, useSharedValue, withTiming } from 'react-native-reanimated';
@@ -579,7 +579,15 @@ function ToiletTile(p: {
     onPressOut: () => holdable && p.onPressing(false),
   });
   return (
-    <View style={{ position: 'absolute', left: p.left, top: 0, height: p.height, ...edge(p) }}>
+    <View
+      style={{
+        position: 'absolute',
+        left: PixelRatio.roundToNearestPixel(p.left),
+        top: 0,
+        height: p.height,
+        ...edge(p),
+      }}
+    >
       <Press
         give={holdable ? 'none' : 'scale'}
         scale={PRESS_SCALE.tile}
