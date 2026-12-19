@@ -17,6 +17,13 @@ import { scheduleOnRN } from 'react-native-worklets';
 import { SPACE } from './space';
 
 export const BELT_GAP = SPACE.near;
+
+/**
+ * A resting tile's right side: its width, or, the row's last, the row's own right edge. Give it a left on a whole
+ * pixel too (`PixelRatio.roundToNearestPixel`): from a fractional left and width, the last tile rounded a pixel past
+ * the row, the hairlines and the half that unfolds under it.
+ */
+export const edge = (t: { width: number; last?: boolean }) => (t.last ? { right: 0 } : { width: t.width });
 /**
  * The spring every arriving tile rides: about 6% over, settled in about 420 ms. It counts as done once a tile is within
  * about half a point of rest, not the default hair's breadth: the row takes taps again only when the belt is done, and

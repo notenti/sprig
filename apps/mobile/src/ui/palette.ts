@@ -119,6 +119,13 @@ export function over(hex: string, alpha: number, under: string): string {
   return `#${[16, 8, 0].map((s) => ch(s).toString(16).padStart(2, '0')).join('')}`;
 }
 
+/** A color, see-through or not (`#RRGGBB` or `#RRGGBBAA`), as the one opaque color it shows on `under`: two shapes in
+ *  it can then overlap where they meet, with no seam of the page between them and no doubled tint. */
+export function opaque(hex: string, under: string): string {
+  if (hex.length < 9) return hex;
+  return over(hex.slice(0, 7), parseInt(hex.slice(7, 9), 16) / 255, under);
+}
+
 /**
  * A solid button or tile in a color: its fill, and the ink for what's on it. At Midnight a strong tint
  * with the color as ink, so no block of color lights a dark room.

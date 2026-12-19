@@ -4,7 +4,7 @@
 // Starting and finishing a feed move the block from one row of tiles to the other on the belt (FeedBlock).
 import { router } from 'expo-router';
 import { useEffect, useRef, useState, type ComponentProps } from 'react';
-import { Pressable, View } from 'react-native';
+import { PixelRatio, Pressable, View } from 'react-native';
 import Reanimated, {
   cancelAnimation,
   Easing,
@@ -24,7 +24,7 @@ import { volume } from '../../data/units';
 import type { EventEntry, FeedEntry, Side } from '../../data/schema';
 import { useTip } from '../../data/tips';
 import * as Tracker from '../../data/tracker';
-import { BELT_GAP, type BeltSpec, beltWidths, Moving, useBelt } from '../../ui/belt';
+import { BELT_GAP, type BeltSpec, beltWidths, edge, Moving, useBelt } from '../../ui/belt';
 import { SectionHead, TrashButton, useNow, HeadButton } from '../../ui/components';
 import { CountdownRing, UNDO_MS } from '../../ui/countdown';
 import { haptic } from '../../ui/haptics';
@@ -459,6 +459,7 @@ function FeedBlock({
             }}
             left={leftOf(i)}
             width={ws[i]}
+            last={i === ws.length - 1}
             height={h}
           />
         ))}
@@ -562,6 +563,8 @@ function HeldTile(p: {
   onHold: () => void;
   left: number;
   width: number;
+  /** The row's last tile: held to the row's right edge. */
+  last?: boolean;
   height: number;
 }) {
   const c = usePalette();
@@ -575,7 +578,15 @@ function HeldTile(p: {
   });
   const label = p.tile.kind === 'side' ? 'Change when it started' : 'Start it earlier';
   return (
-    <View style={{ position: 'absolute', top: 0, left: p.left, width: p.width, height: p.height }}>
+    <View
+      style={{
+        position: 'absolute',
+        top: 0,
+        left: PixelRatio.roundToNearestPixel(p.left),
+        height: p.height,
+        ...edge(p),
+      }}
+    >
       <Pressable
         accessibilityRole="button"
         {...p.a11y}

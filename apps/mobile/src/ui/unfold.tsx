@@ -17,7 +17,8 @@ import Reanimated, {
   type SharedValue,
 } from 'react-native-reanimated';
 import { MS, SPRINGS } from './physics';
-import { Icon, PANEL, TILE, useReduceMotion, SPACE } from './theme';
+import { opaque } from './palette';
+import { Icon, PANEL, TILE, useReduceMotion, usePalette, SPACE } from './theme';
 
 /** The tiles' spring: about 6% over, settled in about 420 ms. */
 export const SPRING = SPRINGS.tile;
@@ -257,6 +258,7 @@ export function UnderPanel({
   row: number;
   children: ReactNode;
 }) {
+  const c = usePalette();
   const [content, setContent] = useState(0);
   const mounted = useMounted(open || pressed);
   const h = useGrowth(open, content);
@@ -284,14 +286,18 @@ export function UnderPanel({
   return (
     <Reanimated.View style={outer}>
       {mounted && w > 0 && (
+        // Whole points, rounded up: Svg cuts a fractional size down to a whole one, which clipped the shape's right
+        // edge a pixel or two short of the tiles above it. Nothing is drawn past the row.
         <Svg
-          width={w}
-          height={tall}
+          width={Math.ceil(w)}
+          height={Math.ceil(tall)}
           style={{ position: 'absolute', top: -TILE, left: 0 }}
           pointerEvents="none"
           accessible={false}
         >
-          <AnimatedPath animatedProps={shape} fill={fill} />
+          {/* Opaque, so it can reach up under the tile's edge: drawn edge to edge, the two left a hairline of the page
+              between them wherever the edge fell between pixels. */}
+          <AnimatedPath animatedProps={shape} fill={opaque(fill, c.paper)} />
         </Svg>
       )}
       <Reanimated.View
@@ -363,10 +369,11 @@ function underShape(l: number, r: number, w: number, h: number) {
       `A ${R.f} ${R.f} 0 0 1 ${r} ${Y(0)}`,
     );
   }
-  // Back along the tile's bottom, its corners as round as they still are (`Box`). While they're rounding off, the two
-  // overlap by a hair, so no seam shows where the curves meet; once they're square, the edge is straight and they abut.
+  // Back along the tile's bottom, its corners as round as they still are (`Box`), a point up inside the tile: the two
+  // overlap, so no seam of the page shows where they meet, even where the edge falls between pixels. The fill is the
+  // tile's own as one opaque color, so the overlap doesn't show either.
   const c = cornerAt(h);
-  const o = c > 0 ? 0.6 : 0;
+  const o = 1;
   d.push(
     `L ${r} ${Y(-c - o)}`,
     `A ${c} ${c} 0 0 1 ${r - c} ${Y(-o)}`,
