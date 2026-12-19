@@ -22,22 +22,24 @@ The full tour of what Sprig does, screen by screen. The [README](../README.md) h
   on how to log the first thing.
 - **Today** answers three things: how long since the last feed, the last diaper and the last sleep; what to tap now
   (Feed, Diaper and Sleep); and what's coming up. There's no separate strip of figures: each of Feed, Diaper and Sleep
-  says how it stands on its own heading: a figure at the right ("1h 32m ago", "48m ago", "2h 43m awake", or "up" in the
-  night), and a short line under the title, so the time of the last one is there at a glance. Feed's line is when the
-  last feed or bottle was and what it was ("Left then right at 8:49 AM", "90 mL bottle at 8:49 AM"), or, with the feed
-  reminder on, when the next is due; the big side tile says which side to start. While a feed runs, Done takes the
-  figure's place and the line says when it began ("Started 10:26 AM"). Diaper's figure counts any change; its line
-  says which and how long since the other ("Pee and poop at 9:33 AM", "Pee at 9:33 AM, poop 5h ago"), and while potty
-  training the figure is since the last pee ("in the potty", "accident", "diaper"). Sleep's figure is how long the
-  baby has been awake, its line what's next; while a sleep runs, the figure is the time asleep so far ("42s", then "26m asleep", seconds
-  only in the first minute, as Feed's), with the trash beside it where Feed's sits, and the line says
-  how long the baby was awake before it ("After 2h 10m awake"). Title and line are as tall as a button, so starting or
+  opens with its last one, drawn as an entry row: its badge (what it was, in its color; outlined while it runs), the
+  title with the time since, big, beside it ("1h 32m ago", "48m ago", "2h 43m awake", or "up" in the night), and a
+  line under them saying when it was and what. Feed's line is when the last feed or bottle was and what it was ("Left
+  then right at 8:49 AM", "90 mL bottle at 8:49 AM"), or, with the feed reminder on, when the next is due; the big
+  side tile says which side to start. While a feed runs, the heading says **Feeding**, the time so far, and when it
+  began ("Started 10:26 AM"). Diaper's figure counts any change; its line says which and how long since the other
+  ("Pee and poop at 9:33 AM", "Pee at 9:33 AM, poop 5h ago"), and while potty training the figure is since the last
+  pee ("in the potty", "accident", "diaper"). Sleep's figure is how long the baby has been awake, its line when the
+  baby woke and from what ("Woke at 7:28 PM from a 1h 12m nap"); while a sleep runs, the figure is the time asleep so
+  far ("42s", then "26m asleep", seconds only in the first minute, as Feed's), with the trash beside it where Feed's
+  sits, and the line says when it began and how long the baby was awake before it ("Fell asleep at 8:56 PM after 2h
+  10m awake"). The heading keeps its height whether a figure or a button is at its right, so starting or
   ending something moves nothing below. **Sleep** knows whether the
   next sleep is a nap or the night: its big tile is **Start nap** by day, **Bedtime** from 7 PM and **Back to sleep**
   within four hours of a night waking (the same nap-or-night rule History uses; the entry is an ordinary sleep), with
-  the last sleep under it ("Last nap 1h 12m") when the heading doesn't already say it. Its line is when a nap is likely, from this baby's own wake windows over
-  the last week (25th to 75th percentile, once there are four), the usual bedtime, or when tonight's sleep began;
-  with too little logged, the last sleep. Touch and hold it to unfold the time ruler and start it a few minutes back, as Feed's sides do. A running
+  what's next under it: when a nap is likely ("Likely 1:10–2:05 PM"), from this baby's own wake windows over the last
+  week (25th to 75th percentile, once there are four), the usual bedtime ("Usually 8:07 PM"), or how long tonight's
+  sleep has gone. Touch and hold it to unfold the time ruler and start it a few minutes back, as Feed's sides do. A running
   sleep lives in the section, as a running feed does: its clock in an outlined tile ("Since 9:58 AM, crib") with **Woke up** beside it where Feed has Done (for a few seconds after, it
   says **Keep sleeping**), a trash on the heading (asks, then discards it), and a tap or touch and hold on the clock unfolds (growing out of it, as Feed's halves do) **During this sleep**, when it began, How it's going and
   Where. During this sleep logs a time the baby stirred and was settled back down, once they're down again: tap

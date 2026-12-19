@@ -364,6 +364,7 @@ export function ToiletSection(p: {
         // Picking: the title over its line ("What happened?") with the controls at the right, as Feed's and Sleep's
         // headings, so nothing below moves. A one-off tip takes the right side instead.
         since={target.kind !== 'acts' ? null : tip.line ? undefined : diaper.since}
+        mark={diaper.mark}
         saved={logged?.id ?? null}
         inline
       >

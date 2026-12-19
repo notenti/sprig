@@ -4,6 +4,7 @@ import { runs, sideName, sideSeconds } from '../../data/model';
 import type { DiaperEntry, EventEntry, FeedEntry } from '../../data/schema';
 import { volume } from '../../data/units';
 import { entryTime } from '../../data/zone';
+import type { HeadMark } from '../../ui/components';
 
 /** A heading's figure: "1h 32m" then its word ("ago", "awake"). `n` tells the figure which way to roll. */
 export type Since = { value: string; n: number; word: string };
@@ -25,20 +26,30 @@ export function feedSince(p: {
   running: FeedEntry | EventEntry | undefined;
   dueAt: number | null;
   now: number;
-}): { since: Since | null; line: string } {
+}): { since: Since | null; line: string; mark: HeadMark } {
   const { lastFeed, now } = p;
   // Nursing: how long it has gone so far, both sides as their tiles show them, paused time left out.
   if (p.running?.kind === 'feed') {
     const sec = Math.floor(sideSeconds(p.running, 'left', now)) + Math.floor(sideSeconds(p.running, 'right', now));
     // Like the other headings ("12m", "1h 4m"), with seconds only in the first minute so it doesn't tick all feed.
     const value = sec < 60 ? `${sec}s` : since(now - sec * 1000, now);
-    return { since: { value, n: sec * 1000, word: 'so far' }, line: `Started ${time(p.running.at)}` };
+    const side = runs(p.running, now).at(-1)?.side;
+    return {
+      since: { value, n: sec * 1000, word: 'so far' },
+      line: `Started ${time(p.running.at)}`,
+      mark: { glyph: 'nursing', hue: side === 'left' ? 'pine' : 'amber', live: true },
+    };
   }
-  if (p.running) return { since: null, line: `Started ${time(p.running.at)}` };
+  if (p.running)
+    return {
+      since: null,
+      line: `Started ${time(p.running.at)}`,
+      mark: { glyph: 'bottle', hue: 'heather', live: true },
+    };
   const bottle = p.lastBottle;
   const bottleIsLatest = !!bottle && bottle.at > (lastFeed?.at ?? 0);
   const latest: FeedEntry | EventEntry | undefined = bottleIsLatest ? bottle : lastFeed;
-  if (!latest) return { since: null, line: '' };
+  if (!latest) return { since: null, line: '', mark: { glyph: 'feed' } };
   const what = bottleIsLatest
     ? bottle.amountML !== null
       ? `${volume(bottle.amountML)} bottle`
@@ -47,7 +58,9 @@ export function feedSince(p: {
   const line = p.dueAt
     ? `${p.dueAt > now ? 'Due by' : 'Was due'} ${time(p.dueAt)}`
     : `${capitalize(what)} at ${entryTime(latest)}`;
-  return { since: figure(latest.at, now), line };
+  // A bottle in its own color; a nursing feed on a wash, as it may have been both sides.
+  const mark: HeadMark = bottleIsLatest ? { glyph: 'bottle', hue: 'heather' } : { glyph: 'nursing' };
+  return { since: figure(latest.at, now), line, mark };
 }
 
 /** "left then right", "left only". */
@@ -67,14 +80,19 @@ export function diaperSince(p: {
   poop: EventEntry | DiaperEntry | undefined;
   training: boolean;
   now: number;
-}): { since: Since | null; line: string } {
+}): { since: Since | null; line: string; mark: HeadMark } {
   const { pee, poop, now } = p;
+  const none: HeadMark = { glyph: 'diaper' };
   if (p.training) {
-    if (!pee) return { since: null, line: '' };
+    if (!pee) return { since: null, line: '', mark: none };
     const where = pee.kind === 'diaper' ? 'in a diaper' : pee.outcome === 'accident' ? 'an accident' : 'in the potty';
-    return { since: figure(pee.at, now, 'since pee'), line: `Pee at ${entryTime(pee)}, ${where}` };
+    const mark: HeadMark =
+      pee.kind === 'diaper'
+        ? { glyph: 'pee', hue: 'rain' }
+        : { glyph: pee.outcome === 'accident' ? 'accident' : 'potty', hue: 'iris' };
+    return { since: figure(pee.at, now, 'since pee'), line: `Pee at ${entryTime(pee)}, ${where}`, mark };
   }
-  if (!pee && !poop) return { since: null, line: '' };
+  if (!pee && !poop) return { since: null, line: '', mark: none };
   const latest = !poop || (pee && pee.at >= poop.at) ? pee! : poop;
   const line =
     pee && poop && pee.at === poop.at
@@ -84,5 +102,11 @@ export function diaperSince(p: {
         : pee.at > poop.at
           ? `Pee at ${entryTime(pee)}, poop ${sinceAgo(poop.at, now)}`
           : `Poop at ${entryTime(poop)}, pee ${sinceAgo(pee.at, now)}`;
-  return { since: figure(latest.at, now), line };
+  const mark: HeadMark =
+    pee && poop && pee.at === poop.at
+      ? { glyph: 'peeAndPoop', hue: 'rain' }
+      : latest === pee
+        ? { glyph: 'pee', hue: 'rain' }
+        : { glyph: 'poop', hue: 'bark' };
+  return { since: figure(latest.at, now), line, mark };
 }

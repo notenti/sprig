@@ -295,6 +295,34 @@ export function ButtonLabel({
   );
 }
 
+/** A heading's badge: a glyph, the color of its family (none: a wash), and `live` while it runs (outlined). */
+export type HeadMark = {
+  glyph: Glyph;
+  hue?: 'pine' | 'amber' | 'heather' | 'rain' | 'bark' | 'iris' | 'dusk';
+  live?: boolean;
+};
+
+function HeadBadge({ glyph, hue, live }: HeadMark) {
+  const c = usePalette();
+  const color = hue && c[hue];
+  return (
+    <View
+      style={{
+        width: 44,
+        height: 44,
+        borderRadius: 22,
+        backgroundColor: color ? (live ? tint(color) : badge(c, color)) : c.wash,
+        borderWidth: live && color ? 2 : 0,
+        borderColor: color,
+        alignItems: 'center',
+        justifyContent: 'center',
+      }}
+    >
+      <Icon name={glyph} role="lead" text="body" color={c.ink} />
+    </View>
+  );
+}
+
 /**
  * A section's heading (the `ui` skill): the title, a one-line status under it, and the section's own
  * controls on the right of the same row.
@@ -305,6 +333,7 @@ export function SectionHead({
   saved,
   inline,
   since,
+  mark,
   beside,
   children,
 }: {
@@ -323,6 +352,8 @@ export function SectionHead({
    * running). Title and line together are as tall as a control, so nothing under the heading moves between states.
    */
   since?: { value: string; n: number; word: string } | null;
+  /** Inline with `since`: the badge before the title (the last one's glyph and family color; `live` while it runs). */
+  mark?: HeadMark;
   /** Inline only: a small control before the figure, kept with it (Feed's Discard while nursing). */
   beside?: ReactNode;
   children?: ReactNode;
@@ -334,16 +365,50 @@ export function SectionHead({
         style={{
           flexDirection: 'row',
           alignItems: 'center',
-          gap: SPACE.group,
+          gap: SPACE.inset,
           minHeight: 44,
           marginBottom: SPACE.inset,
         }}
       >
+        {/* The last one's badge, as History's rows have it: what it was, in its family's color; outlined while one
+            runs; the section's own glyph on a wash before anything is logged. */}
+        {mark && <HeadBadge {...mark} />}
         <View style={{ flex: 1, minWidth: 0 }}>
-          <Text variant="title3" weight={700} accessibilityRole="header" numberOfLines={1}>
-            {title}
-          </Text>
+          <View style={{ flexDirection: 'row', alignItems: 'center', gap: SPACE.group }}>
+            {/* An unseen figure, no wider than nothing: the title's line is as tall with or without one, so nothing
+                below moves between states. */}
+            <View
+              style={{ width: 0, overflow: 'hidden' }}
+              accessibilityElementsHidden
+              importantForAccessibility="no-hide-descendants"
+            >
+              <Text variant="title" weight={600} figures>
+                0
+              </Text>
+            </View>
+            <Text variant="title3" weight={700} accessibilityRole="header" numberOfLines={1} style={{ flex: 1 }}>
+              {title}
+            </Text>
+            {!controls && beside}
+            {!controls && since && (
+              // How long since, the number a parent looks for: big, on the title's line, its word beside it.
+              <View
+                style={{ flexDirection: 'row', alignItems: 'center', gap: SPACE.part }}
+                accessible
+                accessibilityLabel={`${since.value} ${since.word}`}
+              >
+                <SavedMark saved={saved ?? null} />
+                <View style={{ flexDirection: 'row', alignItems: 'baseline', gap: SPACE.part }}>
+                  <Rolling value={since.value} n={since.n} ticking variant="title" weight={600} figures />
+                  <Text variant="subheadline" tone="secondary" weight={500} numberOfLines={1}>
+                    {since.word}
+                  </Text>
+                </View>
+              </View>
+            )}
+          </View>
           {sub && (
+            // When it was and what: the whole width under the title and the figure, so it doesn't wrap.
             <Swap value={sub}>
               {(l) => (
                 <Text variant="footnote" tone="secondary" figures numberOfLines={1}>
@@ -353,42 +418,7 @@ export function SectionHead({
             </Swap>
           )}
         </View>
-        {!controls && beside}
-        {controls ? (
-          <View style={{ flexDirection: 'row', alignItems: 'center' }}>
-            {/* An unseen figure and word, no wider than nothing: the controls' side is as tall as the figure's, so
-                switching between them moves nothing below (on Android the figure stands taller than a button). */}
-            <View
-              style={{ width: 0, overflow: 'hidden' }}
-              accessibilityElementsHidden
-              importantForAccessibility="no-hide-descendants"
-            >
-              <Text variant="title2" weight={600} figures>
-                0
-              </Text>
-              <Text variant="footnote"> </Text>
-            </View>
-            {children}
-          </View>
-        ) : (
-          since && (
-            // The figure over its word, both flush right, as the title sits over its line on the left: figures line up
-            // down the page whatever their word ("ago", "awake", "so far").
-            <View
-              style={{ flexDirection: 'row', alignItems: 'center', gap: SPACE.part }}
-              accessible
-              accessibilityLabel={`${since.value} ${since.word}`}
-            >
-              <SavedMark saved={saved ?? null} />
-              <View style={{ alignItems: 'flex-end' }}>
-                <Rolling value={since.value} n={since.n} ticking variant="title2" weight={600} figures />
-                <Text variant="footnote" tone="secondary" numberOfLines={1}>
-                  {since.word}
-                </Text>
-              </View>
-            </View>
-          )
-        )}
+        {controls && <View style={{ flexDirection: 'row', alignItems: 'center' }}>{children}</View>}
       </View>
     );
   }
