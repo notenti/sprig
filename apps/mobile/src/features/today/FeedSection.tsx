@@ -265,7 +265,7 @@ function FeedBlock({
   // Picked after the last feed, against where it left off.
   const picked = !!lastFeed?.nextSide && lastFeed.nextSide !== leftOffSide(lastFeed);
   const line = !lastFeed
-    ? 'First feed'
+    ? ''
     : picked
       ? 'Picked after last feed'
       : leftOff
@@ -496,7 +496,7 @@ function FeedBlock({
 
 /** The last bottle, as the big Bottle tile says it: "Last 120 mL of formula". */
 function lastBottleLine(b: EventEntry | undefined) {
-  if (!b || b.amountML === null) return 'First bottle';
+  if (!b || b.amountML === null) return '';
   return `Last ${volume(b.amountML)}${b.contents ? ` of ${contentsTitle(b.contents).toLowerCase()}` : ''}`;
 }
 
@@ -723,14 +723,16 @@ function FeedFace({
           <Text variant="title3" weight={600} color={ink} numberOfLines={1}>
             Start {sideName(t.side)}
           </Text>
-          <Text
-            variant="footnote"
-            color={night ? c.ink : c.paper}
-            style={{ opacity: night ? 1 : 0.8 }}
-            numberOfLines={1}
-          >
-            {t.line}
-          </Text>
+          {!!t.line && (
+            <Text
+              variant="footnote"
+              color={night ? c.ink : c.paper}
+              style={{ opacity: night ? 1 : 0.8 }}
+              numberOfLines={1}
+            >
+              {t.line}
+            </Text>
+          )}
         </View>
       </Box>
     );

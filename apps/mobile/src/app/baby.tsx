@@ -143,7 +143,7 @@ export default function Baby() {
         {weeks && <FirstWeeks weeks={weeks} />}
         <Section
           title="Growth"
-          sub={measurements.length ? `Last measured ${shortDay(measurements.at(-1)!.at)}` : 'Not measured yet'}
+          sub={measurements.length ? `Last measured ${shortDay(measurements.at(-1)!.at)}` : undefined}
           action={
             !isPreview && measurements.length > 0 && <PillButton title="Add" label="Add a measurement" onPress={add} />
           }
@@ -163,7 +163,7 @@ export default function Baby() {
         <MilestonesSection key={current.id ?? 'first'} birth={shownBirth ?? null} disabled={isPreview} />
         <Section
           title="Vaccines"
-          sub={vaccines.length ? `Last given ${shortDay(vaccines[0].at)}` : 'None recorded yet'}
+          sub={vaccines.length ? `Last given ${shortDay(vaccines[0].at)}` : undefined}
           action={
             !isPreview && (
               <PillButton

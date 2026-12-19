@@ -160,7 +160,7 @@ function MilestoneRow({ id, text, disabled }: { id: string; text: string; disabl
  * beat later, and a little spray of ink flies off it (`Burst`). Marks already ticked when they come into view are
  * simply there.
  */
-function Mark({ ticked }: { ticked: number | null }) {
+export function Mark({ ticked }: { ticked: number | null }) {
   const c = usePalette();
   const on = solid(c, c.ink);
   // Only a tick made while it's on screen moves: one already there when the row appeared (opening the screen,

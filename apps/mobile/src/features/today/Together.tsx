@@ -267,7 +267,7 @@ export function TogetherFeed({ babies }: { babies: Baby[] }) {
   const sub = feeding.length
     ? `Started at ${time(Math.min(...feeding.map((s) => s.feed!.at)))}`
     : states.every((s) => s.fedAt === undefined)
-      ? 'Not logged yet'
+      ? ''
       : states
           .map((s, i) => (s.fedAt === undefined ? null : `${titles[i]} at ${time(s.fedAt)}`))
           .filter(Boolean)
@@ -611,7 +611,7 @@ export function TogetherDiaper({ babies }: { babies: Baby[] }) {
     return Math.max(lastPee(log)?.at ?? 0, lastPoop(log)?.at ?? 0) || undefined;
   });
   const sub = lasts.every((x) => x === undefined)
-    ? 'Not logged yet'
+    ? ''
     : lasts
         .map((at, i) => (at === undefined ? null : `${titles[i]} at ${time(at)}`))
         .filter(Boolean)

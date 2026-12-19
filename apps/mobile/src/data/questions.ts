@@ -15,5 +15,5 @@ export const asked = (log: readonly Entry[]) =>
 /** "2 to ask", or "Nothing to ask yet". */
 export function questionsCaption(log: readonly Entry[]) {
   const n = toAsk(log).length;
-  return n ? `${n} to ask` : 'Nothing to ask yet';
+  return n ? `${n} to ask` : '';
 }

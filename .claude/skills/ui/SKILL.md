@@ -83,7 +83,9 @@ before the next hairline (§4).
   "Nap likely 8:53–9:22 AM"). Keep that line short: it shares the row with the figure or a control. There's no
   separate since strip: one place per section says how it stands. A control (Done, Woke up, Edit) takes the figure's
   place while the line stays; title and line are as tall as a control, so nothing moves. A big tile's second line says
-  why that button or what it does ("Where you left off", "Then what was in it", "Last nap 1h 12m"), never the heading's figure again.
+  why that button ("Where you left off", "Last nap 1h 12m"), never the heading's figure again, and only when it
+  tells something: no line at all rather than "Not yet", "No feeds yet", "First feed" or a count of a list that's
+  right there. Nothing logged yet is said by an empty space, not a status line.
 - Rounded containers are for things you tap or for one figure (tiles, badges). A list of rows is
   never boxed: rows are separated by hairlines.
 - Settings-like pages use `src/features/settings/Page.tsx`; sheets use

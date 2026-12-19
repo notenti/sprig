@@ -24,15 +24,10 @@ const MAX_EARLY_MS = 20 * WEEK_MS;
 /** The earliest: 6 weeks before the birth, a baby born late (no corrected age then, but the date is still theirs). */
 const MAX_LATE_MS = 6 * WEEK_MS;
 
-/** The household's babies, under a heading that says which one this phone shows. */
+/** The household's babies. */
 export function BabiesSection() {
-  const { current, babies } = useBabies();
-  const name = current.name.trim();
   return (
-    <Section
-      title="Babies"
-      sub={babies.length > 1 ? `${name || 'This one'} on this phone` : `Just ${name || 'one'} for now`}
-    >
+    <Section title="Babies">
       <BabyList />
     </Section>
   );

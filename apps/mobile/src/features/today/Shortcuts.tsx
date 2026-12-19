@@ -119,15 +119,18 @@ export function TileFace({
         <Text variant="subheadline" weight={600} numberOfLines={1}>
           {shortcutTitle(kind)}
         </Text>
-        <Text
-          variant="footnote"
-          tone={running && !editing ? 'ink' : 'secondary'}
-          weight={running && !editing ? 600 : 400}
-          figures
-          numberOfLines={1}
-        >
-          {detail}
-        </Text>
+        {/* Nothing under the name until there's something to say: no "Not yet". */}
+        {!!detail && (
+          <Text
+            variant="footnote"
+            tone={running && !editing ? 'ink' : 'secondary'}
+            weight={running && !editing ? 600 : 400}
+            figures
+            numberOfLines={1}
+          >
+            {detail}
+          </Text>
+        )}
       </View>
     </View>
   );
