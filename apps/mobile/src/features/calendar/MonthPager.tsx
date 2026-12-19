@@ -6,7 +6,6 @@
 import { type ReactNode, useCallback, useLayoutEffect, useMemo, useState } from 'react';
 import { PanResponder, View } from 'react-native';
 import Reanimated, { useAnimatedStyle, useSharedValue, withSpring } from 'react-native-reanimated';
-import { scheduleOnRN } from 'react-native-worklets';
 import { haptic } from '../../ui/haptics';
 import { RoundButton } from '../../ui/components';
 import { SPRINGS } from '../../ui/physics';
@@ -50,11 +49,6 @@ export function MonthPager({
   const [origin] = useState(month);
   const place = (m: number) => monthsBetween(origin, m);
   const x = useSharedValue(0);
-  // 1 from the moment a slide is let go until the new month is shown, so a second swipe or tap waits for it.
-  const moving = useSharedValue(0);
-  useLayoutEffect(() => {
-    moving.set(0);
-  }, [month, moving]);
   const home = -place(month) * width;
   // The width known or changed: sit on the shown month.
   useLayoutEffect(() => {
@@ -65,47 +59,45 @@ export function MonthPager({
   /** Slide one month back (-1) or on (1), or back to where it was (0), carrying the finger's speed. */
   const settle = useCallback(
     (n: -1 | 0 | 1, velocity = 0) => {
-      const done = () => {
+      // The new month is shown at once (its name, its arrows), and the row slides on to its place behind it: every
+      // month keeps its place on the row, so the slide doesn't need to finish first, and a next swipe carries on.
+      const to = home - n * width;
+      x.set(reduce ? to : withSpring(to, { ...SPRINGS.slide, velocity }));
+      if (n !== 0) {
         haptic.select();
         onMonth(addMonths(month, n));
-      };
-      const to = home - n * width;
-      if (n === 0) {
-        x.set(reduce ? to : withSpring(to, { ...SPRINGS.slide, velocity }));
-        return;
       }
-      moving.set(1);
-      if (reduce) {
-        x.set(to);
-        done();
-        return;
-      }
-      x.set(
-        withSpring(to, { ...SPRINGS.slide, velocity }, (finished) => {
-          if (finished) scheduleOnRN(done);
-        }),
-      );
     },
-    [home, width, reduce, onMonth, month, x, moving],
+    [home, width, reduce, onMonth, month, x],
   );
 
+  // Where the row was when the finger took it.
+  const start = useSharedValue(0);
   const pan = useMemo(
     () =>
       PanResponder.create({
         // Sideways and clearly so: a tap stays the day's, an up-and-down stays the page's.
-        onMoveShouldSetPanResponderCapture: (_e, g) =>
-          moving.get() === 0 && Math.abs(g.dx) > 10 && Math.abs(g.dx) > Math.abs(g.dy) * 1.5,
+        onMoveShouldSetPanResponderCapture: (_e, g) => Math.abs(g.dx) > 10 && Math.abs(g.dx) > Math.abs(g.dy) * 1.5,
+        // Picked up from wherever the row is, even mid-slide.
+        onPanResponderGrant: () => {
+          start.set(x.get());
+        },
         onPanResponderTerminationRequest: () => false,
         // Past the latest month the row only gives a little.
-        onPanResponderMove: (_e, g) => x.set(home + (!hasNext && g.dx < 0 ? g.dx / 4 : g.dx)),
+        onPanResponderMove: (_e, g) => {
+          const at = start.get() + g.dx;
+          x.set(!hasNext && at < home ? home + (at - home) / 4 : at);
+        },
         // vx is points per millisecond; the spring wants points per second.
         onPanResponderRelease: (_e, g) => {
-          const far = Math.abs(g.dx) > width / 4 || Math.abs(g.vx) > 0.3;
-          settle(!far ? 0 : g.dx > 0 ? -1 : hasNext ? 1 : 0, g.vx * 1000);
+          const pulled = x.get() - home;
+          const far = Math.abs(pulled) > width / 4 || Math.abs(g.vx) > 0.3;
+          const toward = g.vx !== 0 && Math.abs(g.vx) > 0.3 ? g.vx : pulled;
+          settle(!far ? 0 : toward > 0 ? -1 : hasNext ? 1 : 0, g.vx * 1000);
         },
         onPanResponderTerminate: () => settle(0),
       }),
-    [moving, x, home, hasNext, width, settle],
+    [x, start, home, hasNext, width, settle],
   );
 
   const row = useAnimatedStyle(() => ({ transform: [{ translateX: x.value }] }));
@@ -124,13 +116,8 @@ export function MonthPager({
         {new Date(month).toLocaleDateString([], { month: 'long', year: 'numeric' })}
       </Text>
       <View style={{ flexDirection: 'row', gap: SPACE.near }}>
-        <RoundButton glyph="previous" label="Previous month" onPress={() => moving.get() === 0 && settle(-1)} />
-        <RoundButton
-          glyph="chevron"
-          label="Next month"
-          onPress={() => moving.get() === 0 && settle(1)}
-          disabled={!hasNext}
-        />
+        <RoundButton glyph="previous" label="Previous month" onPress={() => settle(-1)} />
+        <RoundButton glyph="chevron" label="Next month" onPress={() => settle(1)} disabled={!hasNext} />
       </View>
     </View>
   );
