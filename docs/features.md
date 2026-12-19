@@ -24,7 +24,7 @@ The full tour of what Sprig does, screen by screen. The [README](../README.md) h
   (Feed, Diaper and Sleep); and what's coming up. There's no separate strip of figures: each of Feed, Diaper and Sleep
   says how it stands on its own heading: a figure at the right ("1h 32m ago", "48m ago", "2h 43m awake", or "up" in the
   night), and a short line under the title, so the time of the last one is there at a glance. Feed's line is when the
-  last feed or bottle was and what it was ("8:49 AM, left then right", "8:49 AM, 90 mL bottle"), or, with the feed
+  last feed or bottle was and what it was ("Left then right at 8:49 AM", "90 mL bottle at 8:49 AM"), or, with the feed
   reminder on, when the next is due; the big side tile says which side to start. While a feed runs, Done takes the
   figure's place and the line says when it began ("Started 10:26 AM"). Diaper's figure counts any change; its line
   says which and how long since the other ("Pee and poop at 9:33 AM", "Pee at 9:33 AM, poop 5h ago"), and while potty

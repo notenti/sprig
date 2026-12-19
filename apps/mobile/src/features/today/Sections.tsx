@@ -1,5 +1,5 @@
 // How long since the last feed and the last diaper, for Today's Feed and Diaper headings.
-import { sinceFigure, since, time } from '../../data/format';
+import { capitalize, sinceFigure, since, time } from '../../data/format';
 import { runs, sideName, sideSeconds } from '../../data/model';
 import type { DiaperEntry, EventEntry, FeedEntry } from '../../data/schema';
 import { volume } from '../../data/units';
@@ -15,7 +15,7 @@ const figure = (at: number, now: number, word = 'ago'): Since => ({ value: since
 
 /**
  * Feed's heading: how long since the last feed or bottle (a bottle counts as a feed), and the short line under the
- * title: when it was and what ("8:49 AM · left then right", "8:49 AM · 90 mL bottle"), or, with the feed reminder on,
+ * title: when it was and what ("Left then right at 8:49 AM", "90 mL bottle at 8:49 AM"), or, with the feed reminder on,
  * when the next is due. While nursing, the figure is the time so far and the line says when it began; a timed bottle
  * has Done in the figure's place.
  */
@@ -44,7 +44,9 @@ export function feedSince(p: {
       ? `${volume(bottle.amountML)} bottle`
       : 'bottle'
     : sidesOf(lastFeed!, now);
-  const line = p.dueAt ? `${p.dueAt > now ? 'Due by' : 'Was due'} ${time(p.dueAt)}` : `${entryTime(latest)}, ${what}`;
+  const line = p.dueAt
+    ? `${p.dueAt > now ? 'Due by' : 'Was due'} ${time(p.dueAt)}`
+    : `${capitalize(what)} at ${entryTime(latest)}`;
   return { since: figure(latest.at, now), line };
 }
 

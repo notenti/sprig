@@ -572,8 +572,8 @@ const DayRow = memo(function DayRow({
   const clockAt = zone && e === original(e) ? e.at + shiftOf(zone, e.at) : e.at;
   // Each on a line of its own: the time's column is narrow.
   const under = [yesterday ? 'Yesterday' : null, zoneName].filter(Boolean).join('\n');
-  // No-break spaces: "after 2h 25m" moves to the next line whole rather than splitting.
-  const shown = gap ? [...notes, `after ${gap}`.replace(/ /g, '\u00a0')] : notes;
+  // The gap is a line of its own ("2h 25m after the last feed"), so it isn't read as part of the last side's time.
+  const shown = [notes.join(', '), gap ? `${gap} after the last feed` : ''].filter(Boolean);
   return (
     <OpenRow
       // What opens is the stored entry among the stored log: its gaps and figures are measured in real time.
@@ -644,7 +644,7 @@ const DayRow = memo(function DayRow({
             </Text>
             {shown.length > 0 && (
               <Text variant="footnote" tone="secondary" figures numberOfLines={3}>
-                {shown.join(', ')}
+                {shown.join('\n')}
               </Text>
             )}
           </View>

@@ -79,7 +79,7 @@ before the next hairline (§4).
   nursing). Don't float buttons over content.
 - Today's Feed, Diaper and Sleep each carry their own "since" (`SectionHead inline` with `since`): a figure and its
   word at the right ("1h 32m ago", "48m ago", "2h 43m awake"), and one short footnote line under the title with the
-  time of the last one and what it was, or what's next ("8:49 AM, left then right", "Pee at 9:33 AM, poop 5h ago",
+  time of the last one and what it was, or what's next ("Left then right at 8:49 AM", "Pee at 9:33 AM, poop 5h ago",
   "Nap likely 8:53–9:22 AM"). Keep that line short: it shares the row with the figure or a control. There's no
   separate since strip: one place per section says how it stands. A control (Done, Woke up, Edit) takes the figure's
   place while the line stays; title and line are as tall as a control, so nothing moves. A big tile's second line says

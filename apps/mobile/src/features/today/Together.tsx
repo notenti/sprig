@@ -174,7 +174,7 @@ function StripRow({
         <Text variant="footnote" tone="secondary" numberOfLines={1}>
           {feeding ? (
             <Text variant="footnote" weight={600} color={running ? sideColor(c, running) : c.secondary}>
-              {running ? `Feeding, ${sideName(running).toLowerCase()}` : 'Feeding paused'}
+              {running ? `Feeding ${sideName(running).toLowerCase()}` : 'Feeding paused'}
             </Text>
           ) : s.fedAt === undefined ? (
             'No feed yet'
