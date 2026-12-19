@@ -255,7 +255,10 @@ export function feedTitle(f: FeedEntry, now = Date.now()) {
 }
 
 export function feedDetail(f: FeedEntry, now = Date.now()) {
-  const parts = runs(f, now).map((r) => `${sideName(r.side)} ${duration(r.seconds)}`);
+  // "Right 11m, then left 8m": one sentence, so only its first side is capitalized.
+  const parts = runs(f, now).map(
+    (r, i) => `${i ? sideName(r.side).toLowerCase() : sideName(r.side)} ${duration(r.seconds)}`,
+  );
   const took = f.amountML !== null ? [`Took ${volume(f.amountML)}`] : [];
   return withNote([...(parts.length ? [parts.join(', then ')] : []), ...took], f.note);
 }
