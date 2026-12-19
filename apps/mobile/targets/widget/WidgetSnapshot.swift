@@ -40,7 +40,7 @@ struct WidgetSnapshot: Codable, Sendable {
     var peeNote: String {
         guard let lastPee else { return "No pee yet" }
         let where_ = lastPeeWhere == "diaper" ? "diaper" : lastPeeWhere == "accident" ? "accident" : "in the potty"
-        return "At \(Fmt.time(lastPee)) · \(where_)"
+        return "At \(Fmt.time(lastPee)), \(where_)"
     }
 
     static let preview = WidgetSnapshot(

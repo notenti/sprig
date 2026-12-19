@@ -158,7 +158,7 @@ function feedRow(s: AwaySummary): Row | null {
 function diaperRow(s: AwaySummary): Row | null {
   if (s.diapers + s.potty === 0) return null;
   const outcome = [s.pee ? `${s.pee} pee` : null, s.poop ? `${s.poop} poop` : null].filter(Boolean).join(', ') || 'Dry';
-  const detail = s.potty && s.diapers ? `${outcome} · ${plural(s.potty, 'potty trip')}` : outcome;
+  const detail = s.potty && s.diapers ? `${outcome}, ${plural(s.potty, 'potty trip')}` : outcome;
   const kind = diaperKind({ pee: s.pee > 0, poop: s.poop > 0 });
   return {
     key: 'diaper',
@@ -183,7 +183,7 @@ function sleepRow(s: AwaySummary): Row | null {
     finished > 1 ? `${finished} sleeps` : null,
   ]
     .filter(Boolean)
-    .join(' · ');
+    .join(', ');
   return {
     key: 'sleep',
     badge: null,

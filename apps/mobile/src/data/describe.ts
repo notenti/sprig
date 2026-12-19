@@ -151,7 +151,7 @@ export function eventTitle(e: EventEntry, now = Date.now()) {
 }
 
 const withNote = (parts: string[], note: string) => {
-  let text = parts.join(' · ');
+  let text = parts.join(', ');
   if (note) text += text ? ` — ${note}` : note;
   return text || null;
 };
@@ -213,36 +213,36 @@ export function eventSummary(e: EventEntry, now = Date.now()) {
   switch (e.kind) {
     case 'bottle':
       return eventIsRunning(e)
-        ? `Running · ${duration(elapsed(e, now))}`
-        : `${e.amountML !== null ? volume(e.amountML) : 'Bottle'} · ${when}`;
+        ? `Running, ${duration(elapsed(e, now))}`
+        : `${e.amountML !== null ? volume(e.amountML) : 'Bottle'}, ${when}`;
     case 'pump':
-      return eventIsRunning(e) ? `Running · ${duration(elapsed(e, now))}` : `${volume(pumpedML(e))} · ${when}`;
+      return eventIsRunning(e) ? `Running, ${duration(elapsed(e, now))}` : `${volume(pumpedML(e))}, ${when}`;
     case 'medicine':
-      return `${e.name || 'Given'} · ${when}`;
+      return `${e.name || 'Given'}, ${when}`;
     case 'temperature':
-      return `${e.temperatureC !== null ? temperature(e.temperatureC) : '—'} · ${when}`;
+      return `${e.temperatureC !== null ? temperature(e.temperatureC) : '—'}, ${when}`;
     case 'growth':
-      return `${e.weightKG !== null ? weight(e.weightKG) : e.wellVisit ? 'Well visit' : 'Measured'} · ${when}`;
+      return `${e.weightKG !== null ? weight(e.weightKG) : e.wellVisit ? 'Well visit' : 'Measured'}, ${when}`;
     case 'tummyTime':
-      return `${duration(elapsed(e, now))} · ${when}`;
+      return `${duration(elapsed(e, now))}, ${when}`;
     case 'bath':
       return capitalize(when);
     case 'sleep':
       return eventIsRunning(e)
-        ? `Asleep · ${duration(elapsed(e, now))}`
-        : `${sleepName(e)} ${duration(elapsed(e, now))} · ${when}`;
+        ? `Asleep, ${duration(elapsed(e, now))}`
+        : `${sleepName(e)} ${duration(elapsed(e, now))}, ${when}`;
     case 'solids':
-      return `${e.foods || 'Solids'} · ${when}`;
+      return `${e.foods || 'Solids'}, ${when}`;
     case 'potty':
-      return `${e.outcome === 'accident' ? 'Accident' : 'Potty'} · ${when}`;
+      return `${e.outcome === 'accident' ? 'Accident' : 'Potty'}, ${when}`;
     case 'question':
-      return `${e.text || 'Ask the doctor'} · ${when}`;
+      return `${e.text || 'Ask the doctor'}, ${when}`;
     case 'vaccine':
-      return `${e.name || 'Vaccine'} · ${when}`;
+      return `${e.name || 'Vaccine'}, ${when}`;
     case 'other':
-      return `${e.name || 'Something else'} · ${when}`;
+      return `${e.name || 'Something else'}, ${when}`;
     case 'symptom':
-      return `${e.symptom ? SYMPTOM_TITLES[e.symptom] : 'Symptom'} · ${when}`;
+      return `${e.symptom ? SYMPTOM_TITLES[e.symptom] : 'Symptom'}, ${when}`;
   }
 }
 
@@ -255,7 +255,10 @@ export function feedTitle(f: FeedEntry, now = Date.now()) {
 }
 
 export function feedDetail(f: FeedEntry, now = Date.now()) {
-  const parts = runs(f, now).map((r) => `${sideName(r.side)} ${duration(r.seconds)}`);
+  // "Right 11m, then left 8m": one sentence, so only its first side is capitalized.
+  const parts = runs(f, now).map(
+    (r, i) => `${i ? sideName(r.side).toLowerCase() : sideName(r.side)} ${duration(r.seconds)}`,
+  );
   const took = f.amountML !== null ? [`Took ${volume(f.amountML)}`] : [];
   return withNote([...(parts.length ? [parts.join(', then ')] : []), ...took], f.note);
 }
@@ -288,5 +291,5 @@ export function entryDetail(e: Entry, now = Date.now()) {
   const detail = e.kind === 'feed' ? feedDetail(e, now) : e.kind === 'diaper' ? diaperDetail(e) : eventDetail(e);
   // A caregiver's entry says who logged it. A partner's doesn't: in a shared baby that's most of them.
   if (!e.loggedByName) return detail;
-  return detail ? `By ${e.loggedByName} · ${detail}` : `By ${e.loggedByName}`;
+  return detail ? `By ${e.loggedByName}, ${detail}` : `By ${e.loggedByName}`;
 }

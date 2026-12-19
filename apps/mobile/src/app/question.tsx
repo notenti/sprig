@@ -53,7 +53,7 @@ function Questions() {
         />
       </Section>
       {open.length > 0 && (
-        <Section header={`To ask · ${open.length}`}>
+        <Section header={`${open.length} to ask`}>
           {open.map((q, i) => (
             <QuestionRow key={q.id} q={q} first={i === 0} />
           ))}

@@ -23,7 +23,7 @@ export function feedNotification(s: WidgetState, now = Date.now()): FeedNotifica
   const right = n.rightBefore + (n.runningSide === 'right' && n.runningSince ? (now - n.runningSince) / 1000 : 0);
   const sides = [left >= 1 && `Left ${duration(left)}`, right >= 1 && `Right ${duration(right)}`]
     .filter(Boolean)
-    .join(' · ');
+    .join(', ');
   const started = s.nursingStart !== null ? `Started ${time(s.nursingStart)}` : '';
 
   if (n.runningSide && n.runningSince) {
@@ -32,7 +32,7 @@ export function feedNotification(s: WidgetState, now = Date.now()): FeedNotifica
     const otherTime = side === 'left' ? right : left;
     return {
       title: feedingTitle(side),
-      text: [started, otherTime >= 1 && `${sideName(other(side))} ${duration(otherTime)}`].filter(Boolean).join(' · '),
+      text: [started, otherTime >= 1 && `${sideName(other(side))} ${duration(otherTime)}`].filter(Boolean).join(', '),
       // Counts the whole feed, not just this turn.
       timerBase: n.runningSince - (n.leftBefore + n.rightBefore) * 1000,
       color: sideColor(side),

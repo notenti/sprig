@@ -174,13 +174,13 @@ function StripRow({
         <Text variant="footnote" tone="secondary" numberOfLines={1}>
           {feeding ? (
             <Text variant="footnote" weight={600} color={running ? sideColor(c, running) : c.secondary}>
-              {running ? `Feeding · ${sideName(running).toLowerCase()}` : 'Feeding · paused'}
+              {running ? `Feeding ${sideName(running).toLowerCase()}` : 'Feeding paused'}
             </Text>
           ) : s.fedAt === undefined ? (
             'No feed yet'
           ) : (
             <>
-              {time(s.fedAt)} ·{' '}
+              {time(s.fedAt)},{' '}
               <Text variant="footnote" weight={600} color={sideColor(c, s.next)}>
                 {sideName(s.next).toLowerCase()} next
               </Text>
@@ -198,8 +198,8 @@ function StripRow({
             : diaperKind === 'both'
               ? 'pee and poop'
               : diaperKind === 'pee'
-                ? `pee${s.poop !== undefined ? ` · poop ${since(s.poop, now)}` : ''}`
-                : `poop${s.pee !== undefined ? ` · pee ${since(s.pee, now)}` : ''}`}
+                ? `pee${s.poop !== undefined ? `, poop ${since(s.poop, now)}` : ''}`
+                : `poop${s.pee !== undefined ? `, pee ${since(s.pee, now)}` : ''}`}
         </Text>
       </View>
     </View>
@@ -271,13 +271,13 @@ export function TogetherFeed({ babies }: { babies: Baby[] }) {
       : states
           .map((s, i) => (s.fedAt === undefined ? null : `${titles[i]} at ${time(s.fedAt)}`))
           .filter(Boolean)
-          .join(' · ');
+          .join(', ');
   const title =
     feeding.length === 0
       ? 'Feed'
       : feeding.length === states.length
         ? 'Feeding together'
-        : `Feeding · ${feeding.map((s) => titles[babies.indexOf(s.baby)]).join(' and ')}`;
+        : `Feeding ${feeding.map((s) => titles[babies.indexOf(s.baby)]).join(' and ')}`;
 
   return (
     <View>
@@ -325,7 +325,7 @@ export function TogetherFeed({ babies }: { babies: Baby[] }) {
                   {states.length === 2 ? 'Start both' : 'Start all'}
                 </Text>
                 <Text variant="footnote" color={solid(c, c.ink).ink}>
-                  {states.map((s, i) => `${titles[i]} ${sides[i]}`).join(' · ')}
+                  {states.map((s, i) => `${titles[i]} ${sides[i]}`).join(', ')}
                 </Text>
               </View>
             </View>
@@ -563,7 +563,7 @@ function FeedTile({ baby, title, feed, now }: { baby: Baby; title: string; feed:
         {paused && <Icon name="pause" text="footnote" color={color} />}
         <Text variant="footnote" weight={600} color={color}>
           {sideName(shownSide)}
-          {paused ? ' · paused' : ''}
+          {paused ? ', paused' : ''}
         </Text>
       </View>
     </Press>
@@ -615,7 +615,7 @@ export function TogetherDiaper({ babies }: { babies: Baby[] }) {
     : lasts
         .map((at, i) => (at === undefined ? null : `${titles[i]} at ${time(at)}`))
         .filter(Boolean)
-        .join(' · ');
+        .join(', ');
   const log = (b: Baby, i: number, kind: DiaperKind) => {
     const id = uuid().toLowerCase();
     forBaby(b.id, () => Tracker.logDiaper(kind, Date.now(), id));
@@ -776,10 +776,10 @@ function TimerRow({ baby, title }: { baby: Baby; title: string }) {
           <BabyMark baby={baby} role="solo" text="body" />
           <View style={{ flex: 1, gap: SPACE.part }}>
             <Text variant="subheadline" weight={700} color={solid(c, c.ink).ink}>
-              {title} · {e.kind === 'sleep' ? 'asleep' : 'tummy time'}
+              {title}, {e.kind === 'sleep' ? 'asleep' : 'tummy time'}
             </Text>
             <Text variant="footnote" color={solid(c, c.ink).ink} figures>
-              {since(e.at, now)} · since {time(e.at)}
+              {since(e.at, now)}, since {time(e.at)}
             </Text>
           </View>
           <LineButton

@@ -24,10 +24,10 @@ The full tour of what Sprig does, screen by screen. The [README](../README.md) h
   (Feed, Diaper and Sleep); and what's coming up. There's no separate strip of figures: each of Feed, Diaper and Sleep
   says how it stands on its own heading: a figure at the right ("1h 32m ago", "48m ago", "2h 43m awake", or "up" in the
   night), and a short line under the title, so the time of the last one is there at a glance. Feed's line is when the
-  last feed or bottle was and what it was ("8:49 AM · left then right", "8:49 AM · 90 mL bottle"), or, with the feed
+  last feed or bottle was and what it was ("Left then right at 8:49 AM", "90 mL bottle at 8:49 AM"), or, with the feed
   reminder on, when the next is due; the big side tile says which side to start. While a feed runs, Done takes the
   figure's place and the line says when it began ("Started 10:26 AM"). Diaper's figure counts any change; its line
-  says which and how long since the other ("9:33 AM · pee and poop", "9:33 AM · pee, poop 5h ago"), and while potty
+  says which and how long since the other ("Pee and poop at 9:33 AM", "Pee at 9:33 AM, poop 5h ago"), and while potty
   training the figure is since the last pee ("in the potty", "accident", "diaper"). Sleep's figure is how long the
   baby has been awake, its line what's next; while a sleep runs, the figure is the time asleep so far ("42s", then "26m asleep", seconds
   only in the first minute, as Feed's), with the trash beside it where Feed's sits, and the line says
@@ -38,12 +38,12 @@ The full tour of what Sprig does, screen by screen. The [README](../README.md) h
   the last sleep under it ("Last nap 1h 12m") when the heading doesn't already say it. Its line is when a nap is likely, from this baby's own wake windows over
   the last week (25th to 75th percentile, once there are four), the usual bedtime, or when tonight's sleep began;
   with too little logged, the last sleep. Touch and hold it to unfold the time ruler and start it a few minutes back, as Feed's sides do. A running
-  sleep lives in the section, as a running feed does: its clock in an outlined tile ("Since 9:58 AM · crib") with **Woke up** beside it where Feed has Done (for a few seconds after, it
+  sleep lives in the section, as a running feed does: its clock in an outlined tile ("Since 9:58 AM, crib") with **Woke up** beside it where Feed has Done (for a few seconds after, it
   says **Keep sleeping**), a trash on the heading (asks, then discards it), and a tap or touch and hold on the clock unfolds (growing out of it, as Feed's halves do) **During this sleep**, when it began, How it's going and
   Where. During this sleep logs a time the baby stirred and was settled back down, once they're down again: tap
   **Resettled**, pick what helped (any of Held, Rocked, Pat or shush, Pacifier, Fed, Moved, On own) and how long it took
   on a ruler ending now (10 minutes to start with), and one tap logs it into the sleep; the clock's line then says so
-  ("Since 8:28 PM · bassinet · resettled 10m", "resettled 3×"). Resettles are part of the sleep and don't change how long
+  ("Since 8:28 PM, bassinet, resettled 10m", "resettled 3×"). Resettles are part of the sleep and don't change how long
   it was (Fed is a note there, not a feed). They show on its row in History, each with its time, what helped and how
   long when the sleep is opened, and in its editor under During this sleep, where one can be added (the sleep's last 10
   minutes, then moved), retimed, changed or removed; the CSV export has a `sleep_resettle` row for each, what helped in
@@ -67,7 +67,7 @@ The full tour of what Sprig does, screen by screen. The [README](../README.md) h
   feed move the row on the same belt as Diaper's: the side clocks come in from the left as the Start row
   leaves to the right, and the other way after Done. Bottles count as a
   feed but don't change which breast is next. A bottle can be logged afterwards or timed with the
-  bottle timer. A timed bottle shows its use-by under the clock ("Use by 3:10 PM · 48m left", then "Past use by"),
+  bottle timer. A timed bottle shows its use-by under the clock ("Use by 3:10 PM, 48m left", then "Past use by"),
   counted from the start of the feed by the CDC's limits: formula (and a mixed bottle) within 1 hour, breast milk within 2 hours once
   warmed or at room temperature (`src/data/milk.ts` cites the pages). Every phone in the household reminds at the
   use-by while the bottle is still running, with no switch to turn on; the first bottle timer asks to allow
@@ -92,8 +92,8 @@ The full tour of what Sprig does, screen by screen. The [README](../README.md) h
   **To do** holds the day's jobs, each with its one action, checked off once done: each medicine on
   a schedule, each given as needed lately with the hours between doses set, and the household's
   one-off reminders (Done); it's hidden when there's nothing on it. A medicine on a schedule shows
-  its next dose from 2 hours before it's due ("Due at 8:00 PM · day 3 of 10"), "Due now" at its
-  time and "Due 20m ago" once it's late, then checks off with the next time ("Given at 8:05 PM ·
+  its next dose from 2 hours before it's due ("Due at 8:00 PM, day 3 of 10"), "Due now" at its
+  time and "Due 20m ago" once it's late, then checks off with the next time ("Given at 8:05 PM,
   next 8:00 AM"). A dose given early or late counts for the due time it's nearest. A medicine given about once a day (20 h or more apart) reads by
   the day: checked off with the time it was given until midnight, then "Not yet today" with Gave it
   through the next day. Gave it logs the dose at once, with Undo for 8 seconds (its ring unwinding); touch and hold
@@ -101,7 +101,7 @@ The full tour of what Sprig does, screen by screen. The [README](../README.md) h
   checked off until the next dose is allowed ("again after 2:40 PM"), then "Okay to give now".
   A dose logged on either phone checks it off, so nobody gives it twice. With a birth date set, the
   next **well-child checkup** shows too, at the AAP's visit ages (3–5 days, then 1, 2, 4, 6, 9, 12, 15,
-  18, 24 and 30 months; `src/data/wellVisits.ts`): from a week before the age ("2-month checkup ·
+  18, 24 and 30 months; `src/data/wellVisits.ts`): from a week before the age ("2-month checkup,
   Around Dec 31, by age") until a well visit is logged, the next visit's window opens or four weeks
   pass. **Log visit** opens Growth with **Well visit** on (it's on by default while a checkup is due,
   and a visit can be logged with nothing measured); its measurements feed Growth as any others do.
@@ -201,7 +201,7 @@ The full tour of what Sprig does, screen by screen. The [README](../README.md) h
   its menu also has Only Ava and Only Ben): a since feed and since diaper row each, with their next side; **Start
   both**, each on their own next side (never both on one breast), or a tile to start one; while feeding, a tile each
   with their clock (tap pauses that baby; hold turns it to their other side and "Done for Ben"), Swap sides, Pause
-  both and one Done; a diaper row each (Pee, Poop, Pee + poop) with "Pee for Ben · Undo"; each twin's running sleep;
+  both and one Done; a diaper row each (Pee, Poop, Pee + poop) with "Pee for Ben, Undo"; each twin's running sleep;
   and Today so far for each (never added together). The + sheet says who it logs for. Each baby has a **mark**, their
   face, beside their name.
 - **Baby faces**: every baby gets a flat, drawn face (Soft classic). On Welcome it's made as the name is typed, a
@@ -407,8 +407,8 @@ The full tour of what Sprig does, screen by screen. The [README](../README.md) h
   clocks changed ("Now on Los Angeles time. Clocks went back 3 hours.") and calls the day a "27-hour day", so its
   totals aren't read as an ordinary day's. The rhythm, trends and usual bedtime count by each entry's own clock, so
   after a flight the plan keeps the baby's hours. Today says once, under its title, after the phone lands in a new zone, "You're on
-  Los Angeles time now · 3 hours behind home" (Got it); when parents are apart, the phone at home says the baby's
-  clock ("Mia's on London time · 8:40 AM there"). **Home time zone** (Settings › Display › Time zone) is where the
+  Los Angeles time now, 3 hours behind home" (Got it); when parents are apart, the phone at home says the baby's
+  clock ("Mia's on London time, 8:40 AM there"). **Home time zone** (Settings › Display › Time zone) is where the
   phone first ran this; away from home it offers "Set to …" after a move. Entries saved before zones were kept read in
   home time. The editor picks an entry's times on its own clock. Export writes each time with its own offset and a
   `zone` column (empty for an entry saved before zones were kept). Widgets show the phone's own clock.

@@ -330,7 +330,7 @@ function FreezerRow({ onOpen }: { onOpen: () => void }) {
   const stash = inFreezer(useMilkBags());
   const total = stash.reduce((n, b) => n + b.amountML, 0);
   const detail = stash.length
-    ? `${stash.length} ${stash.length === 1 ? 'bag' : 'bags'} · ${Units.volume(total)}`
+    ? `${stash.length} ${stash.length === 1 ? 'bag' : 'bags'}, ${Units.volume(total)}`
     : 'Bags of pumped milk';
   return (
     <Press

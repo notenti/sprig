@@ -605,7 +605,7 @@ export function EventForm({
                 {medicines.map((m) => (
                   <LineButton key={m.id} compact onPress={() => set({ name: m.name, dose: m.dose })}>
                     <Text variant="footnote" weight={500}>
-                      {m.dose ? `${m.name} · ${m.dose}` : m.name}
+                      {m.dose ? `${m.name}, ${m.dose}` : m.name}
                     </Text>
                   </LineButton>
                 ))}
@@ -1054,8 +1054,8 @@ function GiveNow({ medicines, now }: { medicines: Medicine[]; now: number }) {
         const caption = early
           ? `Next dose allowed at ${timeOnDay(allowedAt, now)}`
           : due
-            ? [m.dose, dueCaption(due, now)].filter(Boolean).join(' · ')
-            : [m.dose, last ? `last ${timeOnDay(last.at, now)}` : ''].filter(Boolean).join(' · ');
+            ? [m.dose, dueCaption(due, now)].filter(Boolean).join(', ')
+            : [m.dose, last ? `last ${timeOnDay(last.at, now)}` : ''].filter(Boolean).join(', ');
         return (
           <View key={m.id}>
             {i > 0 && <Hairline />}

@@ -117,7 +117,7 @@ export function WeekBars({
               {isToday ? `${chart.format(day.value)} so far` : `${weekday(day.day)} ${chart.format(day.value)}`}
             </Text>
           )}
-          {day && avg !== null ? ' · ' : ''}
+          {day && avg !== null ? ', ' : ''}
           {avg !== null ? `avg ${chart.format(avg)}` : ''}
         </Text>
       </View>

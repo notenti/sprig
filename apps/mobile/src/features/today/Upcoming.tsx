@@ -409,14 +409,14 @@ export function ToDo({ log, now, babies }: { log: Entry[]; now: number; babies?:
 
         if (gap >= DAILY_GAP) {
           // By the day: checked off from the dose until midnight, then "Not yet today" until the day after; then it drops off.
-          if (last >= today) markGiven(`Given at ${time(last)} · again tomorrow`);
+          if (last >= today) markGiven(`Given at ${time(last)}, again tomorrow`);
           else if (last >= addDays(today, -1))
-            give(allowed ? `Not yet today · last ${time(last)}` : `Not yet today · okay after ${time(d.at)}`);
+            give(allowed ? `Not yet today, last ${time(last)}` : `Not yet today, okay after ${time(d.at)}`);
         } else if (!allowed) {
           // By the clock: checked off until the next dose is allowed, then it can be given until 6 hours past that.
-          markGiven(`Given at ${time(last)} · again after ${time(d.at)}`);
+          markGiven(`Given at ${time(last)}, again after ${time(d.at)}`);
         } else if (d.at >= now - 6 * HOUR) {
-          give(`Okay to give now · last ${time(last)}`);
+          give(`Okay to give now, last ${time(last)}`);
         }
       }
 

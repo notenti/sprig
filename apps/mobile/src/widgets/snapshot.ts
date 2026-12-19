@@ -121,7 +121,7 @@ export function lastFedAt(s: WidgetState) {
 export function peeNote(s: WidgetState, time: (ms: number) => string) {
   if (s.lastPee === null) return 'No pee yet';
   const where = s.lastPeeWhere === 'diaper' ? 'diaper' : s.lastPeeWhere === 'accident' ? 'accident' : 'in the potty';
-  return `At ${time(s.lastPee)} · ${where}`;
+  return `At ${time(s.lastPee)}, ${where}`;
 }
 
 /** The last diaper, as Today's strip has it: when, which kind, and the other kind's time when it differs. */

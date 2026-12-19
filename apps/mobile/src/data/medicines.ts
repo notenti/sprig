@@ -92,7 +92,7 @@ export function medicineSummary(m: Medicine, now = Date.now()) {
   const when = s
     ? [timesText(s.times), s.days ? `${s.days} ${s.days === 1 ? 'day' : 'days'}` : '']
     : [m.gapHours ? `every ${m.gapHours} h` : ''];
-  return [m.dose, ...when].filter(Boolean).join(' · ');
+  return [m.dose, ...when].filter(Boolean).join(', ');
 }
 
 /** The shown baby's medicine by this name, or undefined. */

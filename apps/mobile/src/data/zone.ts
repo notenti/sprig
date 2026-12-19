@@ -301,7 +301,7 @@ const note = (key: string, title: string, detail: string | null, dismiss?: () =>
   key,
   title,
   detail,
-  text: detail ? `${title} · ${detail}` : title,
+  text: detail ? `${title}, ${detail}` : title,
   dismiss,
 });
 

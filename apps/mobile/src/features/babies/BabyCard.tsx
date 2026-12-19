@@ -53,7 +53,7 @@ export function BabyCard() {
     birth != null
       ? `Born ${new Date(birth).toLocaleDateString([], { weekday: 'short', month: 'short', day: 'numeric' })}`
       : 'Add birth date';
-  const line = [years, corrected, born].filter(Boolean).join(' · ');
+  const line = [years, corrected, born].filter(Boolean).join(', ');
   return (
     <View style={{ paddingTop: SPACE.near, paddingBottom: SPACE.inset }}>
       <FaceStudio

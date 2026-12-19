@@ -399,7 +399,7 @@ export function reportHTML(log: readonly Entry[], baby: ReportBaby, days: number
             fact(
               date(v.at),
               esc(v.name || 'Vaccine'),
-              esc([v.lot ? `Lot ${v.lot}` : '', v.note].filter(Boolean).join(' · ')) || undefined,
+              esc([v.lot ? `Lot ${v.lot}` : '', v.note].filter(Boolean).join(', ')) || undefined,
             ),
           )
           .join('') + '<p class="muted">As recorded in Sprig. All so far, not only this period.</p>',
@@ -435,7 +435,7 @@ export function reportHTML(log: readonly Entry[], baby: ReportBaby, days: number
     baby.sex && capitalize(baby.sex),
   ]
     .filter(Boolean)
-    .join(' · ');
+    .join(', ');
 
   return `<!DOCTYPE html>
 <html><head><meta charset="utf-8"><style>
@@ -453,7 +453,7 @@ export function reportHTML(log: readonly Entry[], baby: ReportBaby, days: number
   th { color: ${light.secondary}; font-weight: 500; }
 </style></head><body>
   <h1>${esc(who)}</h1>
-  <p class="muted">${esc(about)}${about ? '<br>' : ''}Logged in Sprig · ${date(start)} to ${date(end - 1)} (${plural(days, 'day')}) · made ${date(now)}</p>
+  <p class="muted">${esc(about)}${about ? '<br>' : ''}Logged in Sprig, ${date(start)} to ${date(end - 1)} (${plural(days, 'day')}), made ${date(now)}</p>
   ${sections.join('\n')}
 </body></html>`;
 }
@@ -461,7 +461,7 @@ export function reportHTML(log: readonly Entry[], baby: ReportBaby, days: number
 const plural = (n: number, word: string) => `${n} ${word}${n === 1 ? '' : 's'}`;
 
 function fact(label: string, value: string, note?: string, alert?: boolean) {
-  return `<div class="fact${alert ? ' alert' : ''}"><div class="label">${label}</div><div class="value">${value}${note ? ` <span class="note">· ${note}</span>` : ''}</div></div>`;
+  return `<div class="fact${alert ? ' alert' : ''}"><div class="label">${label}</div><div class="value">${value}${note ? `<span class="note">, ${note}</span>` : ''}</div></div>`;
 }
 
 const section = (title: string, body: string) => `<h2>${title}</h2>${body}`;

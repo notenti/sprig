@@ -91,7 +91,7 @@ function SpringRow({ name }: { name: SpringName }) {
             {name}
           </Text>
           <Text variant="footnote" tone="secondary" figures>
-            {`${(m.overshoot * 100).toFixed(1)} % over · rests in ${m.settleMs} ms · ζ ${m.ratio.toFixed(2)}`}
+            {`${(m.overshoot * 100).toFixed(1)} % over, rests in ${m.settleMs} ms, ζ ${m.ratio.toFixed(2)}`}
           </Text>
           <Text variant="footnote" tone="secondary">
             {INTENT[name].why}

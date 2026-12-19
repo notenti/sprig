@@ -13,10 +13,10 @@ export function FirstWeeks({ weeks }: { weeks: Weeks }) {
   const latest = weeks.days.findLast((d) => d.weight !== null && d.dayOfLife > 1);
   const sub =
     weeks.birthWeightKG === null
-      ? `Day ${weeks.dayOfLife} of life · no birth weight`
+      ? `Day ${weeks.dayOfLife} of life, no birth weight`
       : latest?.weight?.change != null
-        ? `Day ${weeks.dayOfLife} of life · ${percentChange(latest.weight.change)} from birth weight on day ${latest.dayOfLife}`
-        : `Day ${weeks.dayOfLife} of life · born ${weight(weeks.birthWeightKG)}`;
+        ? `Day ${weeks.dayOfLife} of life, ${percentChange(latest.weight.change)} from birth weight on day ${latest.dayOfLife}`
+        : `Day ${weeks.dayOfLife} of life, born ${weight(weeks.birthWeightKG)}`;
   return (
     <Section title="First weeks" sub={sub}>
       <View

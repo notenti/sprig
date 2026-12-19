@@ -214,7 +214,7 @@ function AssistantRow({ assistant, onDisconnect }: { assistant: Assistant; onDis
   const c = usePalette();
   const status = [accessOf(assistant), `Since ${day(assistant.connectedAt)}`, assistant.domain]
     .filter(Boolean)
-    .join(' · ');
+    .join(', ');
   return (
     <MenuView
       title={assistant.name}

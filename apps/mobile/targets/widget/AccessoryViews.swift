@@ -79,7 +79,7 @@ extension NursingActivityAttributes.ContentState {
     var currentSide: Side { runningSide ?? lastSide ?? .left }
 
     /// feedingTitle in src/data/model.ts: "Feeding · Left", or "Feeding · paused".
-    var feedingLabel: String { runningSide.map { "Feeding · \($0.name)" } ?? "Feeding · paused" }
+    var feedingLabel: String { runningSide.map { "Feeding \($0.name.lowercased())" } ?? "Feeding paused" }
 
     /// nextStartSide in src/data/model.ts: the side finished on, or the other one when only one
     /// side was fed. Read after the running turn is closed.
@@ -145,7 +145,7 @@ struct AccessoryRectangularView: View {
                 HStack(spacing: Space.part) {
                     Text(n.currentSide.other.name)
                     SideTimerText(side: n.currentSide.other, state: n, detail: .minutes, at: now)
-                    Text("· total")
+                    Text("total")
                     TotalTimerText(state: n, detail: .minutes, at: now)
                 }
                 .font(.allo(.caption))
@@ -183,10 +183,10 @@ struct AccessoryRectangularView: View {
     /// bottle came after it.
     private var lastFeedLine: String {
         if snapshot.bottleIsLatest {
-            return "\(snapshot.lastBottleTitle) · \(Fmt.ago(snapshot.lastBottle, now: now))"
+            return "\(snapshot.lastBottleTitle), \(Fmt.ago(snapshot.lastBottle, now: now))"
         }
         guard let start = snapshot.lastFeedStart else { return "No feeds yet" }
-        let ended = snapshot.lastFeedSide.map { " · ended \($0.name.lowercased())" } ?? ""
+        let ended = snapshot.lastFeedSide.map { ", ended \($0.name.lowercased())" } ?? ""
         return "Fed \(Fmt.ago(start, now: now))\(ended)"
     }
 }
@@ -199,16 +199,16 @@ struct AccessoryInlineView: View {
     var body: some View {
         if let n = snapshot.nursing {
             if n.isPaused {
-                Text("\(n.feedingLabel) · \(Fmt.feedTime(n.before(n.currentSide), seconds: false))")
+                Text("\(n.feedingLabel), \(Fmt.feedTime(n.before(n.currentSide), seconds: false))")
             } else if let start = n.timerStart(n.currentSide) {
-                Text("\(n.feedingLabel) · \(Fmt.feedTime(now.timeIntervalSince(start), seconds: false))")
+                Text("\(n.feedingLabel), \(Fmt.feedTime(now.timeIntervalSince(start), seconds: false))")
             } else {
                 Text(n.feedingLabel)
             }
         } else if snapshot.lastFedAt != nil {
-            Text("Start \(snapshot.nextSide.name) · fed \(Fmt.ago(snapshot.lastFedAt, now: now))")
+            Text("Start \(snapshot.nextSide.name), fed \(Fmt.ago(snapshot.lastFedAt, now: now))")
         } else {
-            Text("Sprig · no feeds yet")
+            Text("No feeds yet")
         }
     }
 }

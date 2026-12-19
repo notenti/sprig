@@ -1,5 +1,5 @@
 // How long since the last feed and the last diaper, for Today's Feed and Diaper headings.
-import { sinceFigure, since, time } from '../../data/format';
+import { capitalize, sinceFigure, since, time } from '../../data/format';
 import { runs, sideName, sideSeconds } from '../../data/model';
 import type { DiaperEntry, EventEntry, FeedEntry } from '../../data/schema';
 import { volume } from '../../data/units';
@@ -15,7 +15,7 @@ const figure = (at: number, now: number, word = 'ago'): Since => ({ value: since
 
 /**
  * Feed's heading: how long since the last feed or bottle (a bottle counts as a feed), and the short line under the
- * title: when it was and what ("8:49 AM · left then right", "8:49 AM · 90 mL bottle"), or, with the feed reminder on,
+ * title: when it was and what ("Left then right at 8:49 AM", "90 mL bottle at 8:49 AM"), or, with the feed reminder on,
  * when the next is due. While nursing, the figure is the time so far and the line says when it began; a timed bottle
  * has Done in the figure's place.
  */
@@ -44,7 +44,9 @@ export function feedSince(p: {
       ? `${volume(bottle.amountML)} bottle`
       : 'bottle'
     : sidesOf(lastFeed!, now);
-  const line = p.dueAt ? `${p.dueAt > now ? 'Due by' : 'Was due'} ${time(p.dueAt)}` : `${entryTime(latest)} · ${what}`;
+  const line = p.dueAt
+    ? `${p.dueAt > now ? 'Due by' : 'Was due'} ${time(p.dueAt)}`
+    : `${capitalize(what)} at ${entryTime(latest)}`;
   return { since: figure(latest.at, now), line };
 }
 
@@ -57,8 +59,8 @@ function sidesOf(feed: FeedEntry, now: number) {
 
 /**
  * Diaper's heading: how long since the last change, pee or poop, and under the title what it was and how long since
- * the other: "9:33 AM · pee and poop", "9:33 AM · pee, poop 5h ago". While potty training: since the last pee (in
- * the potty, an accident or a diaper), which is when to offer the potty next: "9:33 AM · in the potty".
+ * the other: "Pee and poop at 9:33 AM", "Pee at 9:33 AM, poop 5h ago". While potty training: since the last pee (in
+ * the potty, an accident or a diaper), which is when to offer the potty next: "Pee at 9:33 AM, in the potty".
  */
 export function diaperSince(p: {
   pee: EventEntry | DiaperEntry | undefined;
@@ -69,18 +71,18 @@ export function diaperSince(p: {
   const { pee, poop, now } = p;
   if (p.training) {
     if (!pee) return { since: null, line: 'No pee yet' };
-    const where = pee.kind === 'diaper' ? 'diaper' : pee.outcome === 'accident' ? 'accident' : 'in the potty';
-    return { since: figure(pee.at, now, 'since pee'), line: `${entryTime(pee)} · ${where}` };
+    const where = pee.kind === 'diaper' ? 'in a diaper' : pee.outcome === 'accident' ? 'an accident' : 'in the potty';
+    return { since: figure(pee.at, now, 'since pee'), line: `Pee at ${entryTime(pee)}, ${where}` };
   }
   if (!pee && !poop) return { since: null, line: 'No diaper yet' };
   const latest = !poop || (pee && pee.at >= poop.at) ? pee! : poop;
   const line =
     pee && poop && pee.at === poop.at
-      ? `${entryTime(latest)} · pee and poop`
+      ? `Pee and poop at ${entryTime(latest)}`
       : !pee || !poop
-        ? `${entryTime(latest)} · ${pee ? 'pee' : 'poop'}`
+        ? `${pee ? 'Pee' : 'Poop'} at ${entryTime(latest)}`
         : pee.at > poop.at
-          ? `${entryTime(pee)} · pee, poop ${sinceAgo(poop.at, now)}`
-          : `${entryTime(poop)} · poop, pee ${sinceAgo(pee.at, now)}`;
+          ? `Pee at ${entryTime(pee)}, poop ${sinceAgo(poop.at, now)}`
+          : `Poop at ${entryTime(poop)}, pee ${sinceAgo(pee.at, now)}`;
   return { since: figure(latest.at, now), line };
 }
