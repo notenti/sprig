@@ -1,5 +1,6 @@
-/* Sprig's website. Colors are the app's (apps/mobile/src/ui/palette.ts, "Clear sight"): only the five
-   things have a color (pine left, amber right, rain pee, bark poop, heather bottle); the rest is ink. */
+/* Sprig's website. Colors are the app's (apps/mobile/src/ui/palette.ts, "Clear sight"): color goes by family (pine
+   left, amber right, heather bottle, rain pee, bark poop, iris diaper, dusk sleep, tide care); the rest is ink.
+   Glyphs are ink on a badge of their family's color, as in the app. */
 
 @font-face {
   font-family: Allo;
@@ -20,6 +21,9 @@
   --bark: #6e5540;
   --heather: #a8457f;
   --iris: #4e388a;
+  --dusk: #1e40b8;
+  --tide: #0096b4;
+  --badge-mix: 24%; /* palette.ts badgeAlpha 3D */
   --radius: 22px;
   /* Space: the app's scale (apps/mobile/src/ui/space.ts, the ui skill's §4), multiples of 4 named for how closely
      two things belong together. The page adds three steps for a web page's larger blocks. */
@@ -50,6 +54,9 @@
     --bark: #c4a182;
     --heather: #ee8fc6;
     --iris: #cfbcff;
+    --dusk: #7088ff;
+    --tide: #7fdde6;
+    --badge-mix: 35%; /* badgeAlpha 59 */
   }
 }
 
@@ -301,6 +308,72 @@ section.band {
   color: var(--secondary);
   max-width: 52ch;
 }
+.band .sub + .sub {
+  margin-top: var(--space-group);
+}
+
+/* Things to ask an assistant: quiet speech, one to a line. */
+.asks {
+  list-style: none;
+  padding: 0;
+  margin: var(--space-apart) 0 0;
+  display: grid;
+  gap: var(--space-near);
+  justify-items: start;
+}
+.asks li {
+  background: var(--wash);
+  border-radius: 18px 18px 18px 6px;
+  padding: var(--space-near) var(--space-group);
+}
+
+/* How to connect: three numbered steps across, under the band's columns. */
+.steps {
+  list-style: none;
+  counter-reset: step;
+  padding: 0;
+  margin: var(--space-block) 0 var(--space-apart);
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: var(--space-block);
+}
+.steps li {
+  counter-increment: step;
+  color: var(--secondary);
+}
+.steps li::before {
+  content: counter(step);
+  display: grid;
+  place-items: center;
+  width: 36px;
+  height: 36px;
+  border-radius: 18px;
+  margin-bottom: var(--space-inset);
+  background: var(--ink);
+  color: var(--paper);
+  font-weight: 700;
+}
+.steps strong {
+  display: block;
+  color: var(--ink);
+  font-size: 20px;
+  margin-bottom: var(--space-part);
+}
+.address {
+  display: inline-block;
+  margin-top: var(--space-near);
+  padding: var(--space-part) var(--space-inset);
+  border-radius: 10px;
+  background: var(--wash);
+  color: var(--ink);
+  font:
+    600 16px/1.5 ui-monospace,
+    SFMono-Regular,
+    Menlo,
+    monospace;
+  user-select: all;
+  overflow-wrap: anywhere;
+}
 
 .three {
   display: grid;
@@ -323,6 +396,11 @@ section.band {
   border-radius: 28px;
   display: grid;
   place-items: center;
+  color: var(--ink);
+  background: var(--wash);
+}
+.badge[style] {
+  background: color-mix(in srgb, var(--c) var(--badge-mix), transparent);
 }
 .badge svg {
   width: 28px;
@@ -449,8 +527,12 @@ footer a.coffee svg {
     padding-block: var(--space-apart) var(--space-band);
   }
   .three,
-  .split {
+  .split,
+  .steps {
     grid-template-columns: 1fr;
+  }
+  .steps {
+    gap: var(--space-apart);
   }
   .three {
     gap: var(--space-end);

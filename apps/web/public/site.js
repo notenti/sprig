@@ -1,4 +1,4 @@
-// The hero's drifting tiles: Today's buttons, scattered. Each is one of the six colored things (or a
+// The hero's drifting tiles: Today's buttons, scattered. Each is one of the colored families (or a
 // wash tile), in the app's fill strengths, some with the thing's own glyph (apps/mobile/src/ui/glyphs.ts).
 // Pure decoration: hidden from screen readers, still under prefers-reduced-motion (site.css).
 
@@ -25,7 +25,7 @@ const KINDS = [
   ['--rain', 'pee', 'tinted'],
   ['--bark', 'poop', 'tinted'],
   ['--pine', 'play', 'solid'],
-  ['--ink', 'sleep', 'wash'],
+  ['--dusk', 'sleep', 'tinted'],
   ['--amber', 'nursing', 'tinted'],
 ];
 
