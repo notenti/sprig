@@ -984,7 +984,7 @@ function rulerStep(speed: number, was: 1 | 5): 1 | 5 {
  * Minutes back on a timeline, read like one: earlier to the left, the time it counts back from (`end`) at the right.
  * Drag the marker left to go back. It lands on the clock's round times (9:00, 9:05, 9:10), each with a firm click,
  * and on the ruler's two ends; slow right down and it moves by the minute, at a third of the finger's pace, so any
- * minute can be had (the pill over it says which). A tick a minute, taller on the clock's fives, the clock's hours and
+ * minute can be had (the time over the ruler says which). A tick a minute, taller on the clock's fives, the clock's hours and
  * half hours named under it. The stretch from the marker to the right end is filled: it's the time being added.
  * `onRelease` hears where it was let go.
  */
@@ -1040,7 +1040,6 @@ export function TimeRuler({
   // Minutes back under a finger at `pageX`: left is `max`, right is none.
   const under = (pageX: number) => (1 - (pageX - box.current.x - KNOB / 2) / span()) * max;
   const drag = useRef<{ v: number; x: number; t: number; speed: number; step: 1 | 5 } | null>(null);
-  const [step, setStep] = useState<1 | 5 | null>(null);
   const land = (v: number, by: 1 | 5) => {
     const next =
       by === 1
@@ -1052,7 +1051,6 @@ export function TimeRuler({
     // On the marker, it's taken where it is; elsewhere it comes to the finger.
     const onKnob = Math.abs(pageX - box.current.x - (width ? xOf(back) : 0)) <= 24;
     drag.current = { v: onKnob ? back : under(pageX), x: pageX, t, speed: 0.2, step: 5 };
-    setStep(5);
     if (!onKnob) land(drag.current.v, 5);
   };
   const move = (pageX: number, at: number) => {
@@ -1066,10 +1064,7 @@ export function TimeRuler({
     d.x = pageX;
     d.t = at;
     const next = rulerStep(d.speed, d.step);
-    if (next !== d.step) {
-      d.step = next;
-      setStep(next);
-    }
+    d.step = next;
     // Right is fewer minutes back. By the minute it goes at a third of the finger's pace; by fives it drifts back
     // under the finger.
     d.v -= (dx / span()) * max * (d.step === 1 ? 1 / 3 : 1);
@@ -1079,7 +1074,6 @@ export function TimeRuler({
   const release = () => {
     if (!drag.current) return;
     drag.current = null;
-    setStep(null);
     onRelease?.(last.current);
   };
   const [width, setWidth] = useState(0);
@@ -1189,29 +1183,6 @@ export function TimeRuler({
               </Text>
             );
           })}
-          {step && (
-            <View
-              pointerEvents="none"
-              style={{
-                position: 'absolute',
-                top: -14,
-                left: Math.max(-4, Math.min(width - 60, x - 32)),
-                width: 64,
-                alignItems: 'center',
-              }}
-            >
-              <View style={{ paddingHorizontal: SPACE.near, borderRadius: 9, backgroundColor: ink }}>
-                <Text
-                  variant="caption"
-                  weight={700}
-                  figures
-                  color={surface ? (c.night ? c.paper : surface.fill) : solid(c, c.ink).ink}
-                >
-                  {step} min
-                </Text>
-              </View>
-            </View>
-          )}
           <View
             pointerEvents="none"
             style={{
