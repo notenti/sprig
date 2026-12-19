@@ -329,16 +329,14 @@ function FreezerRow({ onOpen }: { onOpen: () => void }) {
   const c = usePalette();
   const stash = inFreezer(useMilkBags());
   const total = stash.reduce((n, b) => n + b.amountML, 0);
-  const detail = stash.length
-    ? `${stash.length} ${stash.length === 1 ? 'bag' : 'bags'}, ${Units.volume(total)}`
-    : 'Bags of pumped milk';
+  const detail = stash.length ? `${stash.length} ${stash.length === 1 ? 'bag' : 'bags'}, ${Units.volume(total)}` : '';
   return (
     <Press
       give="fade"
       onPress={onOpen}
       accessibilityRole="button"
       accessibilityLabel="Freezer stash"
-      accessibilityValue={{ text: detail }}
+      accessibilityValue={detail ? { text: detail } : undefined}
       accessibilityHint="Opens the bags in the freezer"
       style={rowStyle}
     >
@@ -358,9 +356,11 @@ function FreezerRow({ onOpen }: { onOpen: () => void }) {
         <Text variant="subheadline" weight={600}>
           Freezer stash
         </Text>
-        <Text variant="footnote" tone="secondary" figures numberOfLines={1}>
-          {detail}
-        </Text>
+        {!!detail && (
+          <Text variant="footnote" tone="secondary" figures numberOfLines={1}>
+            {detail}
+          </Text>
+        )}
       </View>
       <Icon name="chevron" text="footnote" color={c.tertiary} />
     </Press>

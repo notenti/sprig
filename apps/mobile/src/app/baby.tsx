@@ -25,7 +25,7 @@ import { LinkRow } from '../features/insights/charts';
 import { MilestonesSection } from '../features/milestones/Milestones';
 import { ScreenHeader, useHeaderDivider } from '../features/timeline/Clock';
 import { ButtonLabel, Hairline, LineButton, PillButton, Section } from '../ui/components';
-import { Icon, solid, Text, usePalette, SPACE, ROW_TEXT } from '../ui/theme';
+import { Icon, Text, usePalette, SPACE, ROW_TEXT } from '../ui/theme';
 
 type Measurement = {
   id: string;
@@ -144,19 +144,13 @@ export default function Baby() {
         <Section
           title="Growth"
           sub={measurements.length ? `Last measured ${shortDay(measurements.at(-1)!.at)}` : undefined}
-          action={
-            !isPreview && measurements.length > 0 && <PillButton title="Add" label="Add a measurement" onPress={add} />
-          }
+          action={!isPreview && <PillButton title="Add" label="Add a measurement" onPress={add} />}
         />
         {measurements.length === 0 ? (
-          <View style={{ gap: SPACE.inset, paddingBottom: SPACE.near }}>
-            <Text variant="subheadline" tone="secondary">
-              Add weight, length or head size after a checkup or a weigh-in.
-            </Text>
-            <LineButton look={{ kind: 'solid', color: c.ink }} onPress={add}>
-              <ButtonLabel title="Add measurement" glyph="plus" color={solid(c, c.ink).ink} center />
-            </LineButton>
-          </View>
+          // Added from the heading's Add, as Vaccines are: what goes here, until there is something.
+          <Text variant="subheadline" tone="secondary" style={{ paddingBottom: SPACE.near }}>
+            Add weight, length or head size after a checkup or a weigh-in.
+          </Text>
         ) : (
           <Growth measurements={measurements} profile={profile} disabled={isPreview} />
         )}
@@ -500,7 +494,7 @@ function Foods({ foods }: { foods: ReturnType<typeof foodsTried> }) {
                   {a.name}
                 </Text>
                 <Text variant="subheadline" tone="secondary" numberOfLines={1} style={{ flexShrink: 1 }}>
-                  {a.food ? `${a.food.food}, ${day(a.food.first)}` : 'Not yet'}
+                  {a.food ? `${a.food.food}, ${day(a.food.first)}` : ''}
                 </Text>
               </View>
             </View>

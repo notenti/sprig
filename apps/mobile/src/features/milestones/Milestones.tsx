@@ -52,7 +52,11 @@ export function MilestonesSection({ birth, disabled }: { birth: number | null; d
 
   return (
     <>
-      <Section title="Milestones" sub={`${currentDone} of ${current.length} for ${currentAge.title}`} />
+      {/* Without a birth date the age is a guess, so no count for it. */}
+      <Section
+        title="Milestones"
+        sub={birth === null ? undefined : `${currentDone} of ${current.length} for ${currentAge.title}`}
+      />
       {!open && (
         <View>
           <Text variant="footnote" tone="secondary" style={{ paddingBottom: SPACE.part }}>
@@ -160,9 +164,10 @@ function MilestoneRow({ id, text, disabled }: { id: string; text: string; disabl
  * beat later, and a little spray of ink flies off it (`Burst`). Marks already ticked when they come into view are
  * simply there.
  */
-export function Mark({ ticked }: { ticked: number | null }) {
+export function Mark({ ticked, quiet }: { ticked: number | null; quiet?: boolean }) {
   const c = usePalette();
-  const on = solid(c, c.ink);
+  // Quiet (a question that's been asked): done is the end of it, so the tick steps back instead of standing out.
+  const on = quiet ? { fill: c.wash, ink: c.tertiary } : solid(c, c.ink);
   // Only a tick made while it's on screen moves: one already there when the row appeared (opening the screen,
   // choosing another age) is simply there.
   const [born] = useState(ticked);
@@ -170,13 +175,15 @@ export function Mark({ ticked }: { ticked: number | null }) {
   const animate = !reduce && ticked !== born;
   return (
     <View style={{ width: 28, height: 28 }}>
-      <Burst fire={ticked} size={28} reach={9} />
+      {!quiet && <Burst fire={ticked} size={28} reach={9} />}
       <View
         style={{
           width: 28,
           height: 28,
           borderRadius: 14,
-          backgroundColor: c.wash,
+          // Not ticked yet: a ring, which reads as something to tick, not a fill that reads as nothing.
+          borderWidth: 1.5,
+          borderColor: c.secondary,
           alignItems: 'center',
           justifyContent: 'center',
         }}
