@@ -19,7 +19,7 @@ import { entryTime, instantOf, otherZone, shiftOf, shortZone } from '../../data/
 import * as Tracker from '../../data/tracker';
 import { SectionHead, TrashButton, useNow, HeadButton, type HeadMark } from '../../ui/components';
 import { haptic } from '../../ui/haptics';
-import { over, pressedSolid, tint } from '../../ui/palette';
+import { opaque, over, pressedSolid, tint } from '../../ui/palette';
 import { CountdownRing, UNDO_MS, useCountdown } from '../../ui/countdown';
 import { Press } from '../../ui/press';
 import { BELT_GAP, beltWidths } from '../../ui/belt';
@@ -149,10 +149,12 @@ export function SleepSection(p: Props) {
   });
   const look = p.running ? { fill: tint(c.dusk), ink: c.dusk } : solid(c, c.dusk);
   // The outline says it's live; as the half grows out of it, it fades on the frames the corners square off, so the two
-  // end as one tinted shape.
+  // end as one tinted shape. It fades into the tile's own fill, as one opaque color, not to clear: a clear border
+  // leaves the tile's edge a hairline lighter than the half under it (Android draws the fill inside the border).
   const running = !!p.running;
+  const blended = opaque(look.fill, c.paper);
   const outline = useAnimatedStyle(() => ({
-    borderColor: interpolateColor(running ? growth.value : 0, [0, TILE], [c.dusk, c.dusk + '00']),
+    borderColor: interpolateColor(running ? growth.value : 0, [0, TILE], [c.dusk, blended]),
   }));
   const glyph = (
     <Roll
