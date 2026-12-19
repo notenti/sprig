@@ -286,9 +286,11 @@ export function UnderPanel({
   return (
     <Reanimated.View style={outer}>
       {mounted && w > 0 && (
+        // Whole points, rounded up: Svg cuts a fractional size down to a whole one, which clipped the shape's right
+        // edge a pixel or two short of the tiles above it. Nothing is drawn past the row.
         <Svg
-          width={w}
-          height={tall}
+          width={Math.ceil(w)}
+          height={Math.ceil(tall)}
           style={{ position: 'absolute', top: -TILE, left: 0 }}
           pointerEvents="none"
           accessible={false}
