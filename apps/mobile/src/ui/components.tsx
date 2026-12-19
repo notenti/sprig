@@ -972,11 +972,21 @@ export function useNow(ms: number) {
 }
 
 const KNOB = 26;
+const MINUTE = 60_000;
+
+/** How finely the ruler's marker moves for a finger going `speed` (points a millisecond): by 5 minutes, or slowed
+ *  right down, by the minute. A little apart going up and coming down, so a steady hand doesn't flicker between two. */
+function rulerStep(speed: number, was: 1 | 5): 1 | 5 {
+  return speed < (was === 1 ? 0.13 : 0.08) ? 1 : 5;
+}
 
 /**
  * Minutes back on a timeline, read like one: earlier to the left, the time it counts back from (`end`) at the right.
- * Drag the marker left to go back. A tick a minute, taller every 5 with a firmer click, the time under every 30. The
- * stretch from the marker to the right end is filled: it's the time being added. `onRelease` hears where it was let go.
+ * Drag the marker left to go back. It lands on the clock's round times (9:00, 9:05, 9:10), each with a firm click,
+ * and on the ruler's two ends; slow right down and it moves by the minute, at a third of the finger's pace, so any
+ * minute can be had (the pill over it says which). A tick a minute, taller on the clock's fives, the clock's hours and
+ * half hours named under it. The stretch from the marker to the right end is filled: it's the time being added.
+ * `onRelease` hears where it was let go.
  */
 export function TimeRuler({
   end,
@@ -1010,37 +1020,80 @@ export function TimeRuler({
   useEffect(() => {
     last.current = back;
   }, [back]);
+  // The clock's minute `m` minutes back: on the clock's fives it's a round time.
+  const round = (m: number) => new Date(end - m * MINUTE).getMinutes() % 5 === 0;
+  // Where the marker can land by fives: the round times, and both ends.
+  const stops: number[] = [];
+  for (let m = min; m <= max; m++) if (m === min || m === max || round(m)) stops.push(m);
   // Pushed past either end: one firm knock, then nothing until it comes back inside.
   const pressing = useRef(false);
-  const set = (m: number) => {
-    const next = Math.max(min, Math.min(max, m));
-    const over = m < min || m > max;
+  const set = (next: number, over: boolean) => {
     if (over && !pressing.current && next === last.current) haptic.edge();
     pressing.current = over;
     if (next === last.current) return;
     last.current = next;
-    if (next % 5 === 0) haptic.notch();
+    if (round(next)) haptic.notch();
     else haptic.select();
     onChange(next);
   };
   const span = () => Math.max(1, box.current.width - KNOB);
-  // Left is `max` minutes back, right is none.
-  const follow = (pageX: number) => {
-    const f = (pageX - box.current.x - KNOB / 2) / span();
-    set(Math.round((1 - f) * max));
+  // Minutes back under a finger at `pageX`: left is `max`, right is none.
+  const under = (pageX: number) => (1 - (pageX - box.current.x - KNOB / 2) / span()) * max;
+  const drag = useRef<{ v: number; x: number; t: number; speed: number; step: 1 | 5 } | null>(null);
+  const [step, setStep] = useState<1 | 5 | null>(null);
+  const land = (v: number, by: 1 | 5) => {
+    const next =
+      by === 1
+        ? Math.max(min, Math.min(max, Math.round(v)))
+        : stops.reduce((a, b) => (Math.abs(b - v) < Math.abs(a - v) ? b : a), stops[0] ?? min);
+    set(next, v < min - 0.5 || v > max + 0.5);
+  };
+  const grant = (pageX: number, t: number) => {
+    // On the marker, it's taken where it is; elsewhere it comes to the finger.
+    const onKnob = Math.abs(pageX - box.current.x - (width ? xOf(back) : 0)) <= 24;
+    drag.current = { v: onKnob ? back : under(pageX), x: pageX, t, speed: 0.2, step: 5 };
+    setStep(5);
+    if (!onKnob) land(drag.current.v, 5);
+  };
+  const move = (pageX: number, at: number) => {
+    const d = drag.current;
+    if (!d) return;
+    const dx = pageX - d.x;
+    const dt = Math.max(1, at - d.t);
+    // Speed over about the last 50 ms, so slowing down shows at once whatever came before.
+    const k = 1 - Math.exp(-dt / 50);
+    d.speed = d.speed * (1 - k) + (Math.abs(dx) / dt) * k;
+    d.x = pageX;
+    d.t = at;
+    const next = rulerStep(d.speed, d.step);
+    if (next !== d.step) {
+      d.step = next;
+      setStep(next);
+    }
+    // Right is fewer minutes back. By the minute it goes at a third of the finger's pace; by fives it drifts back
+    // under the finger.
+    d.v -= (dx / span()) * max * (d.step === 1 ? 1 / 3 : 1);
+    if (d.step === 5) d.v += (under(pageX) - d.v) * 0.2;
+    land(d.v, d.step);
+  };
+  const release = () => {
+    if (!drag.current) return;
+    drag.current = null;
+    setStep(null);
+    onRelease?.(last.current);
   };
   const [width, setWidth] = useState(0);
-  const at = (m: number) => KNOB / 2 + (1 - m / max) * (width - KNOB);
-  const x = width ? at(back) : 0;
+  const xOf = (m: number) => KNOB / 2 + (1 - m / max) * (width - KNOB);
+  const x = width ? xOf(back) : 0;
   const ticks = [];
   for (let m = 0; m <= max; m++) {
-    const major = m % 5 === 0;
+    const major = round(m);
     ticks.push(
       <View
         key={m}
         style={{
           position: 'absolute',
-          left: width ? at(m) - 0.5 : 0,
+          left: width ? xOf(m) - 0.5 : 0,
           top: major ? 10 : 16,
           width: 1,
           height: major ? 16 : 8,
@@ -1049,7 +1102,13 @@ export function TimeRuler({
       />,
     );
   }
-  const labels = [max, Math.round(max / 2), 0].filter((m, i, all) => all.indexOf(m) === i);
+  // The right end's time, then the clock's hours and half hours that have room beside it and each other; with none,
+  // the left end's.
+  const WIDE = 80;
+  const halves: number[] = [];
+  for (let m = 1; m <= max; m++) if (new Date(end - m * MINUTE).getMinutes() % 30 === 0) halves.push(m);
+  const named = halves.filter((m) => width && xOf(0) - xOf(m) >= WIDE && xOf(m) >= WIDE / 2);
+  const labels = [0, ...(named.length ? named : max > 0 ? [max] : [])];
   return (
     <View
       ref={ruler}
@@ -1060,9 +1119,10 @@ export function TimeRuler({
       onStartShouldSetResponder={() => true}
       onMoveShouldSetResponder={() => true}
       onResponderTerminationRequest={() => false}
-      onResponderGrant={(e) => follow(e.nativeEvent.pageX)}
-      onResponderMove={(e) => follow(e.nativeEvent.pageX)}
-      onResponderRelease={() => onRelease?.(last.current)}
+      onResponderGrant={(e) => grant(e.nativeEvent.pageX, e.nativeEvent.timestamp)}
+      onResponderMove={(e) => move(e.nativeEvent.pageX, e.nativeEvent.timestamp)}
+      onResponderRelease={release}
+      onResponderTerminate={release}
       accessible
       accessibilityRole="adjustable"
       accessibilityLabel={label}
@@ -1070,12 +1130,14 @@ export function TimeRuler({
         min,
         max,
         now: back,
-        text: back ? `${back} min earlier, ${timeOf(end - back * 60_000)}` : `as it was, ${timeOf(end)}`,
+        text: back ? `${back} min earlier, ${timeOf(end - back * MINUTE)}` : `as it was, ${timeOf(end)}`,
       }}
       accessibilityActions={[{ name: 'increment' }, { name: 'decrement' }]}
       onAccessibilityAction={(e) => {
-        // Swiping up goes back in time, as dragging left does.
-        set(back + (e.nativeEvent.actionName === 'increment' ? 1 : -1));
+        // Swiping up goes back in time, as dragging left does: to the next round time.
+        const up = e.nativeEvent.actionName === 'increment';
+        const next = up ? stops.find((m) => m > back) : [...stops].reverse().find((m) => m < back);
+        set(next ?? back, next === undefined);
         onRelease?.(last.current);
       }}
       style={{ height: 58, marginTop: SPACE.part }}
@@ -1096,7 +1158,7 @@ export function TimeRuler({
             style={{
               position: 'absolute',
               left: x,
-              width: Math.max(0, at(0) - x),
+              width: Math.max(0, xOf(0) - x),
               top: 24,
               height: 3,
               borderRadius: 2,
@@ -1104,25 +1166,52 @@ export function TimeRuler({
             }}
           />
           {ticks}
-          {labels.map((m, i) => (
-            <Text
-              key={m}
-              variant="caption"
-              tone="secondary"
-              color={surface?.ink}
-              figures
+          {labels.map((m) => {
+            const right = m === 0;
+            const left = !right && xOf(m) < WIDE / 2;
+            return (
+              <Text
+                key={m}
+                variant="caption"
+                tone="secondary"
+                color={surface?.ink}
+                figures
+                style={{
+                  position: 'absolute',
+                  opacity: surface ? 0.75 : 1,
+                  top: 40,
+                  width: WIDE,
+                  left: right ? width - WIDE : left ? 0 : xOf(m) - WIDE / 2,
+                  textAlign: right ? 'right' : left ? 'left' : 'center',
+                }}
+              >
+                {timeOf(end - m * MINUTE)}
+              </Text>
+            );
+          })}
+          {step && (
+            <View
+              pointerEvents="none"
               style={{
                 position: 'absolute',
-                opacity: surface ? 0.75 : 1,
-                top: 40,
-                width: 80,
-                left: i === 0 ? 0 : i === labels.length - 1 ? width - 80 : at(m) - 40,
-                textAlign: i === 0 ? 'left' : i === labels.length - 1 ? 'right' : 'center',
+                top: -14,
+                left: Math.max(-4, Math.min(width - 60, x - 32)),
+                width: 64,
+                alignItems: 'center',
               }}
             >
-              {timeOf(end - m * 60_000)}
-            </Text>
-          ))}
+              <View style={{ paddingHorizontal: SPACE.near, borderRadius: 9, backgroundColor: ink }}>
+                <Text
+                  variant="caption"
+                  weight={700}
+                  figures
+                  color={surface ? (c.night ? c.paper : surface.fill) : solid(c, c.ink).ink}
+                >
+                  {step} min
+                </Text>
+              </View>
+            </View>
+          )}
           <View
             pointerEvents="none"
             style={{
