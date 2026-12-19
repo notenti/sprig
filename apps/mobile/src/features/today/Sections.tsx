@@ -89,7 +89,9 @@ export function diaperSince(p: {
     const mark: HeadMark =
       pee.kind === 'diaper'
         ? { glyph: 'pee', hue: 'rain' }
-        : { glyph: pee.outcome === 'accident' ? 'accident' : 'potty', hue: 'iris' };
+        : pee.outcome === 'accident'
+          ? { glyph: 'accident' }
+          : { glyph: 'potty', hue: 'iris' };
     return { since: figure(pee.at, now, 'since pee'), line: `Pee at ${entryTime(pee)}, ${where}`, mark };
   }
   if (!pee && !poop) return { since: null, line: '', mark: none };

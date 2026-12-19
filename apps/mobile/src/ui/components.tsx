@@ -346,10 +346,10 @@ export function SectionHead({
    */
   inline?: boolean;
   /**
-   * Inline only: how long since the section's last one, as a figure at the right of the heading ("1h 32m ago", "2h 43m
-   * awake"), and `sub` as a short line under the title, so the time of the last one is there at a glance ("8:49 AM ·
-   * left then right"). Controls take the figure's place; the line stays. `null`: no figure (nothing logged yet, or one
-   * running). Title and line together are as tall as a control, so nothing under the heading moves between states.
+   * Inline only: how long since the section's last one, big on the title's line with its word ("1h 32m ago", "2h 43m
+   * awake"), and `sub` across the whole width under them: when it was and what ("Left then right at 8:49 AM").
+   * Controls take the figure's place; the line stays. `null`: no figure (nothing logged yet, or a one-off tip in the
+   * line). The title's line keeps the figure's height either way, so nothing under the heading moves between states.
    */
   since?: { value: string; n: number; word: string } | null;
   /** Inline with `since`: the badge before the title (the last one's glyph and family color; `live` while it runs). */
@@ -411,7 +411,8 @@ export function SectionHead({
             // When it was and what: the whole width under the title and the figure, so it doesn't wrap.
             <Swap value={sub}>
               {(l) => (
-                <Text variant="footnote" tone="secondary" figures numberOfLines={1}>
+                // A one-off tip may take two lines; a status takes one.
+                <Text variant="footnote" tone="secondary" figures numberOfLines={2}>
                   {l}
                 </Text>
               )}

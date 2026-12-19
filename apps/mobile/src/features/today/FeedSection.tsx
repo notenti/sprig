@@ -124,7 +124,7 @@ export function FeedSection(p: Props) {
         title={p.feed ? 'Feeding' : 'Feed'}
         mark={since.mark}
         sub={tip.line ?? since.line}
-        since={tip.line ? undefined : since.since}
+        since={tip.line ? null : since.since}
         saved={p.feed ? null : (p.lastFeed?.id ?? null)}
         inline
         beside={p.feed && <TrashButton onPress={discard} label="Discard feed" />}

@@ -15,6 +15,7 @@ import { elapsed } from '../../data/model';
 import type { Entry, EventEntry } from '../../data/schema';
 import { placeTitle } from '../../data/describe';
 import { isNight, isNightSleep, lastWake, nextNap, typicalDay, clockTime, isSleep, lastSleep } from '../../data/sleep';
+import { entryTime, instantOf, otherZone, shiftOf, shortZone } from '../../data/zone';
 import * as Tracker from '../../data/tracker';
 import { SectionHead, TrashButton, useNow, HeadButton, type HeadMark } from '../../ui/components';
 import { haptic } from '../../ui/haptics';
@@ -88,7 +89,7 @@ export function SleepSection(p: Props) {
   const heading = p.running ? (
     <SectionHead
       title={isNightSleep(p.running) ? 'Night sleep' : 'Napping'}
-      sub={asleepLine(p.running.at, lastWake(p.log))}
+      sub={asleepLine(p.running, lastWake(p.log))}
       mark={{ glyph: isNightSleep(p.running) ? 'sleep' : 'nap', hue: 'dusk', live: true }}
       since={{
         // Seconds only in the first minute, as Feed's, so it doesn't tick all nap.
@@ -393,23 +394,26 @@ export function sleepState(log: readonly Entry[], now: number) {
     else if (nap) sub = `Usually ${range(time(nap.from), time(nap.to))}`;
   }
   // The heading's line: when the baby woke and from what, as Feed's says when and what the last feed was.
-  const line = last ? wokeLine(last) : '';
+  // Only while the figure counts from it: a wake days ago would read as today's.
+  const line = last && upFor !== null ? wokeLine(last) : '';
   // The heading's badge: the last sleep, a nap or the night, in sleep's color.
-  const mark: HeadMark = last ? { glyph: isNight(last.at) ? 'sleep' : 'nap', hue: 'dusk' } : { glyph: 'nap' };
+  const mark: HeadMark = last ? { glyph: isNightSleep(last) ? 'sleep' : 'nap', hue: 'dusk' } : { glyph: 'nap' };
   return { start, since, line, sub, mark };
 }
 
 /** Under a running sleep's title: when it began and how long the baby was awake before it ("Fell asleep at 8:56 PM
  * after 2h 10m awake"). */
-const asleepLine = (at: number, woke: number | null) =>
-  woke !== null && woke < at && at - woke < TONIGHT_MS
-    ? `Fell asleep at ${time(at)} after ${duration((at - woke) / 1000)} awake`
-    : `Fell asleep at ${time(at)}`;
+const asleepLine = (e: EventEntry, woke: number | null) =>
+  woke !== null && woke < e.at && e.at - woke < TONIGHT_MS
+    ? `Fell asleep at ${entryTime(e)} after ${duration((e.at - woke) / 1000)} awake`
+    : `Fell asleep at ${entryTime(e)}`;
 
 /** When the last sleep ended and what it was: "Woke at 7:28 PM from a 1h 12m nap", "Woke at 6:40 AM after 10h 5m
- * asleep". */
+ * asleep". The time on the clock where it was logged, as Feed's and Diaper's lines have theirs (`entryTime`). */
 const wokeLine = (e: EventEntry) => {
-  const d = duration(e.durationSeconds ?? 0);
-  const at = time(e.at + (e.durationSeconds ?? 0) * 1000);
-  return isNight(e.at) ? `Woke at ${at} after ${d} asleep` : `Woke at ${at} from a ${d} nap`;
+  const sec = e.durationSeconds ?? 0;
+  const z = otherZone(e);
+  const end = instantOf(e) + sec * 1000;
+  const at = z ? `${time(end + shiftOf(z, end))} ${shortZone(z, end)}` : time(e.at + sec * 1000);
+  return isNightSleep(e) ? `Woke at ${at} after ${duration(sec)} asleep` : `Woke at ${at} from a ${duration(sec)} nap`;
 };
