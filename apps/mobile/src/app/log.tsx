@@ -26,7 +26,7 @@ import { useBabies } from '../data/babies';
 import type { Group } from '../data/groups';
 import { useEntries } from '../data/log';
 import { useOnClocks } from '../data/zone';
-import { startOfDay } from '../data/queries';
+import { loggedDays, startOfDay } from '../data/queries';
 import { updateSettings, useSettings } from '../data/settings';
 import * as S from '../features/insights/stats';
 import { Summary } from '../features/insights/Summary';
@@ -34,6 +34,7 @@ import { useTrends } from '../features/insights/Topics';
 import { WhoDidWhat } from '../features/insights/WhoDidWhat';
 import { HeaderPill, ScreenHeader } from '../features/timeline/Clock';
 import { AddButton, AddPanel, Ghost, useAdding } from '../features/timeline/AddTray';
+import { DayStrip } from '../features/calendar/DayStrip';
 import { DayList } from '../features/timeline/DayList';
 import { PeriodRhythm } from '../features/timeline/PeriodRhythm';
 import { Hairline, RoundButton, Segmented, useNow } from '../ui/components';
@@ -51,6 +52,9 @@ export default function Log() {
   const [dayStart, setDayStart] = useState(() => startOfDay(Date.now()));
   // How many whole ranges back from the chosen one: 0 is the latest.
   const [back, setBack] = useState(0);
+  // History's week strip open into its month, whose pages swipe sideways.
+  const [monthOpen, setMonthOpen] = useState(false);
+  const logged = useMemo(() => loggedDays(log), [log]);
 
   // A topic sends a day back here to open; the Pick dates sheet saves its range and says so.
   const params = useLocalSearchParams<{ day?: string; picked?: string }>();
@@ -201,7 +205,7 @@ export default function Log() {
     <View style={{ flex: 1, backgroundColor: c.paper }}>
       {/* iOS 26 goes back on a swipe right from anywhere, which would take a sleep's ruler (or a carried chip) out from
           under the finger: while one is being set, only the edge swipe goes back. */}
-      <Stack.Screen options={{ fullScreenGestureEnabled: !(add.draft || add.still) }} />
+      <Stack.Screen options={{ fullScreenGestureEnabled: !(add.draft || add.still || monthOpen) }} />
       <ScreenHeader
         title={title}
         beside={
@@ -235,6 +239,7 @@ export default function Log() {
           accessibilityElementsHidden={mode !== 'day'}
           importantForAccessibility={mode === 'day' ? 'auto' : 'no-hide-descendants'}
         >
+          <DayStrip day={dayStart} now={now} logged={logged} onPick={(d) => setDayStart(d)} onOpen={setMonthOpen} />
           {/* A day stepped to comes in from the side it's on: earlier from the left. */}
           <View ref={setBox} collapsable={false} style={{ flex: 1 }}>
             <Turn at={shownDay} style={{ flex: 1 }}>

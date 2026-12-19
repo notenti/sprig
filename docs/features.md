@@ -231,7 +231,7 @@ The full tour of what Sprig does, screen by screen. The [README](../README.md) h
   Starting and finishing are the same as on Today, so the widgets, the Live Activity and Android's feed
   notification follow. Close at the top right, swiping back or Back leaves it.
 - **History**: everything logged, looked back on, by Day or by Range (with arrows, and Today or Now to
-  come back). A **day** is a plain list of what was logged, with nothing to measure against: a line of counts
+  come back). A **day** has its week over it: seven days, the one shown solid ink, a dot under each day something was logged; tap one to open it. Pulling the handle under the week down (or tapping it) unfolds it in place into the whole month, which swipes (or steps by its arrows, under it near the thumb) to other months; a tap on a day opens it and folds back to its week, and while the month is open iOS's swipe back works only from the edge. Under it, the day is a plain list of what was logged, with nothing to measure against: a line of counts
   (feeds, diapers, asleep), then the **note for the day** (a wash block reading "Add a note for the day" until there is one,
   then holding it: a tap turns the block into a field of the same shape, kept as it's typed; one note per baby and day, shared, in the `dayNotes` table, and in the
   CSV as a `day_note` row), then every entry in order on one rail, each
@@ -252,7 +252,7 @@ The full tour of what Sprig does, screen by screen. The [README](../README.md) h
   logged overnight and no sleep covers it, a card at the top says no sleep was logged last night and offers the
   baby's usual night (the middle of the last two weeks' nights, from three of them) to put in and adjust. A **range** is the last 7, 14 or 30 days, everything since birth (from
   the first feed, diaper or sleep when logging began later), or two dates picked on a calendar (the
-  calendar button pinned at the end of the presets, solid while picked dates show: tap the first day, then the last; a dot under a day means something was logged that day, and the picked range says how many of its days have nothing logged). This phone remembers the choice; the arrows step back a
+  calendar button pinned at the end of the presets, solid while picked dates show: tap the first day, then the last, or hold a day and drag to the other end; swipe or the arrows for another month; a dot under a day means something was logged that day, and the picked range says how many of its days have nothing logged). This phone remembers the choice; the arrows step back a
   whole range at a time. Nothing is compared with the days before: days not logged would read as a
   baby who fed or slept less. A range has
   everything on one page, with no separate charts screen. It opens on Today's sections as count tiles, each a day's average

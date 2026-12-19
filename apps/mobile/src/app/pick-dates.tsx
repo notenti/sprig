@@ -1,22 +1,29 @@
-// The Log's own range: a month calendar, tap the first day and then the last (tap a day before the first to start
-// over), then Show. Days still to come can't be picked. The range is saved as this phone's Log range, so the Log
+// The Log's own range: a month calendar (swipe or the arrows for another month), tap the first day and then the last,
+// or hold a day and drag to the other end, then Show. Days still to come can't be picked. The range is saved as this phone's Log range, so the Log
 // opens on it next time too. A small dot under a day says something was logged that day, so a gap shows before its
 // averages do (History doesn't count days not logged as days the baby did less).
 import { haptic } from '../ui/haptics';
-import { getCalendars } from 'expo-localization';
 import { router, useLocalSearchParams } from 'expo-router';
 import { useMemo, useState } from 'react';
-import { Pressable, View } from 'react-native';
+import { View } from 'react-native';
 import { useEntries } from '../data/log';
 import { addDays, loggedDays, startOfDay } from '../data/queries';
 import { updateSettings } from '../data/settings';
 import { Sheet } from '../features/editor/Form';
 import { rangeTitle } from '../features/insights/stats';
-import { RoundButton, useNow } from '../ui/components';
-import { solid, Text, usePalette, SPACE, CORNER } from '../ui/theme';
-
-/** A seventh of the row, a hair under so seven always fit on one line. */
-const CELL = '14.28%';
+import { DayGrid, Weekdays } from '../features/calendar/DayGrid';
+import {
+  dragRange,
+  firstWeekday,
+  monthDays,
+  monthOf,
+  type Picked,
+  tapRange,
+  weekdayNames,
+} from '../features/calendar/days';
+import { MonthPager } from '../features/calendar/MonthPager';
+import { useNow } from '../ui/components';
+import { Text, usePalette, SPACE } from '../ui/theme';
 
 export default function PickDates() {
   const c = usePalette();
@@ -31,17 +38,13 @@ export default function PickDates() {
   );
   const log = useEntries();
   const logged = useMemo(() => loggedDays(log), [log]);
-  const [month, setMonth] = useState(() => {
-    const d = new Date(last ?? today);
-    return new Date(d.getFullYear(), d.getMonth(), 1).getTime();
-  });
+  const [month, setMonth] = useState(() => monthOf(last ?? today));
+  const [dragging, setDragging] = useState(false);
+  const fw = firstWeekday();
 
-  const pick = (d: number) => {
-    haptic.select();
-    if (first === null || last !== null || d < first) {
-      setFirst(d);
-      setLast(null);
-    } else setLast(d);
+  const pick = (p: Picked) => {
+    setFirst(p.length ? p[0] : null);
+    setLast(p.length === 2 ? p[1] : null);
   };
   const end = last ?? first;
   const days = first !== null && end !== null ? Math.round((addDays(end, 1) - first) / 86_400_000) : 0;
@@ -52,21 +55,7 @@ export default function PickDates() {
     updateSettings({ logRange: { start: first, end: addDays(end, 1) } });
     router.dismissTo({ pathname: '/log', params: { picked: String(Date.now()) } });
   };
-
-  const m = new Date(month);
-  const step = (n: number) => setMonth(new Date(m.getFullYear(), m.getMonth() + n, 1).getTime());
-  const lead = (m.getDay() - firstWeekday() + 7) % 7;
-  const count = new Date(m.getFullYear(), m.getMonth() + 1, 0).getDate();
-  const cells: (number | null)[] = [
-    ...Array(lead).fill(null),
-    ...Array.from({ length: count }, (_, k) => new Date(m.getFullYear(), m.getMonth(), k + 1).getTime()),
-  ];
-  const weekdays = Array.from({ length: 7 }, (_, k) =>
-    new Date(2023, 0, 1 + ((k + firstWeekday()) % 7)).toLocaleDateString([], {
-      weekday: 'narrow',
-    }),
-  );
-  const on = solid(c, c.ink);
+  const picked: Picked = first === null ? [] : last === null ? [first] : [first, last];
 
   return (
     <Sheet title="Pick dates" saveTitle="Show" canSave={first !== null} onSave={show}>
@@ -75,86 +64,49 @@ export default function PickDates() {
         tone="secondary"
         style={{ paddingTop: SPACE.part, paddingBottom: SPACE.group, textAlign: 'center' }}
       >
-        {first === null ? 'Tap the first day' : last === null ? 'Now tap the last day' : 'Tap a day to start again'}
+        {first === null
+          ? 'Tap the first day, or hold one and drag'
+          : last === null
+            ? 'Now tap the last day'
+            : 'Tap a day to start again'}
       </Text>
-      <View style={{ flexDirection: 'row', alignItems: 'center', paddingBottom: SPACE.inset }}>
-        <Text variant="body" weight={600} style={{ flex: 1 }}>
-          {m.toLocaleDateString([], { month: 'long', year: 'numeric' })}
-        </Text>
-        <View style={{ flexDirection: 'row', gap: SPACE.near }}>
-          <RoundButton glyph="previous" label="Previous month" onPress={() => step(-1)} />
-          <RoundButton
-            glyph="chevron"
-            label="Next month"
-            onPress={() => step(1)}
-            disabled={new Date(m.getFullYear(), m.getMonth() + 1, 1).getTime() > now}
-          />
-        </View>
-      </View>
-      <View
-        style={{ flexDirection: 'row' }}
-        importantForAccessibility="no-hide-descendants"
-        accessibilityElementsHidden
+      <MonthPager
+        month={month}
+        onMonth={setMonth}
+        latest={monthOf(today)}
+        locked={dragging}
+        above={<Weekdays names={weekdayNames(fw)} />}
       >
-        {weekdays.map((w, k) => (
-          <Text
-            key={k}
-            variant="caption"
-            tone="secondary"
-            style={{ flex: 1, textAlign: 'center', paddingBottom: SPACE.near }}
-          >
-            {w}
-          </Text>
-        ))}
-      </View>
-      <View style={{ flexDirection: 'row', flexWrap: 'wrap' }}>
-        {cells.map((d, k) => {
-          if (d === null) return <View key={`x${k}`} style={{ width: CELL, height: 44 }} />;
-          const future = d > today;
-          const ends = d === first || d === end;
-          const inside = first !== null && end !== null && d > first && d < end;
-          const has = logged.has(d);
-          return (
-            <View key={d} style={{ width: CELL, height: 44, padding: SPACE.part }}>
-              <Pressable
-                disabled={future}
-                onPress={() => pick(d)}
-                accessibilityRole="button"
-                accessibilityState={{ selected: ends || inside, disabled: future }}
-                accessibilityLabel={`${new Date(d).toLocaleDateString([], { weekday: 'long', month: 'long', day: 'numeric' })}${has || future ? '' : ', nothing logged'}`}
-                style={({ pressed }) => ({
-                  flex: 1,
-                  borderRadius: CORNER,
-                  alignItems: 'center',
-                  justifyContent: 'center',
-                  backgroundColor: ends ? on.fill : inside ? c.wash : pressed ? c.hairline : 'transparent',
-                })}
-              >
-                <Text
-                  variant="subheadline"
-                  figures
-                  weight={ends || d === today ? 600 : 400}
-                  color={ends ? on.ink : future ? c.tertiary : c.ink}
-                >
-                  {new Date(d).getDate()}
-                </Text>
-                {has && (
-                  <View
-                    style={{
-                      position: 'absolute',
-                      bottom: 5,
-                      width: 4,
-                      height: 4,
-                      borderRadius: 2,
-                      backgroundColor: ends ? on.ink : c.secondary,
-                    }}
-                  />
-                )}
-              </Pressable>
-            </View>
-          );
-        })}
-      </View>
+        {(m) => (
+          <DayGrid
+            days={monthDays(m, fw)}
+            look={(d) => {
+              const future = d > today;
+              return {
+                fill:
+                  d === first || d === end
+                    ? 'solid'
+                    : first !== null && end !== null && d > first && d < end
+                      ? 'wash'
+                      : undefined,
+                dot: logged.has(d),
+                today: d === today,
+                muted: future || monthOf(d) !== m,
+                disabled: future,
+              };
+            }}
+            onTap={(d) => {
+              haptic.select();
+              pick(tapRange(picked, d));
+            }}
+            onDrag={(held, at) => {
+              setDragging(true);
+              pick(dragRange(held, at));
+            }}
+            onDragEnd={() => setDragging(false)}
+          />
+        )}
+      </MonthPager>
       <View
         style={{
           flexDirection: 'row',
@@ -178,10 +130,4 @@ export default function PickDates() {
       </Text>
     </Sheet>
   );
-}
-
-/** The phone's first day of the week, 0 = Sunday. */
-function firstWeekday() {
-  const first = getCalendars()[0]?.firstWeekday; // 1 = Sunday
-  return first ? (first - 1) % 7 : 0;
 }
