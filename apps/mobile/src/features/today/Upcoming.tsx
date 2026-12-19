@@ -511,13 +511,11 @@ export function ToDo({ log, now, babies }: { log: Entry[]; now: number; babies?:
   items.sort((a, b) => Number(!!a.done) - Number(!!b.done) || a.at - b.at);
 
   if (!items.length) return null;
-  // The status line says what's left, as Feed's and Diaper's say where they stand.
-  const left = items.filter((it) => !it.done).length;
   return (
     <View>
       <Hairline />
       <View style={{ height: SPACE.section }} />
-      <SectionHead title="To do" sub={left ? `${left} left` : 'All done'} />
+      <SectionHead title="To do" />
       {items.map((it, i) => {
         const body = (
           <>
@@ -807,8 +805,8 @@ export function Stat({
   );
 }
 
-/** The last time of a kind, for the + sheet. */
-export const lastCaption = (last: EventEntry | undefined, now: number) => (last ? ago(last.at, now) : 'Not yet');
+/** The last time of a kind, for the + sheet: nothing until there is one. */
+export const lastCaption = (last: EventEntry | undefined, now: number) => (last ? ago(last.at, now) : '');
 
 /** A + sheet item's or shortcut's line: when it was last logged, or for Ask the doctor how many are still to ask. */
 export const kindCaption = (log: readonly Entry[], kind: EventKind, now: number) =>
@@ -818,6 +816,6 @@ export const kindCaption = (log: readonly Entry[], kind: EventKind, now: number)
 export function shortcutCaption(log: readonly Entry[], kind: ShortcutKind, now: number) {
   const name = nameOf(kind);
   if (name !== null) return lastCaption(lastOther(log, name), now);
-  if (kind === 'other') return 'Anything you name';
+  if (kind === 'other') return '';
   return kindCaption(log, kind as EventKind, now);
 }

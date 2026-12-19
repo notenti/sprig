@@ -144,7 +144,7 @@ The full tour of what Sprig does, screen by screen. The [README](../README.md) h
   like any kind; its tile opens the sheet with the name filled in. Ink, under History's Care; CSV type `other`, the
   name in `activity`. **Ask the doctor** notes something
   to ask at the next visit: its sheet has a field for a new one, then what's still to ask (oldest first, each with
-  **Asked**) and the last few asked, struck through with the day; tap one to change its wording, unmark it or delete
+  a round mark to tick it asked) and the last few asked, struck through with the day; tap one to change its wording, unmark it or delete
   it. Its line in the sheet says how many are still to ask. Questions are entries of the baby, so they sync, back up and
   export (CSV `question`, `asked_at`), and show in History under Health. **Freezer stash**,
   under the kinds, opens the bags of pumped milk. **Add something
@@ -338,7 +338,7 @@ The full tour of what Sprig does, screen by screen. The [README](../README.md) h
   heading opens a sheet with every field, and Delete pediatrician there clears them. They're store values both phones
   share and the Sprig file keeps. **Next checkup** is the next well-child checkup by
   age (the one To do shows, even if it's late, else the next not yet logged), with **Log the visit** (growth, marked
-  as the well visit). **To ask** lists the questions still to ask, each with **Asked**, and the last three asked;
+  as the well visit). **To ask** lists the questions still to ask, each with a round mark to tick it asked, and the last three asked;
   **Add** opens Ask the doctor. **Report** is the doctor report, below.
 - **Doctor report**: Doctor › Report shares a PDF of the last 7 to 90 days:
   questions still to ask the doctor (whenever they were noted) and those asked in the period, feeds, diapers,

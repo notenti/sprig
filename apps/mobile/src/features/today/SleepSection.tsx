@@ -383,12 +383,12 @@ export function sleepState(log: readonly Entry[], now: number) {
     line = slept >= 60 ? `Asleep ${duration(slept)} tonight` : `Down at ${time(bed)}`;
   } else if (night) {
     const usual = typicalDay(log, now).bedtime;
-    line = usual !== null ? `Bedtime usually ${clockTime(usual)}` : last ? lastLine(last) : 'Not logged yet';
+    line = usual !== null ? `Bedtime usually ${clockTime(usual)}` : last ? lastLine(last) : '';
   } else {
     const nap = nextNap(log, now);
     if (nap && now <= nap.to) line = `Nap likely ${range(time(nap.from), time(nap.to))}`;
     else if (nap) line = `Usually naps ${range(time(nap.from), time(nap.to))}`;
-    else line = last ? lastLine(last) : 'Not logged yet';
+    else line = last ? lastLine(last) : '';
   }
   // Under the big tile's word: the last sleep, unless the heading's line already says it.
   const sub = last && !waking && line !== lastLine(last) ? lastLine(last) : null;

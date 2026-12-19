@@ -148,7 +148,7 @@ export default function Caregivers() {
         </View>
       </Section>
       {(links?.length ?? 0) > 0 && (
-        <Section title="Links" sub={`${links!.length} ${links!.length === 1 ? 'link' : 'links'}`}>
+        <Section title="Links">
           {links!.map((link, i) => (
             <View key={link.id}>
               {i > 0 && <Hairline />}

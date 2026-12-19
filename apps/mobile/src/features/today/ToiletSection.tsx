@@ -667,9 +667,6 @@ function Face({
             <Text variant="title3" weight={600} color={ink} numberOfLines={1}>
               {ACT_TITLES[a]}
             </Text>
-            <Text variant="footnote" color={ink} style={{ opacity: c.night ? 1 : 0.8 }} numberOfLines={1}>
-              {a === 'diaper' ? 'Then what was in it' : 'Then what happened'}
-            </Text>
           </View>
         </Box>
       );

@@ -38,7 +38,6 @@ export function PediatricianCard() {
   return (
     <Section
       title="Pediatrician"
-      sub={has ? undefined : 'Not added yet'}
       top={4}
       action={
         <PillButton

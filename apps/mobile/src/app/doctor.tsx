@@ -102,15 +102,6 @@ export default function Doctor() {
 
         <Section
           title="To ask"
-          sub={
-            open.length === 0
-              ? done.length
-                ? 'All asked'
-                : 'Nothing yet'
-              : open.length === 1
-                ? '1 to ask'
-                : `${open.length} to ask`
-          }
           action={
             <PillButton
               title="Add"

@@ -258,7 +258,6 @@ function Group({
   return (
     <Section
       title={title}
-      sub={on ? undefined : 'Off'}
       footer={footer}
       action={<Toggle accessibilityLabel={`${title} reminder`} value={on} onValueChange={onToggle} />}
     >
@@ -275,7 +274,7 @@ function OneOff({ reminders, now }: { reminders: readonly Reminder[]; now: numbe
   const soon = reminders.filter((x) => x.at > now);
   return (
     <View style={{ paddingTop: SPACE.near }}>
-      <SectionHead title="One-off" sub={soon.length ? undefined : 'None set'} />
+      <SectionHead title="One-off" />
       {soon.map((x, i) => (
         <View key={x.id}>
           {i > 0 && <Hairline inset={ROW_TEXT} />}

@@ -182,7 +182,7 @@ export default function Assistants() {
         </Section>
       )}
       {(list?.length ?? 0) > 0 && (
-        <Section title="Connected" sub={`${list!.length} ${list!.length === 1 ? 'assistant' : 'assistants'}`}>
+        <Section title="Connected">
           {list!.map((a, i) => (
             <View key={a.id}>
               {i > 0 && <Hairline />}

@@ -38,7 +38,7 @@ export function feedSince(p: {
   const bottle = p.lastBottle;
   const bottleIsLatest = !!bottle && bottle.at > (lastFeed?.at ?? 0);
   const latest: FeedEntry | EventEntry | undefined = bottleIsLatest ? bottle : lastFeed;
-  if (!latest) return { since: null, line: 'No feeds yet' };
+  if (!latest) return { since: null, line: '' };
   const what = bottleIsLatest
     ? bottle.amountML !== null
       ? `${volume(bottle.amountML)} bottle`
@@ -70,11 +70,11 @@ export function diaperSince(p: {
 }): { since: Since | null; line: string } {
   const { pee, poop, now } = p;
   if (p.training) {
-    if (!pee) return { since: null, line: 'No pee yet' };
+    if (!pee) return { since: null, line: '' };
     const where = pee.kind === 'diaper' ? 'in a diaper' : pee.outcome === 'accident' ? 'an accident' : 'in the potty';
     return { since: figure(pee.at, now, 'since pee'), line: `Pee at ${entryTime(pee)}, ${where}` };
   }
-  if (!pee && !poop) return { since: null, line: 'No diaper yet' };
+  if (!pee && !poop) return { since: null, line: '' };
   const latest = !poop || (pee && pee.at >= poop.at) ? pee! : poop;
   const line =
     pee && poop && pee.at === poop.at
