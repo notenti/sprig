@@ -10,8 +10,11 @@ import { haptic } from '../../ui/haptics';
 import { SPRINGS } from '../../ui/physics';
 import { SPACE, usePalette, useReduceMotion } from '../../ui/theme';
 import { DayGrid, ROW, Weekdays } from './DayGrid';
-import { firstWeekday, monthDays, monthOf, rowOf, weekdayNames, weeksIn } from './days';
+import { firstWeekday, monthDays, monthOf, rowOf, weekdayNames } from './days';
 import { MonthPager, TITLE } from './MonthPager';
+
+/** The most weeks a month takes. */
+const WEEKS = 6;
 
 /** The handle's touch target, and the line drawn in it. */
 const HANDLE = 24;
@@ -46,14 +49,9 @@ export function DayStrip({
   useEffect(() => {
     p.value = reduce ? (open ? 1 : 0) : withSpring(open ? 1 : 0, open ? SPRINGS.tile : SPRINGS.fold);
   }, [open, reduce, p]);
-  // The month's height follows the month shown: a four-week February is shorter than a six-week month.
-  const full = useSharedValue(weeksIn(month, fw) * ROW + SPACE.near + TITLE);
-  const shown = open ? month : home;
-  useEffect(() => {
-    const to = weeksIn(shown, fw) * ROW + SPACE.near + TITLE;
-    full.value = reduce ? to : withSpring(to, SPRINGS.tile);
-  }, [shown, fw, reduce, full]);
-  const clip = useAnimatedStyle(() => ({ height: ROW + Math.max(0, p.value) * (full.value - ROW) }));
+  // The month always has room for six weeks, so its arrows under the days stay put from month to month.
+  const full = WEEKS * ROW + SPACE.near + TITLE;
+  const clip = useAnimatedStyle(() => ({ height: ROW + Math.max(0, p.value) * (full - ROW) }));
   const slide = useAnimatedStyle(() => ({ transform: [{ translateY: -row * ROW * (1 - Math.min(1, p.value)) }] }));
 
   const toggle = (to: boolean) => {
@@ -89,7 +87,7 @@ export function DayStrip({
         {/* The week is its month's row, slid up to the top; opening slides it back down to its place. */}
         <Reanimated.View style={slide}>
           {open ? (
-            <MonthPager month={month} onMonth={setMonth} latest={monthOf(today)} below>
+            <MonthPager month={month} onMonth={setMonth} latest={monthOf(today)} height={WEEKS * ROW} below>
               {(m) => <DayGrid days={monthDays(m, fw)} look={look(m)} onTap={pick} />}
             </MonthPager>
           ) : (

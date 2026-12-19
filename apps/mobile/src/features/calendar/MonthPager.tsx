@@ -26,6 +26,7 @@ export function MonthPager({
   month,
   onMonth,
   latest,
+  height,
   below,
   above,
   children,
@@ -35,6 +36,8 @@ export function MonthPager({
   onMonth: (month: number) => void;
   /** The first of the last month there is to show. */
   latest: number;
+  /** Room for the days, the same for every month, so the arrows under them never move under a tapping finger. */
+  height?: number;
   /** The month's name and arrows under the days (History's strip, near the thumb) instead of over them. */
   below?: boolean;
   /** What sits over the pages and doesn't move with them: the weekday letters. */
@@ -49,6 +52,9 @@ export function MonthPager({
   const [origin] = useState(month);
   const place = (m: number) => monthsBetween(origin, m);
   const x = useSharedValue(0);
+  // The month the row is headed for, as its place: ahead of `month` between a tap and the redraw, so taps in quick
+  // succession each count.
+  const target = useSharedValue(0);
   const home = -place(month) * width;
   // The width known or changed: sit on the shown month.
   useLayoutEffect(() => {
@@ -61,14 +67,18 @@ export function MonthPager({
     (n: -1 | 0 | 1, velocity = 0) => {
       // The new month is shown at once (its name, its arrows), and the row slides on to its place behind it: every
       // month keeps its place on the row, so the slide doesn't need to finish first, and a next swipe carries on.
-      const to = home - n * width;
+      const t = target.get() + n;
+      const next = t === target.get() || addMonths(origin, t) > latest ? target.get() : t;
+      target.set(next);
+      const to = -next * width;
       x.set(reduce ? to : withSpring(to, { ...SPRINGS.slide, velocity }));
-      if (n !== 0) {
+      if (next !== place(month)) {
         haptic.select();
-        onMonth(addMonths(month, n));
+        onMonth(addMonths(origin, next));
       }
     },
-    [home, width, reduce, onMonth, month, x],
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [width, reduce, onMonth, month, x, target, origin, latest],
   );
 
   // Where the row was when the finger took it.
@@ -125,7 +135,11 @@ export function MonthPager({
     <View>
       {!below && title}
       {above}
-      <View onLayout={(e) => setWidth(e.nativeEvent.layout.width)} style={{ overflow: 'hidden' }} {...pan.panHandlers}>
+      <View
+        onLayout={(e) => setWidth(e.nativeEvent.layout.width)}
+        style={{ overflow: 'hidden', height }}
+        {...pan.panHandlers}
+      >
         {/* The shown month lays out the height; its neighbours sit either side of it, out of view. */}
         <Reanimated.View style={row}>
           {pages.map((m) => (
