@@ -97,7 +97,7 @@ export function FeedSection(p: Props) {
       });
     return (
       <View>
-        <SectionHead title="Feed" sub={since.line} since={null} inline>
+        <SectionHead title="Feeding" sub={since.line} since={null} mark={since.mark} inline>
           <RunningActions
             onDone={() => router.push({ pathname: '/event', params: { id: bottle.id } })}
             doneHint="Stops the timer and asks how much was fed"
@@ -121,9 +121,10 @@ export function FeedSection(p: Props) {
     <View>
       {/* A feed just finished, here or on the other phone: the check lands in front of "Last fed at". */}
       <SectionHead
-        title="Feed"
+        title={p.feed ? 'Feeding' : 'Feed'}
+        mark={since.mark}
         sub={tip.line ?? since.line}
-        since={tip.line ? undefined : since.since}
+        since={tip.line ? null : since.since}
         saved={p.feed ? null : (p.lastFeed?.id ?? null)}
         inline
         beside={p.feed && <TrashButton onPress={discard} label="Discard feed" />}

@@ -32,7 +32,7 @@ export function QuestionRow({ q, first }: { q: EventEntry; first: boolean }) {
           accessibilityLabel={`Asked: ${q.text}`}
           accessibilityHint={isAsked ? 'Puts it back on the list to ask' : 'Marks it asked'}
         >
-          <Mark ticked={q.askedAt} />
+          <Mark ticked={q.askedAt} quiet />
         </Press>
         <Press
           give="fade"
