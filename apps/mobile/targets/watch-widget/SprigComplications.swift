@@ -84,7 +84,7 @@ struct FeedComplicationView: View {
                 let side = n.runningSide ?? n.lastSide ?? .left
                 HStack(spacing: Space.part) {
                     Glyph(n.isPaused ? "pause" : "nursing", size: 14).foregroundStyle(Theme.color(side))
-                    Text(n.isPaused ? "Feeding · paused" : "Feeding · \(side.name)").font(.allo(15, .semibold))
+                    Text(n.isPaused ? "Feeding paused" : "Feeding \(side.name.lowercased())").font(.allo(15, .semibold))
                 }
                 ticking(n, side).font(.allo(17, .semibold)).monospacedDigit()
                 Text("\(side.other.name) \(Fmt.duration(n.before(side.other), seconds: false))")
@@ -131,18 +131,18 @@ struct FeedComplicationView: View {
                 if let n = s.nursing {
                     Text("\(n.isPaused ? "Paused" : (n.runningSide ?? .left).name) \(Fmt.duration(n.total(at: entry.date), seconds: false))")
                 } else {
-                    Text(s.lastFedAt.map { "\(Fmt.since($0, now: entry.date)) · \(s.nextSide.name)" } ?? s.nextSide.name)
+                    Text(s.lastFedAt.map { "\(Fmt.since($0, now: entry.date)), \(s.nextSide.name)" } ?? s.nextSide.name)
                 }
             }
     }
 
     private func inline(_ s: WatchSnapshot) -> some View {
         if let n = s.nursing {
-            Text(n.isPaused ? "Feeding · paused" : "Feeding · \((n.runningSide ?? .left).name) \(Fmt.duration(n.seconds(n.runningSide ?? .left, at: entry.date), seconds: false))")
+            Text(n.isPaused ? "Feeding paused" : "Feeding \((n.runningSide ?? .left).name.lowercased()) \(Fmt.duration(n.seconds(n.runningSide ?? .left, at: entry.date), seconds: false))")
         } else if let fed = s.lastFedAt {
-            Text("Start \(s.nextSide.name.lowercased()) · fed \(Fmt.since(fed, now: entry.date)) ago")
+            Text("Start \(s.nextSide.name.lowercased()), fed \(Fmt.since(fed, now: entry.date)) ago")
         } else {
-            Text("Sprig · no feeds yet")
+            Text("No feeds yet")
         }
     }
 }

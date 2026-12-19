@@ -284,7 +284,7 @@ export default function Log() {
             dates={
               title === S.rangeTitle(range, now)
                 ? `${days} days`
-                : `${S.rangeTitle(range, now)} · ${days} ${days === 1 ? 'day' : 'days'}`
+                : `${S.rangeTitle(range, now)}, ${days} ${days === 1 ? 'day' : 'days'}`
             }
           />
           <ScrollView contentContainerStyle={{ paddingHorizontal: SPACE.screen, paddingBottom: SPACE.end }}>

@@ -171,7 +171,7 @@ struct FeedPage: View {
     private func idle(_ s: WatchSnapshot, now: Date) -> some View {
         let next = s.nextSide
         let line: String = if let fed = s.lastFedAt {
-            "since \(fed == s.lastBottle ? "a bottle" : "a feed") · \(model.time(fed))"
+            "since \(fed == s.lastBottle ? "a bottle" : "a feed"), \(model.time(fed))"
         } else {
             "No feeds yet"
         }
@@ -209,7 +209,7 @@ struct FeedingView: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 0) {
-            Text(nursing.isPaused ? "Paused · \(Fmt.duration(nursing.total(at: now))) in all" : "\(Fmt.duration(nursing.total(at: now))) in all")
+            Text(nursing.isPaused ? "Paused, \(Fmt.duration(nursing.total(at: now))) in all" : "\(Fmt.duration(nursing.total(at: now))) in all")
                 .font(.allo(13, relativeTo: .footnote))
                 .foregroundStyle(Theme.secondary)
                 .monospacedDigit()

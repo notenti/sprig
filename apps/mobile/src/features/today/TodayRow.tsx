@@ -74,7 +74,7 @@ function Row({ e, log, now, open, onToggle }: RowProps) {
   // Logged on another clock (a partner somewhere else): the time as it read there, and that clock's short name.
   const zone = otherZone(e);
   const shown = zone ? e.at + shiftOf(zone, e.at) : e.at;
-  const under = zone ? `${shortZone(zone, e.at)} · ${ago(e.at, now)}` : ago(e.at, now);
+  const under = zone ? `${shortZone(zone, e.at)}, ${ago(e.at, now)}` : ago(e.at, now);
   return (
     <OpenRow
       e={e}

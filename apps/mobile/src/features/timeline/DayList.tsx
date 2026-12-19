@@ -264,7 +264,7 @@ export function DayList({
 
   return (
     <View>
-      <DayNote day={day} summary={model.items.length > 0 ? counts.join(' · ') : undefined} />
+      <DayNote day={day} summary={model.items.length > 0 ? counts.join(', ') : undefined} />
       {missed && adding && <NightCard night={missed} onAdd={() => adding.begin({ kind: 'sleep', ...missed })} />}
       {flat.map((f, n) =>
         f.quiet !== undefined ? (
@@ -644,7 +644,7 @@ const DayRow = memo(function DayRow({
             </Text>
             {shown.length > 0 && (
               <Text variant="footnote" tone="secondary" figures numberOfLines={3}>
-                {shown.join(' · ')}
+                {shown.join(', ')}
               </Text>
             )}
           </View>

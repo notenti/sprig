@@ -23,8 +23,9 @@ export const lastSide = (f: FeedEntry) => f.segments.at(-1)?.side ?? null;
 /** What a running feed is called everywhere Sprig shows one (Today, the Log, widgets, the
  * notification, the Live Activity): "Feeding · Left", or "Feeding · paused". The iPhone widget's
  * copy is `feedingLabel` in targets/widget/AccessoryViews.swift. */
-export const FEEDING_PAUSED = 'Feeding · paused';
-export const feedingTitle = (running: Side | null) => (running ? `Feeding · ${sideName(running)}` : FEEDING_PAUSED);
+export const FEEDING_PAUSED = 'Feeding paused';
+export const feedingTitle = (running: Side | null) =>
+  running ? `Feeding ${sideName(running).toLowerCase()}` : FEEDING_PAUSED;
 export const feedingLabel = (f: FeedEntry) => feedingTitle(runningSide(f));
 
 /** Where the next feed should start: the side picked after Done, if one was; otherwise the side this one finished

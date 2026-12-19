@@ -227,7 +227,7 @@ export function SleepSection(p: Props) {
                     <Text variant="footnote" numberOfLines={1}>
                       {[`Since ${time(p.running.at)}`, ...(p.running.place ? [placeTitle(p.running.place)] : [])]
                         .map((part, i) => (i ? part.toLowerCase() : part))
-                        .join(' · ')}
+                        .join(', ')}
                     </Text>
                   </View>
                 </Pressable>

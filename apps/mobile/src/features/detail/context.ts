@@ -124,8 +124,8 @@ export function facts(e: Entry, now: number): Fact[] {
       });
     for (const r of e.resettles)
       out.push({
-        label: `Resettled · ${time(r.start)}`,
-        value: [helpedLine(r), r.end === null ? '' : duration(resettleSeconds(r))].filter(Boolean).join(' · '),
+        label: `Resettled, ${time(r.start)}`,
+        value: [helpedLine(r), r.end === null ? '' : duration(resettleSeconds(r))].filter(Boolean).join(', '),
       });
     return out;
   }

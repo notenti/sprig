@@ -112,7 +112,7 @@ export function Summary({
   const nightFeeds = nights.length ? nights.reduce((a, b) => a + b, 0) / nights.length : null;
   const gaps =
     s.dayIntervalSec !== null && s.nightIntervalSec !== null
-      ? `Day ${duration(s.dayIntervalSec)} · night ${duration(s.nightIntervalSec)}`
+      ? `Day ${duration(s.dayIntervalSec)}, night ${duration(s.nightIntervalSec)}`
       : undefined;
   const wake = trends.sleep.wake;
   const bo = B.bottles(trends.interval, trends.data);
@@ -352,7 +352,7 @@ export function Summary({
         })),
         undefined,
         undefined,
-        { right: `Average ${number(per(s.pee))} pee · ${number(per(s.poop))} poop` },
+        { right: `Average ${number(per(s.pee))} pee, ${number(per(s.poop))} poop` },
       )}
       {po.tries > 0 &&
         mini(
@@ -374,7 +374,7 @@ export function Summary({
           label="Asleep"
           color={p.dusk}
           wide
-          sub={slept ? `Night ${duration(per(sleep.nightSec))} · naps ${duration(per(sleep.napSec))}` : undefined}
+          sub={slept ? `Night ${duration(per(sleep.nightSec))}, naps ${duration(per(sleep.napSec))}` : undefined}
         />
         <Stat
           value={longestSleep ? duration(longestSleep.sec) : '–'}
@@ -502,7 +502,7 @@ function healthLine(entries: Entry[]) {
   return parts
     .filter(([n]) => n > 0)
     .map(([n, one, many]) => `${n} ${n === 1 ? one : many}`)
-    .join(' · ');
+    .join(', ');
 }
 
 const MINI_HEIGHT = 56;
@@ -602,7 +602,7 @@ function MiniBars({
           {title}
         </Text>
         <Text variant="footnote" tone="secondary" figures>
-          {right ?? (avg ? `Average ${avg.text} · most ${most}` : `Most ${most}`)}
+          {right ?? (avg ? `Average ${avg.text}, most ${most}` : `Most ${most}`)}
         </Text>
       </View>
       <View style={{ height: MINI_HEIGHT }} onLayout={(e) => setWidth(e.nativeEvent.layout.width)}>

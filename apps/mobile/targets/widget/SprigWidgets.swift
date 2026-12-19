@@ -192,7 +192,7 @@ struct StatusWidgetView: View {
                 if s.bottleIsLatest {
                     // A bottle since the last nursing: it's the last feed, but the next breast is unchanged.
                     Glyph(EventKind.bottle.glyph, size: 14).foregroundStyle(Theme.bottle)
-                    Text("\(s.lastBottleTitle) · \(Fmt.ago(s.lastBottle, now: entry.date))")
+                    Text("\(s.lastBottleTitle), \(Fmt.ago(s.lastBottle, now: entry.date))")
                 } else {
                     Text("Fed")
                     Text(Fmt.ago(s.lastFeedStart, now: entry.date))

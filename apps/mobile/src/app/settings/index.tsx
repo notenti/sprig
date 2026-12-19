@@ -28,7 +28,7 @@ export default function Settings() {
         <SettingsRow
           glyph="settings"
           title="Display"
-          value={`${APPEARANCE_TITLES[settings.appearance]} · ${UNIT_SUMMARY[settings.unitSystem]}`}
+          value={`${APPEARANCE_TITLES[settings.appearance]}, ${UNIT_SUMMARY[settings.unitSystem]}`}
           onPress={() => router.push('/settings/display')}
         />
         <SettingsRow

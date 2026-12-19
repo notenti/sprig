@@ -179,7 +179,7 @@ export default function Baby() {
           <>
             <Section
               title="Foods"
-              sub={`${foods.length === 1 ? '1 food' : `${foods.length} foods`} · ${allergensTried(foods).filter((a) => a.food).length} of ${allergensTried(foods).length} allergens`}
+              sub={`${foods.length === 1 ? '1 food' : `${foods.length} foods`}, ${allergensTried(foods).filter((a) => a.food).length} of ${allergensTried(foods).length} allergens`}
             />
             <Foods foods={foods} />
           </>
@@ -353,7 +353,7 @@ function Measurements({ measurements, disabled }: { measurements: Measurement[];
                 </Text>
                 {lines.length > 1 && (
                   <Text variant="footnote" tone="secondary" figures>
-                    {lines.slice(1).join(' · ')}
+                    {lines.slice(1).join(', ')}
                   </Text>
                 )}
               </View>
@@ -374,7 +374,7 @@ function Vaccines({ vaccines }: { vaccines: EventEntry[] }) {
   const [all, setAll] = useState(false);
   const row = (v: EventEntry, i: number) => {
     const date = shortDay(v.at);
-    const detail = [v.lot ? `Lot ${v.lot}` : null, v.note || null].filter((x): x is string => x !== null).join(' · ');
+    const detail = [v.lot ? `Lot ${v.lot}` : null, v.note || null].filter((x): x is string => x !== null).join(', ');
     return (
       <View key={v.id}>
         {i > 0 && <Hairline inset={ROW_TEXT} />}
@@ -462,7 +462,7 @@ function Foods({ foods }: { foods: ReturnType<typeof foodsTried> }) {
               f.possibleAllergy && 'possible reaction',
             ]
               .filter(Boolean)
-              .join(' · ')}
+              .join(', ')}
           </Text>
         </View>
         <Text variant="subheadline" tone="secondary">

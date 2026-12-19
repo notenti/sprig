@@ -80,11 +80,11 @@ export function dueState(log: readonly Entry[], m: Medicine, now: number): DueSt
  * beside a button: a given dose's next time is less than a day off, so it goes without its day. */
 export function dueCaption(d: DueState, now: number) {
   if (d.kind === 'given')
-    return `Given at ${time(d.at)} · ${d.next === null ? 'the last dose' : `next ${time(d.next)}`}`;
+    return `Given at ${time(d.at)}, ${d.next === null ? 'the last dose' : `next ${time(d.next)}`}`;
   // Its first dose may be tomorrow, which today's day of the course would misname.
   if (d.kind === 'starts') return `First dose ${timeOnDay(d.due, now)}`;
   const what = d.late ? `Due ${ago(d.due, now)}` : d.due <= now ? 'Due now' : `Due at ${timeOnDay(d.due, now)}`;
-  return d.day ? `${what} · ${d.day}` : what;
+  return d.day ? `${what}, ${d.day}` : what;
 }
 
 /** The shown baby's medicines on a schedule and in use, with where each stands. */

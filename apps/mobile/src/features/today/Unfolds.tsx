@@ -43,7 +43,7 @@ export function StartedRuler({
     <View>
       <Line
         left={earlier}
-        right={back === 0 ? 'As tapped' : `${time(origin - back * MINUTE)} · ${duration(back * 60)} earlier`}
+        right={back === 0 ? 'As tapped' : `${time(origin - back * MINUTE)}, ${duration(back * 60)} earlier`}
         surface={surface}
       />
       <TimeRuler
@@ -209,7 +209,7 @@ function ResettlePicker({ running, surface }: { running: EventEntry; surface: Su
             />
           </View>
           <View>
-            <Line left="Took" right={`${duration(back * 60)} · ${range(time(start), time(end))}`} surface={surface} />
+            <Line left="Took" right={`${duration(back * 60)}, ${range(time(start), time(end))}`} surface={surface} />
             <TimeRuler end={end} back={back} min={1} max={most} onChange={setMinutes} label="Took" surface={surface} />
           </View>
           <Press
@@ -284,7 +284,7 @@ export function EarlierPanel({
   return (
     <>
       <View>
-        <Line left={label} right={`${time(at)} · ${duration(back * 60)} ago`} surface={surface} />
+        <Line left={label} right={`${time(at)}, ${duration(back * 60)} ago`} surface={surface} />
         <TimeRuler end={end} back={back} min={1} max={most} onChange={setBack} label={label} surface={surface} />
       </View>
       <Press

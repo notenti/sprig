@@ -199,7 +199,7 @@ const SCRIPT = String.raw`
 			feedCol.append(
 				el("div", "figure figures", running ? "Now" : since(lastFeed.at, now)),
 				line(running ? "feeding" : "since feed", bottle ? glyph("bottle", "var(--heather)") : glyph("nursing")),
-				el("div", "note", (running ? "Started " : bottle ? "Bottle at " : "At ") + time(lastFeed.at) + (bottle && lastFeed.amountML ? " · " + mL(lastFeed.amountML) : "")),
+				el("div", "note", (running ? "Started " : bottle ? "Bottle at " : "At ") + time(lastFeed.at) + (bottle && lastFeed.amountML ? ", " + mL(lastFeed.amountML) : "")),
 			);
 		}
 
@@ -212,7 +212,7 @@ const SCRIPT = String.raw`
 		} else {
 			var what = lastDiaper.pee && lastDiaper.poop ? "pee and poop" : lastDiaper.pee ? "pee" : lastDiaper.poop ? "poop" : "dry";
 			var g = lastDiaper.pee && lastDiaper.poop ? glyph("both", "var(--rain)", "var(--bark)") : lastDiaper.pee ? glyph("pee", "var(--rain)") : lastDiaper.poop ? glyph("poop", "var(--bark)") : glyph("diaper", "var(--iris)");
-			diaperCol.append(el("div", "figure figures", since(lastDiaper.at, now)), line("since diaper", g), el("div", "note", "At " + time(lastDiaper.at) + " · " + what));
+			diaperCol.append(el("div", "figure figures", since(lastDiaper.at, now)), line("since diaper", g), el("div", "note", "At " + time(lastDiaper.at) + ", " + what));
 		}
 		renderSleep(now);
 		renderComingUp(now);
@@ -308,7 +308,7 @@ const SCRIPT = String.raw`
 				var after = i + 1 < due.length ? (due[i + 1] - at) / 2 : before;
 				if (now >= at + after || at > now + 24 * HOUR) return;
 				var given = doses.filter(function (t) { return t >= at - before && t < at + after; })[0];
-				items.push({ at: at, glyph: "medicine", title: m.name + (m.dose ? " · " + m.dose : ""), detail: given ? "Given at " + time(given) : at < now ? "Due now" : "Due", done: !!given });
+				items.push({ at: at, glyph: "medicine", title: m.name + (m.dose ? ", " + m.dose : ""), detail: given ? "Given at " + time(given) : at < now ? "Due now" : "Due", done: !!given });
 			});
 		});
 		items.sort(function (a, b) { return a.at - b.at; });

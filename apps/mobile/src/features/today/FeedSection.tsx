@@ -898,7 +898,7 @@ function useByLine(bottle: EventEntry, now: number): string | null {
   const at = bottleUseBy(bottle);
   if (at === null) return null;
   return at > now
-    ? `Use by ${time(at)} · ${duration(Math.ceil((at - now) / 60_000) * 60)} left`
+    ? `Use by ${time(at)}, ${duration(Math.ceil((at - now) / 60_000) * 60)} left`
     : `Past use by ${time(at)}`;
 }
 

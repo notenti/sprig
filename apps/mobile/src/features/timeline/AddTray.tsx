@@ -663,7 +663,7 @@ export function Ghost({ s, day }: { s: AddingState; day: number }) {
         <Icon name={k.glyph} role="solo" text="subheadline" color={col.ink} filled={k.kind === 'sleep'} />
       </View>
       <Text variant="subheadline" weight={600} figures>
-        {at !== undefined ? `${k.title} · ${time(at)}${at < day ? ' yesterday' : ''}` : k.title}
+        {at !== undefined ? `${k.title}, ${time(at)}${at < day ? ' yesterday' : ''}` : k.title}
       </Text>
     </Reanimated.View>
   );

@@ -20,7 +20,7 @@ export function WhoDidWhat({ log, interval }: { log: readonly Entry[]; interval:
   const sub =
     feeds + diapers === 0
       ? 'Nothing logged in this range'
-      : `${plural(feeds, 'night feed')} · ${plural(diapers, 'diaper change')}`;
+      : `${plural(feeds, 'night feed')}, ${plural(diapers, 'diaper change')}`;
   return (
     <View>
       <Hairline />

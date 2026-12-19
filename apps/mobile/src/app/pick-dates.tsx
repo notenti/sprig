@@ -174,7 +174,7 @@ export default function PickDates() {
       <Text variant="subheadline" tone="secondary" figures style={{ paddingTop: SPACE.group, textAlign: 'center' }}>
         {first === null || end === null
           ? ' '
-          : `${rangeTitle({ start: first, end: addDays(end, 1) }, now)} · ${days} ${days === 1 ? 'day' : 'days'}${empty ? ` · ${empty} with nothing logged` : ''}`}
+          : `${rangeTitle({ start: first, end: addDays(end, 1) }, now)}, ${days} ${days === 1 ? 'day' : 'days'}${empty ? `, ${empty} with nothing logged` : ''}`}
       </Text>
     </Sheet>
   );

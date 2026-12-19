@@ -193,7 +193,7 @@ export function GrowthChart({
   const spacing = plot / STEPS;
   const p = percentileOf(metric, profile, shownPoint);
   const subtitle = previous
-    ? `${shortDate(shownPoint.at)} · ${formatChange(metric, shownPoint.value - previous.value)} since ${shortDate(previous.at)}`
+    ? `${shortDate(shownPoint.at)}, ${formatChange(metric, shownPoint.value - previous.value)} since ${shortDate(previous.at)}`
     : `Measured ${shortDate(shownPoint.at)}`;
   const xOf = (i: number) => Y_AXIS + indexOf(points[i].at) * spacing;
   /** The measurement nearest a finger at x. */

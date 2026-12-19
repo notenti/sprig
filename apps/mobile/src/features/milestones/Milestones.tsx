@@ -70,7 +70,7 @@ export function MilestonesSection({ birth, disabled }: { birth: number | null; d
         <View>
           <AgeChips selected={months} onChoose={setMonths} />
           <Text variant="footnote" tone="secondary" figures style={{ paddingBottom: SPACE.part }}>
-            What most {who(months)} do by {age.title} · {done} of {items.length} ticked
+            What most {who(months)} do by {age.title}, {done} of {items.length} ticked
           </Text>
           {AREAS.map((area) => {
             const rows = items.filter((m) => m.area === area);

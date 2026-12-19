@@ -27,9 +27,7 @@ export default function Freezer() {
     .sort((a, b) => (b.outAt ?? 0) - (a.outAt ?? 0))
     .slice(0, RECENT_OUT);
   const total = stash.reduce((n, b) => n + b.amountML, 0);
-  const sub = stash.length
-    ? `${stash.length} ${stash.length === 1 ? 'bag' : 'bags'} · ${Units.volume(total)}`
-    : 'Empty';
+  const sub = stash.length ? `${stash.length} ${stash.length === 1 ? 'bag' : 'bags'}, ${Units.volume(total)}` : 'Empty';
 
   return (
     <SettingsPage title="Freezer stash" intro="Bags of pumped milk, oldest first. On both phones when you share.">
@@ -73,7 +71,7 @@ function bagDetail(b: MilkBag, now: number): string {
   });
   const months = Math.floor(days / 30.44);
   const age = days === 0 ? 'today' : days === 1 ? '1 day' : days < 60 ? `${days} days` : `${months} months`;
-  return `Pumped ${pumped} · ${age}`;
+  return `Pumped ${pumped}, ${age}`;
 }
 
 /** The age warning, by the CDC's freezer times, or null while it's fine. */

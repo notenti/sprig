@@ -79,7 +79,7 @@ before the next hairline (§4).
   nursing). Don't float buttons over content.
 - Today's Feed, Diaper and Sleep each carry their own "since" (`SectionHead inline` with `since`): a figure and its
   word at the right ("1h 32m ago", "48m ago", "2h 43m awake"), and one short footnote line under the title with the
-  time of the last one and what it was, or what's next ("8:49 AM · left then right", "9:33 AM · pee, poop 5h ago",
+  time of the last one and what it was, or what's next ("8:49 AM, left then right", "Pee at 9:33 AM, poop 5h ago",
   "Nap likely 8:53–9:22 AM"). Keep that line short: it shares the row with the figure or a control. There's no
   separate since strip: one place per section says how it stands. A control (Done, Woke up, Edit) takes the figure's
   place while the line stays; title and line are as tall as a control, so nothing moves. A big tile's second line says
@@ -196,6 +196,8 @@ A nursing feed adds its sides bar (pine and amber segments as long as each turn)
   `tone="secondary"`.
 - Any number that changes (times, counts, timers) gets `figures` so it doesn't jump.
 - Copy is short, plain, sentence case, and says what a button does ("Start left", "Log pee").
+- No middle dots (" · ") in copy. Two facts on a line are a sentence: a comma and plain words
+  ("Given at 8:10 PM, next at 2:10 AM", "3 bags, 12 oz"). A count in a heading is said in words ("3 to ask").
 
 ## 8. Midnight, dark and motion
 
@@ -307,7 +309,7 @@ words and Midnight:
   While the potty is Today's big toilet tile, since diaper becomes since pee and the pee and poop tiles log a trip to the potty.
 - A tile is a glyph over a short word. Between feeds the side tile says which side to start;
   during a feed the tiles become a remote (Pause or Resume, the other side, Done).
-- A running feed is named one way everywhere: "Feeding · Left", or "Feeding · paused"
+- A running feed is named one way everywhere: "Feeding left", or "Feeding paused"
   (`feedingTitle` / `feedingLabel` in `src/data/model.ts`, `feedingLabel` in Swift).
 - Android widgets are pictures and can't tick, so a feed shows when it started; iPhone widgets
   and the Live Activity show the feed's time. Outside the app that time always says its units, in the since

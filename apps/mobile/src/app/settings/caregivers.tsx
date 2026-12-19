@@ -188,7 +188,7 @@ function LinkRow({
     !link.token && live ? 'Made on another phone' : null,
   ]
     .filter(Boolean)
-    .join(' · ');
+    .join(', ');
   const actions = [
     ...(live && link.token ? [{ id: 'send', title: 'Send link' }] : []),
     { id: 'renew', title: live ? 'Renew for 30 days' : 'Turn back on for 30 days' },
