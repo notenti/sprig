@@ -346,8 +346,9 @@ function underShape(l: number, r: number, w: number, h: number) {
     );
   }
   // The bottom corners: the tile's own while it only stretches, a panel's (`PANEL`) once it has spread, so they run
-  // parallel to the corners of the controls inside it.
-  const b = T + (PANEL - T) * s;
+  // parallel to the corners of the controls inside it. A tile as wide as the row never spreads: it keeps its own, so
+  // its top and bottom corners match.
+  const b = l < 0.5 && r > w - 0.5 ? T : T + (PANEL - T) * s;
   d.push(
     `L ${pl} ${Y(h - b)}`,
     `A ${b} ${b} 0 0 0 ${pl + b} ${Y(h)}`,

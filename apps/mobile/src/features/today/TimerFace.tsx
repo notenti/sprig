@@ -13,14 +13,14 @@ export function TimerFace({
   title,
   seconds,
   ink,
-  size = SIZES.largeTitle,
+  size = SIZES.title,
   aside,
 }: {
   glyph: Glyph;
   title: string;
   seconds: number;
   ink: string;
-  /** The clock's size: `title` (28) inside Today's slimmer tiles. */
+  /** The clock's size: `title` (28), as every running clock is. */
   size?: TextSize;
   /** A short line beside the clock (a bottle's use-by), so the face stays two lines tall. */
   aside?: ReactNode;

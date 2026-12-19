@@ -437,7 +437,8 @@ export function SectionHead({
         flexDirection: 'row',
         alignItems: 'center',
         gap: SPACE.near,
-        minHeight: 44,
+        // As tall as a control only when there is something to line up with it: a heading alone sits on its content.
+        minHeight: sub || Children.toArray(children).length > 0 ? 44 : undefined,
         marginBottom: SPACE.inset,
       }}
     >

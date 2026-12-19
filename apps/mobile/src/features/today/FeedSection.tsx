@@ -588,9 +588,13 @@ function HeldTile(p: {
         accessibilityActions={holdable ? [{ name: 'longpress', label: p.open ? 'Fold it away' : label }] : undefined}
         onAccessibilityAction={holdable ? p.onHold : undefined}
         onPress={p.onPress}
-        onLongPress={discardable ? p.onHold : undefined}
+        // Only a Done tile sets its own long press (Discard): an explicit undefined here would wipe out the hold's.
         {...(discardable
-          ? { accessibilityActions: [{ name: 'longpress', label: 'Discard feed' }], onAccessibilityAction: p.onHold }
+          ? {
+              onLongPress: p.onHold,
+              accessibilityActions: [{ name: 'longpress', label: 'Discard feed' }],
+              onAccessibilityAction: p.onHold,
+            }
           : {})}
         style={{ flex: 1 }}
       >
