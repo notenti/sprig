@@ -40,7 +40,7 @@ import { haptic } from '../../ui/haptics';
 import { Box, FoldGlyph, JoinedTo, Roll, UnderPanel, useHold, useLinger, type Surface } from '../../ui/unfold';
 import { EarlierPanel } from './Unfolds';
 import type { Palette } from '../../ui/palette';
-import { BELT_GAP as GAP, type BeltSpec, beltWidths, Moving, useBelt } from '../../ui/belt';
+import { BELT_GAP as GAP, type BeltSpec, beltWidths, edge, Moving, useBelt } from '../../ui/belt';
 import type { Glyph } from '../../ui/glyphs';
 import { light, tint } from '../../ui/palette';
 import { Icon, POOP_SWATCH, solid, Text, TILE, TILE_H, usePalette, useReduceMotion, SPACE } from '../../ui/theme';
@@ -454,6 +454,7 @@ export function ToiletSection(p: {
                       }}
                       left={x}
                       width={ws[i]}
+                      last={i === tiles.length - 1}
                       height={laneH(shown)}
                     >
                       <JoinedTo growth={t.key === (joined?.key ?? pressing) ? growth : null}>
@@ -566,6 +567,8 @@ function ToiletTile(p: {
   onPress: () => void;
   left: number;
   width: number;
+  /** The row's last tile: held to the row's right edge. */
+  last?: boolean;
   height: number;
   children: ReactNode;
 }) {
@@ -576,7 +579,7 @@ function ToiletTile(p: {
     onPressOut: () => holdable && p.onPressing(false),
   });
   return (
-    <View style={{ position: 'absolute', left: p.left, top: 0, width: p.width, height: p.height }}>
+    <View style={{ position: 'absolute', left: p.left, top: 0, height: p.height, ...edge(p) }}>
       <Press
         give={holdable ? 'none' : 'scale'}
         scale={PRESS_SCALE.tile}
