@@ -326,18 +326,34 @@ The full tour of what Sprig does, screen by screen. The [README](../README.md) h
   on either phone, they're in the shared log (the `reminders` table), show under Today's To do from 12 h before
   until an hour after, with **Done** to clear them everywhere, and go off on every phone that has them on in
   Notifications (on at first).
-- **Notifications** (Settings): everything that can buzz this phone, each kind a switch with its timing unfolding
-  under it while it's on, and **Coming up on this phone**, the next ones. If the phone has notifications for Sprig
-  turned off, the page says so first and opens the phone's settings. All are each phone's own; besides the
-  one-off reminders (above), all off at first: a feed due some time after
-  the last feed started (every 2 to 4 h), with an optional heads-up 15 min to 1 h before it and the
-  due time under Today's Feed ("Due by 3:40 PM"), with its own gap at night (the household's night hours; the same, or 3 to 5 h),
-  going by when the last feed started; each dose due of a medicine on a schedule, and
-  the next allowed dose of one given as needed (each medicine listed there opens it; the same switch is on the
-  Medicines page); and a wind-down
-  before the next nap and the plan's bedtime. Local notifications worked out again after every change
-  to the log (`src/reminders/`), so a partner's logging moves them too. A bottle being fed past its use-by always
-  reminds, with no switch.
+- **Notifications** (Settings): everything that can buzz this phone or sit on its Lock Screen, each kind a switch with
+  its timing unfolding under it while it's on, and **Coming up on this phone**, the next ones. If the phone has
+  notifications for Sprig turned off, the page says so first and opens the phone's settings. All are each phone's own.
+  - **On the Lock Screen**: **Running timers** (on at first) shows what's running as a Live Activity on iPhone and an
+    ongoing notification on Android: a feed (its own, with side buttons), pumping, a timed bottle (with its good-until
+    time; Done opens it in the app for the amount), a sleep (Woke up) and tummy time (Done). iPhone shows the feed,
+    pumping and one other at once; Android one, in that order. **Next feed** (off at first): between feeds, how long
+    since the last one counting up, when the next is due, and Start for the side up next (none for a bottle-fed baby).
+  - **Feed due** (off): some time after the last feed started (every 2 to 4 h), with an optional heads-up 15 min to
+    1 h before it and the due time under Today's Feed ("Due by 3:40 PM"), with its own gap at night (the household's
+    night hours; the same, or 3 to 5 h).
+  - **Time to pump** (off): some time after the last pumping session started. **Freezer bag past its best** (off): the
+    morning before a frozen bag reaches 6 months.
+  - **Medicine** (off): each dose due of a medicine on a schedule, and the next allowed dose of one given as needed
+    (each medicine listed there opens it; the same switch is on the Medicines page); **Last day of a course** (off),
+    the morning of a course's last day.
+  - **Wind-down** (off): before the next nap and the plan's bedtime.
+  - **Timer left running** (on): a feed running an hour (15 min paused), a nap 3 h, a night's sleep 13 h, tummy time
+    30 min or pumping 45 min, so a forgotten timer doesn't spoil the record.
+  - **When your partner logs** (off; only while sharing): a feed, a sleep (and the baby waking), medicine or a diaper
+    the other parent logged, each kind its own switch. Shown when the household's wake reaches this phone
+    (`src/notifications/partner.ts`), so on iPhone it's as prompt as iOS lets silent pushes be.
+  - **Reminders** (on): the household's one-off reminders (above).
+
+  Local notifications worked out again after every change to the log (`src/reminders/`), so a partner's logging moves
+  them too. On Android each kind has its own channel, so the phone's settings can quiet one and keep the rest. A
+  bottle being fed past its use-by always reminds, with no switch.
+
 - **Doctor** (in the menu): what a checkup needs in one place. **Pediatrician** is the household's doctor as a contact card:
   the doctor and the practice by a stethoscope badge, **Call** (the office, or the after-hours line when that's the
   only number) and **Directions** (the address in Maps), then a row for each detail that's set: Office and After hours
@@ -490,7 +506,7 @@ The full tour of what Sprig does, screen by screen. The [README](../README.md) h
   Between feeds they say which side to start on; while nursing, the buttons become a remote. Every
   button shows what it does: ▶ starts a side, ⏸ pauses, ⇄ switches, ✓ Done saves the feed.
 - **During a feed**: on iPhone, a Live Activity on the Lock Screen and in the Dynamic Island (the
-  side in use and its own time, even when another app's activity shares the island); on Android, an ongoing notification (a Live Update on Android 16). Both have side and Done buttons.
+  side in use and its own time, even when another app's activity shares the island); on Android, an ongoing notification (a Live Update on Android 16). Both have side and Done buttons. Pumping, a timed bottle, a sleep and tummy time get the same, and between feeds the opt-in Next feed card (Settings › Notifications › On the Lock Screen).
 - **Apple Watch**: three pages, one job each, moved between with the crown. **Feed** says how long since the baby
   ate and starts the side up next with one tap (the other side and **Bottle** sit under it; Bottle takes its amount
   from the crown, starting at the last bottle's, and breast milk or formula). During a feed it shows both sides as on

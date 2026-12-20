@@ -149,6 +149,20 @@ struct StartSuggestedNursingIntent: LiveActivityIntent {
     }
 }
 
+/// The Lock Screen timer's button: Woke up on a sleep, Done on tummy time. iOS runs the app's copy
+/// (plugins/app-intents); this one queues the tap if the app's can't run.
+struct StopTimerIntent: LiveActivityIntent {
+    static let title: LocalizedStringResource = "Stop Timer"
+    static let isDiscoverable = false
+    @Parameter(title: "Kind") var kind: String
+    init() {}
+    init(kind: String) { self.kind = kind }
+    func perform() async throws -> some IntentResult {
+        PendingActions.stopTimer(kind)
+        return .result()
+    }
+}
+
 struct FinishNursingIntent: LiveActivityIntent {
     static let title: LocalizedStringResource = "Finish Nursing"
     static let description = IntentDescription("Stops the timer and saves the feed.")

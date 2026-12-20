@@ -66,10 +66,10 @@ class FeedNotificationModule : Module() {
 
     private fun channel(context: Context) {
       val manager = context.getSystemService(NotificationManager::class.java)
-      if (manager.getNotificationChannel(CHANNEL) != null) return
-      // Low importance: no sound or buzz, since it's posted by the parent's own tap.
-      val channel = NotificationChannel(CHANNEL, "Feed timer", NotificationManager.IMPORTANCE_LOW)
-      channel.description = "The running feed, with buttons to pause, switch sides and finish"
+      // Low importance: no sound or buzz, since it's posted by the parent's own tap. Created every time, which
+      // only renames a channel that's there (it began as "Feed timer") and keeps the parent's own choices for it.
+      val channel = NotificationChannel(CHANNEL, "Running timers", NotificationManager.IMPORTANCE_LOW)
+      channel.description = "What's running (a feed, bottle, pumping, sleep or tummy time), with its buttons, and the Next feed card"
       channel.setShowBadge(false)
       manager.createNotificationChannel(channel)
     }
@@ -88,7 +88,7 @@ class FeedNotificationModule : Module() {
         .setOngoing(true)
         .setOnlyAlertOnce(true)
         .setSilent(true)
-        .setCategory(NotificationCompat.CATEGORY_STOPWATCH)
+        .setCategory(if (state.timerBase != null) NotificationCompat.CATEGORY_STOPWATCH else NotificationCompat.CATEGORY_STATUS)
         .setVisibility(NotificationCompat.VISIBILITY_PUBLIC)
         .setContentIntent(open)
         .setRequestPromotedOngoing(true)

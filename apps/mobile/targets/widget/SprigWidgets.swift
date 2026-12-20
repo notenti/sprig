@@ -15,6 +15,7 @@ struct SprigWidgetBundle: WidgetBundle {
         StartNursingControl()
         NursingLiveActivity()
         PumpingLiveActivity()
+        TimerLiveActivity()
     }
 }
 

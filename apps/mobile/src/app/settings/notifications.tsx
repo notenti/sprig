@@ -98,7 +98,7 @@ export default function NotificationsSettings() {
           title="Next feed"
           sub="Between feeds: how long since the last one, and when the next is due"
           value={r.nextFeed.on}
-          onChange={(on) => set({ nextFeed: { on } })}
+          onChange={(on) => flip(on, { nextFeed: { on } })}
         />
       </SettingsGroup>
 

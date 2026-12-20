@@ -29,7 +29,7 @@ const KEY = 'pendingActions';
 type Action =
   | { id: string; type: 'diaper' | 'potty'; kind: DiaperKind; at: number }
   | { id: string; type: 'tap' | 'start' | 'otherSide'; side: Side; at: number }
-  | { id: string; type: 'finish' | 'sleepStart' | 'sleepStop'; at: number }
+  | { id: string; type: 'finish' | 'sleepStart' | 'sleepStop' | 'tummyStop'; at: number }
   | { id: string; type: 'bottle'; amountML: number; contents: BottleContents | null; at: number };
 
 function read(): unknown[] {
@@ -58,6 +58,7 @@ function valid(a: unknown): a is Action {
     case 'finish':
     case 'sleepStart':
     case 'sleepStop':
+    case 'tummyStop':
       return true;
     case 'bottle':
       return (
@@ -104,6 +105,8 @@ function apply(a: Action) {
       return Tracker.startSleep(a.at);
     case 'sleepStop':
       return Tracker.stopSleep(a.at);
+    case 'tummyStop':
+      return Tracker.stopTummyTime(a.at);
     case 'bottle':
       return Tracker.logBottle(a.amountML, a.contents ?? null, a.at, a.id);
   }

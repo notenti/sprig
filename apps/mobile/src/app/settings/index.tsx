@@ -135,7 +135,17 @@ function BabyRow({ shared }: { shared: boolean }) {
 /** What goes off on this phone: "Feeds every 3h", "Feeds, medicine", or "Off". */
 function notificationsSummary(r: Reminders) {
   // A count: naming them ran long, and "Reminders" read as the menu's own Reminders.
-  const on = [r.feed, r.medicine, r.windDown, r.oneOff].filter((x) => x.on).length;
+  const on = [
+    r.feed,
+    r.pump,
+    r.medicine,
+    r.courseEnd,
+    r.freezer,
+    r.windDown,
+    r.leftRunning,
+    r.partner,
+    r.oneOff,
+  ].filter((x) => x.on).length;
   return on === 0 ? 'Off' : `${on} on`;
 }
 

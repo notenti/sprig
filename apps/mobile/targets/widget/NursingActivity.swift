@@ -49,3 +49,15 @@ struct PumpingActivityAttributes: ActivityAttributes, Sendable, Equatable {
     var startedAt: Date
     var entryId: String
 }
+
+/// A sleep, tummy time, timed bottle or the Next feed card (modules/live-activity's TimerActivityAttributes).
+struct TimerActivityAttributes: ActivityAttributes, Sendable, Equatable {
+    struct ContentState: Codable, Hashable, Sendable {}
+
+    /// "sleep", "tummyTime", "bottle" or "nextFeed".
+    var kind: String
+    var startedAt: Date
+    var entryId: String?
+    var until: Date?
+    var side: Side?
+}

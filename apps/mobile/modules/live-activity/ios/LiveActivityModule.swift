@@ -61,5 +61,11 @@ public class LiveActivityModule: Module {
             let session = entryId.flatMap { id in startedAt.map { PumpingActivityAttributes(startedAt: Date(timeIntervalSinceReferenceDate: $0), entryId: id) } }
             await LiveActivities.syncPumping(session)
         }
+
+        /// The Lock Screen's other timer as TimerActivityAttributes JSON (Swift dates), or nil to end it.
+        AsyncFunction("syncTimer") { (json: String?) in
+            let timer = json.flatMap { try? JSONDecoder().decode(TimerActivityAttributes.self, from: Data($0.utf8)) }
+            await LiveActivities.syncTimer(timer)
+        }
     }
 }
