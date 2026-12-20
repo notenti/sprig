@@ -422,6 +422,9 @@ section.band {
 .shots > picture {
   width: min(240px, 46%);
 }
+.shots.row {
+  margin-top: var(--space-block);
+}
 .shots img {
   border-radius: 28px;
   border: 1px solid var(--hairline);
