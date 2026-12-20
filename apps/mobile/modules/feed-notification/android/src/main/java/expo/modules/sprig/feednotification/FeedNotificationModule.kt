@@ -31,6 +31,8 @@ class FeedState : Record {
   /** Epoch ms a count-up timer starts from, or null when paused. */
   @Field var timerBase: Double? = null
   @Field var color: String = "#2F6B5D"
+  /** The glyph of what's running, for the small icon. */
+  @Field var icon: String = "nursing"
   @Field var buttons: List<FeedButton> = emptyList()
 }
 
@@ -74,6 +76,17 @@ class FeedNotificationModule : Module() {
       manager.createNotificationChannel(channel)
     }
 
+    /** The small icon for what's running (drawn by scripts/glyphs.mts). */
+    private fun icon(name: String): Int =
+      when (name) {
+        "sleep" -> R.drawable.sprig_notification_sleep
+        "tummyTime" -> R.drawable.sprig_notification_tummy_time
+        "bottle" -> R.drawable.sprig_notification_bottle
+        "pump" -> R.drawable.sprig_notification_pump
+        "feed" -> R.drawable.sprig_notification_feed
+        else -> R.drawable.sprig_feed_notification
+      }
+
     fun show(context: Context, state: FeedState) {
       if (!canPost(context)) return
       channel(context)
@@ -81,7 +94,7 @@ class FeedNotificationModule : Module() {
         PendingIntent.getActivity(context, 0, it, PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT)
       }
       val builder = NotificationCompat.Builder(context, CHANNEL)
-        .setSmallIcon(R.drawable.sprig_feed_notification)
+        .setSmallIcon(icon(state.icon))
         .setContentTitle(state.title)
         .setContentText(state.text)
         .setColor(Color.parseColor(state.color))
