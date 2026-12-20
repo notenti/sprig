@@ -103,7 +103,7 @@ function Scale({ marks, height }: { marks: { y: number; label: string }[]; heigh
           variant="caption"
           tone="secondary"
           figures
-          style={{ position: 'absolute', left: 0, top: Math.max(0, Math.min(height - 16, m.y - 8)) }}
+          style={{ position: 'absolute', left: 0, top: Math.min(height - 16, m.y - 8) }}
         >
           {m.label}
         </Text>
@@ -368,7 +368,7 @@ export function ShareCurve({
   return (
     <View style={{ paddingBottom: SPACE.inset }} onLayout={onLayout}>
       <ChartTitle title={title} right={right} />
-      <View style={{ height: CURVE_H }} accessible accessibilityLabel={`${title}: ${label}`}>
+      <View style={{ height: CURVE_H, marginTop: SPACE.near }} accessible accessibilityLabel={`${title}: ${label}`}>
         {width > 0 && (
           <Svg width={width} height={CURVE_H} style={{ overflow: 'visible' }}>
             {[0, 0.5, 1].map((v) => (
@@ -449,7 +449,7 @@ export function Ribbon({ title, weeks, color }: { title: string; weeks: WeekSpre
     <View style={{ paddingBottom: SPACE.inset }} onLayout={onLayout}>
       <ChartTitle title={title} right={`${hrs(first)} then, ${hrs(last)} now`} />
       <View
-        style={{ height: WEEKS_H }}
+        style={{ height: WEEKS_H, marginTop: SPACE.near }}
         accessible
         accessibilityLabel={`${title}: usually ${hrs(first)} in the first week, ${hrs(last)} in the last`}
       >
@@ -497,7 +497,7 @@ export function Boxes({ title, weeks, color }: { title: string; weeks: WeekSprea
     <View style={{ paddingBottom: SPACE.inset }} onLayout={onLayout}>
       <ChartTitle title={title} right={`${has.length} weeks`} />
       <View
-        style={{ height: WEEKS_H }}
+        style={{ height: WEEKS_H, marginTop: SPACE.near }}
         accessible
         accessibilityLabel={`${title}: ${has
           .map((s) => `week from ${shortDate(s.start)}, usually ${hrs((s.spread as Spread).median)}`)
@@ -541,7 +541,7 @@ export function Boxes({ title, weeks, color }: { title: string; weeks: WeekSprea
 }
 
 const scaleHours = (max: number) => {
-  const step = max <= 4 ? 1 : max <= 8 ? 2 : 4;
+  const step = max <= 5 ? 1 : max <= 10 ? 2 : 4;
   const out: number[] = [];
   for (let h = 0; h <= max; h += step) out.push(h);
   return out;

@@ -125,14 +125,17 @@ export function weeksOf(i: Interval, now: number): Interval[] {
 export function weekly(log: readonly Entry[], i: Interval, now: number) {
   const gaps = feedGaps(log, i, now);
   const nights = rhythm(log, i, now).nights;
-  return weeksOf(i, now).map((w) => ({
-    start: w.start,
-    end: w.end,
-    gaps: spreadOf(gaps.filter((g) => S.contains(w, g.at)).map((g) => g.sec / 3600)),
-    longest: spreadOf(
-      nights.filter((n) => S.contains(w, n.day) && n.longestSec !== null).map((n) => (n.longestSec as number) / 3600),
-    ),
-  }));
+  // Only whole weeks that are over: a week still going, or a short one at the range's end, isn't a week to compare.
+  return weeksOf(i, now)
+    .filter((w) => w.end - w.start >= 7 * DAY - HOUR && w.end <= now)
+    .map((w) => ({
+      start: w.start,
+      end: w.end,
+      gaps: spreadOf(gaps.filter((g) => S.contains(w, g.at)).map((g) => g.sec / 3600)),
+      longest: spreadOf(
+        nights.filter((n) => S.contains(w, n.day) && n.longestSec !== null).map((n) => (n.longestSec as number) / 3600),
+      ),
+    }));
 }
 
 // MARK: Day by day

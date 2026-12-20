@@ -131,11 +131,12 @@ export function Summary({
   const vs = sp.versus;
   const beforeTitle = `The ${S.rangeDays(trends.interval)} days before`;
   // A change said in words, with its size: "12m longer", "0.6 fewer"; "The same" when it rounds away.
-  const change = (pair: [number, number], fmt: (v: number) => string, up: string, down: string) => {
+  // Under `least` (a minute, a tenth of a feed) it's about the same.
+  const change = (pair: [number, number], fmt: (v: number) => string, up: string, down: string, least: number) => {
     const d = pair[0] - pair[1];
-    const size = fmt(Math.abs(d));
-    return size === fmt(0) ? 'The same' : `${size} ${d > 0 ? up : down}`;
+    return Math.abs(d) < least ? 'About the same' : `${fmt(Math.abs(d))} ${d > 0 ? up : down}`;
   };
+  const minutes = (sec: number) => duration(Math.round(sec / 60) * 60);
 
   return (
     <View>
@@ -148,14 +149,19 @@ export function Summary({
           />
           <Tiles>
             {vs.feeds && (
-              <Stat value={number(vs.feeds[0])} label="Feeds" wide sub={change(vs.feeds, number, 'more', 'fewer')} />
+              <Stat
+                value={number(vs.feeds[0])}
+                label="Feeds"
+                wide
+                sub={change(vs.feeds, number, 'more', 'fewer', 0.1)}
+              />
             )}
             {vs.betweenSec && (
               <Stat
                 value={duration(vs.betweenSec[0])}
                 label="Between feeds"
                 wide
-                sub={change(vs.betweenSec, duration, 'longer', 'shorter')}
+                sub={change(vs.betweenSec, minutes, 'longer', 'shorter', 60)}
               />
             )}
           </Tiles>
@@ -167,7 +173,7 @@ export function Summary({
                   label="Longest sleep"
                   color={p.dusk}
                   wide
-                  sub={change(vs.longestSec, duration, 'longer', 'shorter')}
+                  sub={change(vs.longestSec, minutes, 'longer', 'shorter', 60)}
                 />
               )}
               {vs.asleepSec && (
@@ -176,7 +182,7 @@ export function Summary({
                   label="Asleep"
                   color={p.dusk}
                   wide
-                  sub={change(vs.asleepSec, duration, 'more', 'less')}
+                  sub={change(vs.asleepSec, minutes, 'more', 'less', 60)}
                 />
               )}
             </Tiles>
