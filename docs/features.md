@@ -329,9 +329,9 @@ The full tour of what Sprig does, screen by screen. The [README](../README.md) h
 - **Notifications** (Settings): everything that can buzz this phone or sit on its Lock Screen, each kind a switch with
   its timing unfolding under it while it's on, and **Coming up on this phone**, the next ones. If the phone has
   notifications for Sprig turned off, the page says so first and opens the phone's settings. All are each phone's own.
-  - **On the Lock Screen**: **Running timers** (on at first) shows what's running as a Live Activity on iPhone and an
+  - **On the Lock Screen**: **Running timers** (on at first; Next feed shows under it while it's on) shows what's running as a Live Activity on iPhone and an
     ongoing notification on Android: a feed (its own, with side buttons), pumping, a timed bottle (with its good-until
-    time; Done opens it in the app for the amount), a sleep (Woke up) and tummy time (Done). iPhone shows the feed,
+    time; Done opens it in the app for the amount), a sleep (Woke up) and tummy time (Stop). iPhone shows the feed,
     pumping and one other at once; Android one, in that order. **Next feed** (off at first): between feeds, how long
     since the last one counting up, when the next is due, and Start for the side up next (none for a bottle-fed baby).
   - **Feed due** (off): some time after the last feed started (every 2 to 4 h), with an optional heads-up 15 min to

@@ -63,7 +63,7 @@ export function timerNotification(
         text: `Started ${time(t.at)}`,
         timerBase: t.at,
         color: light.tide,
-        buttons: [{ id: STOP_TUMMY, label: 'Done' }],
+        buttons: [{ id: STOP_TUMMY, label: 'Stop' }],
       };
     case 'nextFeed':
       return {

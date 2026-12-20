@@ -35,7 +35,8 @@ export type Extras = { bags: readonly MilkBag[]; medicines: readonly Medicine[] 
  * Notifications, and a parent can silence one there and keep the others loud.
  */
 const CHANNELS = {
-  feed: 'Feed due',
+  // Not 'feed': that id is the ongoing notification's (modules/feed-notification), quiet by design.
+  'feed-due': 'Feed due',
   medicine: 'Medicine',
   'wind-down': 'Wind-down',
   // The id every reminder shared before each kind had its own: one-offs keep it, and the parent's choices for it.
@@ -49,7 +50,7 @@ export type Channel = keyof typeof CHANNELS;
 
 /** The channel a planned reminder goes out on, by its id. */
 export function channelOf(id: string): Channel {
-  if (id.startsWith('feed')) return 'feed';
+  if (id.startsWith('feed')) return 'feed-due';
   if (id.startsWith('medicine') || id.startsWith('course')) return 'medicine';
   if (id === 'nap' || id === 'bedtime') return 'wind-down';
   if (id.startsWith('pump')) return 'pump';

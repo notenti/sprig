@@ -90,16 +90,18 @@ export default function NotificationsSettings() {
       <SettingsGroup first={!denied} label="On the Lock Screen">
         <SettingsSwitch
           title="Running timers"
-          sub="A feed, sleep, pumping, bottle or tummy time, with its button"
+          sub="A feed, sleep, pumping, bottle or tummy time"
           value={r.liveTimers.on}
           onChange={(on) => set({ liveTimers: { on } })}
         />
-        <SettingsSwitch
-          title="Next feed"
-          sub="Between feeds: how long since the last one, and when the next is due"
-          value={r.nextFeed.on}
-          onChange={(on) => flip(on, { nextFeed: { on } })}
-        />
+        {r.liveTimers.on && (
+          <SettingsSwitch
+            title="Next feed"
+            sub="Between feeds: how long since the last one, and when the next is due"
+            value={r.nextFeed.on}
+            onChange={(on) => flip(on, { nextFeed: { on } })}
+          />
+        )}
       </SettingsGroup>
 
       <SettingsGroup

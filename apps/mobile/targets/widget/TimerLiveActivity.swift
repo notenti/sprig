@@ -120,12 +120,12 @@ struct TimerButton: View {
         let look = Theme.tile(Theme.ink, filled: true, midnight: midnight)
         switch attributes.kind {
         case "sleep", "tummyTime":
-            let title = attributes.kind == "sleep" ? "Woke up" : "Done"
+            let title = attributes.kind == "sleep" ? "Woke up" : "Stop"
             Button(intent: StopTimerIntent(kind: attributes.kind)) {
                 ActionTile(title: title, look: look) { Glyph(attributes.kind == "sleep" ? "sunrise" : "check", size: Theme.tileGlyph) }
             }
             .buttonStyle(.plain)
-            .accessibilityLabel(attributes.kind == "sleep" ? "Woke up" : "Done with tummy time")
+            .accessibilityLabel(attributes.kind == "sleep" ? "Woke up" : "Stop tummy time")
         case "bottle":
             if let url = attributes.openURL {
                 Link(destination: url) {
