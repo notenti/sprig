@@ -48,6 +48,7 @@ export function timerNotification(
         timerBase: t.at,
         color: light.heather,
         buttons: [],
+        icon: 'bottle',
       };
     case 'sleep':
       return {
@@ -55,6 +56,7 @@ export function timerNotification(
         text: `Since ${time(t.at)}`,
         timerBase: t.at,
         color: light.dusk,
+        icon: 'sleep',
         buttons: [{ id: WOKE_UP, label: 'Woke up' }],
       };
     case 'tummyTime':
@@ -63,6 +65,7 @@ export function timerNotification(
         text: `Started ${time(t.at)}`,
         timerBase: t.at,
         color: light.tide,
+        icon: 'tummyTime',
         buttons: [{ id: STOP_TUMMY, label: 'Stop' }],
       };
     case 'nextFeed':
@@ -71,6 +74,7 @@ export function timerNotification(
         text: [`Last fed at ${time(t.at)}`, t.side && `${sideName(t.side)} next`].filter(Boolean).join(', '),
         timerBase: t.at,
         color: light.ink,
+        icon: 'feed',
         buttons: t.side ? [{ id: startAction(t.side), label: `Start ${sideName(t.side)}` }] : [],
       };
   }

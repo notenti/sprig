@@ -10,6 +10,8 @@ export type FeedNotificationState = {
   /** Epoch ms a count-up timer starts from, or null when paused. */
   timerBase: number | null;
   color: string;
+  /** Its small icon: the glyph of what's running (FeedNotificationModule.kt). Nursing when missing. */
+  icon?: 'nursing' | 'sleep' | 'tummyTime' | 'bottle' | 'pump' | 'feed';
   buttons: FeedButton[];
 };
 
