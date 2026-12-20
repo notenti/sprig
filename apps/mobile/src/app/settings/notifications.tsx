@@ -7,7 +7,7 @@ import { router } from 'expo-router';
 import { useMemo } from 'react';
 import { Linking } from 'react-native';
 import { useBabies } from '../../data/babies';
-import { dateTime, duration } from '../../data/format';
+import { duration, timeOnDay } from '../../data/format';
 import { useEntries } from '../../data/log';
 import { findMedicine, useMedicines } from '../../data/medicines';
 import { nightText, useNightHours } from '../../data/night';
@@ -142,7 +142,7 @@ export default function NotificationsSettings() {
             <SettingsRow
               key={m.name}
               title={m.name}
-              value={m.due ? `Due ${dateTime(m.at)}` : m.at > now ? `Next ${dateTime(m.at)}` : 'Allowed now'}
+              value={m.due ? `Due ${timeOnDay(m.at)}` : m.at > now ? `Next ${timeOnDay(m.at)}` : 'Allowed now'}
               onPress={() => m.id && router.push({ pathname: '/medicine', params: { id: m.id } })}
             />
           ))}
@@ -191,7 +191,7 @@ export default function NotificationsSettings() {
         {upcoming.slice(0, 8).map((p) => (
           <SettingsItem key={p.id} title={p.title} sub={p.body}>
             <Text variant="subheadline" weight={600} figures>
-              {dateTime(p.at)}
+              {timeOnDay(p.at)}
             </Text>
           </SettingsItem>
         ))}

@@ -7,7 +7,7 @@ import { router } from 'expo-router';
 import { Platform, View } from 'react-native';
 import { requestPinWidget } from 'react-native-android-widget';
 import { useBabies } from '../../data/babies';
-import { age, duration } from '../../data/format';
+import { age } from '../../data/format';
 import { nightText, useNightHours } from '../../data/night';
 import { useSettings, type Reminders } from '../../data/settings';
 import { usesMetric } from '../../data/units';
@@ -134,16 +134,9 @@ function BabyRow({ shared }: { shared: boolean }) {
 
 /** What goes off on this phone: "Feeds every 3h", "Feeds, medicine", or "Off". */
 function notificationsSummary(r: Reminders) {
-  const on = [
-    r.feed.on && 'feeds',
-    r.medicine.on && 'medicine',
-    r.windDown.on && 'wind-down',
-    r.oneOff.on && 'reminders',
-  ].filter((x): x is string => !!x);
-  if (on.length === 0) return 'Off';
-  if (on.length === 1 && r.feed.on) return `Feeds every ${duration(r.feed.minutes * 60)}`;
-  const text = on.join(', ');
-  return text.charAt(0).toUpperCase() + text.slice(1);
+  // A count: naming them ran long, and "Reminders" read as the menu's own Reminders.
+  const on = [r.feed, r.medicine, r.windDown, r.oneOff].filter((x) => x.on).length;
+  return on === 0 ? 'Off' : `${on} on`;
 }
 
 function sharingSummary(s: SharingState) {

@@ -47,7 +47,8 @@ export default function AppearanceSettings() {
           <SettingsGroup>
             <SettingsSwitch
               title="Midnight during the night"
-              sub={`Dim and warm in the baby’s night, ${nightText(night)}`}
+              // No-break spaces keep the hours on one line.
+              sub={`Dim and warm in the baby’s night, ${nightText(night).replace(/ /g, '\u00A0')}`}
               value={settings.midnightAtNight}
               onChange={(midnightAtNight) => updateSettings({ midnightAtNight })}
             />
