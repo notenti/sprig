@@ -27,7 +27,7 @@ import { remember } from './cache';
 import { rhythm } from './rhythm';
 import * as S from './stats';
 import { spreadFigures } from './spread';
-import { at, Boxes, Key, GapHistograms, Ribbon, ShareCurve, shareWords, SleepHistogram } from './Spread';
+import { at, Boxes, Key, GapHistograms, Ribbon, ShareCurve, shareWords, SleepHistogram } from './SpreadCharts';
 import type { Trends } from './Topics';
 
 export function Summary({

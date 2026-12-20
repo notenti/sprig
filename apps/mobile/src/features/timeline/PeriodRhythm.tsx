@@ -262,6 +262,18 @@ function Nights({
   const plotW = Math.max(0, width - SCALE_W);
   const colW = plotW / Math.max(1, nights.length);
   const today = new Date(now).setHours(0, 0, 0, 0);
+  // The dates along the bottom, counted back from the last night so it's always named, each box clear of the next
+  // (one pushed in from an edge would run into its neighbour, so it's left out).
+  const labelW = week ? 32 : 52;
+  const labels: { i: number; left: number }[] = [];
+  for (let i = nights.length - 1, right = Infinity; i >= 0; i--) {
+    if (!week && (nights.length - 1 - i) % every !== 0) continue;
+    const w = Math.max(colW, labelW);
+    const left = Math.min(Math.max(i * colW + colW / 2 - w / 2, 0), plotW - w);
+    if (left + w > right) continue;
+    labels.push({ i, left });
+    right = left;
+  }
 
   return (
     <>
@@ -293,10 +305,10 @@ function Nights({
 
         <View style={{ height: 20 }} importantForAccessibility="no-hide-descendants" accessibilityElementsHidden>
           {width > 0 &&
-            nights.map((n, i) => {
+            labels.map(({ i, left }) => {
+              const n = nights[i];
               const date = new Date(n.day);
-              if (!week && i % every !== 0) return null;
-              const w = Math.max(colW, week ? 32 : 52);
+              const w = Math.max(colW, labelW);
               return (
                 <Text
                   key={n.day}
@@ -307,7 +319,7 @@ function Nights({
                   style={{
                     position: 'absolute',
                     top: 2,
-                    left: Math.min(Math.max(i * colW + colW / 2 - w / 2, 0), plotW - w),
+                    left,
                     width: w,
                     textAlign: 'center',
                   }}

@@ -7,7 +7,7 @@ import type { Entry } from '../../data/schema';
 import { Hairline, SectionHead } from '../../ui/components';
 import { SPACE } from '../../ui/theme';
 import { remember } from '../insights/cache';
-import { AsleepHeat, DayByDay } from '../insights/Spread';
+import { AsleepHeat, DayByDay } from '../insights/SpreadCharts';
 import { asleepByHour, dayRows } from '../insights/spread';
 import * as S from '../insights/stats';
 

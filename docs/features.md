@@ -286,7 +286,8 @@ The full tour of what Sprig does, screen by screen. The [README](../README.md) h
   drawn day by day. **A typical day** lays all its days over one: how often the baby was asleep at
   each time of day (taller where asleep on more of the days, counting only days with sleep logged and
   only times that have come), with the usual wake-up and bedtime marked, and feeds by the hour they
-  start, a day on average, by side. **The nights** chart each evening (7 pm to 6 am): bedtime,
+  start, a day on average, by side. **The nights** chart each evening (7 pm to 6 am): bedtime (when the night's sleep
+  began, not an evening catnap: one marked a nap, or under an hour with a longer sleep after it),
   longest sleep and night feeds, each with its scale, broken where a night has nothing logged and
   empty until a night is over; tap a night to open its day. **Who did what** (off unless turned on in Settings ›
   Sharing) counts the range's night feeds (starting 7 pm to 6 am, bottles included) and diaper changes by who logged
