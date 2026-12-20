@@ -253,8 +253,10 @@ The full tour of what Sprig does, screen by screen. The [README](../README.md) h
   baby's usual night (the middle of the last two weeks' nights, from three of them) to put in and adjust. A **range** is the last 7, 14 or 30 days, everything since birth (from
   the first feed, diaper or sleep when logging began later), or two dates picked on a calendar (the
   calendar button pinned at the end of the presets, solid while picked dates show: tap the first day, then the last; a dot under a day means something was logged that day, and the picked range says how many of its days have nothing logged). This phone remembers the choice; the arrows step back a
-  whole range at a time. Nothing is compared with the days before: days not logged would read as a
-  baby who fed or slept less. A range has
+  whole range at a time. A range is compared with the same number of days before it (**Against the 14 days before**: feeds,
+  between feeds, the usual longest sleep a night and asleep, a day on average, each change said in words, "About the same"
+  under a minute) only when those days were all logged (they start after the day logging began): days not logged would
+  read as a baby who fed or slept less. A range has
   everything on one page, with no separate charts screen. It opens on Today's sections as count tiles, each a day's average
   over the days so far: **Feed** (feeds, left and right nursing time with each side's share, the
   gap between feeds (split by day and night), how long a nursing feed lasts, the longest stretch and when it began,
@@ -268,12 +270,24 @@ The full tour of what Sprig does, screen by screen. The [README](../README.md) h
   the side they started on and bottles; nursing time by
   side, bottle volume, pumped, pee and poop, in the potty and accidents, night sleep and naps, tummy time), each naming its
   busiest day, the days named under the bars (today in ink) and, where a tile gives the figure, a dashed line at
-  that average; tap a day's bar to open that day. Health's **See all** lists its entries.
+  that average (past two weeks, Feeds and Sleep draw a solid line instead: the average of the seven whole days up to each);
+  tap a day's bar to open that day. Health's **See all** lists its entries. Feed and Sleep also show how their figures
+  spread, not only their averages: histograms of the time between feeds, day and night apart on one scale, each with
+  its usual gap (dashed) and middle half (a band); **Next feed came within, by day**, a CDF ("9 in 10 within 3h 5m")
+  beside the days before when they were all logged; each sleep by how long it lasted, night under naps; **Longest
+  sleep a night, at least** (the share of nights whose longest sleep went at least so long, "half the nights past …");
+  and, for four whole weeks or more, the gaps between feeds week by week as a ribbon (usual and middle half) and each
+  night's longest sleep week by week as box plots. A chart needs eight values (five nights) before it draws, and
+  a week still going isn't one of its weeks.
+  **Day by day** (up to a month) draws each day as a row from noon to noon, so its night sits whole: asleep in dusk,
+  feeds as ticks by the side they began on; tap a row to open its day. **Asleep, hour by hour** (four weeks or more)
+  is a heatmap, a week to a row, of how often asleep at each hour on the days with sleep logged.
   **A range** is added up rather than
   drawn day by day. **A typical day** lays all its days over one: how often the baby was asleep at
   each time of day (taller where asleep on more of the days, counting only days with sleep logged and
   only times that have come), with the usual wake-up and bedtime marked, and feeds by the hour they
-  start, a day on average, by side. **The nights** chart each evening (7 pm to 6 am): bedtime,
+  start, a day on average, by side. **The nights** chart each evening (7 pm to 6 am): bedtime (when the night's sleep
+  began, not an evening catnap: one marked a nap, or under an hour with a longer sleep after it),
   longest sleep and night feeds, each with its scale, broken where a night has nothing logged and
   empty until a night is over; tap a night to open its day. **Who did what** (off unless turned on in Settings ›
   Sharing) counts the range's night feeds (starting 7 pm to 6 am, bottles included) and diaper changes by who logged

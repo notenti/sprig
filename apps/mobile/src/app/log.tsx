@@ -35,6 +35,7 @@ import { WhoDidWhat } from '../features/insights/WhoDidWhat';
 import { HeaderPill, ScreenHeader } from '../features/timeline/Clock';
 import { AddButton, AddPanel, Ghost, useAdding } from '../features/timeline/AddTray';
 import { DayList } from '../features/timeline/DayList';
+import { ByTheHour } from '../features/timeline/ByTheHour';
 import { PeriodRhythm } from '../features/timeline/PeriodRhythm';
 import { Hairline, RoundButton, Segmented, useNow } from '../ui/components';
 import { useKeyboardRoom } from '../ui/keyboard';
@@ -178,6 +179,7 @@ export default function Log() {
           {whoDidWhat && <WhoDidWhat log={log} interval={shownRange} />}
           <Hairline />
           <View style={{ height: SPACE.section }} />
+          <ByTheHour log={log} interval={shownRange} now={now} openDay={openDay} />
           <PeriodRhythm log={log} interval={shownRange} now={now} openDay={openDay} />
         </>
       ),

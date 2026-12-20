@@ -26,6 +26,8 @@ import { DayTaps } from './DayTaps';
 import { remember } from './cache';
 import { rhythm } from './rhythm';
 import * as S from './stats';
+import { spreadFigures } from './spread';
+import { at, Boxes, Key, GapHistograms, Ribbon, ShareCurve, shareWords, SleepHistogram } from './SpreadCharts';
 import type { Trends } from './Topics';
 
 export function Summary({
@@ -75,11 +77,12 @@ export function Summary({
     bars: Bars,
     avg?: number,
     avgFmt = fmt,
-    more: { keys?: { color: string; title: string }[]; right?: string } = {},
+    more: { keys?: { color: string; title: string }[]; right?: string; trend?: boolean } = {},
   ) => (
     <MiniBars
       keys={more.keys}
       right={more.right}
+      trend={more.trend && !weekly}
       title={`${title} by ${weekly ? 'week, a day on average' : 'day'}`}
       fmt={fmt}
       avg={avg !== undefined && avg > 0 ? { value: avg, text: avgFmt(avg) } : undefined}
@@ -124,9 +127,68 @@ export function Summary({
   const shares = B.sleepShares(log, trends.interval);
   const weeks = S.rangeDays(trends.interval) >= 14 ? B.weeks(days, trends.sleep.days, birth, first, now) : [];
   const longestSleep = trends.sleep.longest;
+  const sp = remember(log, 'spread', trends.interval, now, () => spreadFigures(log, trends.interval, now, first));
+  const vs = sp.versus;
+  const beforeTitle = `The ${S.rangeDays(trends.interval)} days before`;
+  // A change said in words, with its size: "12m longer", "0.6 fewer"; "The same" when it rounds away.
+  // Under `least` (a minute, a tenth of a feed) it's about the same.
+  const change = (pair: [number, number], fmt: (v: number) => string, up: string, down: string, least: number) => {
+    const d = pair[0] - pair[1];
+    return Math.abs(d) < least ? 'About the same' : `${fmt(Math.abs(d))} ${d > 0 ? up : down}`;
+  };
+  const minutes = (sec: number) => duration(Math.round(sec / 60) * 60);
 
   return (
     <View>
+      {vs && (vs.feeds || vs.asleepSec) && (
+        <>
+          <Section
+            top={0}
+            title={`Against the ${S.rangeDays(trends.interval)} days before`}
+            sub={S.rangeTitle(vs.before, now)}
+          />
+          <Tiles>
+            {vs.feeds && (
+              <Stat
+                value={number(vs.feeds[0])}
+                label="Feeds"
+                wide
+                sub={change(vs.feeds, number, 'more', 'fewer', 0.1)}
+              />
+            )}
+            {vs.betweenSec && (
+              <Stat
+                value={duration(vs.betweenSec[0])}
+                label="Between feeds"
+                wide
+                sub={change(vs.betweenSec, minutes, 'longer', 'shorter', 60)}
+              />
+            )}
+          </Tiles>
+          {(vs.longestSec || vs.asleepSec) && (
+            <Tiles>
+              {vs.longestSec && (
+                <Stat
+                  value={duration(vs.longestSec[0])}
+                  label="Longest sleep"
+                  color={p.dusk}
+                  wide
+                  sub={change(vs.longestSec, minutes, 'longer', 'shorter', 60)}
+                />
+              )}
+              {vs.asleepSec && (
+                <Stat
+                  value={duration(vs.asleepSec[0])}
+                  label="Asleep"
+                  color={p.dusk}
+                  wide
+                  sub={change(vs.asleepSec, minutes, 'more', 'less', 60)}
+                />
+              )}
+            </Tiles>
+          )}
+        </>
+      )}
       <Section top={0} title="Feed" sub={status} />
       <Tiles>
         <Stat
@@ -196,6 +258,7 @@ export function Summary({
         per(s.feeds),
         number,
         {
+          trend: true,
           keys: [
             { color: p.pine, title: 'Started left' },
             { color: p.amber, title: 'Started right' },
@@ -298,6 +361,25 @@ export function Summary({
           <Stat value={String(so.foods)} label="Foods in all" color={p.heather} wide />
         </Tiles>
       )}
+
+      <GapHistograms day={sp.dayGaps} night={sp.nightGaps} />
+      <ShareCurve
+        title="Next feed came within, by day"
+        right={sp.dayGaps.length ? `${shareWords(0.9)} within ${at(sp.dayGaps, 0.9)}` : undefined}
+        mark={0.9}
+        label={`${shareWords(0.9).toLowerCase()} daytime feeds came within ${sp.dayGaps.length ? at(sp.dayGaps, 0.9) : ''} of the one before${
+          sp.beforeDayGaps.length ? `, against ${at(sp.beforeDayGaps, 0.9)} before` : ''
+        }`}
+        lines={[
+          { hours: sp.dayGaps, color: p.ink, title: 'These days' },
+          { hours: sp.beforeDayGaps, color: p.secondary, title: beforeTitle, dashed: true },
+        ]}
+      />
+      <Ribbon
+        title="Between feeds, week by week"
+        color={p.ink}
+        weeks={sp.weeks.map((w) => ({ start: w.start, spread: w.gaps }))}
+      />
 
       <Section top={0} title={po.tries > 0 ? 'Diaper and potty' : 'Diaper'} sub={status} />
       <Tiles>
@@ -418,12 +500,39 @@ export function Summary({
           per(sleep.totalSec),
           duration,
           {
+            trend: true,
             keys: [
               { color: p.dusk, title: 'Night' },
               { color: napDusk, title: 'Naps' },
             ],
           },
         )}
+
+      {slept && <SleepHistogram sleeps={sp.sleeps} />}
+      <ShareCurve
+        title="Longest sleep a night, at least"
+        least={5}
+        right={sp.longest.length ? `${shareWords(0.5)} the nights past ${at(sp.longest, 0.5)}` : undefined}
+        atLeast
+        mark={0.5}
+        label={`half the nights' longest sleep went past ${sp.longest.length ? at(sp.longest, 0.5) : ''}${
+          sp.beforeLongest.length ? `, against ${at(sp.beforeLongest, 0.5)} before` : ''
+        }`}
+        lines={[
+          { hours: sp.longest, color: p.dusk, title: 'These nights' },
+          {
+            hours: sp.beforeLongest,
+            color: p.secondary,
+            title: `The ${S.rangeDays(trends.interval)} nights before`,
+            dashed: true,
+          },
+        ]}
+      />
+      <Boxes
+        title="Longest sleep a night, week by week"
+        color={p.dusk}
+        weeks={sp.weeks.map((w) => ({ start: w.start, spread: w.longest }))}
+      />
 
       {shares.placed >= 5 && (
         <ShareBar
@@ -541,10 +650,13 @@ function MiniBars({
   avg,
   keys,
   right,
+  trend,
   bars,
   now,
   open,
 }: {
+  /** A line through the bars: the average of the seven days up to each (from the seventh day, past two weeks). */
+  trend?: boolean;
   title: string;
   fmt: (v: number) => string;
   /** The tile's figure, a day on average, and how to write it. */
@@ -580,6 +692,19 @@ function MiniBars({
     const y = m > 0 ? Math.max(0.75, MINI_HEIGHT - (a / m) * MINI_HEIGHT) : -10;
     return { d: `M0 ${y} H${width}` };
   });
+  // The week's average to each day, once seven days have passed, for two weeks or more of days gone by.
+  const done = bars.filter((b) => b.day <= now).length;
+  const running =
+    trend && done >= 14 && width > 0 && max > 0
+      ? totals
+          .flatMap((_, i) => {
+            if (i < 6 || addDays(bars[i].day, 1) > now) return [];
+            const avg = totals.slice(i - 6, i + 1).reduce((a, b) => a + b, 0) / 7;
+            return [`${i * (bw + gap) + bw / 2} ${MINI_HEIGHT - (avg / max) * MINI_HEIGHT}`];
+          })
+          .join(' L')
+      : '';
+  const runningPath = running ? `M${running}` : '';
   if (max === 0) return null;
   const weekly = bars[0]?.days !== 1;
   const named = bars.length <= 7 && !weekly;
@@ -621,11 +746,15 @@ function MiniBars({
                 color={bars[0].stacks[j].color}
               />
             ))}
-            {avg && (
+            {avg && !runningPath && (
               <>
                 <AnimatedPath animatedProps={line} stroke={c.ink} strokeWidth={1.25} strokeDasharray="3 3" />
               </>
             )}
+            {runningPath && (
+              <Path d={runningPath} fill="none" stroke={c.paper} strokeWidth={4.5} strokeLinejoin="round" />
+            )}
+            {runningPath && <Path d={runningPath} fill="none" stroke={c.ink} strokeWidth={2} strokeLinejoin="round" />}
           </Svg>
         )}
         <DayTaps
@@ -688,6 +817,7 @@ function MiniBars({
               </Text>
             </View>
           ))}
+          {runningPath !== '' && <Key color={c.ink} title="The 7 days’ average to each day" line />}
         </View>
       )}
     </View>

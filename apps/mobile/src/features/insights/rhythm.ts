@@ -46,7 +46,7 @@ export type Rhythm = {
   nights: Night[];
 };
 
-type Span = { start: number; end: number };
+type Span = { start: number; end: number; nap?: boolean };
 
 const median = (xs: number[]) => {
   if (xs.length === 0) return null;
@@ -68,6 +68,7 @@ export function rhythm(log: readonly Entry[], i: Interval, now: number): Rhythm 
       sleeps.push({
         start: e.at,
         end: eventIsRunning(e) ? now : e.at + (e.durationSeconds ?? 0) * 1000,
+        nap: e.sleepType === 'nap',
       });
     } else if (isEvent(e) && e.kind === 'bottle') {
       feeds.push({ at: e.at, left: 0, right: 0, bottle: 1 });
@@ -154,7 +155,12 @@ export function rhythm(log: readonly Entry[], i: Interval, now: number): Rhythm 
     }
     const night = sleeps.filter((s) => s.start >= a && s.start < b);
     const over = now >= b;
-    const bed = night.length ? Math.min(...night.map((s) => s.start)) : null;
+    // Bedtime is when the night's sleep began: not a catnap in the evening (one marked a nap, or under an hour, when
+    // a longer sleep follows), else the night's medians swing between the catnap and the real bedtime.
+    const down = night.filter((s) => !s.nap);
+    const settled = down.filter((s) => s.end - s.start >= HOUR);
+    const bedSleeps = settled.length ? settled : down;
+    const bed = bedSleeps.length ? Math.min(...bedSleeps.map((s) => s.start)) : null;
     const nightFeeds = feeds.filter((f) => f.at >= a && f.at < b).length;
     const bedtime = bed === null ? null : (bed - d) / MIN;
     nights.push({
