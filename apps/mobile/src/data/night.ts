@@ -1,6 +1,6 @@
-// The baby's night: when it starts and ends (Tracker.setNightHours writes it), set once for the household in Settings › Day and night (store values
+// The baby's night: when it starts and ends (Tracker.setNightHours writes it), set once for the household in Settings › Baby’s night (store values
 // both phones share). A sleep starting in it counts as night sleep, the feed reminder uses its night gap then, and
-// History's nights run from its start to its end.
+// History's nights run from its start to its end, and Midnight comes on for it (ui/midnight.ts).
 import { useSyncExternalStore } from 'react';
 import { clockOptions, range } from './format';
 import { VALUES } from './schema';
@@ -24,12 +24,13 @@ export function nightHours(): NightHours {
   return cache;
 }
 
-const subscribe = (listener: () => void) => {
+/** Calls `listener` when the household's values change (the night hours among them). */
+export const subscribeNightHours = (listener: () => void) => {
   const id = store.addValuesListener(listener);
   return () => void store.delListener(id);
 };
 
-export const useNightHours = () => useSyncExternalStore(subscribe, nightHours);
+export const useNightHours = () => useSyncExternalStore(subscribeNightHours, nightHours);
 
 /** Whether `m` minutes after midnight are in the night. A night that doesn't cross midnight works too. */
 export function inNight(m: number, n: NightHours = nightHours()) {

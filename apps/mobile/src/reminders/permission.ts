@@ -1,4 +1,4 @@
-// Asking for notifications the first time a reminder is turned on. A no says where to change it.
+// Asking for notifications the first time one is turned on (Settings › Notifications). A no says where to change it.
 import * as Notifications from 'expo-notifications';
 import { useEffect, useState } from 'react';
 import { Alert, AppState, Linking } from 'react-native';
@@ -21,7 +21,7 @@ export function useNotificationsDenied(): boolean {
 
 export async function allowReminders(): Promise<boolean> {
   if (await askForReminders()) return true;
-  Alert.alert('Notifications are off', 'Allow notifications for Sprig in Settings to get reminders.', [
+  Alert.alert('Notifications are off', 'Allow notifications for Sprig in the phone’s settings to get them.', [
     { text: 'Not now', style: 'cancel' },
     { text: 'Open Settings', onPress: () => Linking.openSettings() },
   ]);

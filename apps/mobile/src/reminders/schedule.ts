@@ -120,13 +120,14 @@ export function plannedReminders(
       body: `Started at ${time(bottle.at)}. ${bottleRule(bottle.contents)}`,
     });
   }
-  for (const c of custom)
-    out.push({
-      id: `custom-${c.id}`,
-      at: c.at,
-      title: c.title || 'Reminder',
-      body: babyName ? babyName : 'Sprig',
-    });
+  if (r.oneOff.on)
+    for (const c of custom)
+      out.push({
+        id: `custom-${c.id}`,
+        at: c.at,
+        title: c.title || 'Reminder',
+        body: babyName ? babyName : 'Sprig',
+      });
   // Whole seconds, as the system keeps them; and not one due in the next moment, which it would refuse.
   return out
     .map((p) => ({ ...p, at: Math.round(p.at / 1000) * 1000 }))
@@ -170,7 +171,11 @@ const runningBottle = (log: readonly Entry[]) =>
   log.find((e): e is EventEntry => e.kind === 'bottle' && eventIsRunning(e));
 
 const anyOn = (r: Reminders, custom: readonly Reminder[], log: readonly Entry[], now: number) =>
-  r.feed.on || r.medicine.on || r.windDown.on || custom.some((c) => c.at > now) || !!runningBottle(log);
+  r.feed.on ||
+  r.medicine.on ||
+  r.windDown.on ||
+  (r.oneOff.on && custom.some((c) => c.at > now)) ||
+  !!runningBottle(log);
 let running: Promise<void> = Promise.resolve();
 
 /** Replaces this phone's scheduled reminders with the ones due now. Safe to call after every change. */

@@ -26,9 +26,9 @@ import {
   signOut,
   useSharing,
 } from '../../sync/session';
-import { ButtonLabel, Hairline, LineButton, SectionHead, Toggle } from '../../ui/components';
-import { SettingsRow } from '../settings/Page';
-import { CORNER, Icon, solid, Text, usePalette, SPACE, GLYPH_ROW_TEXT } from '../../ui/theme';
+import { ButtonLabel, Hairline, LineButton, SectionHead } from '../../ui/components';
+import { SettingsBlock, SettingsGroup, SettingsRow, SettingsSwitch } from '../settings/Page';
+import { CORNER, solid, Text, usePalette, SPACE } from '../../ui/theme';
 import { updateSettings, useSettings } from '../../data/settings';
 import { TextField } from '../editor/Form';
 import { GoogleSignInButton } from './GoogleSignInButton';
@@ -75,7 +75,15 @@ export function Sharing({ code, join }: { code?: InviteCode; join?: boolean }) {
   // A link's code is only in the way if the phone was already sharing when it arrived, not once it has joined.
   const [sharingBefore] = useState(() => !!s.household);
   const joining = join || !!code;
-  if (!s.user) return <SignIn code={code} joining={joining} />;
+  const { whoDidWhat } = useSettings();
+  if (!s.user)
+    return (
+      <SettingsGroup first>
+        <SettingsBlock>
+          <SignIn code={code} joining={joining} />
+        </SettingsBlock>
+      </SettingsGroup>
+    );
   const [title, sub] = !s.household
     ? [
         'Signed in',
@@ -89,92 +97,54 @@ export function Sharing({ code, join }: { code?: InviteCode; join?: boolean }) {
       ? ['Offline', `Last synced ${dateTime(s.syncedAt)}. Changes sync when the connection is back.`]
       : STATUS[s.status];
   return (
-    <View style={{ paddingTop: SPACE.inset }}>
-      <SectionHead title={title} sub={sub} />
-      {s.household ? (
-        <Household invite={invite} setInvite={setInvite} linkIgnored={!!code && sharingBefore} />
-      ) : (
-        <NoHousehold replacesLog={s.logFromAnotherHousehold} code={code} joining={joining} onStarted={setInvite} />
-      )}
-      {s.user && (
-        <View style={{ paddingTop: SPACE.inset }}>
-          <Hairline />
-          {s.household && (
-            <>
-              <SettingsRow
-                glyph="share"
-                title="Caregivers"
-                value="Links, no app needed"
-                onPress={() => router.push('/settings/caregivers')}
-              />
-              <SettingsRow
-                glyph="globe"
-                title="Assistants"
-                value="Claude and other AI"
-                onPress={() => router.push('/settings/assistants')}
-              />
-              <WhoDidWhatRow />
-              <SettingsRow glyph="back" title="Leave household" onPress={confirmLeave} action />
-              <SettingsRow
-                glyph="trash"
-                title="Stop sharing"
-                value="For everyone"
-                onPress={() => confirmDelete()}
-                action
-              />
-            </>
-          )}
-          <SettingsRow
-            glyph="close"
-            title="Sign out"
-            value={s.label ?? undefined}
-            onPress={() => attempt(signOut)}
-            action
-          />
-          <SettingsRow
-            glyph="trash"
-            title="Delete account"
-            onPress={() => confirmDeleteAccount(!!s.household)}
-            action
-            last
-          />
-        </View>
-      )}
-    </View>
-  );
-}
-
-/** Turns on Who did what in History's Range: night feeds and diaper changes by who logged them. Off by default. */
-function WhoDidWhatRow() {
-  const c = usePalette();
-  const { whoDidWhat } = useSettings();
-  return (
     <>
-      <View
-        style={{
-          flexDirection: 'row',
-          alignItems: 'center',
-          gap: SPACE.inset,
-          minHeight: 56,
-          paddingVertical: SPACE.near,
-        }}
-      >
-        <Icon name="history" role="lead" color={c.ink} />
-        <View style={{ flex: 1 }}>
-          <Text variant="body" weight={500}>
-            Who did what
-          </Text>
-          <Text variant="footnote" tone="secondary">
-            Night feeds and diapers, in History
-          </Text>
-        </View>
-        <Toggle
-          accessibilityLabel="Who did what in History"
-          value={whoDidWhat}
-          onValueChange={(on) => updateSettings({ whoDidWhat: on })}
+      <SettingsGroup first>
+        <SettingsBlock>
+          <SectionHead title={title} sub={sub} />
+          {s.household ? (
+            <Household invite={invite} setInvite={setInvite} linkIgnored={!!code && sharingBefore} />
+          ) : (
+            <NoHousehold replacesLog={s.logFromAnotherHousehold} code={code} joining={joining} onStarted={setInvite} />
+          )}
+        </SettingsBlock>
+      </SettingsGroup>
+      {s.household && (
+        <SettingsGroup>
+          <SettingsRow
+            glyph="share"
+            title="Caregivers"
+            value="Links, no app needed"
+            onPress={() => router.push('/settings/caregivers')}
+          />
+          <SettingsRow
+            glyph="globe"
+            title="Assistants"
+            value="Claude and other AI"
+            onPress={() => router.push('/settings/assistants')}
+          />
+          <SettingsSwitch
+            title="Who did what"
+            sub="Night feeds and diapers, in History"
+            label="Who did what in History"
+            value={whoDidWhat}
+            onChange={(on) => updateSettings({ whoDidWhat: on })}
+          />
+        </SettingsGroup>
+      )}
+      <SettingsGroup>
+        {s.household && <SettingsRow glyph="back" title="Leave household" onPress={confirmLeave} action />}
+        {s.household && (
+          <SettingsRow glyph="trash" title="Stop sharing" value="For everyone" onPress={() => confirmDelete()} action />
+        )}
+        <SettingsRow
+          glyph="close"
+          title="Sign out"
+          value={s.label ?? undefined}
+          onPress={() => attempt(signOut)}
+          action
         />
-      </View>
-      <Hairline inset={GLYPH_ROW_TEXT} />
+        <SettingsRow glyph="trash" title="Delete account" onPress={() => confirmDeleteAccount(!!s.household)} action />
+      </SettingsGroup>
     </>
   );
 }
@@ -194,7 +164,7 @@ function Step({ n, children }: { n: number; children: ReactNode }) {
 /** Signed out: why and how to share first, then signing in as its first step. */
 function SignIn({ code, joining }: { code?: InviteCode; joining: boolean }) {
   return (
-    <View style={{ paddingTop: SPACE.inset, gap: SPACE.group }}>
+    <View style={{ gap: SPACE.group }}>
       {code ? (
         <View style={{ marginBottom: -SPACE.inset }}>
           <SectionHead title="Join your partner" sub={`Sign in to join with code ${formatInviteCode(code)}.`} />

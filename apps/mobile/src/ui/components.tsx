@@ -715,7 +715,7 @@ const COMPACT_WIDTH = 196;
 
 /**
  * One row of choices, as a segmented control. Compact is one fixed width, so a column of them lines up at the end of
- * labelled rows (Settings › Display); each segment still answers a 44 pt touch. An option with a glyph shows the
+ * labelled rows; each segment still answers a 44 pt touch. An option with a glyph shows the
  * glyph (filled when chosen) and keeps its title for screen readers.
  */
 export function Segmented<T extends string | number>({

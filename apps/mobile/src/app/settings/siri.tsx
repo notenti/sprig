@@ -1,10 +1,7 @@
 // Settings › Siri (iPhone): what to say. The phrases are the App Shortcuts in plugins/app-intents/LiveActivityIntents.swift
 // (SprigShortcuts), written out with each choice filled in; keep the two in step. Parents of other trackers said they
 // couldn't find their app's voice commands, so the list is one tap from Settings.
-import { View } from 'react-native';
-import { SettingsPage } from '../../features/settings/Page';
-import { Section } from '../../ui/components';
-import { Text, SPACE } from '../../ui/theme';
+import { SettingsGroup, SettingsItem, SettingsPage } from '../../features/settings/Page';
 
 const GROUPS: { title: string; phrases: string[]; footer?: string }[] = [
   {
@@ -29,19 +26,17 @@ const GROUPS: { title: string; phrases: string[]; footer?: string }[] = [
 
 export default function SiriSettings() {
   return (
-    <SettingsPage title="Siri" intro="Say “Hey Siri”, then one of these. Siri logs for the baby shown here.">
-      {GROUPS.map((g) => (
-        <Section key={g.title} title={g.title} footer={g.footer}>
-          <View style={{ gap: SPACE.near }}>
-            {g.phrases.map((p) => (
-              <Text key={p} variant="body">
-                “{p}”
-              </Text>
-            ))}
-          </View>
-        </Section>
+    <SettingsPage title="Siri" intro="Say “Hey Siri”, then one of these. Siri logs for the baby shown here." grouped>
+      {GROUPS.map((g, i) => (
+        <SettingsGroup key={g.title} first={i === 0} label={g.title} footer={g.footer}>
+          {g.phrases.map((p) => (
+            <SettingsItem key={p} title={`“${p}”`} />
+          ))}
+        </SettingsGroup>
       ))}
-      <Section footer="They’re in the Shortcuts app too, to put on the Action button or a Home Screen.">{null}</Section>
+      <SettingsGroup footer="They’re in the Shortcuts app too, to put on the Action button or a Home Screen.">
+        {null}
+      </SettingsGroup>
     </SettingsPage>
   );
 }

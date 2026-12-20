@@ -5,7 +5,6 @@ import { router, useLocalSearchParams } from 'expo-router';
 import { useEffect, useState } from 'react';
 import { updateSettings, useSettings, WHATS_NEW } from '../../data/settings';
 import { useSharing } from '../../sync/session';
-import { Section } from '../../ui/components';
 import { Sharing } from '../../features/sharing/Sharing';
 import { SettingsPage } from '../../features/settings/Page';
 
@@ -28,10 +27,9 @@ export default function SharingSettings() {
       onBack={fromWelcome && welcomed ? toToday : undefined}
       title="Sharing"
       intro="Share with a partner, so you both see and add to the same baby, each on your own phone."
+      grouped
     >
-      <Section>
-        <Sharing code={code ? parseInviteCode(code) : undefined} join={!!join} />
-      </Section>
+      <Sharing code={code ? parseInviteCode(code) : undefined} join={!!join} />
     </SettingsPage>
   );
 }

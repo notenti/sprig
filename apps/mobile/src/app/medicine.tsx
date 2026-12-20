@@ -196,7 +196,7 @@ export default function MedicineSheet() {
       )}
 
       {offerReminder && (when === 'scheduled' || parseNumber(gap) !== null) && (
-        <Section footer="On this phone, for every medicine. It’s the same as Medicine in Reminders.">
+        <Section footer="On this phone, for every medicine. It’s the same as Medicine in Settings › Notifications.">
           <Row label="Remind me when it’s due" last>
             <MedicineReminderSwitch label="Remind me when a dose is due" />
           </Row>

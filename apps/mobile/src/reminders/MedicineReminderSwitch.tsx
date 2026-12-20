@@ -1,6 +1,6 @@
-// The medicine reminder's switch: one per phone, for every medicine (`reminders.medicine` in settings). It's on
-// Reminders, on the Medicines page and in a medicine's sheet, so a parent turns it on where they set the medicine up;
-// flipping any of them flips them all. Turning it on asks for notifications first, as Reminders does.
+// The medicine reminder's switch: one per phone, for every medicine (`reminders.medicine` in settings). It's in
+// Settings › Notifications, on the Medicines page and in a medicine's sheet, so a parent turns it on where they set the medicine up;
+// flipping any of them flips them all. Turning it on asks for notifications first, as Notifications does.
 import { updateSettings, useSettings } from '../data/settings';
 import { allowReminders } from './permission';
 import { Toggle } from '../ui/components';

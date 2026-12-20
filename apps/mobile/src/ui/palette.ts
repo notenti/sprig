@@ -74,7 +74,7 @@ export const dark: Palette = {
 };
 
 /**
- * For a dark room at night (Settings › Display › Appearance › Midnight, and 10 PM to 6 AM): a black
+ * For a dark room at night (Settings › Appearance › Midnight, and during the baby’s night): a black
  * background, so OLED pixels are off; warm text at about half the light of white, with much less blue
  * (white on black glares and halos, and short wavelengths matter most at night); every woodland color
  * dimmed and warmed but still itself, so each keeps its one meaning. The widgets and the Live

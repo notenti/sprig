@@ -1,5 +1,6 @@
 // When Sprig is in Midnight. The app (src/ui/theme.tsx), the Android widgets and the iPhone widget
 // (targets/widget/Theme.swift, Midnight.isOn) all follow this one rule.
+import { nightHours, type NightHours } from '../data/night';
 import type { Settings } from '../data/settings';
 
 const DAY = 24 * 60;
@@ -22,14 +23,15 @@ export function nextNightChange(d: Date, from: number, to: number): Date {
   return next;
 }
 
-/** Chosen in Settings › Display › Appearance, or in its hours (10 PM to 6 AM unless changed) unless
- * Appearance is Light or the schedule is off. */
+/** Chosen in Settings › Appearance, or during the baby's night (Settings › Baby's night, the household's hours)
+ * unless Appearance is Light or Midnight during the night is off. */
 export function isMidnight(
-  s: Pick<Settings, 'appearance' | 'midnightAtNight' | 'midnightFrom' | 'midnightTo'>,
+  s: Pick<Settings, 'appearance' | 'midnightAtNight'>,
   now: Date,
+  night: NightHours = nightHours(),
 ): boolean {
   return (
     s.appearance === 'midnight' ||
-    (s.midnightAtNight && s.appearance !== 'light' && isNightHour(now, s.midnightFrom, s.midnightTo))
+    (s.midnightAtNight && s.appearance !== 'light' && isNightHour(now, night.from, night.until))
   );
 }

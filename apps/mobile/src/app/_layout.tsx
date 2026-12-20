@@ -35,7 +35,7 @@ export default function RootLayout() {
   const scheme = useColorScheme();
   const reduceMotion = useReduceMotion();
 
-  // Settings › Display › Appearance: the whole app, its sheets and alerts follow it. Midnight is dark to the
+  // Settings › Appearance: the whole app, its sheets and alerts follow it. Midnight is dark to the
   // system, so its menus, alerts and keyboard never flash white. The widgets follow the phone.
   useEffect(() => {
     Appearance.setColorScheme(
@@ -104,10 +104,11 @@ export default function RootLayout() {
         <Stack.Screen name="settings/sharing" />
         <Stack.Screen name="settings/caregivers" />
         <Stack.Screen name="settings/assistants" />
-        <Stack.Screen name="settings/display" />
+        <Stack.Screen name="settings/appearance" />
+        <Stack.Screen name="settings/units" />
+        <Stack.Screen name="settings/notifications" />
         <Stack.Screen name="settings/details" />
-        <Stack.Screen name="settings/export" />
-        <Stack.Screen name="settings/restore" />
+        <Stack.Screen name="settings/data" />
         <Stack.Screen name="settings/import" />
         <Stack.Screen name="settings/bring" />
         <Stack.Screen name="settings/about" />

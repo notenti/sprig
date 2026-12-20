@@ -3,7 +3,7 @@
 // results; tapping a result logs it now and turns the row back. The time, amounts and poop color are in the entry,
 // one tap away on the heading's Edit.
 //
-// A parent who turned on details (Settings › Details when logging) gets one more step after a diaper's Pee, Poop
+// A parent who turned on details (Settings › Diaper details) gets one more step after a diaper's Pee, Poop
 // or Both: the diaper is already logged, and a lane for each detail comes in (the amounts, then the poop colors, all
 // on one screen). Each pick fills in the entry. Picking everything, Done, or a few seconds with no pick (a ring in Done
 // unwinds to show them going) sends the row back; Undo takes the diaper back out.

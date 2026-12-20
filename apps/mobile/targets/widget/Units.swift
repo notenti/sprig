@@ -29,7 +29,7 @@ enum Units {
         }
     }
 
-    /// Temperature's own choice (Settings › Display › Units): "c", "f", or Automatic, which goes with the units.
+    /// Temperature: the app now always writes Automatic, which goes with the units ("c" and "f" are older choices).
     static var usesCelsius: Bool {
         switch SprigSettings.defaults.string(forKey: "temperatureUnit") {
         case "c": true
@@ -38,7 +38,7 @@ enum Units {
         }
     }
 
-    /// Volume's own choice (Settings › Display › Units): "ml", "oz", or Automatic, which goes with the units.
+    /// Volume's own choice (Settings › Units and time › Bottles): "ml", "oz", or Automatic, which goes with the units.
     static var usesMillilitres: Bool {
         switch SprigSettings.defaults.string(forKey: "volumeUnit") {
         case "ml": true

@@ -15,6 +15,7 @@ import type { EventKind, PoopColor, Side } from '../data/schema';
 import { glyphParts, strokeFor, type Glyph } from './glyphs';
 import { getSettings, subscribeSettings } from '../data/settings';
 import { isMidnight, nextNightChange } from './midnight';
+import { nightHours, subscribeNightHours } from '../data/night';
 import { dark, light, midnight, solid as solidOf, type Palette } from './palette';
 import { SPACE } from './space';
 
@@ -32,10 +33,8 @@ function checkNight() {
   const s = getSettings();
   const next = isMidnight(s, now);
   clearTimeout(nightTimer);
-  nightTimer = setTimeout(
-    checkNight,
-    nextNightChange(now, s.midnightFrom, s.midnightTo).getTime() - now.getTime() + 1000,
-  );
+  const night = nightHours();
+  nightTimer = setTimeout(checkNight, nextNightChange(now, night.from, night.until).getTime() - now.getTime() + 1000);
   if (next === midnightNow) return;
   midnightNow = next;
   nightListeners.forEach((l) => l());
@@ -48,7 +47,8 @@ export function subscribeNight(listener: () => void) {
     checkNight();
     const app = AppState.addEventListener('change', (st) => st === 'active' && checkNight());
     const settings = subscribeSettings(checkNight);
-    nightStops = [() => app.remove(), () => void settings()];
+    const hours = subscribeNightHours(checkNight);
+    nightStops = [() => app.remove(), () => void settings(), hours];
   }
   return () => {
     nightListeners.delete(listener);
@@ -59,8 +59,8 @@ export function subscribeNight(listener: () => void) {
   };
 }
 
-/** Whether the app is in Midnight: chosen in Settings › Display › Appearance, or in its hours unless
- * Appearance is Light (or the schedule is off). */
+/** Whether the app is in Midnight: chosen in Settings › Appearance, or during the baby's night unless Appearance is
+ * Light (or Midnight during the night is off). */
 export function useMidnight(): boolean {
   const now = useSyncExternalStore(subscribeNight, () => midnightNow);
   return useContext(AlwaysMidnight) || now;
@@ -73,9 +73,25 @@ export function MidnightScope({ children }: { children: ReactNode }) {
   return <AlwaysMidnight.Provider value>{children}</AlwaysMidnight.Provider>;
 }
 
+const Raised = createContext(false);
+
+/** The palette one step up, for what sits on a raised panel in dark and Midnight (a settings page's panels are the
+ *  wash): wash fills (buttons, chips) and hairlines (a switch's track) step up too, so they still show on it. Light's
+ *  panels are paper, so nothing changes there. */
+const raisedOf = new Map<Palette, Palette>(
+  [dark, midnight].map((p) => [p, { ...p, wash: p.hairline, hairline: p.tertiary }]),
+);
+
+/** Draws what's inside as on a raised panel (`raisedOf`). */
+export function RaisedScope({ children }: { children: ReactNode }) {
+  return <Raised.Provider value>{children}</Raised.Provider>;
+}
+
 export function usePalette(): Palette {
   const scheme = useColorScheme();
-  return useMidnight() ? midnight : scheme === 'dark' ? dark : light;
+  const raised = useContext(Raised);
+  const base = useMidnight() ? midnight : scheme === 'dark' ? dark : light;
+  return raised ? (raisedOf.get(base) ?? base) : base;
 }
 
 export { solid } from './palette';
@@ -269,7 +285,7 @@ export function Icon({
   const size = fixed ?? fitted;
   const tint = color ?? c.ink;
   // Dark thins the line a little against the glare of light ink; Midnight's dimmer ink keeps it whole.
-  const width = strokeFor(size, c === dark);
+  const width = strokeFor(size, c.paper === dark.paper);
   return (
     <Svg width={size} height={size} viewBox="0 0 24 24" accessible={false}>
       {glyphParts(name, size).map((p, i) => {

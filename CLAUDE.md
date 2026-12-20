@@ -129,7 +129,8 @@ npm workspaces:
 - Space comes from `SPACE` (`src/ui/space.ts`): multiples of 4, picked by how closely two things belong together
   and closer inside a group than around it (ui skill §4); `npm test` fails on a bare number in a padding, margin
   or gap.
-- Hairlines between sections, not cards. Sprig's own glyphs (`Icon`, drawn from
+- Hairlines between sections, not cards (settings pages are the one exception: their rows sit on soft panels,
+  `SettingsGroup`). Sprig's own glyphs (`Icon`, drawn from
   `src/ui/glyphs.ts`), not emoji or system icons, in the UI. Allo for all text. After changing a
   glyph run `node apps/mobile/scripts/glyphs.mts`: it writes the iPhone widget's asset catalog (Control Center's
   controls get the glyphs as custom SF Symbols there too, and Android's feed notification its icon),

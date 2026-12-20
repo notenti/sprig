@@ -1,14 +1,11 @@
 // Times and lengths as Sprig writes them.
-import { getCalendars, getLocales } from 'expo-localization';
-import { getSettings } from './settings';
+import { getCalendars } from 'expo-localization';
 
 /**
- * 24-hour times? An explicit choice wins; Automatic follows the phone's own 24-hour switch, which the JS locale
- * alone doesn't carry (an en-US phone with 24-hour time on still formats 12-hour).
+ * 24-hour times? The phone's own 24-hour switch, which the JS locale alone doesn't carry (an en-US phone with 24-hour
+ * time on still formats 12-hour).
  */
 export function uses24Hour(): boolean {
-  const format = getSettings().timeFormat;
-  if (format !== 'automatic') return format === '24h';
   return getCalendars()[0]?.uses24hourClock ?? false;
 }
 
@@ -99,17 +96,6 @@ export function since(at: number | null | undefined, now = Date.now()) {
 
 /** A since figure that reads before "since feed" (Today's strip, the widgets): "0m" for the first minute, not "just now". */
 export const sinceFigure = (at: number, now = Date.now()) => (now - at < 60_000 ? '0m' : since(at, now));
-
-/**
- * For the iPhone's own time picker, which takes no 12/24-hour flag: the phone's locale with the hour cycle chosen,
- * or undefined (the phone's own) on Automatic.
- */
-export function clockLocale(): string | undefined {
-  const format = getSettings().timeFormat;
-  if (format === 'automatic') return undefined;
-  const tag = (getLocales()[0]?.languageTag ?? 'en-US').replace(/-/g, '_');
-  return `${tag}@hours=${format === '24h' ? 'h23' : 'h12'}`;
-}
 
 /** "2:15 PM" or "14:15", in the phone's locale. */
 export const time = (at: number) => new Date(at).toLocaleTimeString([], clockOptions());
