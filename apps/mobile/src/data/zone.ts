@@ -27,7 +27,7 @@ export function hereZone(): string | null {
   }
 }
 
-/** The family's home zone (Settings › Display): where entries saved without a zone were logged. */
+/** The family's home zone (Settings › Units and time): where entries saved without a zone were logged. */
 export const homeZone = (): string | null => getSettings().homeZone ?? hereZone();
 
 /** The zone an entry was logged in: its own, or home for one saved before zones were kept. */

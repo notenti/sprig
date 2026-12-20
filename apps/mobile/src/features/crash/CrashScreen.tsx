@@ -1,6 +1,6 @@
 // What shows when something in the app throws while drawing, instead of a blank screen: the root layout's
 // ErrorBoundary (expo-router). It says plainly that what was logged is still on the phone, and offers three ways on:
-// Try again (from Today), keep a copy of everything (the Sprig file, as Settings › Export makes it) and email us what happened.
+// Try again (from Today), keep a copy of everything (the Sprig file, as Settings › Your data makes it) and email us what happened.
 //
 // It draws with as little of the app as it can, because the app is what just broke: the palette, Text and LineButton,
 // and nothing that reads the log until a button asks for it.

@@ -78,3 +78,32 @@ public struct PumpingActivityAttributes: ActivityAttributes, Sendable, Equatable
         self.entryId = entryId
     }
 }
+
+/// The Lock Screen's other timers: a sleep, tummy time or a timed bottle counting up from its start, or between feeds
+/// the opt-in Next feed card counting up from the last feed. One at a time; the app starts and ends it
+/// (LiveActivities.syncTimer). Everything is fixed for the activity's life, so a change is a new activity. The widget
+/// extension's copy (targets/widget/NursingActivity.swift) must stay the same.
+public struct TimerActivityAttributes: ActivityAttributes, Sendable, Equatable {
+    public struct ContentState: Codable, Hashable, Sendable {
+        public init() {}
+    }
+
+    /// "sleep", "tummyTime", "bottle" or "nextFeed".
+    public var kind: String
+    /// When it started; for the Next feed card, when the last feed started.
+    public var startedAt: Date
+    /// The entry's id, for a bottle's Done link (sprig://event?id=…).
+    public var entryId: String?
+    /// A bottle's good-until time, or when the next feed is due.
+    public var until: Date?
+    /// The Next feed card's side to start, when the baby nurses.
+    public var side: NursingSide?
+
+    public init(kind: String, startedAt: Date, entryId: String?, until: Date?, side: NursingSide?) {
+        self.kind = kind
+        self.startedAt = startedAt
+        self.entryId = entryId
+        self.until = until
+        self.side = side
+    }
+}

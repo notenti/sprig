@@ -13,6 +13,8 @@ type Native = {
   endBackgroundTask?(id: number): void;
   /** Missing from builds before the pumping Live Activity. */
   syncPumping?(entryId: string | null, startedAt: number | null): Promise<void>;
+  /** Missing from builds before the Lock Screen's other timers. */
+  syncTimer?(json: string | null): Promise<void>;
   /** Missing from builds before the Apple Watch app. */
   sendToWatch?(): void;
 };
@@ -27,6 +29,20 @@ export function syncLiveActivity(state: string | null, startedAt: number | null)
 /** The running pumping session's entry id and start (Swift seconds since 2001); null ends its activity. */
 export function syncPumpingActivity(entryId: string | null, startedAt: number | null) {
   native?.syncPumping?.(entryId, startedAt).catch(() => undefined);
+}
+
+/** The Lock Screen's other timer (a sleep, tummy time, timed bottle or the Next feed card); null ends it. */
+export type TimerActivity = {
+  kind: 'sleep' | 'tummyTime' | 'bottle' | 'nextFeed';
+  /** Swift seconds since 2001, as are `until`'s. */
+  startedAt: number;
+  entryId: string | null;
+  until: number | null;
+  side: 'left' | 'right' | null;
+};
+
+export function syncTimerActivity(timer: TimerActivity | null) {
+  native?.syncTimer?.(timer ? JSON.stringify(timer) : null).catch(() => undefined);
 }
 
 export function onLiveActivityTap(listener: () => void) {

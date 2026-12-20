@@ -21,7 +21,7 @@ import {
   workingWords,
   type DayPart,
 } from '../../data/greeting';
-import { useSettings } from '../../data/settings';
+import { useNightHours } from '../../data/night';
 import { Swap } from '../../ui/components';
 import { SPRINGS } from '../../ui/physics';
 import { Text, usePalette, useGlyphSize, useReduceMotion, SPACE } from '../../ui/theme';
@@ -31,13 +31,13 @@ import { Sky } from './Sky';
 const WORD_MS = 900;
 const GREETING_MS = 4000;
 /** The title's line: as tall as the buttons beside it, so it sits on their middle. */
-export const TITLE_LINE = 44;
+const TITLE_LINE = 44;
 
 type Show = { faces: string[]; at: number[]; key: number; moment: string };
 
 /** Today's part of the day and its line, kept current as the app comes back and Today comes into view. */
 export function useGreeting() {
-  const settings = useSettings();
+  const night = useNightHours();
   const { current: baby, together } = useBabies();
   const [now, setNow] = useState(() => new Date());
   const [focused, setFocused] = useState(true);
@@ -63,10 +63,10 @@ export function useGreeting() {
     ? names.join(names.length > 2 ? ', ' : ' and ').replace(/, ([^,]*)$/, ' and $1')
     : null;
   const debug = debugGreeting();
-  const part = debug.part ?? dayPart(now, settings.midnightFrom, settings.midnightTo);
+  const part = debug.part ?? dayPart(now, night.from, night.until);
   const moment = momentKey(now, part) + (debug.n ? `#${debug.n}` : '');
   const day = dayLine(baby.birth, now, name, names.length > 1);
-  return { now, part, moment, name, day, focused, on: settings.greeting };
+  return { now, part, moment, name, day, focused };
 }
 
 export function GreetingTitle({

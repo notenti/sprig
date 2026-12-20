@@ -91,8 +91,16 @@ before the next hairline (§4).
   that's right there. Nothing logged yet is said by an empty space, not a status line.
 - Rounded containers are for things you tap or for one figure (tiles, badges). A list of rows is
   never boxed: rows are separated by hairlines.
-- Settings-like pages use `src/features/settings/Page.tsx`; sheets use
-  `src/features/editor/Form.tsx` (header plus scroll view, nothing around them).
+- Sheets use `src/features/editor/Form.tsx` (header plus scroll view, nothing around them).
+- **Settings pages are the one place rows are boxed.** `SettingsPage grouped` puts them on a quieter ground (wash in
+  light, the page's black in dark and Midnight) and `SettingsGroup` gathers a few rows on a soft panel (`PANEL`
+  corners, a thin seam of ground between rows, `SPACE.apart` between panels). No headings on Settings itself: the
+  panels group by space. A page with more than one kind of thing may label a panel (small, grey, above it). Rows:
+  `SettingsRow` opens a page and shows what it's set to on the right; `SettingsChoice` is a pick from a few (the title,
+  the choice under it, a tap opens the system menu at the row), never a segmented control; `SettingsSwitch` a switch
+  with an optional line saying what it does. What's on a panel in dark draws one step up (`RaisedScope`: wash and
+  hairline fills step up), so a button or switch still shows on it. Settings opens with the baby's card (face, name,
+  age, shared), like an account.
 
 ## 4. Space: closer means it belongs together
 

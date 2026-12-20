@@ -52,6 +52,18 @@ public enum LiveActivities {
         _ = try? Activity.request(attributes: session, content: ActivityContent(state: .init(), staleDate: nil))
     }
 
+    /// The Lock Screen's other timer to match the log (`TimerActivityAttributes`): nil ends it. Like pumping's, it
+    /// never updates; anything different is a new activity.
+    static func syncTimer(_ timer: TimerActivityAttributes?) async {
+        let activities = Activity<TimerActivityAttributes>.activities
+        if let timer, activities.contains(where: { $0.attributes == timer }) { return }
+        for activity in activities {
+            await activity.end(nil, dismissalPolicy: .immediate)
+        }
+        guard let timer, ActivityAuthorizationInfo().areActivitiesEnabled else { return }
+        _ = try? Activity.request(attributes: timer, content: ActivityContent(state: .init(), staleDate: nil))
+    }
+
     private static func request(_ state: NursingActivityAttributes.ContentState, startedAt: Date) {
         guard ActivityAuthorizationInfo().areActivitiesEnabled else { return }
         // Fails when the app isn't allowed to start one now (in the background); the next sync tries again.
@@ -154,6 +166,16 @@ public enum LiveActivities {
     /// The baby fell asleep (true) or woke up (false), now: the app starts or stops the sleep timer.
     public static func sleep(_ asleep: Bool) async {
         await handOff(queue(asleep ? "sleepStart" : "sleepStop", [:], at: .now))
+    }
+
+    /// The Lock Screen timer's button: ends the running sleep ("sleep") or tummy time ("tummyTime") now.
+    public static func stopTimer(_ kind: String) async {
+        let type = kind == "sleep" ? "sleepStop" : "tummyStop"
+        let id = queue(type, [:], at: .now)
+        for activity in Activity<TimerActivityAttributes>.activities where activity.attributes.kind == kind {
+            await activity.end(nil, dismissalPolicy: .immediate)
+        }
+        await handOff(id)
     }
 
     /// The side up next, from the widget snapshot the app last wrote.

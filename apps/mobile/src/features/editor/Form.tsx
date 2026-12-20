@@ -15,7 +15,7 @@ import {
   type ReactNode,
   type Ref,
 } from 'react';
-import { clockLocale, clockOptions, typedTime, uses24Hour } from '../../data/format';
+import { clockOptions, typedTime, uses24Hour } from '../../data/format';
 import { Platform, ScrollView, TextInput, View, type SwitchProps, type TextInputProps } from 'react-native';
 import { Press } from '../../ui/press';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -321,11 +321,10 @@ function ClockField({
           <Unfold open={open !== null}>
             {wheel === 'time' && <TypeTime value={value} min={min} max={max} onChange={onChange} />}
             <NativeDateTimePicker
-              key={`${wheel}-${clockLocale() ?? 'phone'}`}
+              key={wheel}
               value={d}
               mode={wheel}
               display="spinner"
-              locale={clockLocale()}
               themeVariant={c === light ? 'light' : 'dark'}
               textColor={c.ink}
               minimumDate={min !== undefined ? new Date(min) : undefined}
@@ -342,12 +341,9 @@ function ClockField({
   if (Platform.OS === 'ios') {
     const picker = (
       <NativeDateTimePicker
-        // A new picker when the 12/24-hour choice changes: one that loses its locale keeps the old one.
-        key={clockLocale() ?? 'phone'}
         value={new Date(value)}
         mode={timeOnly ? 'time' : dateOnly ? 'date' : 'datetime'}
         display="compact"
-        locale={clockLocale()}
         accentColor={c.ink}
         minimumDate={min !== undefined ? new Date(min) : undefined}
         maximumDate={new Date(max)}

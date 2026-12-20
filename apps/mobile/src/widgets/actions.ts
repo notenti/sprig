@@ -16,6 +16,9 @@ export const START_LEFT = 'START_LEFT';
 export const START_RIGHT = 'START_RIGHT';
 export const PAUSE = 'PAUSE';
 export const FINISH = 'FINISH';
+/** The Lock Screen's other timers (Android's ongoing notification): end the running sleep or tummy time. */
+export const WOKE_UP = 'WOKE_UP';
+export const STOP_TUMMY = 'STOP_TUMMY';
 
 export const startAction = (side: 'left' | 'right') => (side === 'left' ? START_LEFT : START_RIGHT);
 
@@ -35,6 +38,8 @@ const ACTIONS: Record<string, () => void> = {
     if (running) Tracker.tap(running.side);
   },
   [FINISH]: () => Tracker.finish(),
+  [WOKE_UP]: () => Tracker.stopSleep(),
+  [STOP_TUMMY]: () => Tracker.stopTummyTime(),
 };
 
 /** Runs a button's action. False for an id it doesn't know. */

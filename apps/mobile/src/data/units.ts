@@ -2,10 +2,13 @@
 import { getLocales } from 'expo-localization';
 import { getSettings } from './settings';
 
+/** What Automatic comes to: the phone's region. */
+export const phoneUsesMetric = (): boolean => getLocales()[0]?.measurementSystem !== 'us';
+
 export function usesMetric(): boolean {
   const system = getSettings().unitSystem;
   if (system !== 'automatic') return system === 'metric';
-  return getLocales()[0]?.measurementSystem !== 'us';
+  return phoneUsesMetric();
 }
 
 /** Volume (bottles, pumping) has its own choice too, for a hospital's mL beside a home scale's pounds. */
@@ -15,12 +18,8 @@ export function usesMillilitres(): boolean {
   return usesMetric();
 }
 
-/** Temperature has its own choice; Automatic goes with the units above. */
-export function usesCelsius(): boolean {
-  const unit = getSettings().temperatureUnit;
-  if (unit !== 'automatic') return unit === 'c';
-  return usesMetric();
-}
+/** Temperature goes with the units above. */
+export const usesCelsius = (): boolean => usesMetric();
 
 export const ML_PER_OUNCE = 29.5735;
 export const ml = (oz: number) => oz * ML_PER_OUNCE;

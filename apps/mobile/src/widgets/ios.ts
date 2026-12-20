@@ -3,7 +3,9 @@
 import { ExtensionStorage } from '@bacons/apple-targets';
 import Constants from 'expo-constants';
 import { Platform } from 'react-native';
-import { sendToWatch, syncLiveActivity, syncPumpingActivity } from '../../modules/live-activity';
+import { sendToWatch, syncLiveActivity, syncPumpingActivity, syncTimerActivity } from '../../modules/live-activity';
+import { lockTimer } from '../notifications/timers';
+import { nightHours } from '../data/night';
 import type { Settings } from '../data/settings';
 import type { WidgetState } from './snapshot';
 
@@ -53,23 +55,40 @@ export function writeIOSSnapshot(s: WidgetState, settings: Settings) {
       : undefined,
   };
   storage.set('widgetSnapshot', JSON.stringify(json));
-  // The Live Activity shows the same running feed (NursingActivityAttributes.ContentState).
+  // The Live Activity shows the same running feed (NursingActivityAttributes.ContentState), unless Settings ›
+  // Notifications › Running timers is off.
+  const live = settings.reminders.liveTimers.on;
   syncLiveActivity(
-    json.nursing ? JSON.stringify(json.nursing) : null,
-    s.nursingStart === null ? null : swift(s.nursingStart),
+    live && json.nursing ? JSON.stringify(json.nursing) : null,
+    !live || s.nursingStart === null ? null : swift(s.nursingStart),
   );
   // And a running pumping session has its own (PumpingActivityAttributes).
-  syncPumpingActivity(s.pumping ? s.pumping.id : null, s.pumping ? swift(s.pumping.at) : null);
+  const pump = live ? s.pumping : null;
+  syncPumpingActivity(pump ? pump.id : null, pump ? swift(pump.at) : null);
+  // And a bottle, sleep or tummy time, or the Next feed card (TimerActivityAttributes).
+  const t = lockTimer(s, settings.reminders);
+  syncTimerActivity(
+    t && {
+      kind: t.kind,
+      startedAt: swift(t.at),
+      entryId: t.entryId,
+      until: t.until === null ? null : swift(t.until),
+      side: t.side,
+    },
+  );
   // The widget's Settings reads this key with the same raw values.
   storage.set('unitSystem', settings.unitSystem);
-  storage.set('temperatureUnit', settings.temperatureUnit);
+  // Temperature goes with the units and times with the phone's clock: no choice of their own any more.
+  storage.set('temperatureUnit', 'automatic');
   storage.set('volumeUnit', settings.volumeUnit);
-  storage.set('timeFormat', settings.timeFormat);
-  // And Midnight's two settings (Theme.swift, Midnight.isOn), so the widget switches at its start and end by itself.
+  storage.set('timeFormat', 'automatic');
+  // And Midnight's settings (Theme.swift, Midnight.isOn), so the widget switches at its start and end by itself: its
+  // hours are the baby's night.
   storage.set('appearance', settings.appearance);
   storage.set('midnightAtNight', settings.midnightAtNight ? 1 : 0);
-  storage.set('midnightFrom', settings.midnightFrom);
-  storage.set('midnightTo', settings.midnightTo);
+  const night = nightHours();
+  storage.set('midnightFrom', night.from);
+  storage.set('midnightTo', night.until);
   ExtensionStorage.reloadWidget();
   // The Apple Watch app (targets/watch) gets the same snapshot from the phone (modules/live-activity WatchLink.swift).
   sendToWatch();

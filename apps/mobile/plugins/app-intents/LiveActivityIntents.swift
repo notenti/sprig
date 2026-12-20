@@ -189,3 +189,16 @@ struct SprigShortcuts: AppShortcutsProvider {
         )
     }
 }
+
+/// The Lock Screen timer's button: Woke up on a sleep, Done on tummy time. The widget has a copy (WidgetSupport.swift).
+struct StopTimerIntent: LiveActivityIntent {
+    static let title: LocalizedStringResource = "Stop Timer"
+    static let isDiscoverable = false
+    @Parameter(title: "Kind") var kind: String
+    init() {}
+    init(kind: String) { self.kind = kind }
+    func perform() async throws -> some IntentResult {
+        await LiveActivities.stopTimer(kind)
+        return .result()
+    }
+}

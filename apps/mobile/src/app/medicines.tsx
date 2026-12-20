@@ -1,5 +1,5 @@
 // Medicines, from the menu: the household's medicines for the shown baby, the ones in use and the finished ones, to add,
-// change or finish, and this phone's medicine reminder (the same switch as Reminders' Medicine). Giving one is in the + sheet's Medicine and Today's To do.
+// change or finish, and this phone's medicine reminder (the same switch as Medicine in Settings › Notifications). Giving one is in the + sheet's Medicine and Today's To do.
 import { router } from 'expo-router';
 import { View } from 'react-native';
 import { Press } from '../ui/press';

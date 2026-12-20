@@ -9,8 +9,8 @@ import { isNightHour } from '../ui/midnight';
 export type DayPart = 'morning' | 'afternoon' | 'evening' | 'night';
 
 /**
- * The part of the day at `now`. Night is Midnight's hours (10 PM to 6 AM unless changed), whether or not the screen
- * dims for them, so "Good morning" waits for the parent's morning; then morning until noon, afternoon until 5 PM,
+ * The part of the day at `now`. Night is the baby's night (7 PM to 6 AM unless changed), whether or not the screen
+ * dims for it, so "Good morning" waits for the parent's morning; then morning until noon, afternoon until 5 PM,
  * and evening until the night starts.
  */
 export function dayPart(now: Date, nightFrom: number, nightTo: number): DayPart {

@@ -80,6 +80,11 @@ enum PendingActions {
     }
 
     /// Opens the app (the intent's openAppWhenRun), which asks before starting off-turn.
+    /// Ends the running sleep ("sleep") or tummy time ("tummyTime").
+    static func stopTimer(_ kind: String, at now: Date = .now) {
+        queue(kind == "sleep" ? "sleepStop" : "tummyStop", at: now)
+    }
+
     static func startOtherSide(_ side: Side, at now: Date = .now) {
         queue("otherSide", side: side, at: now)
     }

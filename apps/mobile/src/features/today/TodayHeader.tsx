@@ -18,11 +18,11 @@ import Reanimated, {
 import { SPRINGS } from '../../ui/physics';
 import { BabySwitcher } from '../babies/BabySwitcher';
 import { BabyFace, type BabyFaceHandle } from '../babies/BabyFace';
-import { Icon, Text, usePalette, SPACE } from '../../ui/theme';
+import { Icon, usePalette, SPACE } from '../../ui/theme';
 import { useBabies } from '../../data/babies';
 import { useZoneNote } from '../../data/zone';
 import { ZoneLine } from './ZoneNote';
-import { DayLine, GreetingTitle, TITLE_LINE, useGreeting } from './Greeting';
+import { DayLine, GreetingTitle, useGreeting } from './Greeting';
 
 /** The menu button: the baby's face, with a small menu badge on it so it still reads as the way to the menu. */
 function MenuFace({ onPress, asleep }: { onPress: () => void; asleep: boolean }) {
@@ -117,19 +117,13 @@ export function TodayHeader({
             accessibilityRole="header"
             accessibilityLabel="Today"
           >
-            {g.on ? (
-              <GreetingTitle
-                part={g.part}
-                moment={g.moment}
-                name={g.name}
-                birthday={!!g.day?.birthday}
-                focused={g.focused}
-              />
-            ) : (
-              <Text variant="title" weight={700} numberOfLines={1} style={{ lineHeight: TITLE_LINE }}>
-                Today
-              </Text>
-            )}
+            <GreetingTitle
+              part={g.part}
+              moment={g.moment}
+              name={g.name}
+              birthday={!!g.day?.birthday}
+              focused={g.focused}
+            />
           </Reanimated.View>
           <Reanimated.View style={[{ overflow: 'hidden' }, switcher]}>
             <View

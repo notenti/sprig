@@ -15,27 +15,46 @@ export type CustomReminder = { id: string; at: number; title: string };
  *   `lead`, a heads-up that many minutes before as well
  * - medicine: when the next dose of a medicine is allowed, from its minimum gap (`medicineGaps`)
  * - windDown: before the next nap (from the baby's own wake windows) and the plan's bedtime
+ * - oneOff: the household's one-off reminders (Reminders, in the menu) going off on this phone. On unless turned off.
+ * - pump: time to pump, `minutes` after the last session started
+ * - leftRunning: a timer that looks forgotten (a feed running an hour or paused a quarter of one, a nap far past
+ *   usual). On unless turned off.
+ * - courseEnd: the morning of a medicine course's last day
+ * - freezer: the day before a freezer bag is past its best
+ * - partner: a partner's feeds, medicine and wakes, as they arrive (src/sync/wake.ts), for the kinds in `kinds`
+ * - liveTimers: what's running on the Lock Screen (iPhone's Live Activity, Android's ongoing notification). On
+ *   unless turned off.
+ * - nextFeed: between feeds, the Lock Screen card with the time since the last feed and when the next is due
  */
+/** What a partner's logging can notify about: a feed (nursing or bottle) started, a dose given, the baby asleep or awake, a diaper. */
+export type PartnerKind = 'feed' | 'medicine' | 'sleep' | 'diaper';
+export const PARTNER_KINDS: readonly PartnerKind[] = ['feed', 'sleep', 'medicine', 'diaper'];
+
 export type Reminders = {
   feed: { on: boolean; minutes: number; lead: number; nightMinutes: number | null };
   medicine: { on: boolean };
   windDown: { on: boolean; minutes: number };
+  oneOff: { on: boolean };
+  pump: { on: boolean; minutes: number };
+  leftRunning: { on: boolean };
+  courseEnd: { on: boolean };
+  freezer: { on: boolean };
+  partner: { on: boolean; kinds: PartnerKind[] };
+  liveTimers: { on: boolean };
+  nextFeed: { on: boolean };
   custom: CustomReminder[];
 };
 
 export type UnitSystem = 'automatic' | 'metric' | 'us';
-/** Temperature on its own: 'automatic' follows the units above. */
-export type TemperatureUnit = 'automatic' | 'c' | 'f';
-/** Bottles, pumping and nursing amounts: mL, oz, or Automatic, which goes with the measurements. */
+/** Bottles, pumping and nursing amounts: mL, oz, or Automatic, which goes with the measurements. Temperature always
+ *  goes with the measurements, and times with the phone's own 12- or 24-hour switch. */
 export type VolumeUnit = 'automatic' | 'ml' | 'oz';
-/** 12- or 24-hour times: 'automatic' follows the phone's own clock setting. */
-export type TimeFormat = 'automatic' | '12h' | '24h';
 
 /** Light, dark or midnight (dark, dimmed for a dark room): 'system' follows the phone. */
 export type Appearance = 'system' | 'light' | 'dark' | 'midnight';
 
 /**
- * What Today's Diaper row asks after Pee or Poop, on this phone (Settings › Details when logging). All off: one tap
+ * What Today's Diaper row asks after Pee or Poop, on this phone (Settings › Diaper details). All off: one tap
  * logs it, as before. On, the row offers the detail for a few seconds after logging; the entry is saved either way.
  */
 export type AskDetails = {
@@ -54,15 +73,10 @@ export const FEEDINGS: readonly Feeding[] = ['nursing', 'bottles', 'both'];
 
 export type Settings = {
   unitSystem: UnitSystem;
-  temperatureUnit: TemperatureUnit;
   volumeUnit: VolumeUnit;
-  timeFormat: TimeFormat;
   appearance: Appearance;
-  /** Midnight in its hours (below), unless Appearance is Light. */
+  /** Midnight during the baby's night (data/night.ts, the household's hours), unless Appearance is Light. */
   midnightAtNight: boolean;
-  /** When those hours start and end, in minutes after midnight: 10 PM and 6 AM unless changed. */
-  midnightFrom: number;
-  midnightTo: number;
   rhythmOnDay: boolean;
   /** The range the Log last showed, to open on again. */
   logRange: RangeChoice;
@@ -89,8 +103,6 @@ export type Settings = {
   whatsNew: number;
   /** History's Range shows night feeds and diaper changes by who logged them (data/who.ts). Off unless turned on. */
   whoDidWhat: boolean;
-  /** Today's title says hello at each new part of the day, with its sky (features/today/Greeting.tsx). On unless turned off. */
-  greeting: boolean;
   /** One-time tips (data/tips.ts): due once something was done the long way, shown until it's been seen. */
   tips: Record<string, 'due' | 'done'>;
   /**
@@ -105,13 +117,9 @@ export type Settings = {
 
 const DEFAULTS: Settings = {
   unitSystem: 'automatic',
-  temperatureUnit: 'automatic',
   volumeUnit: 'automatic',
-  timeFormat: 'automatic',
   appearance: 'system',
   midnightAtNight: true,
-  midnightFrom: 22 * 60,
-  midnightTo: 6 * 60,
   rhythmOnDay: false,
   logRange: { last: 7 },
   babyId: null,
@@ -120,6 +128,14 @@ const DEFAULTS: Settings = {
     feed: { on: false, minutes: 180, lead: 0, nightMinutes: null },
     medicine: { on: false },
     windDown: { on: false, minutes: 15 },
+    oneOff: { on: true },
+    pump: { on: false, minutes: 180 },
+    leftRunning: { on: true },
+    courseEnd: { on: false },
+    freezer: { on: false },
+    partner: { on: false, kinds: ['feed', 'medicine'] },
+    liveTimers: { on: true },
+    nextFeed: { on: false },
     custom: [],
   },
   medicineGaps: {},
@@ -132,7 +148,6 @@ const DEFAULTS: Settings = {
   welcomeDraft: null,
   whatsNew: 0,
   whoDidWhat: false,
-  greeting: true,
   tips: {},
   homeZone: null,
   zoneSeen: null,
@@ -161,6 +176,9 @@ try {
   const raw = Storage.getItemSync(KEY);
   if (raw) {
     const saved = JSON.parse(raw) as Partial<Settings>;
+    // Settings that are gone (their choice now follows another): not carried along.
+    for (const gone of ['temperatureUnit', 'timeFormat', 'midnightFrom', 'midnightTo', 'greeting'])
+      delete (saved as Record<string, unknown>)[gone];
     current = {
       ...DEFAULTS,
       ...saved,

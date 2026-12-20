@@ -170,15 +170,13 @@ export default function SleepPlanScreen() {
           </Text>
         )}
 
-        <Section title="Reminders" />
+        <Section title="Notifications" />
         <LinkRow
           title={
-            reminders.windDown.on
-              ? `Wind-down reminder on, ${duration(reminders.windDown.minutes * 60)} before`
-              : 'Wind-down reminder'
+            reminders.windDown.on ? `Wind-down on, ${duration(reminders.windDown.minutes * 60)} before` : 'Wind-down'
           }
           subtitle="Before the next nap and before bedtime, on this phone"
-          onPress={() => router.push('/reminders')}
+          onPress={() => router.push('/settings/notifications')}
         />
       </ScrollView>
     </View>

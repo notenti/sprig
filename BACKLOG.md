@@ -15,9 +15,7 @@ The plan, with each step's detail and what's done: [docs/public-release.md](docs
 
 ## Widgets and Live Activities
 
-- [ ] Sleep in the widgets and a Live Activity, like nursing
-- [ ] Tummy time timer in a Live Activity and a widget
-- [ ] A running bottle timer in the Live Activity and widgets
+- [ ] A running sleep, tummy time and bottle in the Home Screen widgets (the Lock Screen has them)
 
 ## Sharing
 

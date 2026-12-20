@@ -13,7 +13,7 @@ The full tour of what Sprig does, screen by screen. The [README](../README.md) h
   phone, address), what else they do most days (Today's Shortcuts), a feed reminder (every 2 to 4 hours, 3 suggested;
   notifications are asked for when it's turned on), what a diaper asks (newborns only), a sleep routine (from 4
   months), three things worth knowing (the Lock Screen, or for bottles only the widget; Midnight; Bedside) with
-  **Bring your history** (keeps what's filled in and opens Settings › Import › From another app), and last, sharing
+  **Bring your history** (keeps what's filled in and opens Settings › Your data › From another app), and last, sharing
   with a partner (sign in, then a QR code their camera opens, or send the link; a partner's phone gets everything logged on it, babies, size and pediatrician included, on its first sync; **Not now**, or **Start
   tracking** once sharing, goes to Today). The answers are kept as they change, so a phone closed partway through
   comes back to the same question. A phone that already has entries, a baby's details or an account never sees it.
@@ -49,7 +49,7 @@ The full tour of what Sprig does, screen by screen. The [README](../README.md) h
   it was (Fed is a note there, not a feed). They show on its row in History, each with its time, what helped and how
   long when the sleep is opened, and in its editor under During this sleep, where one can be added (the sleep's last 10
   minutes, then moved), retimed, changed or removed; the CSV export has a `sleep_resettle` row for each, what helped in
-  `activity`. A sleep counts as a nap or night by when it began (in the household's night, 7 PM to 6 AM unless changed in Settings › Day and night, which both phones share); its sheet's **Nap or night**
+  `activity`. A sleep counts as a nap or night by when it began (in the household's night, 7 PM to 6 AM unless changed in Settings › Baby’s night, which both phones share); its sheet's **Nap or night**
   marks it otherwise, and History's night sleep and naps follow the mark. Just after it ends, the row's clock stops at how long it was ("1:04", "12:11 PM to 12:12 PM") and Woke up becomes Keep sleeping, with a ring that unwinds over 5 minutes (a baby who stirs often settles again). Tapped within half a minute it was a mistake and leaves no trace; later, the time up is kept on the sleep as a resettle ("Resettled 4m"). **Feed** holds both kinds of feeding: nursing, where each feed starts
   on the side the last one finished on, or on the other side when the last feed used only one
   (a big Start button for that side, "Where you left off" or "Only left last time",
@@ -78,7 +78,7 @@ The full tour of what Sprig does, screen by screen. The [README](../README.md) h
   done last big and solid with when it was. Tap one and the same row becomes what happened: Pee and Poop big
   in their colors, then Both, and Dry for a diaper or Nothing for the potty (an accident is pee, poop or
   both). Tapping one logs it now, and the row turns back; the trash on the heading (the same as Feed's and Sleep's) goes back without logging.
-  A parent who turns on **Details when logging** (Settings, per phone, off by default: pee amount, poop
+  A parent who turns on **Diaper details** (Settings, per phone, off by default: pee amount, poop
   amount, poop color, each its own switch) gets one more step after a diaper's Pee, Poop or Both: the diaper
   is already logged, and the row becomes a lane per detail (Small, Medium, Large in pee's or poop's color;
   the six poop colors as dots), all on one screen, headed "Saved. Size and color?". Each pick fills in the
@@ -322,17 +322,38 @@ The full tour of what Sprig does, screen by screen. The [README](../README.md) h
   `vaccine`, `lot`). At the foot, **Babies**, the
   household's babies as a row of faces (the one shown is ringed; tap one and the page becomes theirs, **Add** unfolds
   a name field, **Remove** is under the row on that baby's page).
-- **Reminders** (in the menu): **one-off reminders** (what for, and when) are the household's: set
-  on either phone, they're in the shared log (the `reminders` table), go off on every phone in the
-  household, and show under Today's To do from 12 h before until an hour after, with **Done** to
-  clear them everywhere. The rest are each phone's own, all off at first: a feed due some time after
-  the last feed started (every 2 to 4 h), with an optional heads-up 15 min to 1 h before it and the
-  due time under Today's Feed ("Due by 3:40 PM"), with its own gap at night (the household's night hours; the same, or 3 to 5 h),
-  going by when the last feed started; each dose due of a medicine on a schedule, and
-  the next allowed dose of one given as needed (each medicine listed there opens it; the same switch is on the
-  Medicines page); and a wind-down
-  before the next nap and the plan's bedtime. Local notifications worked out again after every change
-  to the log (`src/reminders/`), so a partner's logging moves them too.
+- **Reminders** (in the menu): the household's **one-off reminders** (what for, and when): set
+  on either phone, they're in the shared log (the `reminders` table), show under Today's To do from 12 h before
+  until an hour after, with **Done** to clear them everywhere, and go off on every phone that has them on in
+  Notifications (on at first).
+- **Notifications** (Settings): everything that can buzz this phone or sit on its Lock Screen, each kind a switch with
+  its timing unfolding under it while it's on, and **Coming up on this phone**, the next ones. If the phone has
+  notifications for Sprig turned off, the page says so first and opens the phone's settings. All are each phone's own.
+  - **On the Lock Screen**: **Running timers** (on at first; Next feed shows under it while it's on) shows what's running as a Live Activity on iPhone and an
+    ongoing notification on Android: a feed (its own, with side buttons), pumping, a timed bottle (with its good-until
+    time; Done opens it in the app for the amount), a sleep (Woke up) and tummy time (Stop). iPhone shows the feed,
+    pumping and one other at once; Android one, in that order. **Next feed** (off at first): between feeds, how long
+    since the last one counting up, when the next is due, and Start for the side up next (none for a bottle-fed baby).
+  - **Feed due** (off): some time after the last feed started (every 2 to 4 h), with an optional heads-up 15 min to
+    1 h before it and the due time under Today's Feed ("Due by 3:40 PM"), with its own gap at night (the household's
+    night hours; the same, or 3 to 5 h).
+  - **Time to pump** (off): some time after the last pumping session started. **Freezer bag past its best** (off): the
+    morning before a frozen bag reaches 6 months.
+  - **Medicine** (off): each dose due of a medicine on a schedule, and the next allowed dose of one given as needed
+    (each medicine listed there opens it; the same switch is on the Medicines page); **Last day of a course** (off),
+    the morning of a course's last day.
+  - **Wind-down** (off): before the next nap and the plan's bedtime.
+  - **Timer left running** (on): a feed running an hour (15 min paused), a nap 3 h, a night's sleep 13 h, tummy time
+    30 min or pumping 45 min, so a forgotten timer doesn't spoil the record.
+  - **When your partner logs** (off; only while sharing): a feed, a sleep (and the baby waking), medicine or a diaper
+    the other parent logged, each kind its own switch. Shown when the household's wake reaches this phone
+    (`src/notifications/partner.ts`), so on iPhone it's as prompt as iOS lets silent pushes be.
+  - **Reminders** (on): the household's one-off reminders (above).
+
+  Local notifications worked out again after every change to the log (`src/reminders/`), so a partner's logging moves
+  them too. On Android each kind has its own channel, so the phone's settings can quiet one and keep the rest. A
+  bottle being fed past its use-by always reminds, with no switch.
+
 - **Doctor** (in the menu): what a checkup needs in one place. **Pediatrician** is the household's doctor as a contact card:
   the doctor and the practice by a stethoscope badge, **Call** (the office, or the after-hours line when that's the
   only number) and **Directions** (the address in Maps), then a row for each detail that's set: Office and After hours
@@ -348,10 +369,10 @@ The full tour of what Sprig does, screen by screen. The [README](../README.md) h
   (under about three weeks old, as on Baby), temperatures, medicine, every milestone ticked so far (with its
   date and checklist age), every vaccine recorded so far (with its day and lot number), notes and a line a day.
   Averages are over the days with that thing logged, and say how many.
-- **Export and import**: Settings › Export shares the baby shown as a CSV file
+- **Export and import**: Settings › Your data › Export shares the baby shown as a CSV file
   for a spreadsheet, or **Everything as a Sprig file** (`sprig-backup-<date>.jsonl`, JSON Lines: every entry of
   every baby, deleted ones included, milestone ticks, the freezer stash and the baby's profile), which you keep in iCloud Drive, Drive or your
-  email so a lost phone doesn't lose anything. **Settings › Import › From a Sprig file** adds what this phone is missing and never
+  email so a lost phone doesn't lose anything. **Your data › Import › From a Sprig file** adds what this phone is missing and never
   changes or removes a row that's already here (format and rules: `packages/shared/src/backup.ts`).
   **Import › From another app** lists the apps Sprig can read an export from (Huckleberry for now); each picks a
   file and opens its preview. **Huckleberry** reads Huckleberry's CSV export (`packages/shared/src/huckleberry.ts`) and first
@@ -371,13 +392,17 @@ The full tour of what Sprig does, screen by screen. The [README](../README.md) h
   Finished). The medicine sheet lists them under Give now, one tap to log a dose (it asks first if
   the next dose isn't allowed yet, or if the dose now due was already given); a new name can be added to the list from the same sheet. Finished with it takes one off the
   list and keeps its doses in History. This phone's medicine reminder (one switch for every medicine, the same as
-  Reminders › Medicine) is on the Medicines page under the list, and the medicine sheet offers it when a medicine is
+  Settings › Notifications › Medicine) is on the Medicines page under the list, and the medicine sheet offers it when a medicine is
   given times or hours between doses while it's off; turning it on asks for notifications first. Doses are matched to a medicine by name, so renaming one
   leaves earlier doses under the old name. Each phone's hours between doses from before moved here
   at the first launch.
-- **Settings**: a short list grouped by who a setting reaches: **This phone** (Display; Details when logging; Siri,
-  on iPhone, which lists what to say; Add widget, on Android), **Shared** (Sharing; Caregivers and Assistants, once sharing) and **Your data** (Export; Import), then Send feedback and About.
-  Each row says what it is set to and opens a page of its own. What's about the baby is in the menu. About has the version, that Sprig isn't medical advice, the
+- **Settings**: the baby first (their face, name and age, and whether they're shared; it opens Baby), then a few
+  rows on soft panels, with space between panels and no headings: **Appearance**, **Units and time**, and **Siri**
+  (iPhone, what to say) or **Add widget** (Android); **Baby’s night**, **Notifications** and **Diaper details**;
+  **Sharing** (with Caregivers, Assistants and Who did what inside it) and **Your data** (export and import); then
+  Send feedback and About. Each row says what it is set to and opens a page of its own; a page's choices are rows
+  with the choice under the title, and a tap opens a menu right at the row. Settings pages are the one place rows
+  sit on panels (the ui skill §3). What's about the baby is in the menu. About has the version, that Sprig isn't medical advice, the
   credits, and links to the privacy policy and support pages once the website's address is set
   (`expo.extra.siteUrl`). **Send feedback**, above About, opens an email to support@sprigbaby.app with Sprig's version
   and build, the phone and its system, and whether it shares, under a line for the parent's own words; with no mail app
@@ -389,19 +414,18 @@ The full tour of what Sprig does, screen by screen. The [README](../README.md) h
 - **Typing a time**: on iPhone, an entry's time wheel has **Or type it** above it, a number-pad field ("745" is 7:45,
   the nearest AM or PM, today or yesterday, that the entry can have). A nursing feed's sheet also takes **Amount
   taken**, for a weighed feed (shown on its row as "Took 70 mL" and in the CSV `amount_ml`).
-- **Units**: Settings › Display › Units, three rows with a small control each. Measurements: Auto (from the region),
-  Metric or US. Temperature: Auto (goes with measurements), °C or °F. Volume: Auto (goes with measurements), mL or
-  oz, so bottles can be in mL while weights stay in pounds. Time: Auto (the phone's 24-hour switch), 12h or
-  24h; Today, History, the editor, the charts' hour labels and the widgets all follow it.
-- **Hello**: the first time Today shows in a new part of the day (morning, afternoon, evening, or Midnight's hours),
+- **Units**: Settings › Units and time. **Measurements**: Automatic (from the region, and the row says which),
+  US or Metric; temperature goes with it. **Bottles**: the same as measurements, oz or mL, so bottles can be in mL
+  while weights stay in pounds. Times follow the phone's own 12- or 24-hour switch: Today, History, the editor, the
+  charts' hour labels and the widgets all do.
+- **Hello**: the first time Today shows in a new part of the day (morning, afternoon, evening, or the baby's night),
   its title rolls through two sleepy working words in grey ("Yawning…", "Stretching…"), lands on a greeting ("Good
   morning, Mia", "Hey there", "Night shift"), and rolls back to Today after a few seconds. A small sky in front of
   the title acts it out (the sun rising, turning out its rays, setting; the moon and its star) and stays beside
   Today. The words go round in turn with each greeting, so it is never the same twice running, and the longest that fits beside the buttons is used. On a day worth a
   word, a line under the title says so all day: a week birthday up to 12 weeks, a month birthday up to two years,
   100 days, a birthday ("Happy birthday, Mia"), the day they were born. At Midnight there are no working words and
-  nothing travels; under Reduce Motion the words change in place. Settings › Display › Today › Say hello turns it
-  off (`src/data/greeting.ts`, `src/features/today/Greeting.tsx`, `Sky.tsx`).
+  nothing travels; under Reduce Motion the words change in place (`src/data/greeting.ts`, `src/features/today/Greeting.tsx`, `Sky.tsx`).
 - **Time zones**: every time is kept as the moment it happened, so durations, "2h 10m ago", timers, the gaps between
   feeds and medicine spacing stay true anywhere. Each new entry also keeps the time zone it was logged in, and shows
   as the clock read there: last night's 2:24 AM feed in New York is still 2:24 AM on Dec 20 after landing in Los
@@ -410,18 +434,18 @@ The full tour of what Sprig does, screen by screen. The [README](../README.md) h
   totals aren't read as an ordinary day's. The rhythm, trends and usual bedtime count by each entry's own clock, so
   after a flight the plan keeps the baby's hours. Today says once, under its title, after the phone lands in a new zone, "You're on
   Los Angeles time now, 3 hours behind home" (Got it); when parents are apart, the phone at home says the baby's
-  clock ("Mia's on London time, 8:40 AM there"). **Home time zone** (Settings › Display › Time zone) is where the
-  phone first ran this; away from home it offers "Set to …" after a move. Entries saved before zones were kept read in
+  clock ("Mia's on London time, 8:40 AM there"). **Home time zone** (Settings › Units and time) is where the
+  phone first ran this; away from home it offers "Make … home" after a move. Entries saved before zones were kept read in
   home time. The editor picks an entry's times on its own clock. Export writes each time with its own offset and a
   `zone` column (empty for an entry saved before zones were kept). Widgets show the phone's own clock.
-- **Appearance**: Settings › Display › Appearance, System (follows the phone), Light, Dark or Midnight, on
-  each phone.
+- **Appearance**: Settings › Appearance, System (follows the phone), Light, Dark or Midnight, each a little
+  picture of the screen in its colors, on each phone.
 - **Midnight**: for a dark nursery at night. A black background (OLED pixels off), warm parchment text
   at about half the light of white and with much less blue, and every woodland color dimmed and warmed
   but still itself. Solid buttons become strong tints, so no block of color lights the room; text is one
   weight heavier and glyph lines stay whole, since thin strokes fade first when dim; nothing pulses.
-  Menus, alerts and the keyboard go dark with it. It comes on by itself at night, 10 PM to 6 AM unless
-  changed in Settings › Display (which can also turn it off), unless Appearance is Light; or all day
+  Menus, alerts and the keyboard go dark with it. It comes on by itself in the baby's night (Settings › Baby’s night, 7 PM
+  to 6 AM unless changed; Appearance's Midnight during the night turns it off), unless Appearance is Light; or all day
   when chosen. The home screen widgets switch with it (the iPhone's within a minute, Android's within
   half an hour when the app is closed), and so does the Live Activity at its next update. Lock Screen
   widgets are drawn by iOS in its own tint, so they stay as they are.
@@ -482,7 +506,7 @@ The full tour of what Sprig does, screen by screen. The [README](../README.md) h
   Between feeds they say which side to start on; while nursing, the buttons become a remote. Every
   button shows what it does: ▶ starts a side, ⏸ pauses, ⇄ switches, ✓ Done saves the feed.
 - **During a feed**: on iPhone, a Live Activity on the Lock Screen and in the Dynamic Island (the
-  side in use and its own time, even when another app's activity shares the island); on Android, an ongoing notification (a Live Update on Android 16). Both have side and Done buttons.
+  side in use and its own time, even when another app's activity shares the island); on Android, an ongoing notification (a Live Update on Android 16). Both have side and Done buttons. Pumping, a timed bottle, a sleep and tummy time get the same, and between feeds the opt-in Next feed card (Settings › Notifications › On the Lock Screen).
 - **Apple Watch**: three pages, one job each, moved between with the crown. **Feed** says how long since the baby
   ate and starts the side up next with one tap (the other side and **Bottle** sit under it; Bottle takes its amount
   from the crown, starting at the last bottle's, and breast milk or formula). During a feed it shows both sides as on

@@ -47,7 +47,7 @@ const HORIZON = 15;
 
 export function Sky({ part, size, play, quiet }: { part: DayPart; size: number; play: boolean; quiet: boolean }) {
   const c = usePalette();
-  const width = strokeFor(size, c === dark);
+  const width = strokeFor(size, c.paper === dark.paper);
   const line = (d: string, key?: number) => (
     <Path key={key} d={d} fill="none" stroke={c.ink} strokeWidth={width} strokeLinecap="round" strokeLinejoin="round" />
   );

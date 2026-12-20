@@ -1,4 +1,4 @@
-// Picking another app's export: read it, and if it's one Sprig can read, open its preview (Settings › Import ›
+// Picking another app's export: read it, and if it's one Sprig can read, open its preview (Settings › Your data ›
 // From another app). Nothing is written until Import there.
 import { File } from 'expo-file-system';
 import { router } from 'expo-router';
