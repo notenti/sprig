@@ -12,9 +12,12 @@ A few static pages: home, privacy policy, support and account deletion. No build
 
 - Colors and type are the app's: the palette from `apps/mobile/src/ui/palette.ts` (light and dark,
   following the visitor's setting) and Allo (`public/fonts`, SIL Open Font License).
-- The hero's drifting tiles are `public/site.js`: Today's buttons in the six colors, with the app's own
+- The hero's drifting tiles are `public/site.js`: Today's buttons in their family colors, with the app's own
   glyphs (paths copied from `apps/mobile/src/ui/glyphs.ts`). They hold still under Reduce Motion.
-- The icon is a copy from `docs/brand/icon`. The screenshots (`public/img`) come from the iPhone
+- The Assistants section (`#assistants`) shows the MCP address, `https://api.sprigbaby.app/mcp`; change it there if
+  the server moves. Its screenshot shows that address, not a debug build's local one.
+- The icon is a copy from `docs/brand/icon`. The screenshots (`public/img`: today, add, baby, log-day, log-range,
+  growth, assistants, midnight, widget) come from the iPhone
   Simulator with a debug build of `main` and the demo log (`sprig://demo`), the status bar set with
   `xcrun simctl status_bar <device> override` (the real time, a full battery, not charging), in light and
   dark (the page picks by the visitor's setting), resized to 720 wide. `widget-light.png` and

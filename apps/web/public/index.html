@@ -6,7 +6,7 @@
     <title>Sprig: a simple baby tracker</title>
     <meta
       name="description"
-      content="A simple baby tracker for iPhone and Android. Log feeds, diapers and sleep, and keep it on your phone or share it with a partner."
+      content="A simple baby tracker for iPhone, Apple Watch and Android. Log feeds, diapers and sleep in a tap, keep it on your phone or share it with a partner, and ask your AI assistant."
     />
     <meta name="theme-color" content="#ffffff" media="(prefers-color-scheme: light)" />
     <meta name="theme-color" content="#111316" media="(prefers-color-scheme: dark)" />
@@ -23,6 +23,7 @@
         <a class="brand" href="./"><img src="img/icon.png" alt="" width="40" height="40" />Sprig</a>
         <nav aria-label="Site">
           <a class="hide-sm" href="#features">Features</a>
+          <a class="hide-sm" href="#assistants">Assistants</a>
           <a class="hide-sm" href="#privacy">Privacy</a>
           <a href="support.html">Support</a>
         </nav>
@@ -31,7 +32,10 @@
       <main class="hero-body wrap">
         <div>
           <h1>A simple<br />baby tracker</h1>
-          <p class="lede">Log feeds, diapers and sleep in a tap and see the day at a glance. Made for tired parents.</p>
+          <p class="lede">
+            Feeds, diapers and sleep in one tap, and how long since each at a glance. Made for tired parents,
+            one-handed, at 3 a.m.
+          </p>
           <div class="stores">
             <!-- Replace with the App Store and Google Play badges and links at launch. -->
             <span class="button solid" aria-disabled="true"
@@ -41,14 +45,14 @@
               ><span><small>Coming soon to</small>Google Play</span></span
             >
           </div>
-          <p class="note">Keep it on your phone, or share it with a partner.</p>
+          <p class="note">Free. Keep it on your phone, or share it with a partner.</p>
         </div>
         <div class="phone">
           <picture
             ><source srcset="img/today-dark.jpg" media="(prefers-color-scheme: dark)" />
             <img
               src="img/today-light.jpg"
-              alt="Sprig’s Today screen: time since the last feed and the last diaper, a big Start button for the side up next, and Pee and Poop buttons."
+              alt="Sprig’s Today screen: Feed, Diaper and Sleep, each with how long since the last one, big buttons for the side up next, a diaper and a nap, and Shortcuts below."
               width="720"
               height="1564"
           /></picture>
@@ -60,14 +64,12 @@
       <div class="wrap">
         <h2>One tap for the things you do all day</h2>
         <p class="sub">
-          Today shows how long since the last feed and the last diaper, and puts the next tap right under your thumb.
+          Today is three rows, Feed, Diaper and Sleep, each with how long since the last one, big, and the next tap
+          right under your thumb.
         </p>
         <div class="three">
           <div>
-            <div
-              class="badge"
-              style="background: color-mix(in srgb, var(--amber) 13%, transparent); color: var(--amber)"
-            >
+            <div class="badge" style="--c: var(--amber)">
               <svg
                 viewBox="0 0 24 24"
                 fill="none"
@@ -78,18 +80,19 @@
                 aria-hidden="true"
               >
                 <path
-                  d="M7.4 2.5C7.55 5.4 9.25 7.3 11.95 8.9C14.55 10.4 17.35 11.9 18 14.4C17.6 17.6 15.05 19.1 12.05 19.1C10.25 19.1 8.35 18.8 6.75 17.7M11.05 19.1C10.2 19.85 9.85 20.75 9.85 21.85"
+                  d="M7.4 2.5C7.55 5.4 9.25 7.3 11.95 8.9C14.55 10.4 17.35 11.9 18 14.4C17.6 17.6 15.05 19.1 12.05 19.1C10.25 19.1 8.35 18.8 6.75 17.7"
                 />
+                <path d="M11.05 19.1C10.2 19.85 9.85 20.75 9.85 21.85" />
               </svg>
             </div>
             <h3>The side up next</h3>
             <p>
-              Start a feed on the side you left off, switch with a tap, and see each side’s time. Bottles count as feeds
-              too.
+              Start on the side you left off, switch with a tap, and see each side’s time. Bottles count as feeds, and
+              when it’s been bottles lately, Bottle is the big button.
             </p>
           </div>
           <div>
-            <div class="badge" style="background: color-mix(in srgb, var(--rain) 13%, transparent); color: var(--rain)">
+            <div class="badge" style="--c: var(--iris)">
               <svg
                 viewBox="0 0 24 24"
                 fill="none"
@@ -99,16 +102,114 @@
                 stroke-linejoin="round"
                 aria-hidden="true"
               >
-                <path d="M12 3c-.85 1.04-6.63 7.01-6.63 11.37a6.63 6.63 0 0 0 13.26 0c0-4.36-5.78-10.33-6.63-11.37Z" />
+                <path d="M5 5.75h14a2 2 0 0 1 2 2v1.5a9 9 0 0 1-18 0V7.75a2 2 0 0 1 2-2Z" />
+                <path d="M3 10.25h3.5M21 10.25h-3.5" />
               </svg>
             </div>
             <h3>Diapers in a tap</h3>
             <p>
-              Pee, poop or both, from the app, a widget or Control Center. Add color and consistency when it matters.
+              Pee, poop or both, from the app, a widget, your watch or Control Center. Hold to log it a little earlier.
+              Potty training too, accidents and all.
             </p>
           </div>
           <div>
-            <div class="badge" style="background: var(--wash)">
+            <div class="badge" style="--c: var(--dusk)">
+              <svg
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                stroke-width="2"
+                stroke-linecap="round"
+                stroke-linejoin="round"
+                aria-hidden="true"
+              >
+                <path d="M21 14.14A8.79 8.79 0 0 1 9.86 3a9.15 9.15 0 1 0 11.14 11.14Z" />
+              </svg>
+            </div>
+            <h3>Naps and nights</h3>
+            <p>
+              Start nap by day, Bedtime in the evening, Back to sleep in the night, and when the next nap is likely,
+              from your baby’s own wake windows.
+            </p>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section class="band">
+      <div class="wrap split">
+        <div class="shots">
+          <picture
+            ><source srcset="img/add-dark.jpg" media="(prefers-color-scheme: dark)" />
+            <img
+              src="img/add-light.jpg"
+              alt="The + sheet: tiles for tummy time, sleep, pumping, bath, solids, potty, medicine, temperature, growth and more, each with when it was last logged."
+              width="720"
+              height="1564"
+              loading="lazy"
+          /></picture>
+          <picture
+            ><source srcset="img/baby-dark.jpg" media="(prefers-color-scheme: dark)" />
+            <img
+              src="img/baby-light.jpg"
+              alt="The Baby page: the baby’s drawn face, name and age, with Shuffle and Customize."
+              width="720"
+              height="1564"
+              loading="lazy"
+          /></picture>
+        </div>
+        <div>
+          <h2>Everything else, a tap away</h2>
+          <p class="sub">
+            Pumping, solids, bath, medicine, temperature, growth, vaccines and anything else are tiles in the + sheet.
+            Hold one to pin it to Shortcuts on Today, where a tap logs it or starts its timer.
+          </p>
+          <p class="sub">
+            Each baby gets a little drawn face of their own. Twins and triplets show together on Today, each on their
+            own next side.
+          </p>
+        </div>
+      </div>
+    </section>
+
+    <section class="band">
+      <div class="wrap split">
+        <div>
+          <h2>Look back, honestly</h2>
+          <p class="sub">
+            History draws a day as one timeline: naps as long as they were, and the gaps between feeds you can see
+            before you read a time. A range shows feeds by side, sleep and diapers by day, with averages.
+          </p>
+          <p class="sub">Every figure says its unit and period, and nothing is charted that wasn’t logged.</p>
+        </div>
+        <div class="shots">
+          <picture
+            ><source srcset="img/log-day-dark.jpg" media="(prefers-color-scheme: dark)" />
+            <img
+              src="img/log-day-light.jpg"
+              alt="History’s day: every entry on one rail, sleeps drawn as long pills and quiet stretches marked with how long they lasted."
+              width="720"
+              height="1564"
+              loading="lazy"
+          /></picture>
+          <picture
+            ><source srcset="img/log-range-dark.jpg" media="(prefers-color-scheme: dark)" />
+            <img
+              src="img/log-range-light.jpg"
+              alt="History over seven days: feeds a day, time on each side, and charts by day."
+              width="720"
+              height="1564"
+              loading="lazy"
+          /></picture>
+        </div>
+      </div>
+    </section>
+
+    <section class="band">
+      <div class="wrap">
+        <div class="three">
+          <div>
+            <div class="badge">
               <svg
                 viewBox="0 0 24 24"
                 fill="none"
@@ -125,68 +226,66 @@
             </div>
             <h3>Ready for the doctor</h3>
             <p>
-              Growth with WHO percentiles, temperatures, medicine doses, and a PDF report to share with your
-              pediatrician.
+              Growth against the WHO percentiles, corrected age for early babies, temperatures, medicine doses and when
+              the next is allowed, questions to ask, and a PDF report for the checkup.
+            </p>
+          </div>
+          <div>
+            <div class="badge">
+              <svg
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                stroke-width="2"
+                stroke-linecap="round"
+                stroke-linejoin="round"
+                aria-hidden="true"
+              >
+                <path d="M8 9.5H7a2 2 0 0 0-2 2V19a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-7.5a2 2 0 0 0-2-2h-1" />
+                <path d="M12 3v11M8.5 6.5 12 3l3.5 3.5" />
+              </svg>
+            </div>
+            <h3>Shared, if you like</h3>
+            <p>
+              Share with a partner and both phones stay in step, widgets too. Give a grandparent or sitter a caregiver
+              link: they log bottles, diapers and naps from a web page, no app or account.
+            </p>
+          </div>
+          <div>
+            <div class="badge">
+              <svg
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                stroke-width="2"
+                stroke-linecap="round"
+                stroke-linejoin="round"
+                aria-hidden="true"
+              >
+                <path d="M5.7 15.17A7.47 7.47 0 0 0 15.17 5.7a7.78 7.78 0 1 1-9.47 9.47Z" />
+                <path d="M6 3v5.5M3.25 5.75h5.5" />
+              </svg>
+            </div>
+            <h3>Built for the night</h3>
+            <p>
+              Midnight turns everything black and warm for a dark room. Bedside is one dim screen for night feeds: a tap
+              anywhere starts the side up next.
             </p>
           </div>
         </div>
-      </div>
-    </section>
-
-    <section class="band">
-      <div class="wrap split">
-        <div class="shots">
-          <picture
-            ><source srcset="img/add-dark.jpg" media="(prefers-color-scheme: dark)" />
-            <img
-              src="img/add-light.jpg"
-              alt="The + sheet: tummy time and sleep start now; pumping, bath, solids, potty, medicine, temperature and growth below."
-              width="720"
-              height="1564"
-              loading="lazy"
-          /></picture>
+        <div class="shots row">
           <picture
             ><source srcset="img/growth-dark.jpg" media="(prefers-color-scheme: dark)" />
             <img
               src="img/growth-light.jpg"
-              alt="Growth: weight and length over time, shaded by the WHO percentiles."
-              width="720"
-              height="1564"
-              loading="lazy"
-          /></picture>
-        </div>
-        <div>
-          <h2>Everything else, a tap away</h2>
-          <p class="sub">
-            Sleep, pumping, solids, medicine and temperature are in the + sheet, and anything you use often can go in
-            Shortcuts on Today. Growth charts weight, length and head against the WHO percentiles.
-          </p>
-        </div>
-      </div>
-    </section>
-
-    <section class="band">
-      <div class="wrap split">
-        <div>
-          <h2>Look back, honestly</h2>
-          <p class="sub">
-            History lays out any day or range: feeds by side, sleep, diapers and a typical day. Every figure says its
-            unit and period, and nothing is charted that wasn’t logged.
-          </p>
-        </div>
-        <div class="shots">
-          <picture
-            ><source srcset="img/log-range-dark.jpg" media="(prefers-color-scheme: dark)" />
-            <img
-              src="img/log-range-light.jpg"
-              alt="History over seven days: feeds a day, time on each side, and charts by day."
+              alt="Growth: weight, length and head with their percentiles, and a weight chart shaded by the WHO percentiles."
               width="720"
               height="1564"
               loading="lazy"
           /></picture>
           <img
             src="img/midnight.jpg"
-            alt="Midnight: a black screen with dim, warm text for a dark room."
+            alt="Midnight: Today on a black screen with dim, warm text for a dark room."
             width="720"
             height="1564"
             loading="lazy"
@@ -202,7 +301,7 @@
             ><source srcset="img/widget-dark.png" media="(prefers-color-scheme: dark)" />
             <img
               src="img/widget-light.png"
-              alt="Sprig’s medium home screen widget: time since the last feed, pee and poop, over buttons to start the side up next and log a pee or poop."
+              alt="Sprig’s medium home screen widget: time since the last feed and diaper, over buttons to start the side up next and log a pee or poop."
               width="920"
               height="428"
               loading="lazy"
@@ -212,10 +311,61 @@
         <div>
           <h2>Without opening the app</h2>
           <p class="sub">
-            Widgets, a Live Activity during a feed, Control Center buttons and Siri on iPhone; widgets and a feed
-            notification on Android. Midnight dims everything for a dark room.
+            On iPhone: widgets, a Live Activity during a feed, Control Center buttons, Siri, and an Apple Watch app with
+            Feed, Diaper and Sleep a tap each. On Android: widgets and a feed notification with side and Done buttons.
           </p>
         </div>
+      </div>
+    </section>
+
+    <section class="band" id="assistants">
+      <div class="wrap split">
+        <div>
+          <h2>Ask your AI assistant</h2>
+          <p class="sub">
+            Connect Claude, or another assistant that supports MCP, and ask about your baby or log something by just
+            saying it.
+          </p>
+          <ul class="asks">
+            <li>“When did she last eat, and which side is next?”</li>
+            <li>“How much did he sleep this week compared to last?”</li>
+            <li>“Log a 4 oz bottle at 2:15.”</li>
+            <li>“Give her the Tylenol. Is it too soon?”</li>
+            <li>“Remind us to call the pediatrician at 9 tomorrow.”</li>
+          </ul>
+        </div>
+        <div class="shots">
+          <picture
+            ><source srcset="img/assistants-dark.jpg" media="(prefers-color-scheme: dark)" />
+            <img
+              src="img/assistants-light.jpg"
+              alt="Settings › Assistants: the connector address to add in your assistant, Send address, and a field for the code it shows."
+              width="720"
+              height="1564"
+              loading="lazy"
+          /></picture>
+        </div>
+      </div>
+      <div class="wrap">
+        <ol class="steps">
+          <li>
+            <strong>Share first.</strong> An assistant reaches your household’s shared copy, so turn on sharing in
+            Settings › Sharing.
+          </li>
+          <li>
+            <strong>Add the connector.</strong> In Claude, add a custom connector with this address:
+            <code class="address">https://api.sprigbaby.app/mcp</code>
+          </li>
+          <li>
+            <strong>Approve it on your phone.</strong> Claude’s sign-in page shows a code. Type it in Settings ›
+            Assistants, pick See and log or See only, and tap Allow.
+          </li>
+        </ol>
+        <p class="note">
+          It acts as you: what it logs is yours, on every phone at once. It can read, log, start and stop timers, fix a
+          time or amount, give a saved medicine, add reminders and day notes, and undo what it logged. It can’t delete
+          anyone’s entries, change settings or invite people. Disconnect it any time in Settings › Assistants.
+        </p>
       </div>
     </section>
 
@@ -229,6 +379,7 @@
           <li>Sharing with a partner is optional. It syncs only to your household’s own private store.</li>
           <li>Sign-in keeps an ID from Apple or Google, not your name or email.</li>
           <li>No analytics, nothing sold.</li>
+          <li>An AI assistant sees only what you connect it to, and only after you allow it on your phone.</li>
           <li>Export everything any time, as a spreadsheet or a backup file.</li>
         </ul>
         <p class="note"><a href="privacy.html">Read the privacy policy</a></p>
