@@ -11,7 +11,7 @@ import { Press } from '../../ui/press';
 import { ScreenHeader, useHeaderDivider } from '../timeline/Clock';
 import { Hairline, Toggle } from '../../ui/components';
 import { type Glyph } from '../../ui/glyphs';
-import { Icon, RaisedScope, Text, usePalette, SPACE, GLYPH_ROW_TEXT, PANEL } from '../../ui/theme';
+import { GroundScope, Icon, RaisedScope, Text, usePalette, SPACE, GLYPH_ROW_TEXT, PANEL } from '../../ui/theme';
 
 /** The page behind a grouped page's panels, and the panels: in light a grey ground under white panels, in dark and
  *  Midnight the page's own black under lighter panels, so a panel always reads as raised. */
@@ -41,7 +41,13 @@ export function SettingsPage({
   const bg = grouped ? settingsLook(c).ground : c.paper;
   return (
     <View style={{ flex: 1, backgroundColor: bg }}>
-      <ScreenHeader divider={divider} title={title} onBack={onBack} />
+      {grouped ? (
+        <GroundScope>
+          <ScreenHeader divider={divider} title={title} onBack={onBack} />
+        </GroundScope>
+      ) : (
+        <ScreenHeader divider={divider} title={title} onBack={onBack} />
+      )}
       <ScrollView
         {...scrollProps}
         contentInsetAdjustmentBehavior="automatic"

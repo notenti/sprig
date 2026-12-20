@@ -73,7 +73,8 @@ export function MidnightScope({ children }: { children: ReactNode }) {
   return <AlwaysMidnight.Provider value>{children}</AlwaysMidnight.Provider>;
 }
 
-const Raised = createContext(false);
+type Level = 'page' | 'raised' | 'ground';
+const Level = createContext<Level>('page');
 
 /** The palette one step up, for what sits on a raised panel in dark and Midnight (a settings page's panels are the
  *  wash): wash fills (buttons, chips) and hairlines (a switch's track) step up too, so they still show on it. Light's
@@ -82,16 +83,26 @@ const raisedOf = new Map<Palette, Palette>(
   [dark, midnight].map((p) => [p, { ...p, wash: p.hairline, hairline: p.tertiary }]),
 );
 
+/** The palette on a settings page's ground, outside its panels: in light the ground is the wash, so a wash fill (the
+ *  back button) is paper there instead. Dark's ground is the paper, so nothing changes. */
+const groundOf = new Map<Palette, Palette>([[light, { ...light, wash: light.paper }]]);
+
 /** Draws what's inside as on a raised panel (`raisedOf`). */
 export function RaisedScope({ children }: { children: ReactNode }) {
-  return <Raised.Provider value>{children}</Raised.Provider>;
+  return <Level.Provider value="raised">{children}</Level.Provider>;
+}
+
+/** Draws what's inside as on a settings page's ground (`groundOf`). */
+export function GroundScope({ children }: { children: ReactNode }) {
+  return <Level.Provider value="ground">{children}</Level.Provider>;
 }
 
 export function usePalette(): Palette {
   const scheme = useColorScheme();
-  const raised = useContext(Raised);
+  const level = useContext(Level);
   const base = useMidnight() ? midnight : scheme === 'dark' ? dark : light;
-  return raised ? (raisedOf.get(base) ?? base) : base;
+  const map = level === 'raised' ? raisedOf : level === 'ground' ? groundOf : null;
+  return map?.get(base) ?? base;
 }
 
 export { solid } from './palette';
@@ -103,7 +114,8 @@ export function switchColors(c: Palette, on: boolean) {
   const android = Platform.OS === 'android' && !c.night;
   return {
     trackColor: { true: android ? `${c.ink}80` : s.fill, false: c.hairline },
-    thumbColor: on ? (android ? c.ink : s.ink) : c.tertiary,
+    // Off, the thumb is the secondary grey: the tertiary one nearly matched a raised panel's track.
+    thumbColor: on ? (android ? c.ink : s.ink) : c.secondary,
   };
 }
 

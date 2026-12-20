@@ -132,18 +132,12 @@ export function Sharing({ code, join }: { code?: InviteCode; join?: boolean }) {
         </SettingsGroup>
       )}
       <SettingsGroup>
-        {s.household && <SettingsRow glyph="back" title="Leave household" onPress={confirmLeave} action />}
+        {s.household && <SettingsRow title="Leave household" onPress={confirmLeave} action />}
         {s.household && (
-          <SettingsRow glyph="trash" title="Stop sharing" value="For everyone" onPress={() => confirmDelete()} action />
+          <SettingsRow title="Stop sharing" value="For everyone" onPress={() => confirmDelete()} action />
         )}
-        <SettingsRow
-          glyph="close"
-          title="Sign out"
-          value={s.label ?? undefined}
-          onPress={() => attempt(signOut)}
-          action
-        />
-        <SettingsRow glyph="trash" title="Delete account" onPress={() => confirmDeleteAccount(!!s.household)} action />
+        <SettingsRow title="Sign out" value={s.label ?? undefined} onPress={() => attempt(signOut)} action />
+        <SettingsRow title="Delete account" onPress={() => confirmDeleteAccount(!!s.household)} action />
       </SettingsGroup>
     </>
   );
