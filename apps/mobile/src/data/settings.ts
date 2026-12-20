@@ -16,12 +16,32 @@ export type CustomReminder = { id: string; at: number; title: string };
  * - medicine: when the next dose of a medicine is allowed, from its minimum gap (`medicineGaps`)
  * - windDown: before the next nap (from the baby's own wake windows) and the plan's bedtime
  * - oneOff: the household's one-off reminders (Reminders, in the menu) going off on this phone. On unless turned off.
+ * - pump: time to pump, `minutes` after the last session started
+ * - leftRunning: a timer that looks forgotten (a feed running an hour or paused a quarter of one, a nap far past
+ *   usual). On unless turned off.
+ * - courseEnd: the morning of a medicine course's last day
+ * - freezer: the day before a freezer bag is past its best
+ * - partner: a partner's feeds, medicine and wakes, as they arrive (src/sync/wake.ts), for the kinds in `kinds`
+ * - liveTimers: what's running on the Lock Screen (iPhone's Live Activity, Android's ongoing notification). On
+ *   unless turned off.
+ * - nextFeed: between feeds, the Lock Screen card with the time since the last feed and when the next is due
  */
+/** What a partner's logging can notify about: a feed (nursing or bottle) started, a dose given, the baby asleep or awake, a diaper. */
+export type PartnerKind = 'feed' | 'medicine' | 'sleep' | 'diaper';
+export const PARTNER_KINDS: readonly PartnerKind[] = ['feed', 'sleep', 'medicine', 'diaper'];
+
 export type Reminders = {
   feed: { on: boolean; minutes: number; lead: number; nightMinutes: number | null };
   medicine: { on: boolean };
   windDown: { on: boolean; minutes: number };
   oneOff: { on: boolean };
+  pump: { on: boolean; minutes: number };
+  leftRunning: { on: boolean };
+  courseEnd: { on: boolean };
+  freezer: { on: boolean };
+  partner: { on: boolean; kinds: PartnerKind[] };
+  liveTimers: { on: boolean };
+  nextFeed: { on: boolean };
   custom: CustomReminder[];
 };
 
@@ -109,6 +129,13 @@ const DEFAULTS: Settings = {
     medicine: { on: false },
     windDown: { on: false, minutes: 15 },
     oneOff: { on: true },
+    pump: { on: false, minutes: 180 },
+    leftRunning: { on: true },
+    courseEnd: { on: false },
+    freezer: { on: false },
+    partner: { on: false, kinds: ['feed', 'medicine'] },
+    liveTimers: { on: true },
+    nextFeed: { on: false },
     custom: [],
   },
   medicineGaps: {},

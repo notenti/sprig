@@ -7,22 +7,57 @@ import { AndroidImportance } from 'expo-notifications';
 import { Platform } from 'react-native';
 import { currentBaby } from '../data/babies';
 import { duration, time } from '../data/format';
-import { eventIsRunning, feedIsActive, isFeed, isFinishedBottle } from '../data/model';
+import { eventIsRunning, feedIsActive, isFeed, isFinishedBottle, runningSegment } from '../data/model';
 import type { Entry, EventEntry } from '../data/schema';
 import { reminders as oneOffs, type Reminder } from '../data/reminders';
 import { getSettings, sleepTargetsOf, type Reminders } from '../data/settings';
 import { isNight, nextNap, sleepPlan, typicalDay } from '../data/sleep';
-import { startOfDay } from '../data/queries';
+import { activeFeed, lastEvent, runningEvent, startOfDay } from '../data/queries';
+import * as Shared from '@sprig/shared';
+import { inFreezer, milkBags, type MilkBag } from '../data/milkBags';
+import { medicines, scheduleOf, type Medicine } from '../data/medicines';
 import { dueDoses, nextDoses } from './medicine';
-import { bottleRule, bottleUseBy } from '../data/milk';
+import { bottleRule, bottleUseBy, FREEZER_BEST_MONTHS, monthsAfter } from '../data/milk';
 import { contentsTitle } from '../data/describe';
 import { onClocks } from '../data/zone';
+import { volume } from '../data/units';
 
 const PREFIX = 'sprig-reminder-';
-const CHANNEL = 'reminders';
 const MIN = 60_000;
 
 export type Planned = { id: string; at: number; title: string; body: string };
+
+/** The household's things a reminder may be about besides the log: the freezer's bags and the shown baby's medicines. */
+export type Extras = { bags: readonly MilkBag[]; medicines: readonly Medicine[] };
+
+/**
+ * Android's channel for each kind, so the phone's own notification settings list the same kinds as Settings ›
+ * Notifications, and a parent can silence one there and keep the others loud.
+ */
+const CHANNELS = {
+  feed: 'Feed due',
+  medicine: 'Medicine',
+  'wind-down': 'Wind-down',
+  // The id every reminder shared before each kind had its own: one-offs keep it, and the parent's choices for it.
+  reminders: 'Reminders',
+  pump: 'Time to pump',
+  timers: 'Timer left running',
+  bottle: 'Bottle use-by',
+  freezer: 'Freezer',
+} as const;
+export type Channel = keyof typeof CHANNELS;
+
+/** The channel a planned reminder goes out on, by its id. */
+export function channelOf(id: string): Channel {
+  if (id.startsWith('feed')) return 'feed';
+  if (id.startsWith('medicine') || id.startsWith('course')) return 'medicine';
+  if (id === 'nap' || id === 'bedtime') return 'wind-down';
+  if (id.startsWith('pump')) return 'pump';
+  if (id.startsWith('running')) return 'timers';
+  if (id.startsWith('bottle')) return 'bottle';
+  if (id.startsWith('freezer')) return 'freezer';
+  return 'reminders';
+}
 
 /** When the next feed is due: `minutes` after the last feed started, nursing or bottle (`nightMinutes` after one that
  * started in the household's night, when set). Null with no feed yet or while one runs, bottle included. Today shows it
@@ -46,6 +81,7 @@ export function plannedReminders(
   custom: readonly Reminder[],
   babyName: string,
   now = Date.now(),
+  extras: Extras = { bags: [], medicines: [] },
 ): Planned[] {
   const out: Planned[] = [];
   const who = babyName || 'the baby';
@@ -128,11 +164,107 @@ export function plannedReminders(
         title: c.title || 'Reminder',
         body: babyName ? babyName : 'Sprig',
       });
+  if (r.pump.on) {
+    const last = lastEvent(log as Entry[], 'pump');
+    if (last && !eventIsRunning(last))
+      out.push({
+        id: 'pump',
+        at: last.at + r.pump.minutes * MIN,
+        title: 'Time to pump',
+        body: `${duration(r.pump.minutes * 60)} since the last session started, at ${time(last.at)}.`,
+      });
+  }
+  if (r.leftRunning.on) out.push(...leftRunning(log, who));
+  if (r.courseEnd.on) {
+    for (const m of extras.medicines) {
+      const s = m.finished ? null : scheduleOf(m);
+      const end = s && Shared.courseEnd(s);
+      if (!end) continue;
+      // The morning of the last day, at 8 AM.
+      const at = startOfDay(end - 1) + 8 * 60 * MIN;
+      out.push({ id: `course-${m.id}`, at, title: `Last day of ${m.name}`, body: 'The course ends today.' });
+    }
+  }
+  if (r.freezer.on) {
+    for (const b of inFreezer(extras.bags)) {
+      const best = monthsAfter(b.pumpedAt, FREEZER_BEST_MONTHS);
+      // The morning before, at 9 AM.
+      const at = startOfDay(best) - 24 * 60 * MIN + 9 * 60 * MIN;
+      out.push({
+        id: `freezer-${b.id}`,
+        at,
+        title: 'A freezer bag is past its best tomorrow',
+        body: `${volume(b.amountML)}, pumped ${new Date(b.pumpedAt).toLocaleDateString([], { month: 'short', day: 'numeric' })}. Use it first.`,
+      });
+    }
+  }
   // Whole seconds, as the system keeps them; and not one due in the next moment, which it would refuse.
   return out
     .map((p) => ({ ...p, at: Math.round(p.at / 1000) * 1000 }))
     .filter((p) => p.at > now + 2000)
     .sort((a, b) => a.at - b.at);
+}
+
+/** How long before a timer looks forgotten. */
+const FEED_LONG = 60 * MIN;
+const PAUSED_LONG = 15 * MIN;
+const NAP_LONG = 3 * 60 * MIN;
+const NIGHT_LONG = 13 * 60 * MIN;
+const TUMMY_LONG = 30 * MIN;
+const PUMP_LONG = 45 * MIN;
+
+/** A timer that looks forgotten: a feed running an hour or paused a quarter of one, a nap or a night far past any
+ *  usual one, tummy time or pumping long past its usual length. Each says once, at that point. */
+function leftRunning(log: readonly Entry[], who: string): Planned[] {
+  const out: Planned[] = [];
+  const feed = activeFeed(log as Entry[]);
+  if (feed) {
+    const run = runningSegment(feed);
+    if (run)
+      out.push({
+        id: `running-feed-${feed.id}`,
+        at: feed.at + FEED_LONG,
+        title: 'Still feeding?',
+        body: `The feed has run an hour, since ${time(feed.at)}. Done saves it.`,
+      });
+    else {
+      const paused = Math.max(...feed.segments.map((x) => x.end ?? 0));
+      if (paused > 0)
+        out.push({
+          id: `running-paused-${feed.id}-${paused}`,
+          at: paused + PAUSED_LONG,
+          title: 'Feed paused',
+          body: `Paused since ${time(paused)}. Resume it, or Done saves it.`,
+        });
+    }
+  }
+  const sleep = runningEvent(log as Entry[], 'sleep');
+  if (sleep) {
+    const night = sleep.sleepType ? sleep.sleepType === 'night' : isNight(sleep.at);
+    out.push({
+      id: `running-sleep-${sleep.id}`,
+      at: sleep.at + (night ? NIGHT_LONG : NAP_LONG),
+      title: `Is ${who} still asleep?`,
+      body: `The sleep timer has run since ${time(sleep.at)}. Woke up saves it.`,
+    });
+  }
+  const tummy = runningEvent(log as Entry[], 'tummyTime');
+  if (tummy)
+    out.push({
+      id: `running-tummy-${tummy.id}`,
+      at: tummy.at + TUMMY_LONG,
+      title: 'Tummy time still running',
+      body: `Since ${time(tummy.at)}. Stop saves it.`,
+    });
+  const pump = runningEvent(log as Entry[], 'pump');
+  if (pump)
+    out.push({
+      id: `running-pump-${pump.id}`,
+      at: pump.at + PUMP_LONG,
+      title: 'Still pumping?',
+      body: `Since ${time(pump.at)}. Done asks how much.`,
+    });
+  return out;
 }
 
 let permission: boolean | null = null;
@@ -148,14 +280,12 @@ export async function askForReminders(): Promise<boolean> {
   return (permission = asked.granted);
 }
 
-let channelMade = false;
-async function channel() {
-  if (Platform.OS !== 'android' || channelMade) return;
-  await Notifications.setNotificationChannelAsync(CHANNEL, {
-    name: 'Reminders',
-    importance: AndroidImportance.HIGH,
-  });
-  channelMade = true;
+let channelsMade = false;
+async function channels() {
+  if (Platform.OS !== 'android' || channelsMade) return;
+  for (const [id, name] of Object.entries(CHANNELS))
+    await Notifications.setNotificationChannelAsync(id, { name, importance: AndroidImportance.HIGH });
+  channelsMade = true;
 }
 
 Notifications.setNotificationHandler({
@@ -170,12 +300,6 @@ Notifications.setNotificationHandler({
 const runningBottle = (log: readonly Entry[]) =>
   log.find((e): e is EventEntry => e.kind === 'bottle' && eventIsRunning(e));
 
-const anyOn = (r: Reminders, custom: readonly Reminder[], log: readonly Entry[], now: number) =>
-  r.feed.on ||
-  r.medicine.on ||
-  r.windDown.on ||
-  (r.oneOff.on && custom.some((c) => c.at > now)) ||
-  !!runningBottle(log);
 let running: Promise<void> = Promise.resolve();
 
 /** Replaces this phone's scheduled reminders with the ones due now. Safe to call after every change. */
@@ -184,20 +308,23 @@ export function syncReminders(log: readonly Entry[]) {
   return running;
 }
 
+/** The freezer's bags and the shown baby's medicines, as the reminders need them. */
+export const extras = (): Extras => ({ bags: milkBags(), medicines: medicines() });
+
 async function sync(log: readonly Entry[]) {
   const r = getSettings().reminders;
   const custom = oneOffs();
   const now = Date.now();
   const scheduled = await Notifications.getAllScheduledNotificationsAsync();
   const ours = scheduled.filter((n) => n.identifier.startsWith(PREFIX));
-  if (!anyOn(r, custom, log, now)) {
+  const planned = plannedReminders(log, r, custom, currentBaby().name, now, extras());
+  if (planned.length === 0) {
     await Promise.all(ours.map((n) => Notifications.cancelScheduledNotificationAsync(n.identifier)));
     return;
   }
   if (permission === null) permission = (await Notifications.getPermissionsAsync()).granted;
   if (!permission) return;
-  await channel();
-  const planned = plannedReminders(log, getSettings().reminders, oneOffs(), currentBaby().name, now);
+  await channels();
   const wanted = new Map(planned.map((p) => [PREFIX + p.id, p]));
   // Leave ones that haven't changed, so a sync doesn't reshuffle them.
   for (const n of ours) {
@@ -215,7 +342,7 @@ async function sync(log: readonly Entry[]) {
       trigger: {
         type: Notifications.SchedulableTriggerInputTypes.DATE,
         date: p.at,
-        channelId: CHANNEL,
+        channelId: channelOf(p.id),
       },
     }).catch((error) => {
       if (__DEV__) console.warn('Reminder not scheduled', identifier, error);
