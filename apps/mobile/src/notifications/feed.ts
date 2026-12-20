@@ -35,6 +35,7 @@ export function timerNotification(
       text: `Started ${time(s.pumping.at)}`,
       timerBase: s.pumping.at,
       color: light.heather,
+      icon: 'pump',
       buttons: [],
     };
   }
