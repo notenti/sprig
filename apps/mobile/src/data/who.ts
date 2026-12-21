@@ -18,6 +18,7 @@ export function whoDidWhat(
   start: number,
   end: number,
   me: string | null,
+  names: Readonly<Record<string, string>> = {},
 ): { rows: WhoRow[]; unrecorded: WhoCounts } {
   const byKey = new Map<string, WhoCounts>();
   const unrecorded: WhoCounts = { nightFeeds: 0, diapers: 0 };
@@ -38,6 +39,8 @@ export function whoDidWhat(
   const label = (key: string) => {
     if (key === `user:${me}`) return 'You';
     if (key.startsWith('name:')) return key.slice(5);
+    const named = names[key.slice(5)];
+    if (named) return named;
     return others.length > 1 ? `Partner ${others.indexOf(key) + 1}` : 'Partner';
   };
   const rank = (key: string) => (key === `user:${me}` ? 0 : key.startsWith('user:') ? 1 : 2);

@@ -25,6 +25,7 @@ import { useSyncExternalStore } from 'react';
 import { AppState, Platform } from 'react-native';
 import { signInWithGoogle, signOutOfGoogle } from '../../modules/google-sign-in';
 import { setAuthor } from '../data/author';
+import { publishMyName } from '../data/members';
 import { resetLog, store } from '../data/store';
 import { startSync, type SyncClient, type SyncStatus } from './client';
 import { GOOGLE_SERVER_CLIENT_ID, OLD_SERVER, SERVER_URL } from './config';
@@ -114,6 +115,7 @@ const listeners = new Set<() => void>();
 
 function emit() {
   setAuthor(account?.user ?? null);
+  publishMyName();
   snapshot = {
     user: account?.user ?? null,
     label: account?.label ?? null,

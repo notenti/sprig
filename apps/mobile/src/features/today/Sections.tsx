@@ -66,6 +66,8 @@ export function feedSince(p: {
 /** "left then right", "left only". */
 function sidesOf(feed: FeedEntry, now: number) {
   const sides = runs(feed, now).map((r) => sideName(r.side).toLowerCase());
+  // Logged with when alone (Welcome's last feed): no side to name.
+  if (!sides.length) return 'nursed';
   // Back and forth more than once reads as both: the line stays short beside Keep feeding.
   return sides.length === 1 ? `${sides[0]} only` : sides.length === 2 ? sides.join(' then ') : 'both sides';
 }

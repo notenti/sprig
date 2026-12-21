@@ -54,6 +54,10 @@ export function FeedForm({ existing }: { existing: FeedEntry | null }) {
   const [secondSeconds, setSecondSeconds] = useState(() => (existing ? sideSeconds(existing, other(first)) : 12 * 60));
   const [bothSides, setBothSides] = useState(() => (existing ? sideSeconds(existing, other(first)) > 0 : true));
   const [note, setNote] = useState(existing?.note ?? '');
+  // A feed logged with when alone (Welcome's last feed) has no sides or length: none is shown until one is added.
+  const [untimed, setUntimed] = useState(() => !!existing && existing.segments.length === 0);
+  // It came without sides: Add how long can be taken back.
+  const [cameUntimed] = useState(untimed);
   const now = useNow(30_000);
   const [timesEdited, setTimesEdited] = useState(false);
   // What a weighed feed took, typed in the phone's volume unit. Untouched, the stored amount stays exact.
@@ -122,8 +126,16 @@ export function FeedForm({ existing }: { existing: FeedEntry | null }) {
   }
 
   function save() {
+    if (existing && untimed) {
+      // Still no sides: its start, note and amount, and nothing made up.
+      if (timesEdited) Tracker.saveFeed(existing.id, start, first, 0, 0, note, amountML);
+      else {
+        Tracker.setNote(existing.id, note);
+        Tracker.setFeedAmount(existing.id, amountML);
+      }
+    }
     // Only the note changed: leave the recorded sides (with any pauses or extra switches) alone.
-    if (existing && !timesEdited && first === feedFirstSide(existing)) {
+    else if (existing && !timesEdited && first === feedFirstSide(existing)) {
       Tracker.setNote(existing.id, note);
       Tracker.setFeedAmount(existing.id, amountML);
     } else {
@@ -145,90 +157,140 @@ export function FeedForm({ existing }: { existing: FeedEntry | null }) {
     haptic.logged();
     router.back();
   }
-  useAutosave({ first, start, firstSeconds, secondSeconds, bothSides, note, amount }, save, total >= 60);
+  const canSave = untimed || total >= 60;
+  useAutosave({ first, start, firstSeconds, secondSeconds, bothSides, note, amount, untimed }, save, canSave);
 
   return (
     <Sheet
       zone={existing ? otherZone(existing) : null}
       title={existing ? 'Edit feed' : 'Add feed'}
       onSave={save}
-      canSave={total >= 60}
+      canSave={canSave}
     >
       <Section>
         <Row label="Started">
           <DateTimeField value={start} onChange={setStartTime} />
         </Row>
-        <View style={{ paddingVertical: SPACE.inset }}>
-          <Segmented
-            label="First side"
-            value={first}
-            onChange={(s) => {
-              setFirst(s);
-              setTimesEdited(true);
-            }}
-            options={(['left', 'right'] as Side[]).map((s) => ({
-              value: s,
-              title: `${sideName(s)} first`,
-              color: sideColor(c, s),
-            }))}
-          />
-        </View>
-      </Section>
-
-      <Section footer={`${duration(total)} in all`}>
-        {bothSides ? (
-          <>
-            <Row
-              label={`Switched to ${sideName(other(first))}`}
-              sub={`${sideName(first)} ${duration(firstSeconds)}`}
-              subColor={sideColor(c, first)}
-            >
-              <DateTimeField timeOnly value={switched} min={start} max={Math.max(start, now)} onChange={setSwitched} />
-            </Row>
-            <Row
-              label="Ended"
-              sub={`${sideName(other(first))} ${duration(secondSeconds)}`}
-              subColor={sideColor(c, other(first))}
-              last
-            >
-              <DateTimeField timeOnly value={ended} min={switched} max={Math.max(switched, now)} onChange={setEnded} />
-            </Row>
-            <LineButton
-              style={{ marginTop: SPACE.inset, alignSelf: 'flex-start' }}
-              compact
-              onPress={() => {
-                // Keep the feed's start and end; the first side gets all of it.
-                setFirstSeconds(firstSeconds + secondSeconds);
-                setSecondSeconds(0);
-                setBothSides(false);
+        {!untimed && (
+          <View style={{ paddingVertical: SPACE.inset }}>
+            <Segmented
+              label="First side"
+              value={first}
+              onChange={(s) => {
+                setFirst(s);
                 setTimesEdited(true);
               }}
-            >
-              <ButtonLabel title="One side only" glyph="close" />
-            </LineButton>
-          </>
-        ) : (
-          <>
-            <Row label="Ended" sub={`${sideName(first)} ${duration(firstSeconds)}`} subColor={sideColor(c, first)} last>
-              <DateTimeField timeOnly value={ended} min={start} max={Math.max(start, now)} onChange={setEnded} />
-            </Row>
-            <LineButton
-              style={{ marginTop: SPACE.inset, alignSelf: 'flex-start' }}
-              compact
-              onPress={() => {
-                // Splits a one-sided feed at its middle minute.
-                const half = Math.round(firstSeconds / 2 / 60) * 60;
-                setSecondSeconds(firstSeconds - half);
-                setFirstSeconds(half);
-                setBothSides(true);
-                setTimesEdited(true);
-              }}
-            >
-              <ButtonLabel title={`Add switch to ${sideName(other(first))}`} glyph="switchSides" />
-            </LineButton>
-          </>
+              options={(['left', 'right'] as Side[]).map((s) => ({
+                value: s,
+                title: `${sideName(s)} first`,
+                color: sideColor(c, s),
+              }))}
+            />
+          </View>
         )}
       </Section>
+
+      {untimed ? (
+        <Section footer="How long and which sides weren’t logged.">
+          <LineButton
+            style={{ marginTop: SPACE.inset, alignSelf: 'flex-start' }}
+            compact
+            onPress={() => {
+              setFirstSeconds(12 * 60);
+              setSecondSeconds(0);
+              setBothSides(false);
+              setUntimed(false);
+              setTimesEdited(true);
+            }}
+          >
+            <ButtonLabel title="Add how long" glyph="plus" />
+          </LineButton>
+        </Section>
+      ) : (
+        <Section footer={`${duration(total)} in all`}>
+          {bothSides ? (
+            <>
+              <Row
+                label={`Switched to ${sideName(other(first))}`}
+                sub={`${sideName(first)} ${duration(firstSeconds)}`}
+                subColor={sideColor(c, first)}
+              >
+                <DateTimeField
+                  timeOnly
+                  value={switched}
+                  min={start}
+                  max={Math.max(start, now)}
+                  onChange={setSwitched}
+                />
+              </Row>
+              <Row
+                label="Ended"
+                sub={`${sideName(other(first))} ${duration(secondSeconds)}`}
+                subColor={sideColor(c, other(first))}
+                last
+              >
+                <DateTimeField
+                  timeOnly
+                  value={ended}
+                  min={switched}
+                  max={Math.max(switched, now)}
+                  onChange={setEnded}
+                />
+              </Row>
+              <LineButton
+                style={{ marginTop: SPACE.inset, alignSelf: 'flex-start' }}
+                compact
+                onPress={() => {
+                  // Keep the feed's start and end; the first side gets all of it.
+                  setFirstSeconds(firstSeconds + secondSeconds);
+                  setSecondSeconds(0);
+                  setBothSides(false);
+                  setTimesEdited(true);
+                }}
+              >
+                <ButtonLabel title="One side only" glyph="close" />
+              </LineButton>
+            </>
+          ) : (
+            <>
+              <Row
+                label="Ended"
+                sub={`${sideName(first)} ${duration(firstSeconds)}`}
+                subColor={sideColor(c, first)}
+                last
+              >
+                <DateTimeField timeOnly value={ended} min={start} max={Math.max(start, now)} onChange={setEnded} />
+              </Row>
+              <LineButton
+                style={{ marginTop: SPACE.inset, alignSelf: 'flex-start' }}
+                compact
+                onPress={() => {
+                  // Splits a one-sided feed at its middle minute.
+                  const half = Math.round(firstSeconds / 2 / 60) * 60;
+                  setSecondSeconds(firstSeconds - half);
+                  setFirstSeconds(half);
+                  setBothSides(true);
+                  setTimesEdited(true);
+                }}
+              >
+                <ButtonLabel title={`Add switch to ${sideName(other(first))}`} glyph="switchSides" />
+              </LineButton>
+              {cameUntimed && (
+                <LineButton
+                  style={{ marginTop: SPACE.near, alignSelf: 'flex-start' }}
+                  compact
+                  onPress={() => {
+                    setUntimed(true);
+                    setTimesEdited(true);
+                  }}
+                >
+                  <ButtonLabel title="Not logged after all" glyph="close" />
+                </LineButton>
+              )}
+            </>
+          )}
+        </Section>
+      )}
 
       <Section footer="For a weighed feed: the difference between before and after. Leave it empty otherwise.">
         <Row label="Amount taken" last>

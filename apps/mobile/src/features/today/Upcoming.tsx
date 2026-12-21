@@ -12,6 +12,8 @@ import { forBaby, useBabiesEntries } from '../../data/log';
 import { babyTitle } from '../babies/BabySwitcher';
 import { BabyMark } from '../babies/BabyMark';
 import { useReminders } from '../../data/reminders';
+import { hasDoctor, useDoctor } from '../../data/doctor';
+import { useSettings } from '../../data/settings';
 import { dueWellVisit } from '../../data/wellVisits';
 import { addDays, lastEvent, lastOther, startOfDay, type CountedView, type DayCounts } from '../../data/queries';
 import type { Entry, EventEntry, EventKind } from '../../data/schema';
@@ -338,6 +340,8 @@ export function ToDo({ log, now, babies }: { log: Entry[]; now: number; babies?:
   const logs = useBabiesEntries(twins ? twins.map((b) => b.id) : []);
   const short = twins ? shortNames(twins, babyTitle) : [];
   useMedicines(); // Their hours between doses decide what's here.
+  const { setupUntil } = useSettings();
+  const doctor = useDoctor();
   // The dose just logged here, which its row can take back for a few seconds.
   const [given, setGiven] = useState<{ key: string; id: string } | null>(null);
   useEffect(() => {
@@ -506,6 +510,20 @@ export function ToDo({ log, now, babies }: { log: Entry[]; now: number; babies?:
       at: r.at,
     });
   }
+
+  // What Welcome left for a quiet minute: the pediatrician, for a week after it, until they're added.
+  if (setupUntil !== null && now < setupUntil && !hasDoctor(doctor))
+    items.push({
+      key: 'setup:doctor',
+      glyph: 'doctor',
+      title: 'Add the pediatrician',
+      caption: 'For a one-tap call and directions',
+      button: 'Add',
+      label: 'Add the pediatrician',
+      hint: 'Opens the pediatrician’s details',
+      onPress: () => router.push('/pediatrician'),
+      at: setupUntil,
+    });
 
   // What's still to do first, soonest first; what's checked off after it.
   items.sort((a, b) => Number(!!a.done) - Number(!!b.done) || a.at - b.at);

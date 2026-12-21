@@ -72,8 +72,9 @@ export function toCSV(
           'feed',
           iso(f.at, zoneOf(f)),
           iso(f.endAt, zoneOf(f)),
-          (sideSeconds(f, 'left') / 60).toFixed(1),
-          (sideSeconds(f, 'right') / 60).toFixed(1),
+          // Sides not timed (logged with when alone): left blank, not 0.
+          f.segments.length ? (sideSeconds(f, 'left') / 60).toFixed(1) : '',
+          f.segments.length ? (sideSeconds(f, 'right') / 60).toFixed(1) : '',
           firstSide(f) ?? '',
           '',
           '',

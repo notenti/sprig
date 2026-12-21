@@ -101,6 +101,13 @@ export type Settings = {
   welcomeDraft: Record<string, unknown> | null;
   /** The last What's new this phone has been through (app/whats-new.tsx); a fresh install starts past it. */
   whatsNew: number;
+  /** What this parent goes by, from Welcome (data/members.ts): shared under their account once signed in. */
+  myName: string | null;
+  /**
+   * Until when Today's To do offers what Welcome left for later (the pediatrician): a week after Welcome, null on a
+   * phone that never went through it.
+   */
+  setupUntil: number | null;
   /** History's Range shows night feeds and diaper changes by who logged them (data/who.ts). Off unless turned on. */
   whoDidWhat: boolean;
   /** One-time tips (data/tips.ts): due once something was done the long way, shown until it's been seen. */
@@ -148,6 +155,8 @@ const DEFAULTS: Settings = {
   welcomeDraft: null,
   whatsNew: 0,
   whoDidWhat: false,
+  myName: null,
+  setupUntil: null,
   tips: {},
   homeZone: null,
   zoneSeen: null,

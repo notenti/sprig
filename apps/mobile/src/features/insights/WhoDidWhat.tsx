@@ -3,6 +3,7 @@
 import { useMemo } from 'react';
 import { View } from 'react-native';
 import { author } from '../../data/author';
+import { memberNames } from '../../data/members';
 import type { Entry } from '../../data/schema';
 import { whoDidWhat, type WhoRow } from '../../data/who';
 import { Hairline, SectionHead } from '../../ui/components';
@@ -12,7 +13,10 @@ import type * as S from './stats';
 const COL = 96;
 
 export function WhoDidWhat({ log, interval }: { log: readonly Entry[]; interval: S.Interval }) {
-  const { rows, unrecorded } = useMemo(() => whoDidWhat(log, interval.start, interval.end, author()), [log, interval]);
+  const { rows, unrecorded } = useMemo(
+    () => whoDidWhat(log, interval.start, interval.end, author(), memberNames()),
+    [log, interval],
+  );
   const all: WhoRow[] =
     unrecorded.nightFeeds + unrecorded.diapers > 0 ? [...rows, { who: 'Not recorded', ...unrecorded }] : rows;
   const feeds = all.reduce((n, r) => n + r.nightFeeds, 0);

@@ -180,7 +180,8 @@ const SIDES: Side[] = ['left', 'right'];
 
 type Mode = 'idle' | 'active';
 type FeedTile =
-  | { key: string; kind: 'start'; side: Side; line: string }
+  /** first: no timed feed yet, so the tile says what it does (Start nursing) and which side it begins on. */
+  | { key: string; kind: 'start'; side: Side; line: string; first?: boolean }
   | { key: string; kind: 'other'; side: Side }
   | { key: string; kind: 'bottle'; big?: boolean; line?: string }
   | { key: string; kind: 'nurse'; side: Side }
@@ -195,14 +196,16 @@ const heightOf = (_m: Mode) => TILE_H;
  * How the baby has been fed lately (recentFeeding) shapes it: only bottles make Bottle the big tap, with the last
  * bottle under it and a small Nurse that starts the side up next; nursing only (as the parent said) drops Bottle.
  */
-function idleTiles(next: Side, line: string, feeding: Feeding, bottleLine: string): FeedTile[] {
+function idleTiles(next: Side, line: string, feeding: Feeding, bottleLine: string, first = false): FeedTile[] {
   if (feeding === 'bottles')
     return [
       { key: 'bottle', kind: 'bottle', big: true, line: bottleLine },
       { key: `nurse-${next}`, kind: 'nurse', side: next },
     ];
   const sides: FeedTile[] = SIDES.map((s) =>
-    s === next ? { key: `start-${s}`, kind: 'start', side: s, line } : { key: `other-${s}`, kind: 'other', side: s },
+    s === next
+      ? { key: `start-${s}`, kind: 'start', side: s, line, first }
+      : { key: `other-${s}`, kind: 'other', side: s },
   );
   return feeding === 'nursing' ? sides : [...sides, { key: 'bottle', kind: 'bottle' }];
 }
@@ -265,8 +268,10 @@ function FeedBlock({
   const leftOff = !!lastFeed && lastSide(lastFeed) === next;
   // Picked after the last feed, against where it left off.
   const picked = !!lastFeed?.nextSide && lastFeed.nextSide !== leftOffSide(lastFeed);
-  const line = !lastFeed
-    ? ''
+  // No timed feed yet (none at all, or Welcome's last feed, logged with when alone): sides mean nothing so far.
+  const first = !lastFeed || !lastFeed.segments.length;
+  const line = first
+    ? `${sideName(next)} side to begin`
     : picked
       ? 'Picked after last feed'
       : leftOff
@@ -306,11 +311,11 @@ function FeedBlock({
     if (mode === shown || move || reduce || !width || !held) return;
     const from =
       shown === 'idle'
-        ? idleTiles(next, line, feeding, bottleLine)
+        ? idleTiles(next, line, feeding, bottleLine, first)
         : activeTiles(held.feed, held.now, held.kept, keepLeft);
     const into =
       mode === 'idle'
-        ? idleTiles(next, line, feeding, bottleLine)
+        ? idleTiles(next, line, feeding, bottleLine, first)
         : activeTiles(held.feed, held.now, held.kept, keepLeft);
     const wFrom = beltWidths(from.map(weightOf), width);
     const wTo = beltWidths(into.map(weightOf), width);
@@ -348,7 +353,7 @@ function FeedBlock({
   }, [mode, shown, move, reduce, width]);
 
   const startOther = () => {
-    if (!lastFeed) return start(other(next));
+    if (first) return start(other(next));
     // Starting off the suggested side is allowed, but asked about, since the sides take turns leading.
     confirm({
       title: `Start on ${sideName(other(next))}?`,
@@ -368,7 +373,7 @@ function FeedBlock({
     !move && width
       ? shown === 'active' && shownFeed
         ? activeTiles(shownFeed.feed, shownFeed.now, shownFeed.kept, keepLeft)
-        : idleTiles(next, line, feeding, bottleLine)
+        : idleTiles(next, line, feeding, bottleLine, first)
       : [];
   const ws = beltWidths(tiles.map(weightOf), width);
   const h = heightOf(shown);
@@ -397,9 +402,11 @@ function FeedBlock({
           };
     if (t.kind === 'start')
       return {
-        accessibilityLabel: `Start ${sideName(t.side).toLowerCase()} side`,
-        accessibilityHint: !lastFeed
-          ? 'First feed'
+        accessibilityLabel: t.first
+          ? `Start nursing, ${sideName(t.side).toLowerCase()} side`
+          : `Start ${sideName(t.side).toLowerCase()} side`,
+        accessibilityHint: first
+          ? 'Either side is fine to begin'
           : leftOff
             ? 'Suggested: the last feed finished on this side'
             : 'Suggested: the last feed used only the other side',
@@ -407,12 +414,12 @@ function FeedBlock({
     if (t.kind === 'other')
       return {
         accessibilityLabel: `Start ${sideName(t.side).toLowerCase()} side instead`,
-        accessibilityHint: lastFeed ? `Asks first, since ${sideName(next).toLowerCase()} is up next` : undefined,
+        accessibilityHint: !first ? `Asks first, since ${sideName(next).toLowerCase()} is up next` : undefined,
       };
     if (t.kind === 'nurse')
       return {
         accessibilityLabel: `Nurse, starting ${sideName(t.side).toLowerCase()}`,
-        accessibilityHint: lastFeed ? `${sideName(t.side)} is up next` : undefined,
+        accessibilityHint: !first ? `${sideName(t.side)} is up next` : undefined,
       };
     if (t.kind === 'side')
       return {
@@ -733,7 +740,7 @@ function FeedFace({
         <Glyphs names={['play', 'fold']} index={open ? 1 : 0} role="lead" color={ink} />
         <View style={{ flexShrink: 1 }}>
           <Text variant="title3" weight={600} color={ink} numberOfLines={1}>
-            Start {sideName(t.side)}
+            {t.first ? 'Start nursing' : `Start ${sideName(t.side)}`}
           </Text>
           {!!t.line && (
             <Text

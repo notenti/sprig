@@ -7,6 +7,7 @@ import { Platform } from 'react-native';
 import { currentBaby } from '../data/babies';
 import { time } from '../data/format';
 import { entries } from '../data/log';
+import { memberNames } from '../data/members';
 import { sideName } from '../data/model';
 import type { Entry } from '../data/schema';
 import { getSettings, type PartnerKind } from '../data/settings';
@@ -36,6 +37,7 @@ export function partnerNews(
   me: string | null,
   who: string,
   now = Date.now(),
+  names: Readonly<Record<string, string>> = {},
 ): Said[] {
   const out: Said[] = [];
   const theirs = (e: Entry) => !!(e.loggedBy || e.loggedByName) && e.loggedBy !== me;
@@ -47,7 +49,7 @@ export function partnerNews(
       continue;
     }
     if (was.ids.has(e.id) || !theirs(e)) continue;
-    const by = e.loggedByName ?? 'Your partner';
+    const by = e.loggedByName ?? (e.loggedBy && names[e.loggedBy]) ?? 'Your partner';
     if (e.kind === 'feed' && kinds.includes('feed')) {
       const side = e.segments[0]?.side;
       out.push({
@@ -83,7 +85,15 @@ let channelMade = false;
 export async function tellPartnerNews(was: Before) {
   const p = getSettings().reminders.partner;
   if (!p.on || p.kinds.length === 0) return;
-  const news = partnerNews(was, entries(), p.kinds, sharingState().user, currentBaby().name || 'The baby');
+  const news = partnerNews(
+    was,
+    entries(),
+    p.kinds,
+    sharingState().user,
+    currentBaby().name || 'The baby',
+    Date.now(),
+    memberNames(),
+  );
   if (news.length === 0) return;
   if (!(await Notifications.getPermissionsAsync()).granted) return;
   if (Platform.OS === 'android' && !channelMade) {
