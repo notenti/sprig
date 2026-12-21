@@ -1549,7 +1549,7 @@ function Know({ feeding, who, next, night }: { feeding: Feeding; who: string; ne
             </Text>
             <Text variant="footnote">{bottles ? 'Last bottle' : `${sideName(side)} side`}</Text>
           </View>
-          <Text variant="title2" weight={700} color={c.paper} figures>
+          <Text variant="title2" weight={700} figures>
             {bottles ? '2h 10m' : '12:04'}
           </Text>
         </View>
@@ -1583,6 +1583,10 @@ function Know({ feeding, who, next, night }: { feeding: Feeding; who: string; ne
 // MARK: Right now, the night, the parent
 
 const MINUTES_AGO = [0, 60, 120, 180];
+
+/** How long ago, as the parent picked it ("2h ago", not "1h 59m ago" a minute later). */
+const agoText = (w: When, now: number) =>
+  w.pick === null || w.pick === 'other' ? ago(w.at, now) : w.pick === 0 ? 'just now' : `${w.pick / 60}h ago`;
 
 /** When something happened: Just now, an hour or a few ago, or another time. */
 function WhenChips({ when, onWhen, label }: { when: When; onWhen: (w: When) => void; label: string }) {
@@ -1734,7 +1738,7 @@ function LastFeedStep({
             size={36}
           />
           <Text variant="subheadline" style={{ flex: 1 }}>
-            {`On Today: fed ${ago(feed.at, now)}`}
+            {`On Today: fed ${agoText(feed, now)}`}
             {kind === 'nursing' && feed.next ? `, ${sideName(feed.next)} side next.` : '.'}
           </Text>
         </View>
@@ -1789,7 +1793,7 @@ function LastDiaperStep({ diaper, onDiaper }: { diaper: LastDiaper; onDiaper: (d
         })}
       </View>
       {diaper.at !== null && diaper.type !== null && (
-        <Text variant="subheadline">{`On Today: changed ${ago(diaper.at, now)}.`}</Text>
+        <Text variant="subheadline">{`On Today: changed ${agoText(diaper, now)}.`}</Text>
       )}
     </View>
   );
