@@ -849,6 +849,18 @@ export function setDayNote(at: number, text: string) {
 }
 
 /** The household's night (src/data/night.ts). Back at the default, the value is cleared (null), as if never set. */
+/** What a household member goes by (data/members.ts), merged into the others' so a partner's name stays. */
+export function setMemberName(user: string, name: string) {
+  let names: Record<string, string> = {};
+  try {
+    const v = store.getValue(VALUES.memberNames);
+    if (typeof v === 'string') names = JSON.parse(v) as Record<string, string>;
+  } catch {
+    names = {};
+  }
+  store.setValue(VALUES.memberNames, JSON.stringify({ ...names, [user]: name.trim() }));
+}
+
 export function setNightHours(change: Partial<NightHours>) {
   const next = { ...nightHours(), ...change };
   store.transaction(() => {

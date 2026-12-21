@@ -1,18 +1,26 @@
 // Welcome's walk-through after Get started: one question a screen, each answer a big tap, and a quiet way past every
 // one. First who the baby is (how many, their names with a face made as they're typed, the face itself, when they
-// were born, how they're fed), then what's worth having from day one (their size at birth and sex, the pediatrician,
-// what the parent does most days, a nudge to feed, what a diaper asks, a sleep routine), three things worth knowing,
-// and last sharing with a partner. The baby's age decides some of it: diaper details only for a newborn, a sleep
-// routine only from 4 months. Everything goes into the log and settings the usual way (`keep`), before sharing (a new
-// household starts from what's on this phone) and at the end. The answers so far are kept in settings as they change
-// (`welcomeDraft`), so a phone closed partway through comes back to the same question.
+// were born, how they're fed, their size and sex), then whether there's history to bring from another app, then where
+// things stand right now (the last feed and side, the last diaper, asleep or awake: so Today opens with real times,
+// not empty), the baby's night and a nudge to feed by day and night, anything taken every day, what the parent does
+// most days, what a diaper asks, a sleep routine, what the parent goes by and who's up at night, the Lock Screen, and
+// last sharing with a partner. Several answers show what they did straight away (the face; the age and next checkup;
+// Today's Feed heading; the nudge as it will arrive; the Lock Screen with the baby in it). The baby's age decides
+// some of it: diaper details only for a newborn, a sleep routine only from 4 months, Solids and Potty only once
+// they're likely. The pediatrician waits on Today's To do. Everything goes into the log and settings the usual way
+// (`keep`), before sharing (a new household starts from what's on this phone) and at the end, where what's happening
+// now is logged (`seed`). The answers so far are kept in settings as they change (`welcomeDraft`), so a phone closed
+// partway through comes back to the same question.
 import { useEffect, useRef, useState, type ComponentRef, type ReactNode } from 'react';
 import { BackHandler, Keyboard, Platform, TextInput, View } from 'react-native';
 import { currentBaby } from '../../data/babies';
-import { doctorDetails, type DoctorDetails } from '../../data/doctor';
 import { faceSalt, inFamily, makeFace, withPick, type Face, type FacePart } from '../../data/face';
-import { forBaby } from '../../data/log';
-import { type BabySex } from '../../data/schema';
+import { forBaby, useEntries } from '../../data/log';
+import { publishMyName } from '../../data/members';
+import { other, sideName, type DiaperKind } from '../../data/model';
+import { DEFAULT_NIGHT, nightHours, nightText, type NightHours } from '../../data/night';
+import { type BabySex, type BottleContents, type Side } from '../../data/schema';
+import { nextWellVisit } from '../../data/wellVisits';
 import { addShortcut, type ShortcutKind } from '../../data/shortcuts';
 import { type ClockTime } from '../../data/sleep';
 import { getSettings, updateSettings, type AskDetails, type Feeding } from '../../data/settings';
@@ -25,15 +33,14 @@ import { FacePanel, PoppingFace } from '../babies/FaceStudio';
 import { Sharing } from '../sharing/Sharing';
 import { Turn } from '../../ui/arrive';
 import { Unfold } from '../../ui/unfold';
-import { useSharing } from '../../sync/session';
 import { ButtonLabel, Choices, Hairline, LineButton, Segmented, useNow, Toggle } from '../../ui/components';
 import { haptic } from '../../ui/haptics';
-import { badge, pressedSolid } from '../../ui/palette';
+import { over, pressedSolid } from '../../ui/palette';
 import { Press } from '../../ui/press';
-import { Icon, kindColor, sideColor, solid, SPACE, Text, usePalette, PILL } from '../../ui/theme';
+import { Icon, kindColor, sideColor, solid, SPACE, Text, usePalette, PILL, TILE } from '../../ui/theme';
 import { type Glyph } from '../../ui/glyphs';
 import { Answer, Question, useReveal } from './Question';
-import { duration } from '../../data/format';
+import { age as ageText, ago, correctedAge, duration, time } from '../../data/format';
 
 type Step =
   | 'count'
@@ -42,11 +49,17 @@ type Step =
   | 'born'
   | 'feeding'
   | 'size'
-  | 'doctor'
-  | 'shortcuts'
+  | 'import'
+  | 'lastFeed'
+  | 'lastDiaper'
+  | 'asleep'
+  | 'night'
   | 'reminder'
+  | 'medicine'
+  | 'shortcuts'
   | 'diapers'
   | 'sleep'
+  | 'you'
   | 'know'
   | 'share';
 
@@ -59,17 +72,41 @@ const ROUTINE_DAYS = 120;
 const ORDER = ['First born', 'Second born', 'Third born'];
 const midnight = (t: number) => new Date(new Date(t).setHours(0, 0, 0, 0)).getTime();
 
-/** What the parent does most days, offered as Shortcuts on Today. */
-const DAILY: ShortcutKind[] = ['tummyTime', 'bath', 'pump', 'solids', 'medicine', 'temperature', 'potty'];
+/** Solids from about 4 months, the potty from about a year: offered once they're likely, never to a newborn. */
+const SOLIDS_DAYS = 120;
+const POTTY_DAYS = 365;
+/** What the parent does most days, offered as Shortcuts on Today (Pumping is asked with feeding). */
+const daily = (age: number | null): ShortcutKind[] => [
+  'tummyTime',
+  'bath',
+  ...(age !== null && age >= SOLIDS_DAYS ? (['solids'] as const) : []),
+  'medicine',
+  'temperature',
+  ...(age !== null && age >= POTTY_DAYS ? (['potty'] as const) : []),
+];
 const DAILY_TITLES: Partial<Record<ShortcutKind, string>> = {
   tummyTime: 'Tummy time',
   bath: 'Bath',
-  pump: 'Pumping',
   solids: 'Solids',
   medicine: 'Medicine',
   temperature: 'Temperature',
   potty: 'Potty',
 };
+
+/** When something happened, as the parent puts it: minutes ago, or a time they pick ('other'). */
+type When = { pick: number | 'other' | null; at: number | null };
+const NO_WHEN: When = { pick: null, at: null };
+type LastFeed = When & {
+  kind: 'nursing' | 'bottle' | null;
+  next: Side | null;
+  minutes: number | null;
+  amount: string;
+  contents: BottleContents | null;
+};
+type LastDiaper = When & { type: DiaperKind | null };
+type Asleep = When & { on: boolean | null };
+type Nights = 'me' | 'turns' | 'partner';
+type DailyMedicine = { name: string; time: ClockTime | null };
 
 type Size = {
   lb: string;
@@ -108,9 +145,15 @@ type Draft = {
   kept: Partial<Face>[];
   heldName: (string | null)[];
   sizes: Size[];
-  doctor: DoctorDetails;
   daily: ShortcutKind[];
-  remind: { on: boolean; minutes: number };
+  remind: { on: boolean | null; minutes: number; nightMinutes: number | null };
+  lastFeed: LastFeed;
+  lastDiaper: LastDiaper;
+  asleep: Asleep;
+  night: NightHours;
+  medicine: DailyMedicine;
+  myName: string;
+  nights: Nights | null;
   ask: AskDetails;
   wakeUp: ClockTime | null;
   bedtime: ClockTime | null;
@@ -118,6 +161,7 @@ type Draft = {
   passed: Step[];
   added: string[];
   growthIds: (string | null)[];
+  seeded: boolean;
 };
 
 export function Questions({
@@ -151,9 +195,24 @@ export function Questions({
   const [faceOf, setFaceOf] = useState(0);
   // Worth having from day one.
   const [sizes, setSizes] = useState<Size[]>(saved.sizes ?? [NO_SIZE, NO_SIZE, NO_SIZE]);
-  const [doctor, setDoctor] = useState<DoctorDetails>(() => saved.doctor ?? doctorDetails());
   const [daily, setDaily] = useState<ShortcutKind[]>(saved.daily ?? []);
-  const [remind, setRemind] = useState(saved.remind ?? { on: false, minutes: 180 });
+  const [remind, setRemind] = useState<Draft['remind']>({
+    on: null,
+    minutes: 180,
+    nightMinutes: null,
+    ...saved.remind,
+  });
+  // Where things stand right now, so Today opens with real times.
+  const [lastFeed, setLastFeed] = useState<LastFeed>(
+    saved.lastFeed ?? { ...NO_WHEN, kind: null, next: null, minutes: null, amount: '', contents: null },
+  );
+  const [lastDiaper, setLastDiaper] = useState<LastDiaper>(saved.lastDiaper ?? { ...NO_WHEN, type: null });
+  const [asleep, setAsleep] = useState<Asleep>(saved.asleep ?? { ...NO_WHEN, on: null });
+  const [night, setNight] = useState<NightHours>(saved.night ?? nightHours());
+  const [medicine, setMedicine] = useState<DailyMedicine>(saved.medicine ?? { name: '', time: null });
+  // The parent.
+  const [myName, setMyName] = useState(saved.myName ?? '');
+  const [nights, setNights] = useState<Nights | null>(saved.nights ?? null);
   const [ask, setAsk] = useState<AskDetails>(saved.ask ?? { peeAmount: false, poopAmount: false, poopColor: false });
   const [wakeUp, setWakeUp] = useState<ClockTime | null>(saved.wakeUp ?? null);
   const [bedtime, setBedtime] = useState<ClockTime | null>(saved.bedtime ?? null);
@@ -173,7 +232,6 @@ export function Questions({
   const setAt = <T,>(list: T[], i: number, v: T) => list.map((x, j) => (j === i ? v : x));
 
   const now = useNow(60_000);
-  const { household } = useSharing();
   const age = birth === null ? null : Math.floor((now - birth) / DAY);
   const newborn = age === null || age < NEWBORN_DAYS;
   const babies = Array.from({ length: count }, (_, i) => i);
@@ -185,6 +243,8 @@ export function Questions({
         ? `${shown.slice(0, -1).join(', ')} and ${shown[count - 1]}`
         : 'your babies';
 
+  // History brought over from another app already says when they last ate; so do twins' own rows, asked on Today.
+  const fresh = useEntries().length === 0 && count === 1;
   const steps: Step[] = [
     'count',
     'names',
@@ -192,11 +252,15 @@ export function Questions({
     'born',
     'feeding',
     'size',
-    'doctor',
-    'shortcuts',
+    'import',
+    ...(fresh ? (['lastFeed', 'lastDiaper', 'asleep'] as Step[]) : []),
+    'night',
     'reminder',
+    'medicine',
+    'shortcuts',
     ...(newborn ? (['diapers'] as Step[]) : []),
     ...(age !== null && age >= ROUTINE_DAYS ? (['sleep'] as Step[]) : []),
+    'you',
     'know',
     'share',
   ];
@@ -224,15 +288,21 @@ export function Questions({
     kept,
     heldName,
     sizes,
-    doctor,
     daily,
     remind,
+    lastFeed,
+    lastDiaper,
+    asleep,
+    night,
+    medicine,
+    myName,
+    nights,
     ask,
     wakeUp,
     bedtime,
     naps,
     passed: [...passed],
-  } satisfies Omit<Draft, 'added' | 'growthIds'>);
+  } satisfies Omit<Draft, 'added' | 'growthIds' | 'seeded'>);
   useEffect(() => {
     if (getSettings().welcomed) return;
     updateSettings({
@@ -306,16 +376,33 @@ export function Questions({
       });
     });
 
-    if (!passed.has('doctor')) Tracker.setDoctor(doctor);
+    if (!passed.has('night')) Tracker.setNightHours(night);
     const s = getSettings();
+    const sharesNights = !passed.has('you') && (nights === 'turns' || nights === 'partner');
     updateSettings({
       together: true,
       feeding: feeding ?? s.feeding,
-      ...(!passed.has('reminder') && {
-        reminders: { ...s.reminders, feed: { ...s.reminders.feed, ...remind } },
-      }),
+      reminders: {
+        ...s.reminders,
+        ...(!passed.has('reminder') &&
+          remind.on !== null && {
+            feed: {
+              ...s.reminders.feed,
+              on: remind.on,
+              minutes: remind.minutes,
+              nightMinutes: remind.nightMinutes,
+            },
+          }),
+        // Up at night in turns, or the partner is: hear when they feed.
+        ...(sharesNights && { partner: { ...s.reminders.partner, on: true } }),
+      },
       ...(newborn && !passed.has('diapers') && { askDetails: ask }),
+      ...(!passed.has('you') && {
+        myName: myName.trim() || null,
+        ...(nights === 'turns' && { whoDidWhat: true }),
+      }),
     });
+    publishMyName();
     if (!passed.has('shortcuts')) for (const kind of daily) addShortcut(kind);
     if (steps.includes('sleep') && !passed.has('sleep')) {
       const targets = { wakeUp, bedtime, naps };
@@ -352,8 +439,39 @@ export function Questions({
     go(steps[at + 1]);
   };
   const back = () => (at === 0 ? onBack() : go(steps[at - 1]));
+  // Where things stand right now, logged once at the end (after any history brought over), so Today opens with it.
+  function seed() {
+    const was = getSettings().welcomeDraft;
+    if (was && (was as Partial<Draft>).seeded) return;
+    if (was) updateSettings({ welcomeDraft: { ...was, seeded: true } });
+    const f = lastFeed;
+    if (fresh && !passed.has('lastFeed') && f.at !== null) {
+      if (f.kind === 'bottle') {
+        const mL = parseNumber(f.amount);
+        if (mL !== null) Tracker.logBottle(Units.usesMillilitres() ? mL : Units.ml(mL), f.contents, f.at);
+      } else if (f.next && f.minutes) {
+        // One side, the one before the side that's next: Sprig's rule then starts the next feed on it.
+        const fed = other(f.next);
+        const secs = f.minutes * 60;
+        Tracker.saveFeed(null, f.at, fed, fed === 'left' ? secs : 0, fed === 'right' ? secs : 0, '');
+      }
+    }
+    const d = lastDiaper;
+    if (fresh && !passed.has('lastDiaper') && d.at !== null && d.type) Tracker.logDiaper(d.type, d.at);
+    if (fresh && !passed.has('asleep') && asleep.on && asleep.at !== null) Tracker.startSleep(asleep.at);
+    if (!passed.has('medicine') && medicine.name.trim() && medicine.time !== null)
+      Tracker.addMedicine({
+        name: medicine.name,
+        dose: '',
+        gapHours: null,
+        schedule: { times: [medicine.time], startDay: midnight(Date.now()), days: null },
+      });
+  }
+
   function finish() {
     keep();
+    seed();
+    updateSettings({ setupUntil: Date.now() + 7 * DAY });
     onDone();
   }
 
@@ -429,6 +547,7 @@ export function Questions({
           quiet={skip}
         >
           <Born
+            who={who}
             birth={birth}
             onBirth={setBirth}
             due={due}
@@ -495,16 +614,119 @@ export function Questions({
         </Question>
       );
       break;
-    case 'doctor':
+    case 'import':
       page = (
         <Question
           {...q}
-          title={count === 1 ? `Who’s ${who}’s pediatrician?` : 'Who’s their pediatrician?'}
-          sub="For a one-tap call and directions from Doctor. The rest can wait."
+          title="Coming from another baby app?"
+          sub="Sprig can bring your history over, so nothing you’ve logged is lost."
+        >
+          <Answer
+            title="Yes, bring it over"
+            sub="Huckleberry, or a CSV file"
+            lead={<Badge glyph="import" color={null} />}
+            onPress={() => {
+              keep();
+              // Back from bringing it over, on to what history can't say.
+              setStep('night');
+              onBring();
+            }}
+          />
+          <Answer
+            title="No, we’re starting here"
+            lead={<Badge glyph="feed" color={null} />}
+            onPress={() => {
+              haptic.select();
+              next();
+            }}
+          />
+        </Question>
+      );
+      break;
+    case 'lastFeed':
+      page = (
+        <Question
+          {...q}
+          title={`When did ${who} last eat?`}
+          sub="So Today starts with how long it’s been."
+          main={{ title: 'Next', onPress: next, disabled: !feedAnswered(lastFeed) }}
+          quiet={notNow}
+        >
+          <LastFeedStep feeding={feeding} feed={lastFeed} onFeed={setLastFeed} who={who} />
+        </Question>
+      );
+      break;
+    case 'lastDiaper':
+      page = (
+        <Question
+          {...q}
+          title="And the last diaper?"
+          main={{ title: 'Next', onPress: next, disabled: lastDiaper.at === null || lastDiaper.type === null }}
+          quiet={notNow}
+        >
+          <LastDiaperStep diaper={lastDiaper} onDiaper={setLastDiaper} />
+        </Question>
+      );
+      break;
+    case 'asleep':
+      page = (
+        <Question
+          {...q}
+          title={`Is ${who} asleep right now?`}
+          main={asleep.on ? { title: 'Next', onPress: next, disabled: asleep.at === null } : undefined}
+          quiet={notNow}
+        >
+          <AsleepStep
+            asleep={asleep}
+            onAsleep={(a) => {
+              setAsleep(a);
+              // Awake needs nothing more.
+              if (a.on === false) next();
+            }}
+          />
+        </Question>
+      );
+      break;
+    case 'night':
+      page = (
+        <Question
+          {...q}
+          title={count === 1 ? `When is ${who}’s night?` : 'When is their night?'}
+          sub="A sleep that starts in it counts as the night, and Sprig turns dim and warm for it."
           main={{ title: 'Next', onPress: next }}
           quiet={notNow}
         >
-          <DoctorFields doctor={doctor} onDoctor={setDoctor} />
+          <NightStep night={night} onNight={setNight} />
+        </Question>
+      );
+      break;
+    case 'medicine':
+      page = (
+        <Question
+          {...q}
+          title={count === 1 ? `Anything ${who} takes every day?` : 'Anything they take every day?'}
+          sub="Vitamin drops, say. To do shows it each day until it’s given, on both your phones."
+          main={{
+            title: 'Next',
+            onPress: next,
+            disabled: medicine.name.trim() !== '' && medicine.time === null,
+          }}
+          quiet={{ title: 'Nothing', onPress: pass }}
+        >
+          <MedicineStep medicine={medicine} onMedicine={setMedicine} />
+        </Question>
+      );
+      break;
+    case 'you':
+      page = (
+        <Question
+          {...q}
+          title={`What does ${who} call you?`}
+          sub="Your partner sees it: “Mama gave a bottle”, not “Your partner”."
+          main={{ title: 'Next', onPress: next }}
+          quiet={notNow}
+        >
+          <YouStep name={myName} onName={setMyName} nights={nights} onNights={setNights} />
         </Question>
       );
       break;
@@ -518,6 +740,7 @@ export function Questions({
           quiet={notNow}
         >
           <Daily
+            age={age}
             picked={daily}
             onToggle={(k) => setDaily(daily.includes(k) ? daily.filter((x) => x !== k) : [...daily, k])}
           />
@@ -526,12 +749,20 @@ export function Questions({
       break;
     case 'reminder':
       page = (
-        <Question {...q} title="Want a nudge to feed?" main={{ title: 'Next', onPress: next }} quiet={notNow}>
+        <Question
+          {...q}
+          title="Want a nudge to feed?"
+          main={remind.on ? { title: 'Next', onPress: next } : undefined}
+          quiet={remind.on ? undefined : notNow}
+        >
           <Reminder
+            who={who}
+            night={night}
             remind={remind}
-            onRemind={(r) => {
-              if (r.on && !remind.on) void allowReminders().then((ok) => ok && setRemind({ ...remind, on: true }));
-              else setRemind(r);
+            onRemind={setRemind}
+            onNo={() => {
+              setRemind({ ...remind, on: false });
+              next();
             }}
           />
         </Question>
@@ -542,7 +773,7 @@ export function Questions({
         <Question
           {...q}
           title="What should a diaper ask?"
-          sub="After you log one, Today offers these for a few seconds. Off, one tap logs it."
+          sub="After a diaper, Today offers these for a few seconds. Leave them off and one tap logs it."
           main={{ title: 'Next', onPress: next }}
           quiet={notNow}
         >
@@ -572,14 +803,8 @@ export function Questions({
       break;
     case 'know':
       page = (
-        <Question {...q} title="Three things worth knowing" main={{ title: 'Next', onPress: next }}>
-          <Know
-            feeding={feeding ?? 'both'}
-            onBring={() => {
-              keep();
-              onBring();
-            }}
-          />
+        <Question {...q} title="Sprig, without opening it" main={{ title: 'Next', onPress: next }}>
+          <Know feeding={feeding ?? 'both'} who={who} next={lastFeed.next} night={night} />
         </Question>
       );
       break;
@@ -589,17 +814,8 @@ export function Questions({
           {...q}
           title={`Share ${who} with your partner?`}
           sub="You both log on your own phones and see each other’s feeds and diapers right away."
-          // Signing in is this screen's main tap; once sharing, Start tracking is.
-          main={household ? { title: 'Start tracking', onPress: finish } : undefined}
-          quiet={
-            household
-              ? undefined
-              : {
-                  title: 'Not now',
-                  onPress: finish,
-                  hint: 'You can share later in Settings',
-                }
-          }
+          // Signing in is in the answers; Start tracking ends Welcome either way, and sharing can wait for Settings.
+          main={{ title: 'Start tracking', onPress: finish }}
         >
           <Sharing />
         </Question>
@@ -780,6 +996,7 @@ export function FaceStep({
 }
 
 function Born({
+  who,
   birth,
   onBirth,
   due,
@@ -793,6 +1010,7 @@ function Born({
   onDue: (t: number) => void;
   early: boolean;
   onEarly: () => void;
+  who: string;
 }) {
   const now = useNow(60_000);
   const today = midnight(now);
@@ -827,6 +1045,7 @@ function Born({
           })}
         </Text>
       )}
+      {birth !== null && <AgeNote who={who} birth={birth} due={early ? due : null} now={now} />}
       {other && birth !== null && (
         <Row label="Born on" last={!early}>
           <DateTimeField dateOnly value={birth} max={now} onChange={(t) => onBirth(midnight(t))} />
@@ -854,7 +1073,8 @@ function Badge({ glyph, color, size = 44 }: { glyph: Glyph; color: string | null
         width: size,
         height: size,
         borderRadius: size / 2,
-        backgroundColor: color ? badge(c, color) : c.paper,
+        // Opaque, so it holds on a picked answer's ink as well as on the wash.
+        backgroundColor: color ? over(color, parseInt(c.badgeAlpha, 16) / 255, c.paper) : c.paper,
         alignItems: 'center',
         justifyContent: 'center',
       }}
@@ -943,6 +1163,24 @@ function SizeFields({
   const reveal = useReveal();
   return (
     <View>
+      <View style={{ paddingBottom: SPACE.group, gap: SPACE.near }}>
+        <Text variant="subheadline" tone="secondary">
+          Sex, for the growth charts’ curves
+        </Text>
+        <Segmented<'girl' | 'boy' | 'none'>
+          label="Sex, for the growth charts"
+          value={sex}
+          onChange={(v) => {
+            haptic.select();
+            onSex(v);
+          }}
+          options={[
+            { value: 'girl', title: 'Girl' },
+            { value: 'boy', title: 'Boy' },
+            { value: 'none', title: 'Prefer not to say' },
+          ]}
+        />
+      </View>
       <Row label="Weight">
         {metric ? (
           <NumberInput
@@ -993,72 +1231,25 @@ function SizeFields({
           onFocus={reveal}
         />
       </Row>
-      <View style={{ paddingTop: SPACE.group, gap: SPACE.near }}>
-        <Text variant="subheadline" tone="secondary">
-          Sex, for the growth charts’ curves
-        </Text>
-        <Segmented<'girl' | 'boy' | 'none'>
-          label="Sex, for the growth charts"
-          value={sex}
-          onChange={(v) => {
-            haptic.select();
-            onSex(v);
-          }}
-          options={[
-            { value: 'girl', title: 'Girl' },
-            { value: 'boy', title: 'Boy' },
-            { value: 'none', title: 'Prefer not to say' },
-          ]}
-        />
-      </View>
     </View>
   );
 }
 
-const DOCTOR_KEYS = ['name', 'practice', 'phone', 'afterHours', 'address'] as const;
-
-function DoctorFields({ doctor, onDoctor }: { doctor: DoctorDetails; onDoctor: (d: DoctorDetails) => void }) {
-  const reveal = useReveal();
-  const fields = useRef<Partial<Record<keyof DoctorDetails, ComponentRef<typeof TextInput> | null>>>({});
-  const field = (key: (typeof DOCTOR_KEYS)[number], placeholder: string, phone = false) => {
-    const then = DOCTOR_KEYS[DOCTOR_KEYS.indexOf(key) + 1];
-    return (
-      <TextField
-        ref={(r) => {
-          fields.current[key] = r;
-        }}
-        onFocus={reveal}
-        returnKeyType={then ? 'next' : 'done'}
-        submitBehavior={then ? 'submit' : 'blurAndSubmit'}
-        onSubmitEditing={() => then && fields.current[then]?.focus()}
-        value={doctor[key]}
-        onChangeText={(t) => onDoctor({ ...doctor, [key]: t })}
-        placeholder={placeholder}
-        accessibilityLabel={placeholder}
-        keyboardType={phone ? 'phone-pad' : 'default'}
-        autoCapitalize={phone ? 'none' : 'words'}
-        textContentType={phone ? 'telephoneNumber' : key === 'address' ? 'fullStreetAddress' : 'none'}
-      />
-    );
-  };
-  return (
-    <View>
-      {field('name', 'Name')}
-      {field('practice', 'Practice name')}
-      {field('phone', 'Phone number', true)}
-      {field('afterHours', 'After-hours phone number', true)}
-      {field('address', 'Street, city')}
-    </View>
-  );
-}
-
-function Daily({ picked: chosen, onToggle }: { picked: ShortcutKind[]; onToggle: (k: ShortcutKind) => void }) {
+function Daily({
+  age,
+  picked: chosen,
+  onToggle,
+}: {
+  age: number | null;
+  picked: ShortcutKind[];
+  onToggle: (k: ShortcutKind) => void;
+}) {
   const c = usePalette();
   // Picked is solid in ink, as a picked chip is (`Choices`).
   const picked = solid(c, c.ink);
   return (
     <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: SPACE.near }}>
-      {DAILY.map((k) => {
+      {daily(age).map((k) => {
         const on = chosen.includes(k);
         const color = kindColor(c, k as Exclude<ShortcutKind, `other:${string}`>);
         return (
@@ -1096,40 +1287,113 @@ function Daily({ picked: chosen, onToggle }: { picked: ShortcutKind[]; onToggle:
   );
 }
 
+/** A notification as it will arrive, drawn here so the parent sees what they're turning on before saying yes. */
+function SampleNote({ title, body }: { title: string; body: string }) {
+  const c = usePalette();
+  return (
+    <View
+      accessible
+      accessibilityLabel={`For example: ${title}. ${body}`}
+      style={{
+        flexDirection: 'row',
+        alignItems: 'center',
+        gap: SPACE.inset,
+        padding: SPACE.inset,
+        borderRadius: TILE,
+        backgroundColor: c.wash,
+      }}
+    >
+      <Badge glyph="bell" color={null} size={36} />
+      <View style={{ flex: 1, gap: SPACE.part }}>
+        <Text variant="subheadline" weight={600}>
+          {title}
+        </Text>
+        <Text variant="footnote" tone="secondary">
+          {body}
+        </Text>
+      </View>
+    </View>
+  );
+}
+
 function Reminder({
+  who,
+  night,
   remind,
   onRemind,
+  onNo,
 }: {
-  remind: { on: boolean; minutes: number };
-  onRemind: (r: { on: boolean; minutes: number }) => void;
+  who: string;
+  night: NightHours;
+  remind: Draft['remind'];
+  onRemind: (r: Draft['remind']) => void;
+  onNo: () => void;
 }) {
+  const now = useNow(60_000);
+  // Asked for only once the parent says yes, and said plainly if the phone won't allow it.
+  const [blocked, setBlocked] = useState(false);
+  const yes = () => {
+    haptic.select();
+    void allowReminders().then((ok) => {
+      setBlocked(!ok);
+      if (ok) onRemind({ ...remind, on: true });
+    });
+  };
+  const fed = now - remind.minutes * MIN;
   return (
     <View>
-      <SwitchRow
-        title="Remind me to feed"
-        sub="A notification when the next feed is due"
-        on={remind.on}
-        onChange={(on) => onRemind({ ...remind, on })}
+      <SampleNote
+        title="Feed"
+        body={`${duration(remind.minutes * 60)} since ${who}’s last feed started, at ${time(fed)}.`}
       />
-      <Unfold open={remind.on}>
-        <View style={{ gap: SPACE.near, paddingTop: SPACE.group }}>
-          <Text variant="subheadline" tone="secondary">
-            This long after a feed starts
-          </Text>
-          <Choices<number>
-            label="Feed every"
-            value={remind.minutes}
-            onChange={(minutes) => minutes !== null && onRemind({ ...remind, minutes })}
-            options={[120, 150, 180, 210, 240].map((m) => ({
-              value: m,
-              title: duration(m * 60),
-            }))}
-          />
+      <View style={{ height: SPACE.section }} />
+      {remind.on ? (
+        <View style={{ gap: SPACE.group }}>
+          <View style={{ gap: SPACE.near }}>
+            <Text variant="subheadline" tone="secondary">
+              This long after a feed starts
+            </Text>
+            <Choices<number>
+              label="Feed every"
+              value={remind.minutes}
+              onChange={(minutes) => minutes !== null && onRemind({ ...remind, minutes })}
+              options={[120, 150, 180, 210, 240].map((m) => ({ value: m, title: duration(m * 60) }))}
+            />
+          </View>
+          <View style={{ gap: SPACE.near }}>
+            <Text variant="subheadline" tone="secondary">
+              {`At night, ${nightText(night)}`}
+            </Text>
+            <Choices<number>
+              label="At night"
+              value={remind.nightMinutes ?? 0}
+              onChange={(m) => m !== null && onRemind({ ...remind, nightMinutes: m === 0 ? null : m })}
+              options={[0, 180, 240, 300].map((m) => ({
+                value: m,
+                title: m === 0 ? 'The same' : duration(m * 60),
+              }))}
+            />
+          </View>
           <Text variant="footnote" tone="secondary">
             3 hours is Sprig’s suggestion. Go with what your pediatrician says.
           </Text>
         </View>
-      </Unfold>
+      ) : (
+        <View>
+          <Answer
+            title="Yes, remind me"
+            sub="Your phone asks to allow Sprig’s notifications"
+            lead={<Badge glyph="bell" color={null} />}
+            onPress={yes}
+          />
+          <Answer title="No thanks" lead={<Badge glyph="feed" color={null} />} onPress={onNo} />
+          {blocked && (
+            <Text variant="footnote" tone="secondary">
+              Notifications are off for Sprig. Turn them on in the phone’s Settings, then try again.
+            </Text>
+          )}
+        </View>
+      )}
     </View>
   );
 }
@@ -1233,40 +1497,19 @@ function Routine({
   );
 }
 
-function Know({ feeding, onBring }: { feeding: Feeding; onBring: () => void }) {
+function Know({ feeding, who, next, night }: { feeding: Feeding; who: string; next: Side | null; night: NightHours }) {
   const c = usePalette();
   const ios = Platform.OS === 'ios';
+  const name = who === 'your baby' || who === 'your babies' ? 'Feeding' : who;
+  const side = next ?? 'left';
   // Bottles only: nothing runs for long, so what helps is the time since the last feed at a glance.
-  const glance =
-    feeding === 'bottles'
-      ? {
-          glyph: 'bottle' as Glyph,
-          color: c.heather,
-          title: ios ? 'From the Lock Screen' : 'From the Home Screen',
-          sub: ios
-            ? 'Add Sprig’s widget to see how long since the last feed without unlocking.'
-            : 'Add Sprig’s widget to see how long since the last feed without opening Sprig.',
-        }
-      : {
-          glyph: 'nursing' as Glyph,
-          color: sideColor(c, 'left'),
-          title: 'From the Lock Screen',
-          sub: ios
-            ? 'A running feed shows there: switch sides, pause or finish without unlocking.'
-            : 'A running feed stays in your notifications: switch sides or finish without opening Sprig.',
-        };
-  const rows: {
-    glyph: Glyph;
-    color: string | null;
-    title: string;
-    sub: string;
-  }[] = [
-    glance,
+  const bottles = feeding === 'bottles';
+  const rows: { glyph: Glyph; color: string | null; title: string; sub: string }[] = [
     {
       glyph: 'appearanceMidnight',
       color: null,
       title: 'Midnight',
-      sub: 'From 10 PM to 6 AM Sprig turns dim and warm, easy on eyes in the dark.',
+      sub: `${nightText(night)}, Sprig turns dim and warm, easy on eyes in the dark.`,
     },
     {
       glyph: 'sleep',
@@ -1277,6 +1520,47 @@ function Know({ feeding, onBring }: { feeding: Feeding; onBring: () => void }) {
   ];
   return (
     <View style={{ gap: SPACE.section }}>
+      {/* The Lock Screen as it will look, with this baby in it. */}
+      <View style={{ gap: SPACE.near }}>
+        <View
+          accessible
+          accessibilityLabel={
+            bottles
+              ? `For example: ${name}, last bottle 2 hours 10 minutes ago`
+              : `For example: ${name}, ${sideName(side)} side, 12 minutes so far`
+          }
+          style={{
+            flexDirection: 'row',
+            alignItems: 'center',
+            gap: SPACE.inset,
+            padding: SPACE.group,
+            borderRadius: TILE,
+            backgroundColor: c.ink,
+          }}
+        >
+          <Badge glyph={bottles ? 'bottle' : 'nursing'} color={bottles ? c.heather : sideColor(c, side)} />
+          <View style={{ flex: 1, gap: SPACE.part }}>
+            <Text variant="subheadline" weight={600} color={c.paper}>
+              {name}
+            </Text>
+            <Text variant="footnote" color={c.paper}>
+              {bottles ? 'Last bottle' : `${sideName(side)} side`}
+            </Text>
+          </View>
+          <Text variant="title2" weight={700} color={c.paper} figures>
+            {bottles ? '2h 10m' : '12:04'}
+          </Text>
+        </View>
+        <Text variant="subheadline" tone="secondary">
+          {bottles
+            ? ios
+              ? 'Add Sprig’s widget to your Lock Screen: touch and hold it, tap Customize, then Lock Screen.'
+              : 'Add Sprig’s widget: touch and hold the Home Screen, tap Widgets, then Sprig.'
+            : ios
+              ? 'A feed you start shows on the Lock Screen like this: switch sides, pause or finish without unlocking.'
+              : 'A feed you start stays in your notifications like this: switch sides or finish without opening Sprig.'}
+        </Text>
+      </View>
       {rows.map((r) => (
         <View key={r.title} style={{ flexDirection: 'row', gap: SPACE.group }}>
           <Badge glyph={r.glyph} color={r.color} />
@@ -1290,15 +1574,402 @@ function Know({ feeding, onBring }: { feeding: Feeding; onBring: () => void }) {
           </View>
         </View>
       ))}
-      <View style={{ gap: SPACE.near }}>
-        <Hairline />
-        <Text variant="subheadline" tone="secondary" style={{ paddingTop: SPACE.near }}>
-          Coming from another baby app? Sprig can bring its history over.
-        </Text>
-        <LineButton compact onPress={onBring} style={{ alignSelf: 'flex-start' }}>
-          <ButtonLabel title="Bring your history" glyph="import" />
-        </LineButton>
+    </View>
+  );
+}
+
+// MARK: Right now, the night, the parent
+
+const MINUTES_AGO = [0, 60, 120, 180];
+
+/** When something happened: Just now, an hour or a few ago, or another time. */
+function WhenChips({ when, onWhen, label }: { when: When; onWhen: (w: When) => void; label: string }) {
+  const now = useNow(60_000);
+  return (
+    <View style={{ gap: SPACE.near }}>
+      <Choices<number | 'other'>
+        label={label}
+        value={when.pick}
+        onChange={(pick) => {
+          if (pick === null) return;
+          haptic.select();
+          onWhen({ pick, at: pick === 'other' ? (when.at ?? now - 4 * 60 * MIN) : now - pick * MIN });
+        }}
+        options={[
+          ...MINUTES_AGO.map((m) => ({ value: m, title: m === 0 ? 'Just now' : `${m / 60}h ago` })),
+          { value: 'other' as const, title: 'Earlier' },
+        ]}
+      />
+      {when.pick === 'other' && when.at !== null && (
+        <Row label="At" last>
+          <DateTimeField value={when.at} max={now} onChange={(at) => onWhen({ pick: 'other', at })} />
+        </Row>
+      )}
+    </View>
+  );
+}
+
+const feedAnswered = (f: LastFeed) =>
+  f.at !== null && (f.kind === 'bottle' ? parseNumber(f.amount) !== null : f.next !== null && f.minutes !== null);
+
+function LastFeedStep({
+  feeding,
+  feed,
+  onFeed,
+  who,
+}: {
+  feeding: Feeding | null;
+  feed: LastFeed;
+  onFeed: (f: LastFeed) => void;
+  who: string;
+}) {
+  const c = usePalette();
+  const now = useNow(60_000);
+  const reveal = useReveal();
+  // Nursing only, or bottles only, already says which.
+  const kind = feeding === 'nursing' ? 'nursing' : feeding === 'bottles' ? 'bottle' : feed.kind;
+  const set = (f: Partial<LastFeed>) => onFeed({ ...feed, kind, ...f });
+  return (
+    <View style={{ gap: SPACE.section }}>
+      <WhenChips label="Last feed" when={feed} onWhen={(w) => set(w)} />
+      {(feeding === 'both' || feeding === null) && (
+        <Segmented<'nursing' | 'bottle'>
+          label="Nursing or a bottle"
+          value={kind}
+          onChange={(k) => {
+            haptic.select();
+            set({ kind: k });
+          }}
+          options={[
+            { value: 'nursing', title: 'Nursing' },
+            { value: 'bottle', title: 'Bottle' },
+          ]}
+        />
+      )}
+      {kind === 'nursing' && (
+        <View style={{ gap: SPACE.group }}>
+          <View style={{ gap: SPACE.near }}>
+            <Text variant="subheadline" tone="secondary">
+              Which side is next?
+            </Text>
+            <View style={{ flexDirection: 'row', gap: SPACE.near }}>
+              {(['left', 'right'] as const).map((side) => {
+                const on = feed.next === side;
+                const look = solid(c, sideColor(c, side));
+                return (
+                  <Press
+                    key={side}
+                    onPress={() => {
+                      haptic.select();
+                      set({ next: side });
+                    }}
+                    accessibilityRole="radio"
+                    accessibilityState={{ selected: on }}
+                    accessibilityLabel={`${sideName(side)} next`}
+                    fill={{ rest: on ? look.fill : c.wash, pressed: on ? look.fill : c.hairline }}
+                    style={{
+                      flex: 1,
+                      minHeight: 64,
+                      borderRadius: TILE,
+                      alignItems: 'center',
+                      justifyContent: 'center',
+                    }}
+                  >
+                    <Text variant="body" weight={600} color={on ? look.ink : undefined}>
+                      {sideName(side)}
+                    </Text>
+                  </Press>
+                );
+              })}
+            </View>
+          </View>
+          <View style={{ gap: SPACE.near }}>
+            <Text variant="subheadline" tone="secondary">
+              About how long was it?
+            </Text>
+            <Choices<number>
+              label="How long"
+              value={feed.minutes}
+              onChange={(minutes) => {
+                haptic.select();
+                set({ minutes });
+              }}
+              options={[5, 10, 15, 20, 30, 45].map((m) => ({ value: m, title: `${m}m` }))}
+            />
+          </View>
+        </View>
+      )}
+      {kind === 'bottle' && (
+        <View style={{ gap: SPACE.group }}>
+          <Choices<BottleContents>
+            label="In the bottle"
+            value={feed.contents}
+            onChange={(contents) => {
+              haptic.select();
+              set({ contents });
+            }}
+            options={[
+              { value: 'breastMilk', title: 'Breast milk' },
+              { value: 'formula', title: 'Formula' },
+              { value: 'mixed', title: 'Both' },
+            ]}
+          />
+          <Row label="How much" last>
+            <NumberInput
+              value={feed.amount}
+              onChangeText={(amount) => set({ amount })}
+              unit={Units.volumeUnit()}
+              accessibilityLabel={`How much, in ${Units.volumeUnit()}`}
+              onFocus={reveal}
+            />
+          </Row>
+        </View>
+      )}
+      {/* What Today will open with, once this is in. */}
+      {feedAnswered({ ...feed, kind }) && feed.at !== null && (
+        <View style={{ flexDirection: 'row', alignItems: 'center', gap: SPACE.inset }}>
+          <Badge
+            glyph={kind === 'bottle' ? 'bottle' : 'nursing'}
+            color={kind === 'bottle' ? c.heather : sideColor(c, feed.next ?? 'left')}
+            size={36}
+          />
+          <Text variant="subheadline" style={{ flex: 1 }}>
+            {`Today will open with ${who === 'your baby' ? 'the last feed' : `${who}’s last feed`} ${ago(feed.at, now)}`}
+            {kind === 'nursing' && feed.next ? `, ${sideName(feed.next).toLowerCase()} next.` : '.'}
+          </Text>
+        </View>
+      )}
+    </View>
+  );
+}
+
+function LastDiaperStep({ diaper, onDiaper }: { diaper: LastDiaper; onDiaper: (d: LastDiaper) => void }) {
+  const c = usePalette();
+  const types: { value: DiaperKind; title: string; color: string; glyph: Glyph }[] = [
+    { value: 'pee', title: 'Pee', color: c.rain, glyph: 'pee' },
+    { value: 'poop', title: 'Poop', color: c.bark, glyph: 'poop' },
+    { value: 'both', title: 'Both', color: c.bark, glyph: 'peeAndPoop' },
+    { value: 'dry', title: 'Dry', color: c.iris, glyph: 'diaper' },
+  ];
+  return (
+    <View style={{ gap: SPACE.section }}>
+      <WhenChips label="Last diaper" when={diaper} onWhen={(w) => onDiaper({ ...diaper, ...w })} />
+      <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: SPACE.near }}>
+        {types.map((t) => {
+          const on = diaper.type === t.value;
+          const look = solid(c, c.ink);
+          return (
+            <Press
+              key={t.value}
+              onPress={() => {
+                haptic.select();
+                onDiaper({ ...diaper, type: t.value });
+              }}
+              accessibilityRole="radio"
+              accessibilityState={{ selected: on }}
+              accessibilityLabel={t.title}
+              fill={{ rest: on ? look.fill : c.wash, pressed: on ? pressedSolid(c, c.ink) : c.hairline }}
+              style={{
+                flexDirection: 'row',
+                alignItems: 'center',
+                gap: SPACE.near,
+                minHeight: 48,
+                paddingLeft: SPACE.near,
+                paddingRight: SPACE.group,
+                borderRadius: PILL,
+              }}
+            >
+              <Badge glyph={t.glyph} color={t.color} size={32} />
+              <Text variant="subheadline" weight={600} color={on ? look.ink : undefined}>
+                {t.title}
+              </Text>
+            </Press>
+          );
+        })}
       </View>
+    </View>
+  );
+}
+
+function AsleepStep({ asleep, onAsleep }: { asleep: Asleep; onAsleep: (a: Asleep) => void }) {
+  const c = usePalette();
+  return (
+    <View>
+      <Answer
+        title="Asleep"
+        lead={<Badge glyph="sleep" color={c.dusk} />}
+        on={asleep.on === true}
+        onPress={() => {
+          haptic.select();
+          onAsleep({ ...asleep, on: true });
+        }}
+      />
+      <Unfold open={asleep.on === true}>
+        <View style={{ gap: SPACE.near, paddingBottom: SPACE.group }}>
+          <Text variant="subheadline" tone="secondary">
+            Since when? Today shows the sleep running.
+          </Text>
+          <WhenChips label="Asleep since" when={asleep} onWhen={(w) => onAsleep({ ...asleep, ...w, on: true })} />
+        </View>
+      </Unfold>
+      <Answer
+        title="Awake"
+        lead={<Badge glyph="sunrise" color={c.dusk} />}
+        on={asleep.on === false}
+        onPress={() => {
+          haptic.select();
+          onAsleep({ ...NO_WHEN, on: false });
+        }}
+      />
+    </View>
+  );
+}
+
+function NightStep({ night, onNight }: { night: NightHours; onNight: (n: NightHours) => void }) {
+  const day = midnight(useNow(60_000));
+  const field = (label: string, key: keyof NightHours, last?: boolean) => (
+    <Row label={label} last={last}>
+      <DateTimeField
+        timeOnly
+        value={day + night[key] * MIN}
+        max={day + 24 * 60 * MIN - 1}
+        onChange={(t) => onNight({ ...night, [key]: Math.round((t - day) / MIN) })}
+      />
+    </Row>
+  );
+  const usual = night.from === DEFAULT_NIGHT.from && night.until === DEFAULT_NIGHT.until;
+  return (
+    <View style={{ gap: SPACE.near }}>
+      {field('Starts', 'from')}
+      {field('Ends', 'until', true)}
+      <Text variant="footnote" tone="secondary">
+        {usual ? '7 PM to 6 AM suits most babies. Change it any time in Settings.' : 'Change it any time in Settings.'}
+      </Text>
+    </View>
+  );
+}
+
+function MedicineStep({ medicine, onMedicine }: { medicine: DailyMedicine; onMedicine: (m: DailyMedicine) => void }) {
+  const day = midnight(useNow(60_000));
+  const reveal = useReveal();
+  return (
+    <View style={{ gap: SPACE.group }}>
+      <TextField
+        onFocus={reveal}
+        value={medicine.name}
+        onChangeText={(name) => onMedicine({ ...medicine, name, time: medicine.time ?? (name.trim() ? 9 * 60 : null) })}
+        placeholder="What it is"
+        accessibilityLabel="What they take every day"
+        autoCapitalize="words"
+        returnKeyType="done"
+      />
+      {medicine.name.trim() !== '' && medicine.time !== null && (
+        <Row label="Usually at" last>
+          <DateTimeField
+            timeOnly
+            value={day + medicine.time * MIN}
+            max={day + 24 * 60 * MIN - 1}
+            onChange={(t) => onMedicine({ ...medicine, time: Math.round((t - day) / MIN) })}
+          />
+        </Row>
+      )}
+    </View>
+  );
+}
+
+const CALLED = ['Mama', 'Mom', 'Dada', 'Dad', 'Papa'];
+
+function YouStep({
+  name,
+  onName,
+  nights,
+  onNights,
+}: {
+  name: string;
+  onName: (n: string) => void;
+  nights: Nights | null;
+  onNights: (n: Nights | null) => void;
+}) {
+  const reveal = useReveal();
+  return (
+    <View style={{ gap: SPACE.section }}>
+      <View style={{ gap: SPACE.near }}>
+        <Choices<string>
+          label="What they call you"
+          value={CALLED.includes(name) ? name : null}
+          onChange={(v) => {
+            haptic.select();
+            onName(v ?? '');
+          }}
+          options={CALLED.map((v) => ({ value: v, title: v }))}
+        />
+        <TextField
+          onFocus={reveal}
+          value={CALLED.includes(name) ? '' : name}
+          onChangeText={onName}
+          placeholder="Or your name"
+          accessibilityLabel="Your name"
+          autoCapitalize="words"
+          returnKeyType="done"
+        />
+      </View>
+      <View style={{ gap: SPACE.near }}>
+        <Text variant="subheadline" tone="secondary">
+          Who’s up at night?
+        </Text>
+        <Choices<Nights>
+          label="Who’s up at night"
+          optional
+          value={nights}
+          onChange={(v) => {
+            haptic.select();
+            onNights(v);
+          }}
+          options={[
+            { value: 'me', title: 'Mostly me' },
+            { value: 'turns', title: 'We take turns' },
+            { value: 'partner', title: 'Mostly my partner' },
+          ]}
+        />
+        <Text variant="footnote" tone="secondary">
+          {nights === 'turns'
+            ? 'Once you share, you’ll hear when your partner feeds, and History shows who did which.'
+            : nights === 'partner'
+              ? 'Once you share, you’ll hear when your partner feeds.'
+              : ' '}
+        </Text>
+      </View>
+    </View>
+  );
+}
+
+/** Under the birth date: the age it makes, and the next checkup by age. Only their own facts, no norms. */
+function AgeNote({ who, birth, due, now }: { who: string; birth: number; due: number | null; now: number }) {
+  const old = ageText(birth, now) ?? '';
+  const corrected = correctedAge(birth, due, now);
+  const visit = nextWellVisit([], birth, now);
+  const name = who === 'your baby' || who === 'your babies' ? null : who;
+  const line = [
+    name ? `${name} is ${old || 'brand new'}` : old ? `${old[0].toUpperCase()}${old.slice(1)}` : null,
+    corrected,
+  ]
+    .filter(Boolean)
+    .join(', ');
+  return (
+    <View style={{ gap: SPACE.part }}>
+      {line !== '' && (
+        <Text variant="body" weight={600}>
+          {line}.
+        </Text>
+      )}
+      {visit && (
+        <Text variant="subheadline" tone="secondary">
+          {`Next checkup by age: ${visit.name}, around ${new Date(visit.at).toLocaleDateString([], {
+            month: 'short',
+            day: 'numeric',
+          })}. To do reminds you.`}
+        </Text>
+      )}
     </View>
   );
 }

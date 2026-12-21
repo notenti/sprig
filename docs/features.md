@@ -5,17 +5,29 @@ The full tour of what Sprig does, screen by screen. The [README](../README.md) h
 - **Welcome**, on a fresh install only: **Get started** or **Join my partner** (which opens Sharing; Back returns to
   Welcome until the phone joins). Asking which first keeps details typed here from overwriting a partner's when the
   two phones merge. Get started walks through one question a screen, with a progress line, Back, and a quiet Skip or
-  Not now on each: who are we keeping track of (one baby, twins or triplets: a tap goes on), their names (a face made
-  with every letter), Meet them (the face, Shuffle and every part), when they were born (Today, Yesterday or another
-  day, and "Born early?" for the due date), how they're fed (Nursing, Bottles or Both, which shapes Today's Feed row,
-  and Pumping too, which puts Pumping on Today), their size (at birth for a newborn, otherwise now: a growth entry)
-  and sex for the growth charts' curves (or Prefer not to say), the pediatrician (name, practice, phone, after-hours
-  phone, address), what else they do most days (Today's Shortcuts), a feed reminder (every 2 to 4 hours, 3 suggested;
-  notifications are asked for when it's turned on), what a diaper asks (newborns only), a sleep routine (from 4
-  months), three things worth knowing (the Lock Screen, or for bottles only the widget; Midnight; Bedside) with
-  **Bring your history** (keeps what's filled in and opens Settings › Your data › From another app), and last, sharing
-  with a partner (sign in, then a QR code their camera opens, or send the link; a partner's phone gets everything logged on it, babies, size and pediatrician included, on its first sync; **Not now**, or **Start
-  tracking** once sharing, goes to Today). The answers are kept as they change, so a phone closed partway through
+  Not now on each, and every few questions shows what an answer did: who are we keeping track of (one baby, twins or
+  triplets: a tap goes on), their names (a face made with every letter), Meet them (the face, Shuffle and every
+  part), when they were born (Today, Yesterday or another day, and "Born early?" for the due date; under it, their age,
+  corrected age and the next checkup by age), how they're fed (Nursing, Bottles or Both, which shapes Today's Feed row
+  until there's a day of feeds, and Pumping too, which puts Pumping on Today), their sex for the growth charts' curves
+  (or Prefer not to say) and their size (at birth for a newborn, otherwise now: a growth entry), whether they're coming
+  from another baby app (Yes opens Settings › Your data › From another app, and Welcome goes on after it), then for one
+  baby with nothing logged yet where things stand right now: the last feed (Just now, 1 to 3 hours ago or earlier;
+  for nursing which side is next and about how long, for a bottle what was in it and how much; a line says what Today
+  will open with), the last diaper (when, and Pee, Poop, Both or Dry) and whether they're asleep (since when: Today
+  shows the sleep running). Then the baby's night (7 PM to 6 AM unless changed: Settings › Baby's night), a feed
+  reminder (a sample of the notification, then Yes or No thanks; notifications are asked for on Yes, and a phone that
+  won't allow them says so; every 2 to 4 hours, 3 suggested, and a longer gap at night), anything taken every day (a
+  name and a time: a daily medicine To do checks off), what else they do most days (Today's Shortcuts; Solids from 4
+  months and Potty from a year), what a diaper asks (newborns only), a sleep routine (from 4 months), what the baby
+  calls the parent (Mama, Mom, Dada, Dad, Papa or a name: a partner's notes and Who did what say it instead of "Your
+  partner") and who's up at night (We take turns turns on partner notes and Who did what; Mostly my partner partner
+  notes), the Lock Screen (a running feed's card with the baby's name and next side, or for bottles only the widget;
+  Midnight for the baby's night; Bedside), and last sharing with a partner (sign in, then a QR code their camera
+  opens, or send the link; a partner's phone gets everything logged on it, babies, size and pediatrician included, on
+  its first sync; **Start tracking** goes to Today either way). What's happening right now and a daily medicine are
+  logged as Welcome ends, so Today opens with real times. The pediatrician isn't asked: for a week after Welcome,
+  Today's To do has **Add the pediatrician** until one is added. The answers are kept as they change, so a phone closed partway through
   comes back to the same question. A phone that already has entries, a baby's details or an account never sees it.
   Such a phone gets **What's new** once instead, on its first Today after the update (never while something runs or
   at Midnight): each baby's face, how they're fed, and, if not sharing yet, sharing by QR code, each a tap past. Afterwards, an empty Today has a one-line hint

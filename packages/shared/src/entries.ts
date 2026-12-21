@@ -331,6 +331,11 @@ const VALUES = {
    */
   nightFrom: optional('number'),
   nightUntil: optional('number'),
+  /**
+   * What each parent goes by, as they said in Welcome ("Mama", "Dad", a name): JSON, `{ "<user id>": "<name>" }`. A
+   * partner's notes and Who did what say it instead of "Your partner". An older build ignores it.
+   */
+  memberNames: optional('string'),
 } as const satisfies Record<string, CellSpec>;
 
 type TypeOf<T extends CellType> = T extends 'string' | 'date'
@@ -784,4 +789,5 @@ export const valuesSchema: Record<keyof typeof VALUES, SchemaCell> = {
   doctorNotes: toSchema(VALUES.doctorNotes, false),
   nightFrom: toSchema(VALUES.nightFrom, false),
   nightUntil: toSchema(VALUES.nightUntil, false),
+  memberNames: toSchema(VALUES.memberNames, false),
 };
