@@ -1100,7 +1100,7 @@ export function FeedingStep({
     {
       value: 'nursing',
       title: 'Nursing',
-      sub: 'Left and right, each timed',
+      sub: 'Timed, so Sprig knows which side is next',
       lead: <Badge glyph="nursing" color={sideColor(c, 'left')} />,
     },
     {
@@ -1555,8 +1555,8 @@ function Know({ feeding, who, night }: { feeding: Feeding; who: string; night: N
               ? 'Add Sprig’s widget to your Lock Screen: touch and hold it, tap Customize, then Lock Screen.'
               : 'Add Sprig’s widget: touch and hold the Home Screen, tap Widgets, then Sprig.'
             : ios
-              ? 'A feed you start shows on the Lock Screen like this: switch sides, pause or finish without unlocking.'
-              : 'A feed you start stays in your notifications like this: switch sides or finish without opening Sprig.'}
+              ? 'A feed you start shows on the Lock Screen like this: pause or finish it without unlocking.'
+              : 'A feed you start stays in your notifications like this: finish it without opening Sprig.'}
         </Text>
       </View>
       {rows.map((r) => (

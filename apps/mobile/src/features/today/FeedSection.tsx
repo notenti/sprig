@@ -265,13 +265,15 @@ function FeedBlock({
   const leftOff = !!lastFeed && lastSide(lastFeed) === next;
   // Picked after the last feed, against where it left off.
   const picked = !!lastFeed?.nextSide && lastFeed.nextSide !== leftOffSide(lastFeed);
-  const line = !lastFeed
-    ? ''
-    : picked
-      ? 'Picked after last feed'
-      : leftOff
-        ? 'Where you left off'
-        : `Only ${sideName(other(next)).toLowerCase()} last time`;
+  // A feed logged with when alone (Welcome's last feed) says nothing of sides.
+  const line =
+    !lastFeed || !lastFeed.segments.length
+      ? ''
+      : picked
+        ? 'Picked after last feed'
+        : leftOff
+          ? 'Where you left off'
+          : `Only ${sideName(other(next)).toLowerCase()} last time`;
 
   const [width, setWidth] = useState(0);
   // The tile that's been held open, with its half unfolded under the row. Starting or finishing a feed folds it.
