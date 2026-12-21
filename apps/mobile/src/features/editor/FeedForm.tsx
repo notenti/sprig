@@ -56,6 +56,8 @@ export function FeedForm({ existing }: { existing: FeedEntry | null }) {
   const [note, setNote] = useState(existing?.note ?? '');
   // A feed logged with when alone (Welcome's last feed) has no sides or length: none is shown until one is added.
   const [untimed, setUntimed] = useState(() => !!existing && existing.segments.length === 0);
+  // It came without sides: Add how long can be taken back.
+  const [cameUntimed] = useState(untimed);
   const now = useNow(30_000);
   const [timesEdited, setTimesEdited] = useState(false);
   // What a weighed feed took, typed in the phone's volume unit. Untouched, the stored amount stays exact.
@@ -273,6 +275,18 @@ export function FeedForm({ existing }: { existing: FeedEntry | null }) {
               >
                 <ButtonLabel title={`Add switch to ${sideName(other(first))}`} glyph="switchSides" />
               </LineButton>
+              {cameUntimed && (
+                <LineButton
+                  style={{ marginTop: SPACE.near, alignSelf: 'flex-start' }}
+                  compact
+                  onPress={() => {
+                    setUntimed(true);
+                    setTimesEdited(true);
+                  }}
+                >
+                  <ButtonLabel title="Not logged after all" glyph="close" />
+                </LineButton>
+              )}
             </>
           )}
         </Section>
