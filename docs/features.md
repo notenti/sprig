@@ -65,7 +65,8 @@ The full tour of what Sprig does, screen by screen. The [README](../README.md) h
   marks it otherwise, and History's night sleep and naps follow the mark. Just after it ends, the row's clock stops at how long it was ("1:04", "12:11 PM to 12:12 PM") and Woke up becomes Keep sleeping, with a ring that unwinds over 5 minutes (a baby who stirs often settles again). Tapped within half a minute it was a mistake and leaves no trace; later, the time up is kept on the sleep as a resettle ("Resettled 4m"). **Feed** holds both kinds of feeding: nursing, where each feed starts
   on the side the last one finished on, or on the other side when the last feed used only one
   (a big Start button for that side, "Where you left off" or "Only left last time",
-  and a smaller ▶ for the other, which asks before starting off-turn; each side keeps its place, Left
+  and a smaller ▶ for the other, which asks before starting off-turn; before any timed feed the big button
+  reads Start nursing, "Left side to begin", and the other side starts without asking; each side keeps its place, Left
   always left of Right), and a Bottle button whose
   sheet picks breast milk, formula or mixed (both in one bottle) and the amount. The row follows the last 24 hours of feeds: only bottles
   makes **Bottle** the big tap (with the last bottle under it, "Last 120 mL of formula") and a small **Nurse** beside
