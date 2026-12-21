@@ -244,7 +244,9 @@ export function Questions({
         : 'your babies';
 
   // History brought over from another app already says when they last ate; so do twins' own rows, asked on Today.
-  const fresh = useEntries().length === 0 && count === 1;
+  // Welcome's own writes (the size, as a growth entry) don't count.
+  const logged = useEntries().some((e) => e.kind !== 'growth');
+  const fresh = count === 1 && !logged;
   const steps: Step[] = [
     'count',
     'names',
@@ -652,7 +654,7 @@ export function Questions({
           main={{ title: 'Next', onPress: next, disabled: !feedAnswered(lastFeed) }}
           quiet={notNow}
         >
-          <LastFeedStep feeding={feeding} feed={lastFeed} onFeed={setLastFeed} who={who} />
+          <LastFeedStep feeding={feeding} feed={lastFeed} onFeed={setLastFeed} />
         </Question>
       );
       break;
@@ -705,7 +707,7 @@ export function Questions({
         <Question
           {...q}
           title={count === 1 ? `Anything ${who} takes every day?` : 'Anything they take every day?'}
-          sub="Vitamin drops, say. To do shows it each day until it’s given, on both your phones."
+          sub="Vitamin drops, say. To do shows it each day from a little before its time until it’s given."
           main={{
             title: 'Next',
             onPress: next,
@@ -749,14 +751,10 @@ export function Questions({
       break;
     case 'reminder':
       page = (
-        <Question
-          {...q}
-          title="Want a nudge to feed?"
-          main={remind.on ? { title: 'Next', onPress: next } : undefined}
-          quiet={remind.on ? undefined : notNow}
-        >
+        <Question {...q} title="Want a nudge to feed?" main={remind.on ? { title: 'Next', onPress: next } : undefined}>
           <Reminder
             who={who}
+            lastFed={fresh && !passed.has('lastFeed') ? lastFeed.at : null}
             night={night}
             remind={remind}
             onRemind={setRemind}
@@ -803,7 +801,7 @@ export function Questions({
       break;
     case 'know':
       page = (
-        <Question {...q} title="Sprig, without opening it" main={{ title: 'Next', onPress: next }}>
+        <Question {...q} title="Made for the middle of the night" main={{ title: 'Next', onPress: next }}>
           <Know feeding={feeding ?? 'both'} who={who} next={lastFeed.next} night={night} />
         </Question>
       );
@@ -1074,7 +1072,7 @@ function Badge({ glyph, color, size = 44 }: { glyph: Glyph; color: string | null
         height: size,
         borderRadius: size / 2,
         // Opaque, so it holds on a picked answer's ink as well as on the wash.
-        backgroundColor: color ? over(color, parseInt(c.badgeAlpha, 16) / 255, c.paper) : c.paper,
+        backgroundColor: color ? over(color, parseInt(c.badgeAlpha, 16) / 255, c.paper) : c.hairline,
         alignItems: 'center',
         justifyContent: 'center',
       }}
@@ -1318,12 +1316,15 @@ function SampleNote({ title, body }: { title: string; body: string }) {
 
 function Reminder({
   who,
+  lastFed,
   night,
   remind,
   onRemind,
   onNo,
 }: {
   who: string;
+  /** The last feed's start, when the parent said; the sample counts from it. */
+  lastFed: number | null;
   night: NightHours;
   remind: Draft['remind'];
   onRemind: (r: Draft['remind']) => void;
@@ -1339,9 +1340,12 @@ function Reminder({
       if (ok) onRemind({ ...remind, on: true });
     });
   };
-  const fed = now - remind.minutes * MIN;
+  const fed = lastFed ?? now - remind.minutes * MIN;
   return (
     <View>
+      <Text variant="subheadline" tone="secondary" style={{ paddingBottom: SPACE.near }}>
+        It looks like this
+      </Text>
       <SampleNote
         title="Feed"
         body={`${duration(remind.minutes * 60)} since ${who}’s last feed started, at ${time(fed)}.`}
@@ -1535,17 +1539,15 @@ function Know({ feeding, who, next, night }: { feeding: Feeding; who: string; ne
             gap: SPACE.inset,
             padding: SPACE.group,
             borderRadius: TILE,
-            backgroundColor: c.ink,
+            backgroundColor: c.wash,
           }}
         >
           <Badge glyph={bottles ? 'bottle' : 'nursing'} color={bottles ? c.heather : sideColor(c, side)} />
           <View style={{ flex: 1, gap: SPACE.part }}>
-            <Text variant="subheadline" weight={600} color={c.paper}>
+            <Text variant="subheadline" weight={600}>
               {name}
             </Text>
-            <Text variant="footnote" color={c.paper}>
-              {bottles ? 'Last bottle' : `${sideName(side)} side`}
-            </Text>
+            <Text variant="footnote">{bottles ? 'Last bottle' : `${sideName(side)} side`}</Text>
           </View>
           <Text variant="title2" weight={700} color={c.paper} figures>
             {bottles ? '2h 10m' : '12:04'}
@@ -1616,12 +1618,10 @@ function LastFeedStep({
   feeding,
   feed,
   onFeed,
-  who,
 }: {
   feeding: Feeding | null;
   feed: LastFeed;
   onFeed: (f: LastFeed) => void;
-  who: string;
 }) {
   const c = usePalette();
   const now = useNow(60_000);
@@ -1734,8 +1734,8 @@ function LastFeedStep({
             size={36}
           />
           <Text variant="subheadline" style={{ flex: 1 }}>
-            {`Today will open with ${who === 'your baby' ? 'the last feed' : `${who}’s last feed`} ${ago(feed.at, now)}`}
-            {kind === 'nursing' && feed.next ? `, ${sideName(feed.next).toLowerCase()} next.` : '.'}
+            {`On Today: fed ${ago(feed.at, now)}`}
+            {kind === 'nursing' && feed.next ? `, ${sideName(feed.next)} side next.` : '.'}
           </Text>
         </View>
       )}
@@ -1745,6 +1745,7 @@ function LastFeedStep({
 
 function LastDiaperStep({ diaper, onDiaper }: { diaper: LastDiaper; onDiaper: (d: LastDiaper) => void }) {
   const c = usePalette();
+  const now = useNow(60_000);
   const types: { value: DiaperKind; title: string; color: string; glyph: Glyph }[] = [
     { value: 'pee', title: 'Pee', color: c.rain, glyph: 'pee' },
     { value: 'poop', title: 'Poop', color: c.bark, glyph: 'poop' },
@@ -1787,6 +1788,9 @@ function LastDiaperStep({ diaper, onDiaper }: { diaper: LastDiaper; onDiaper: (d
           );
         })}
       </View>
+      {diaper.at !== null && diaper.type !== null && (
+        <Text variant="subheadline">{`On Today: changed ${ago(diaper.at, now)}.`}</Text>
+      )}
     </View>
   );
 }
