@@ -17,9 +17,9 @@ import { currentBaby } from '../../data/babies';
 import { faceSalt, inFamily, makeFace, withPick, type Face, type FacePart } from '../../data/face';
 import { forBaby, useEntries } from '../../data/log';
 import { publishMyName } from '../../data/members';
-import { other, sideName, type DiaperKind } from '../../data/model';
+import { type DiaperKind } from '../../data/model';
 import { DEFAULT_NIGHT, nightHours, nightText, type NightHours } from '../../data/night';
-import { type BabySex, type BottleContents, type Side } from '../../data/schema';
+import { type BabySex, type BottleContents } from '../../data/schema';
 import { nextWellVisit } from '../../data/wellVisits';
 import { addShortcut, type ShortcutKind } from '../../data/shortcuts';
 import { type ClockTime } from '../../data/sleep';
@@ -98,8 +98,6 @@ type When = { pick: number | 'other' | null; at: number | null };
 const NO_WHEN: When = { pick: null, at: null };
 type LastFeed = When & {
   kind: 'nursing' | 'bottle' | null;
-  next: Side | null;
-  minutes: number | null;
   amount: string;
   contents: BottleContents | null;
 };
@@ -204,7 +202,7 @@ export function Questions({
   });
   // Where things stand right now, so Today opens with real times.
   const [lastFeed, setLastFeed] = useState<LastFeed>(
-    saved.lastFeed ?? { ...NO_WHEN, kind: null, next: null, minutes: null, amount: '', contents: null },
+    saved.lastFeed ?? { ...NO_WHEN, kind: null, amount: '', contents: null },
   );
   const [lastDiaper, setLastDiaper] = useState<LastDiaper>(saved.lastDiaper ?? { ...NO_WHEN, type: null });
   const [asleep, setAsleep] = useState<Asleep>(saved.asleep ?? { ...NO_WHEN, on: null });
@@ -451,11 +449,10 @@ export function Questions({
       if (f.kind === 'bottle') {
         const mL = parseNumber(f.amount);
         if (mL !== null) Tracker.logBottle(Units.usesMillilitres() ? mL : Units.ml(mL), f.contents, f.at);
-      } else if (f.next && f.minutes) {
-        // One side, the one before the side that's next: Sprig's rule then starts the next feed on it.
-        const fed = other(f.next);
-        const secs = f.minutes * 60;
-        Tracker.saveFeed(null, f.at, fed, fed === 'left' ? secs : 0, fed === 'right' ? secs : 0, '');
+      } else if (f.kind === 'nursing') {
+        // When, and nothing more: which side and how long weren't asked, so none is made up. Today counts from it, and
+        // the next feed starts on the left, as with no feed before.
+        Tracker.saveFeed(null, f.at, 'left', 0, 0, '');
       }
     }
     const d = lastDiaper;
@@ -802,7 +799,7 @@ export function Questions({
     case 'know':
       page = (
         <Question {...q} title="Made for the middle of the night" main={{ title: 'Next', onPress: next }}>
-          <Know feeding={feeding ?? 'both'} who={who} next={lastFeed.next} night={night} />
+          <Know feeding={feeding ?? 'both'} who={who} night={night} />
         </Question>
       );
       break;
@@ -1501,11 +1498,10 @@ function Routine({
   );
 }
 
-function Know({ feeding, who, next, night }: { feeding: Feeding; who: string; next: Side | null; night: NightHours }) {
+function Know({ feeding, who, night }: { feeding: Feeding; who: string; night: NightHours }) {
   const c = usePalette();
   const ios = Platform.OS === 'ios';
   const name = who === 'your baby' || who === 'your babies' ? 'Feeding' : who;
-  const side = next ?? 'left';
   // Bottles only: nothing runs for long, so what helps is the time since the last feed at a glance.
   const bottles = feeding === 'bottles';
   const rows: { glyph: Glyph; color: string | null; title: string; sub: string }[] = [
@@ -1531,7 +1527,7 @@ function Know({ feeding, who, next, night }: { feeding: Feeding; who: string; ne
           accessibilityLabel={
             bottles
               ? `For example: ${name}, last bottle 2 hours 10 minutes ago`
-              : `For example: ${name}, ${sideName(side)} side, 12 minutes so far`
+              : `For example: ${name}, nursing, 12 minutes so far`
           }
           style={{
             flexDirection: 'row',
@@ -1542,12 +1538,12 @@ function Know({ feeding, who, next, night }: { feeding: Feeding; who: string; ne
             backgroundColor: c.wash,
           }}
         >
-          <Badge glyph={bottles ? 'bottle' : 'nursing'} color={bottles ? c.heather : sideColor(c, side)} />
+          <Badge glyph={bottles ? 'bottle' : 'nursing'} color={bottles ? c.heather : sideColor(c, 'left')} />
           <View style={{ flex: 1, gap: SPACE.part }}>
             <Text variant="subheadline" weight={600}>
               {name}
             </Text>
-            <Text variant="footnote">{bottles ? 'Last bottle' : `${sideName(side)} side`}</Text>
+            <Text variant="footnote">{bottles ? 'Last bottle' : 'Nursing'}</Text>
           </View>
           <Text variant="title2" weight={700} figures>
             {bottles ? '2h 10m' : '12:04'}
@@ -1616,7 +1612,7 @@ function WhenChips({ when, onWhen, label }: { when: When; onWhen: (w: When) => v
 }
 
 const feedAnswered = (f: LastFeed) =>
-  f.at !== null && (f.kind === 'bottle' ? parseNumber(f.amount) !== null : f.next !== null && f.minutes !== null);
+  f.at !== null && (f.kind === 'bottle' ? parseNumber(f.amount) !== null : f.kind === 'nursing');
 
 function LastFeedStep({
   feeding,
@@ -1650,59 +1646,6 @@ function LastFeedStep({
           ]}
         />
       )}
-      {kind === 'nursing' && (
-        <View style={{ gap: SPACE.group }}>
-          <View style={{ gap: SPACE.near }}>
-            <Text variant="subheadline" tone="secondary">
-              Which side is next?
-            </Text>
-            <View style={{ flexDirection: 'row', gap: SPACE.near }}>
-              {(['left', 'right'] as const).map((side) => {
-                const on = feed.next === side;
-                const look = solid(c, sideColor(c, side));
-                return (
-                  <Press
-                    key={side}
-                    onPress={() => {
-                      haptic.select();
-                      set({ next: side });
-                    }}
-                    accessibilityRole="radio"
-                    accessibilityState={{ selected: on }}
-                    accessibilityLabel={`${sideName(side)} next`}
-                    fill={{ rest: on ? look.fill : c.wash, pressed: on ? look.fill : c.hairline }}
-                    style={{
-                      flex: 1,
-                      minHeight: 64,
-                      borderRadius: TILE,
-                      alignItems: 'center',
-                      justifyContent: 'center',
-                    }}
-                  >
-                    <Text variant="body" weight={600} color={on ? look.ink : undefined}>
-                      {sideName(side)}
-                    </Text>
-                  </Press>
-                );
-              })}
-            </View>
-          </View>
-          <View style={{ gap: SPACE.near }}>
-            <Text variant="subheadline" tone="secondary">
-              About how long was it?
-            </Text>
-            <Choices<number>
-              label="How long"
-              value={feed.minutes}
-              onChange={(minutes) => {
-                haptic.select();
-                set({ minutes });
-              }}
-              options={[5, 10, 15, 20, 30, 45].map((m) => ({ value: m, title: `${m}m` }))}
-            />
-          </View>
-        </View>
-      )}
       {kind === 'bottle' && (
         <View style={{ gap: SPACE.group }}>
           <Choices<BottleContents>
@@ -1734,12 +1677,12 @@ function LastFeedStep({
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: SPACE.inset }}>
           <Badge
             glyph={kind === 'bottle' ? 'bottle' : 'nursing'}
-            color={kind === 'bottle' ? c.heather : sideColor(c, feed.next ?? 'left')}
+            color={kind === 'bottle' ? c.heather : sideColor(c, 'left')}
             size={36}
           />
           <Text variant="subheadline" style={{ flex: 1 }}>
             {`On Today: fed ${agoText(feed, now)}`}
-            {kind === 'nursing' && feed.next ? `, ${sideName(feed.next)} side next.` : '.'}
+            {'.'}
           </Text>
         </View>
       )}

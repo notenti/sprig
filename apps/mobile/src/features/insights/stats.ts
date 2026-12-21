@@ -265,7 +265,9 @@ export function summary(i: Interval, d: InsightData): Summary {
   const all = wetsAndDirties(d).filter((x) => contains(i, x.at));
   s.pee = all.filter((x) => x.pee).length;
   s.poop = all.filter((x) => x.poop).length;
-  if (inPeriod.length) s.avgFeedSec = inPeriod.reduce((t, f) => t + f.totalSeconds, 0) / inPeriod.length;
+  // How long a feed lasts, over the feeds whose sides were timed (a feed logged with when alone says nothing of it).
+  const timed = inPeriod.filter((f) => f.segments.length);
+  if (timed.length) s.avgFeedSec = timed.reduce((t, f) => t + f.totalSeconds, 0) / timed.length;
   // Every feed as a span in real time (a bottle is an instant), with where its clock put it for day or night.
   const spans = [
     ...inPeriod.map((f) => [f.start - (f.shift ?? 0), f.end - (f.shift ?? 0), f.start] as const),

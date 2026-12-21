@@ -13,8 +13,8 @@ The full tour of what Sprig does, screen by screen. The [README](../README.md) h
   (or Prefer not to say) and their size (at birth for a newborn, otherwise now: a growth entry), whether they're coming
   from another baby app (Yes opens Settings › Your data › From another app, and Welcome goes on after it), then for one
   baby with nothing logged yet where things stand right now: the last feed (Just now, 1 to 3 hours ago or earlier;
-  for nursing which side is next and about how long, for a bottle what was in it and how much; a line says what Today
-  will open with), the last diaper (when, and Pee, Poop, Both or Dry) and whether they're asleep (since when: Today
+  nursing or a bottle, and for a bottle what was in it and how much; a line says what Today will open with. Nursing
+  is logged with when alone, shown as "Nursed" and left out of how long feeds last), the last diaper (when, and Pee, Poop, Both or Dry) and whether they're asleep (since when: Today
   shows the sleep running). Then the baby's night (7 PM to 6 AM unless changed: Settings › Baby's night), a feed
   reminder (a sample of the notification, then Yes or No thanks; notifications are asked for on Yes, and a phone that
   won't allow them says so; every 2 to 4 hours, 3 suggested, and a longer gap at night), anything taken every day (a

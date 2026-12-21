@@ -251,6 +251,8 @@ export const askedOn = (t: number) => new Date(t).toLocaleDateString([], { month
 
 export function feedTitle(f: FeedEntry, now = Date.now()) {
   if (f.endAt === null) return feedingLabel(f);
+  // Logged with when alone (Welcome's last feed): how long wasn't said, so none is shown.
+  if (!f.segments.length) return 'Nursed';
   return `Nursed ${duration(totalSeconds(f, now))}`;
 }
 
