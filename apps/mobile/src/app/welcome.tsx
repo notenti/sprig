@@ -97,9 +97,6 @@ function Choose({ onNew }: { onNew: () => void }) {
         <Text variant="largeTitle" weight={700} accessibilityRole="header" style={{ textAlign: 'center' }}>
           Welcome to Sprig
         </Text>
-        <Text variant="body" tone="secondary" style={{ textAlign: 'center' }}>
-          A simple baby tracker. Everything stays on this phone, and you don’t need an account.
-        </Text>
       </View>
       <View style={{ gap: SPACE.near }}>
         <LineButton look={{ kind: 'solid', color: c.ink }} onPress={onNew} style={{ minHeight: 52 }}>

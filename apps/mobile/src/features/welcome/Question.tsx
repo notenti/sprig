@@ -104,6 +104,7 @@ export function Question({
   main,
   quiet,
   scroll = true,
+  room = 0,
 }: {
   at: number;
   of: number;
@@ -115,6 +116,8 @@ export function Question({
   main?: { title: string; onPress: () => void; disabled?: boolean };
   quiet?: { title: string; onPress: () => void; hint?: string };
   scroll?: boolean;
+  /** Kept clear under the field being typed in, for a line that comes out there, so nothing scrolls mid-typing. */
+  room?: number;
 }) {
   const c = usePalette();
   const { divider, scrollProps } = useHeaderDivider();
@@ -129,7 +132,7 @@ export function Question({
       if (!field || !view) return;
       view.measureInWindow((_x, top, _w, height) =>
         field.measureInWindow((_fx, y, _fw, h) => {
-          const below = y + h + SPACE.group - (top + height);
+          const below = y + h + SPACE.group + room - (top + height);
           const above = top + SPACE.near - y;
           if (below > 0) view.scrollTo({ y: offset.current + below, animated: true });
           else if (above > 0)
@@ -140,7 +143,7 @@ export function Question({
         }),
       );
     }, 300);
-  }, []);
+  }, [room]);
   useEffect(() => {
     const sub = Keyboard.addListener('keyboardDidShow', reveal);
     return () => sub.remove();
@@ -194,7 +197,7 @@ export function Question({
           keyboardShouldPersistTaps="handled"
           style={{ flex: 1 }}
           contentContainerStyle={{
-            paddingBottom: keyboard ? SPACE.group : SPACE.apart,
+            paddingBottom: (keyboard ? SPACE.group : SPACE.apart) + room,
           }}
           {...scrollProps}
           onScroll={onScroll}

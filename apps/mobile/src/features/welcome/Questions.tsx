@@ -509,7 +509,7 @@ export function Questions({
         <Question
           {...q}
           title={count === 1 ? 'What’s your baby’s name?' : 'What are their names?'}
-          sub={count === 1 ? 'A new face with every letter. You can change it next.' : undefined}
+          room={count === 1 ? SPACE.apart : 0}
           main={{ title: 'Next', onPress: next }}
           quiet={skip}
         >
@@ -868,16 +868,30 @@ function Names({
         <View style={{ alignItems: 'center' }}>
           <PoppingFace face={faces[0]} size={104} />
         </View>
-        <TextField
-          onFocus={reveal}
-          autoFocus
-          value={names[0]}
-          onChangeText={(t) => onName(0, t)}
-          placeholder="Name"
-          accessibilityLabel="Baby’s name"
-          autoCapitalize="words"
-          returnKeyType="done"
-        />
+        <View>
+          <TextField
+            onFocus={reveal}
+            autoFocus
+            value={names[0]}
+            onChangeText={(t) => onName(0, t)}
+            placeholder="Name"
+            accessibilityLabel="Baby’s name"
+            autoCapitalize="words"
+            returnKeyType="done"
+            // The line starts at the field's own edge.
+            style={{ marginBottom: 0 }}
+          />
+          {/* Out from under the field with the first letter, and back in when the name is cleared. */}
+          <Unfold open={names[0] !== ''} slide>
+            <Text
+              variant="footnote"
+              tone="secondary"
+              style={{ paddingTop: SPACE.near, paddingHorizontal: SPACE.inset }}
+            >
+              A nickname works too. Change it anytime.
+            </Text>
+          </Unfold>
+        </View>
       </View>
     );
   return (
