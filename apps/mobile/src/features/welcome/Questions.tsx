@@ -28,8 +28,9 @@ import * as Tracker from '../../data/tracker';
 import * as Units from '../../data/units';
 import { allowReminders } from '../../reminders/permission';
 import { DateTimeField, NumberInput, parseNumber, Row, TextField } from '../editor/Form';
-import { BabyFace } from '../babies/BabyFace';
+import { BabyFace, type BabyFaceHandle } from '../babies/BabyFace';
 import { FacePanel, PoppingFace } from '../babies/FaceStudio';
+import { useNameWatch } from '../babies/nameWatch';
 import { Sharing } from '../sharing/Sharing';
 import { Turn } from '../../ui/arrive';
 import { Unfold } from '../../ui/unfold';
@@ -862,15 +863,30 @@ function Names({
 }) {
   const fields = useRef<(ComponentRef<typeof TextInput> | null)[]>([]);
   const reveal = useReveal();
+  // Each face reads its own name as it's typed: under it for one baby, beside it for twins.
+  const place = count === 1 ? 'below' : 'beside';
+  const face0 = useRef<BabyFaceHandle>(null);
+  const face1 = useRef<BabyFaceHandle>(null);
+  const face2 = useRef<BabyFaceHandle>(null);
+  const eyes = [face0, face1, face2];
+  const watch = [
+    useNameWatch(face0, names[0], place),
+    useNameWatch(face1, names[1], place),
+    useNameWatch(face2, names[2], place),
+  ];
   if (count === 1)
     return (
       <View style={{ gap: SPACE.group }}>
         <View style={{ alignItems: 'center' }}>
-          <PoppingFace face={faces[0]} size={104} />
+          <PoppingFace ref={face0} face={faces[0]} size={104} />
         </View>
         <View>
           <TextField
-            onFocus={reveal}
+            {...watch[0]}
+            onFocus={() => {
+              reveal();
+              watch[0].onFocus();
+            }}
             autoFocus
             value={names[0]}
             onChangeText={(t) => onName(0, t)}
@@ -905,14 +921,18 @@ function Names({
             gap: SPACE.inset,
           }}
         >
-          <PoppingFace face={faces[i]} size={56} />
+          <PoppingFace ref={eyes[i]} face={faces[i]} size={56} />
           <View style={{ flex: 1 }}>
             <TextField
               ref={(r) => {
                 fields.current[i] = r;
               }}
+              {...watch[i]}
               autoFocus={i === 0}
-              onFocus={reveal}
+              onFocus={() => {
+                reveal();
+                watch[i].onFocus();
+              }}
               value={names[i]}
               onChangeText={(t) => onName(i, t)}
               placeholder={`${ORDER[i]}’s name`}

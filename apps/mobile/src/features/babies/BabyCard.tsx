@@ -2,7 +2,7 @@
 // name typed straight onto the page, their age and birthday, which unfold their birth details: date, due date and sex,
 // shared by the household and used by the growth charts; then Shuffle and Customize), and at its foot the household's
 // Babies, a row of faces to switch between, add to or remove from.
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import { Press } from '../../ui/press';
 import { haptic } from '../../ui/haptics';
 import { Unfold } from '../../ui/unfold';
@@ -11,7 +11,9 @@ import { useBabies } from '../../data/babies';
 import { faceSalt, makeFace, withPick } from '../../data/face';
 import { age, correctedAge } from '../../data/format';
 import { type BabySex } from '../../data/schema';
+import { type BabyFaceHandle } from './BabyFace';
 import { FaceStudio } from './FaceStudio';
+import { useNameWatch } from './nameWatch';
 import * as Tracker from '../../data/tracker';
 import { BabyList } from './BabyList';
 import { DateTimeField, Row } from '../editor/Form';
@@ -40,6 +42,8 @@ export function BabyCard() {
   const { current } = useBabies();
   const { birth, due, id } = current;
   const [draft, setDraft] = useState(current.name);
+  const face = useRef<BabyFaceHandle>(null);
+  const watch = useNameWatch(face, draft, 'centered');
   // With no birth date yet, it starts open: that's the one thing to fill in.
   const [birthOpen, setBirthOpen] = useState(birth == null);
   const years = birth != null ? age(birth) : null;
@@ -52,6 +56,7 @@ export function BabyCard() {
   return (
     <View style={{ paddingTop: SPACE.near, paddingBottom: SPACE.inset }}>
       <FaceStudio
+        faceRef={face}
         size={152}
         face={current.face}
         onRoll={() =>
@@ -69,6 +74,7 @@ export function BabyCard() {
             {/* The name is the page's title, and typing on it renames them; the pencil says it can be. */}
             <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: SPACE.near }}>
               <TextInput
+                {...watch}
                 value={draft}
                 onChangeText={setDraft}
                 onEndEditing={() => Tracker.setBaby({ name: draft.trim() }, id)}
