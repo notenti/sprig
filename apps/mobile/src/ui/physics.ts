@@ -91,6 +91,8 @@ export const MS = {
   blink: 70,
   /** A baby's face smiling back at a tap, before it rests. */
   smile: 900,
+  /** How long a baby's face keeps its eyes on a name after the last letter, before it looks up again. */
+  read: 1600,
 } as const;
 
 /** How far something pressed gives: big tiles barely, small buttons a little more. */
