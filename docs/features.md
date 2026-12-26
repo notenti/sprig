@@ -6,7 +6,8 @@ The full tour of what Sprig does, screen by screen. The [README](../README.md) h
   Welcome until the phone joins). Asking which first keeps details typed here from overwriting a partner's when the
   two phones merge. Get started walks through one question a screen, with a progress line, Back, and a quiet Skip or
   Not now on each, and every few questions shows what an answer did: who are we keeping track of (one baby, twins or
-  triplets: a tap goes on), their names (a face made with every letter), Meet them (the face, Shuffle and every
+  triplets: a tap goes on), their names (a face made with every letter; for one baby, "A nickname works too" slides out
+  from under the field with the first), Meet them (the face, Shuffle and every
   part), when they were born (Today, Yesterday or another day, and "Born early?" for the due date; under it, their age,
   corrected age and the next checkup by age), how they're fed (Nursing, Bottles or Both, which shapes Today's Feed row
   until there's a day of feeds, and Pumping too, which puts Pumping on Today), their sex for the growth charts' curves

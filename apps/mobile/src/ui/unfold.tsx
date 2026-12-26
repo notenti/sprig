@@ -56,9 +56,20 @@ function useMounted(show: boolean) {
 /**
  * A card's lower half (the running sleep card's), growing down from nothing to its own height when `open`, on the
  * spring. Its content is laid out the whole time and the card's edge uncovers it: nothing fades or slides. A touch
- * (`pressed`) mounts it, ready to open.
+ * (`pressed`) mounts it, ready to open. `slide` is for a line that comes out from under what's above it (the hint
+ * under Welcome's name field): it rides the growing edge down instead of being uncovered.
  */
-export function Unfold({ open, pressed = false, children }: { open: boolean; pressed?: boolean; children: ReactNode }) {
+export function Unfold({
+  open,
+  pressed = false,
+  slide = false,
+  children,
+}: {
+  open: boolean;
+  pressed?: boolean;
+  slide?: boolean;
+  children: ReactNode;
+}) {
   const [content, setContent] = useState(0);
   const mounted = useMounted(open || pressed);
   const h = useGrowth(open, content);
@@ -71,7 +82,7 @@ export function Unfold({ open, pressed = false, children }: { open: boolean; pre
     >
       {mounted && (
         <View
-          style={{ position: 'absolute', top: 0, left: 0, right: 0 }}
+          style={[{ position: 'absolute', left: 0, right: 0 }, slide ? { bottom: 0 } : { top: 0 }]}
           onLayout={(e) => setContent(e.nativeEvent.layout.height)}
         >
           {children}
