@@ -95,15 +95,13 @@ export function faceLayers(t: Face, c: Palette, { asleep = false }: { asleep?: b
     s +=
       `<g clip-path="url(#${id}b)">` +
       [
-        [30, 92],
-        [40, 97],
-        [60, 97],
-        [70, 92],
-        [50, 99],
-        [36, 88],
-        [64, 88],
+        [35.5, 89.6],
+        [43, 91.8],
+        [50, 89.6],
+        [57, 91.8],
+        [64.5, 89.6],
       ]
-        .map(([x, y]) => `<circle cx="${x}" cy="${y}" r="1.7" fill="${outPale}"/>`)
+        .map(([x, y]) => `<circle cx="${x}" cy="${y}" r="1.4" fill="${outPale}"/>`)
         .join('') +
       '</g>';
   if (neck === 'overalls')
@@ -126,9 +124,9 @@ export function faceLayers(t: Face, c: Palette, { asleep = false }: { asleep?: b
   const above = !COVERING_HATS.includes(t.hat);
   const strand = (d: string, w = 3.3) =>
     `<path d="${d}" fill="none" stroke="${hair}" stroke-width="${w}" stroke-linecap="round"/>`;
-  const cap = (edge: number, ctl: number, side = 0) => {
+  const cap = (edge: number, ctl: number, side = 0, fill = hair) => {
     const x = hx(edge) + 0.5;
-    return `<path d="M${f(cx - x)} ${f(cy - edge)}A${f(rx + 0.5)} ${ry + 0.5} 0 0 1 ${f(cx + x)} ${f(cy - edge)}C${f(cx + x * 0.6 + side)} ${f(cy - ctl)} ${f(cx - x * 0.6 + side)} ${f(cy - ctl)} ${f(cx - x)} ${f(cy - edge)}Z" fill="${hair}"/>`;
+    return `<path d="M${f(cx - x)} ${f(cy - edge)}A${f(rx + 0.5)} ${ry + 0.5} 0 0 1 ${f(cx + x)} ${f(cy - edge)}C${f(cx + x * 0.6 + side)} ${f(cy - ctl)} ${f(cx - x * 0.6 + side)} ${f(cy - ctl)} ${f(cx - x)} ${f(cy - edge)}Z" fill="${fill}"/>`;
   };
   if (style === 'curl' && above)
     s += strand(`M50 ${f(top + 2)}C49 ${f(top - 6)} 60 ${f(top - 8.5)} 60.5 ${f(top - 2)}c.6 4.4-6 5.4-6.6 1.6`, 3.5);
@@ -142,7 +140,7 @@ export function faceLayers(t: Face, c: Palette, { asleep = false }: { asleep?: b
       .join('');
   if (style === 'fuzz') s += cap(ry * 0.2, ry * 0.58);
   if (style === 'tuft' && above)
-    s += `<path d="M41 ${f(top + 3)}L44.5 ${f(top - 8)}L49 ${f(top + 1)}L52 ${f(top - 12)}L55.5 ${f(top + 1)}L60 ${f(top - 7)}L61 ${f(top + 4)}Q50 ${f(top - 1)} 41 ${f(top + 3)}Z" fill="${hair}" stroke="${hair}" stroke-width="2" stroke-linejoin="round"/>`;
+    s += `<path d="M41.5 ${f(top + 3.5)}C41 ${f(top - 3)} 39 ${f(top - 6)} 36 ${f(top - 8.5)}C41.5 ${f(top - 9)} 45 ${f(top - 7)} 47 ${f(top - 4)}C46.5 ${f(top - 9)} 49 ${f(top - 13.5)} 53.5 ${f(top - 15)}C52.5 ${f(top - 11)} 53 ${f(top - 7)} 54.5 ${f(top - 4)}C57 ${f(top - 7)} 60 ${f(top - 8)} 64 ${f(top - 7)}C60.5 ${f(top - 4.5)} 59 ${f(top - 1)} 59 ${f(top + 3.5)}Q50 ${f(top - 0.5)} 41.5 ${f(top + 3.5)}Z" fill="${hair}"/>`;
   if (style === 'curls') {
     s += cap(ry * 0.1, ry * 0.52);
     if (above)
@@ -165,85 +163,81 @@ export function faceLayers(t: Face, c: Palette, { asleep = false }: { asleep?: b
     s +=
       cap(ry * 0.25, ry * 0.6, 8) +
       `<path d="M54 ${f(cy - ry * 0.62)}Q42 ${f(cy - ry * 0.52)} 37 ${f(cy - ry * 0.66)}Q46 ${f(cy - ry * 0.86)} 54 ${f(cy - ry * 0.62)}Z" fill="${hair}"/>`;
-  if (style === 'bowl')
-    s += `<path d="M${f(cx - rx - 0.6)} ${cy + 1}A${f(rx + 0.6)} ${ry + 0.6} 0 0 1 ${f(cx + rx + 0.6)} ${cy + 1}L${f(cx + rx * 0.72)} ${f(cy - ry * 0.3)}Q50 ${f(cy - ry * 0.26)} ${f(cx - rx * 0.72)} ${f(cy - ry * 0.3)}Z" fill="${hair}"/>`;
+  if (style === 'bowl') {
+    const x = rx + 1;
+    s += `<path d="M${f(cx - x)} 50.5A${f(x)} 28.5 0 0 1 ${f(cx + x)} 50.5Q${f(cx + rx * 0.84)} 50.5 ${f(cx + rx * 0.82)} 42.5Q50 38 ${f(cx - rx * 0.82)} 42.5Q${f(cx - rx * 0.84)} 50.5 ${f(cx - x)} 50.5Z" fill="${hair}"/>`;
+  }
   if (style === 'puffs')
     s +=
       (above
         ? [-1, 1].map((k) => `<circle cx="${f(cx + k * rx * 0.6)}" cy="${f(top + 2)}" r="9" fill="${hair}"/>`).join('')
         : '') + cap(ry * 0.4, ry * 0.7);
-  if (style === 'pigtails')
-    s +=
-      cap(ry * 0.3, ry * 0.66) +
-      [-1, 1]
-        .map((k) => {
-          const x = f(cx + k * (rx + 3));
-          return `<ellipse cx="${x}" cy="${cy - 10}" rx="5" ry="7" transform="rotate(${k * 25} ${x} ${cy - 10})" fill="${hair}"/><circle cx="${f(cx + k * (rx - 1))}" cy="${cy - 13}" r="2.4" fill="${out}"/>`;
-        })
-        .join('');
+  // A bunch of hair from (x, y), out to side `k` and hanging down to a point, with a tie where it starts.
+  const bunch = (k: number, x: number, y: number) => {
+    const p = (dx: number, dy: number) => `${f(x + k * dx)} ${f(y + dy)}`;
+    return `<path d="M${p(-2, 1)}C${p(1, -9)} ${p(12, -10)} ${p(13.5, 0)}C${p(14.5, 8)} ${p(11, 14.5)} ${p(5.5, 17)}C${p(6.5, 10.5)} ${p(4, 5.5)} ${p(-2, 1)}Z" fill="${hair}"/><circle cx="${f(x)}" cy="${f(y)}" r="2.7" fill="${out}"/>`;
+  };
+  if (style === 'pigtails') {
+    // Under a hat they hang from below its edge; a bonnet or ear flaps keep them in.
+    const tucked = hat === 'bonnet' || hat === 'earflap';
+    s += cap(ry * 0.3, ry * 0.66);
+    if (!tucked) s += [-1, 1].map((k) => bunch(k, cx + k * (above ? rx - 2.5 : rx + 1), above ? 37 : 57)).join('');
+  }
   if (style === 'sidepart') {
     const x = hx(ry * 0.15) + 0.5;
     s += `<path d="M${f(cx - x)} ${f(cy - ry * 0.15)}A${f(rx + 0.5)} ${ry + 0.5} 0 0 1 ${f(cx + x)} ${f(cy - ry * 0.15)}Q${f(cx + rx * 0.5)} ${f(cy - ry * 0.6)} ${f(cx - rx * 0.3)} ${f(cy - ry * 0.72)}Q${f(cx - rx * 0.7)} ${f(cy - ry * 0.55)} ${f(cx - x)} ${f(cy - ry * 0.15)}Z" fill="${hair}"/><path d="M${f(cx - rx * 0.3)} ${f(cy - ry * 0.72)}Q${f(cx - rx * 0.2)} ${f(cy - ry * 0.9)} ${f(cx - rx * 0.05)} ${f(cy - ry * 0.98)}" stroke="${tone(mixHex(hairRaw, A.white, 0.25))}" stroke-width="1.4" fill="none" stroke-linecap="round"/>`;
   }
   if (style === 'coils') {
-    s += cap(ry * 0.3, ry * 0.66);
-    const coil = tone(mixHex(hairRaw, A.black, 0.25));
-    for (const [a, d] of [
-      [200, 2],
-      [222, 4],
-      [244, 5],
-      [270, 5.5],
-      [296, 5],
-      [318, 4],
-      [340, 2],
-      [235, 10],
-      [270, 11],
-      [305, 10],
-    ]) {
-      const rad = (a * Math.PI) / 180;
-      s += `<circle cx="${f(cx + (rx - d) * Math.cos(rad))}" cy="${f(cy + (ry - d) * Math.sin(rad))}" r="2.6" fill="${coil}"/>`;
+    // Tight curls: a bumpy edge all round the crown and a bumpy hairline.
+    s += cap(ry * 0.22, ry * 0.6);
+    const ring = (from: number, count: number, dx: number, dy: number, r: number) => {
+      for (let i = 0; i < count; i++) {
+        const rad = ((from + (i * (540 - 2 * from)) / (count - 1)) * Math.PI) / 180;
+        s += `<circle cx="${f(cx + (rx - dx) * Math.cos(rad))}" cy="${f(cy + (ry - dy) * Math.sin(rad))}" r="${r}" fill="${hair}"/>`;
+      }
+    };
+    if (above) {
+      ring(196, 11, 0.5, 0.5, 4.3);
+      ring(212, 7, 5, 11, 4);
     }
   }
 
   if (style === 'spiky') {
     s += cap(ry * 0.3, ry * 0.62);
     if (above) {
-      let d = `M${f(cx - rx * 0.72)} ${f(top + 7)}`;
-      for (let k = -3; k <= 3; k++) {
-        const x = 50 + k * 6;
-        d += `L${f(x - 1)} ${f(top - 6 + Math.abs(k) * 1.6)}L${f(x + 3)} ${f(top + 3)}`;
+      // Spikes fan out from the head, tallest in the middle.
+      const at = (a: number, out: number) => {
+        const rad = (a * Math.PI) / 180;
+        return `${f(cx + (rx + out) * Math.cos(rad))} ${f(cy + (ry + out) * Math.sin(rad))}`;
+      };
+      let d = `M${at(205, -1)}`;
+      for (let i = 0; i < 7; i++) {
+        const a = 205 + (i * 130) / 7;
+        const mid = a + 65 / 7;
+        d += `Q${at(a + 3, 3)} ${at(mid, 9.5 - Math.abs(i - 3) * 1.6)}Q${at(mid + 5, 3)} ${at(a + 130 / 7, 1)}`;
       }
-      s += `<path d="${d}L${f(cx + rx * 0.72)} ${f(top + 7)}Z" fill="${hair}" stroke="${hair}" stroke-width="1.6" stroke-linejoin="round"/>`;
+      s += `<path d="${d}L${at(335, -5)}A${f(rx - 5)} ${f(ry - 5)} 0 0 0 ${at(205, -5)}Z" fill="${hair}" stroke="${hair}" stroke-width="1.6" stroke-linejoin="round"/>`;
     }
   }
   if (style === 'waves')
     s +=
-      cap(ry * 0.15, ry * 0.55) +
+      cap(ry * 0.2, ry * 0.7) +
       [
-        [-12, 40.5],
-        [0, 41.5],
-        [12, 40.5],
+        [-15, 37.3, 7.4],
+        [-5.5, 35, 8.2],
+        [6, 35, 8.2],
+        [15.5, 37.3, 7.4],
       ]
-        .map(([d, y]) => `<circle cx="${50 + d}" cy="${y}" r="5.6" fill="${hair}"/>`)
+        .map(([d, y, r]) => `<circle cx="${50 + d}" cy="${y}" r="${r}" fill="${hair}"/>`)
         .join('');
-  if (style === 'bob')
-    s +=
-      [-1, 1]
-        .map(
-          (k) =>
-            `<rect x="${f(cx + k * (rx - 1) - 4.5)}" y="${cy - 12}" width="9" height="22" rx="4.5" fill="${hair}"/>`,
-        )
-        .join('') + cap(ry * 0.1, ry * 0.42);
-  if (style === 'ponytail')
-    s +=
-      (above
-        ? `<ellipse cx="${f(cx + rx + 1)}" cy="${cy - 17}" rx="5.5" ry="9" transform="rotate(38 ${f(cx + rx + 1)} ${cy - 17})" fill="${hair}"/>`
-        : '') +
-      cap(ry * 0.3, ry * 0.66) +
-      (above ? `<circle cx="${f(cx + rx * 0.72)}" cy="${cy - 20}" r="2.6" fill="${out}"/>` : '');
-  if (style === 'buzz') s += `<g opacity=".55">${cap(ry * 0.05, ry * 0.5)}</g>`;
+  if (style === 'bob' && hat !== 'bonnet') {
+    const p = (k: number, dx: number, y: number) => `${f(cx + k * (rx + dx))} ${y}`;
+    s += `<path d="M${p(-1, 4, 69)}C${p(-1, 7, 48)} ${p(-1, 3, 20.5)} 50 20.5C${p(1, 3, 20.5)} ${p(1, 7, 48)} ${p(1, 4, 69)}C${p(1, 3, 73)} ${p(1, -4, 73)} ${p(1, -4, 67)}C${p(1, -2, 54)} ${p(1, -5, 45)} ${p(1, -9, 41)}Q50 35.5 ${p(-1, -9, 41)}C${p(-1, -5, 45)} ${p(-1, -2, 54)} ${p(-1, -4, 67)}C${p(-1, -4, 73)} ${p(-1, 3, 73)} ${p(-1, 4, 69)}Z" fill="${hair}"/>`;
+  }
+  if (style === 'ponytail') s += cap(ry * 0.3, ry * 0.66) + (above ? bunch(1, cx + rx * 0.66, 29) : '');
+  if (style === 'buzz') s += cap(ry * 0.05, ry * 0.5, 0, tone(mixHex(hairRaw, skinRaw, 0.42)));
   if (style === 'mohawk' && above)
-    s += `<path d="M45 ${f(top + 9)}Q45.5 ${f(top - 8)} 50 ${f(top - 10)}Q54.5 ${f(top - 8)} 55 ${f(top + 9)}Z" fill="${hair}"/>`;
+    s += `<path d="M44 ${f(top + 10)}C43 ${f(top + 3)} 41.5 ${f(top - 2)} 42 ${f(top - 6.5)}Q45 ${f(top - 6)} 46 ${f(top - 8.5)}Q49 ${f(top - 8.5)} 51 ${f(top - 12)}Q52 ${f(top - 8.5)} 54.5 ${f(top - 8)}Q55.5 ${f(top - 6)} 58 ${f(top - 6)}C58.5 ${f(top - 2)} 57 ${f(top + 3)} 56 ${f(top + 10)}Q50 ${f(top + 18)} 44 ${f(top + 10)}Z" fill="${hair}" stroke="${hair}" stroke-width="1.6" stroke-linejoin="round"/>`;
 
   // Eyes, in their own layer.
   let back = s;
@@ -278,18 +272,25 @@ export function faceLayers(t: Face, c: Palette, { asleep = false }: { asleep?: b
       glint(L) +
       glint(R) +
       [-1, 1]
-        .map((k) => {
-          const x = k < 0 ? L - es * 0.7 : R + es * 0.7;
-          return `<path d="M${f(x)} ${f(ey - es * 0.7)}l${f(k * 2)} ${f(-1.8)}" stroke="${ink}" stroke-width="1.4" stroke-linecap="round"/>`;
-        })
+        .flatMap((k) =>
+          [28, 62].map((a) => {
+            const [dx, dy] = [Math.cos((a * Math.PI) / 180) * k, -Math.sin((a * Math.PI) / 180)];
+            const x = (k < 0 ? L : R) + dx * (es - 0.4);
+            const y = ey + dy * (es - 0.4);
+            return `<path d="M${f(x)} ${f(y)}L${f(x + dx * 2.7)} ${f(y + dy * 2.7)}" stroke="${ink}" stroke-width="1.3" stroke-linecap="round"/>`;
+          }),
+        )
         .join('');
   if (eyes === 'lidded')
     s += [L, R]
-      .map(
-        (x) =>
+      .map((x) => {
+        const [a, b, y] = [f(x - es - 0.9), f(x + es + 0.9), ey - 1.5];
+        return (
           dot(x) +
-          `<path d="M${f(x - es - 0.6)} ${ey}A${f(es + 0.6)} ${f(es + 0.6)} 0 0 1 ${f(x + es + 0.6)} ${ey}Z" fill="${skin}"/><path d="M${f(x - es - 0.6)} ${ey}H${f(x + es + 0.6)}" stroke="${ink}" stroke-width="1.6" stroke-linecap="round"/>`,
-      )
+          `<circle cx="${f(x + es * 0.3)}" cy="${f(ey + es * 0.05)}" r="${f(es * 0.26)}" fill="${white}"/>` +
+          `<path d="M${a} ${y}Q${f(x)} ${f(y - 3.4)} ${b} ${y}V${f(ey - es - 1)}H${a}Z" fill="${skin}"/><path d="M${a} ${y}Q${f(x)} ${f(y - 3.4)} ${b} ${y}" fill="none" stroke="${ink}" stroke-width="1.7" stroke-linecap="round"/>`
+        );
+      })
       .join('');
   const eyeLayer = s;
   const smileLayer = arc(L, true) + arc(R, true);
@@ -320,7 +321,9 @@ export function faceLayers(t: Face, c: Palette, { asleep = false }: { asleep?: b
     s += [-1, 1]
       .map((k) => {
         const x = k < 0 ? L : R;
-        return brow(`M${f(x - 3 * k)} ${f(by + 0.8)}Q${f(x - 0.6 * k)} ${f(by - 2.6)} ${f(x + 3 * k)} ${f(by - 0.2)}`);
+        return brow(
+          `M${f(x - 2.8 * k)} ${f(by - 0.6)}Q${f(x + 0.8 * k)} ${f(by - 2.8)} ${f(x + 3.2 * k)} ${f(by + 0.9)}`,
+        );
       })
       .join('');
 
@@ -371,7 +374,8 @@ export function faceLayers(t: Face, c: Palette, { asleep = false }: { asleep?: b
     s += line(5.5, 4.5) + `<path d="M47.8 ${my + 2.2}h4.4v2.2a2.2 2.2 0 0 1-4.4 0Z" fill="${tongue}"/>`;
   if (mouth === 'soother') {
     const shield = A.outfit[(t.outfit + 2) % A.outfit.length];
-    s += `<ellipse cx="50" cy="${my + 1}" rx="8.5" ry="5" fill="${tone(shield)}"/><circle cx="50" cy="${my + 1.4}" r="3.3" fill="none" stroke="${tone(mixHex(shield, A.black, 0.3))}" stroke-width="1.9"/>`;
+    const knob = tone(mixHex(shield, A.black, 0.28));
+    s += `<ellipse cx="50" cy="${my + 0.5}" rx="8.8" ry="5.2" fill="${tone(shield)}"/><circle cx="50" cy="${my + 4.4}" r="3.6" fill="none" stroke="${knob}" stroke-width="1.7"/><circle cx="50" cy="${my + 0.6}" r="2.5" fill="${knob}"/>`;
   }
   if (mouth === 'lopsided')
     s += `<path d="M44.5 ${my}Q49.5 ${my + 5.5} 55.5 ${my - 1.6}" fill="none" stroke="${ink}" stroke-width="2.6" stroke-linecap="round"/>`;
@@ -385,74 +389,171 @@ export function faceLayers(t: Face, c: Palette, { asleep = false }: { asleep?: b
       `<rect x="46.6" y="${my + 3.6}" width="2.9" height="3" rx=".8" fill="${white}"/><rect x="50.5" y="${my + 3.6}" width="2.9" height="3" rx=".8" fill="${white}"/>`;
   back += s;
   s = '';
-  // Hats, in front: a hat's band covers the brows under it.
-  const band = (y: number) =>
-    `<rect x="${f(cx - rx - 3)}" y="${y}" width="${f(2 * rx + 6)}" height="9" rx="4.5" fill="${outDeep}"/>`;
-  const dome = `<path d="M${f(cx - rx - 2)} 45A${f(rx + 2)} 31 0 0 1 ${f(cx + rx + 2)} 45Z" fill="${out}"/>`;
-  if (hat === 'beanie')
-    s +=
-      dome +
-      band(40) +
-      [-15, -5, 5, 15]
-        .map((d) => `<rect x="${50 + d - 0.7}" y="41.5" width="1.4" height="6" rx=".7" fill="${out}" opacity=".6"/>`)
-        .join('');
-  if (hat === 'bobble')
-    s +=
-      dome +
-      `<path d="M${f(cx - rx + 1)} 33H${f(cx + rx - 1)}M${f(cx - rx + 6)} 25H${f(cx + rx - 6)}" stroke="${white}" stroke-width="3.4"/>` +
-      band(40) +
-      `<circle cx="50" cy="${f(top - 4)}" r="6" fill="${white}"/>`;
-  if (hat === 'sunhat')
-    s += `<path d="M${f(cx - rx * 0.8)} 39A${f(rx * 0.8)} 22 0 0 1 ${f(cx + rx * 0.8)} 39Z" fill="${out}"/><ellipse cx="50" cy="39" rx="${f(rx + 12)}" ry="6.5" fill="${out}"/><rect x="${f(cx - rx * 0.8)}" y="33.5" width="${f(rx * 1.6)}" height="4" fill="${outDeep}"/>`;
-  if (hat === 'bucket')
-    s += `<path d="M${f(cx - rx * 0.78)} 41L${f(cx - rx * 0.64)} 22Q50 18 ${f(cx + rx * 0.64)} 22L${f(cx + rx * 0.78)} 41Z" fill="${out}"/><path d="M${f(cx - rx - 6)} 46L${f(cx - rx * 0.8)} 39H${f(cx + rx * 0.8)}L${f(cx + rx + 6)} 46Q50 41 ${f(cx - rx - 6)} 46Z" fill="${outDeep}"/>`;
-  if (hat === 'cap')
-    s += `<path d="M${f(cx - rx - 1)} 44A${f(rx + 1)} 29 0 0 1 ${f(cx + rx + 1)} 44Z" fill="${out}"/><path d="M${f(cx - rx - 1)} 44Q${f(cx - rx - 12)} 43 ${f(cx - rx - 14)} 48Q${f(cx - rx - 4)} 49 ${f(cx - rx + 4)} 46Z" fill="${outDeep}"/><circle cx="50" cy="${f(top + 1)}" r="2" fill="${outDeep}"/>`;
-  if (hat === 'bow')
-    s += `<g transform="translate(${f(cx + rx * 0.55)} ${f(top + 5)}) rotate(18)"><path d="M0 0L-8.5 -5.5V5.5Z M0 0L8.5 -5.5V5.5Z" fill="${out}" stroke="${out}" stroke-width="2.4" stroke-linejoin="round"/><circle r="2.8" fill="${outDeep}"/></g>`;
-  if (hat === 'headband')
-    s +=
-      `<path d="M${f(cx - rx + 2)} 40A${f(rx)} ${ry} 0 0 1 ${f(cx + rx - 2)} 40" fill="none" stroke="${out}" stroke-width="4"/><g transform="translate(${f(cx - rx * 0.55)} 30)">` +
-      [0, 72, 144, 216, 288]
-        .map(
-          (a) =>
-            `<circle cx="${f(3.6 * Math.cos((a * Math.PI) / 180))}" cy="${f(3.6 * Math.sin((a * Math.PI) / 180))}" r="3" fill="${trim}"/>`,
-        )
-        .join('') +
-      `<circle r="2.2" fill="${tone(A.flower)}"/></g>`;
-
-  if (hat === 'earflap')
-    s +=
-      [-1, 1]
-        .map(
-          (k) =>
-            `<rect x="${f(cx + k * (rx - 1) - 5)}" y="42" width="10" height="19" rx="5" fill="${out}"/><path d="M${f(cx + k * (rx - 1))} 60V68" stroke="${outDeep}" stroke-width="1.6" stroke-linecap="round"/>`,
-        )
-        .join('') +
-      dome +
-      band(40);
-  if (hat === 'beret')
-    s += `<ellipse cx="48" cy="${f(top + 7)}" rx="${f(rx + 3)}" ry="8.5" transform="rotate(-8 48 ${f(top + 7)})" fill="${out}"/><circle cx="50" cy="${f(top - 1.5)}" r="2.2" fill="${outDeep}"/>`;
-  if (hat === 'bonnet')
-    s += `<path fill-rule="evenodd" d="M${f(cx - rx - 5)} ${cy + 14}V${cy}A${f(rx + 5)} ${ry + 5} 0 0 1 ${f(cx + rx + 5)} ${cy}V${cy + 14}Q${f(cx + rx)} ${cy + 16} ${f(cx + rx - 3)} ${cy + 12}Q${f(cx + rx - 2)} ${cy - 16} 50 ${cy - 17}Q${f(cx - rx + 2)} ${cy - 16} ${f(cx - rx + 3)} ${cy + 12}Q${f(cx - rx)} ${cy + 16} ${f(cx - rx - 5)} ${cy + 14}Z" fill="${out}"/><path d="M${f(cx - rx + 3)} ${cy + 12}Q${f(cx - rx + 2)} ${cy - 16} 50 ${cy - 17}Q${f(cx + rx - 2)} ${cy - 16} ${f(cx + rx - 3)} ${cy + 12}" fill="none" stroke="${trim}" stroke-width="2"/>`;
-  const flower = (x: number, y: number, r: number) =>
+  // Hats, in front: a hat's band covers the brows under it. Every hat is worn, not balanced on top: its edge is a curve
+  // across the forehead that comes down at the temples, and leaves a soft shadow on the skin under it.
+  const outSoft = tone(mixHex(outRaw, A.white, 0.32));
+  const leaf = tone(A.leaf);
+  /** A point on the curve from (cx - w, y) up over (cx, y - 2 × rise) and down to (cx + w, y), `t` of the way. */
+  const on = (w: number, y: number, rise: number, t: number) => ({
+    x: cx - w + 2 * w * t,
+    y: y - 4 * rise * t * (1 - t),
+  });
+  const curve = (w: number, y: number, rise: number) =>
+    `M${f(cx - w)} ${f(y)}Q50 ${f(y - 2 * rise)} ${f(cx + w)} ${f(y)}`;
+  const strip = (w: number, y: number, rise: number, thick: number, fill: string, cap = 'round') =>
+    `<path d="${curve(w, y, rise)}" fill="none" stroke="${fill}" stroke-width="${thick}" stroke-linecap="${cap}"/>`;
+  const onHead = (by: number, body: string) =>
+    `<defs><clipPath id="${id}o"><ellipse cx="${cx}" cy="${cy}" rx="${f(rx + by)}" ry="${f(ry + by)}"/></clipPath></defs><g clip-path="url(#${id}o)">${body}</g>`;
+  const shadow = (y: number, rise: number) =>
+    onHead(
+      0,
+      `<path d="${curve(rx + 3, y, rise)}" fill="none" stroke="${tone(A.black)}" stroke-width="3.4" opacity=".13"/>`,
+    );
+  /** A soft crown, from the temples at `y` up to `peak`. */
+  const crown = (w: number, y: number, peak: number) =>
+    `M${f(cx - w)} ${y}C${f(cx - w - 0.5)} ${f(peak + 9)} ${f(cx - w * 0.58)} ${peak} 50 ${peak}C${f(cx + w * 0.58)} ${peak} ${f(cx + w + 0.5)} ${f(peak + 9)} ${f(cx + w)} ${y}Z`;
+  const shape = (d: string, fill: string) => `<path d="${d}" fill="${fill}"/>`;
+  /** A knitted band turned up over the edge, ribbed. */
+  const ribbed = (y: number, fill: string, rib: string) =>
+    strip(rx, y, 3.5, 9, fill) +
+    [0.1, 0.23, 0.365, 0.5, 0.635, 0.77, 0.9]
+      .map((t) => {
+        const p = on(rx, y, 3.5, t);
+        const lean = (0.5 - t) * 1.6;
+        return `<path d="M${f(p.x + lean)} ${f(p.y - 2.6)}L${f(p.x - lean)} ${f(p.y + 2.6)}" stroke="${rib}" stroke-width="1.5" stroke-linecap="round"/>`;
+      })
+      .join('');
+  const flower = (x: number, y: number, r: number, petals = trim) =>
     `<g transform="translate(${f(x)} ${f(y)})">` +
     [0, 72, 144, 216, 288]
       .map(
         (a) =>
-          `<circle cx="${f(r * 1.2 * Math.cos((a * Math.PI) / 180))}" cy="${f(r * 1.2 * Math.sin((a * Math.PI) / 180))}" r="${r}" fill="${trim}"/>`,
+          `<circle cx="${f(r * 1.15 * Math.cos(((a - 90) * Math.PI) / 180))}" cy="${f(r * 1.15 * Math.sin(((a - 90) * Math.PI) / 180))}" r="${r}" fill="${petals}"/>`,
       )
       .join('') +
-    `<circle r="${f(r * 0.75)}" fill="${tone(A.flower)}"/></g>`;
-  if (hat === 'flowers')
-    s += [235, 262, 290]
-      .map((a) => {
-        const rad = (a * Math.PI) / 180;
-        return flower(cx + (rx - 2) * Math.cos(rad), cy + (ry - 2) * Math.sin(rad), 2.4);
-      })
-      .join('');
+    `<circle r="${f(r * 0.8)}" fill="${tone(A.flower)}"/></g>`;
+  const leafAt = (x: number, y: number, turn: number, size = 1) =>
+    `<path d="M0 0C1.5 -3 5 -3.4 7.5 -1C5 1.8 2 2 0 0Z" transform="translate(${f(x)} ${f(y)}) rotate(${turn}) scale(${size})" fill="${leaf}"/>`;
+  /** A ribbon bow about 22 wide, its knot at (x, y). */
+  const bow = (x: number, y: number, turn: number, size: number, fill = out, deep = outDeep) =>
+    `<g transform="translate(${f(x)} ${f(y)}) rotate(${turn}) scale(${size})"><path d="M-1 1C-3 4 -5 7 -7.5 9L-3.5 9.6C-1.5 7 0 4 0 1ZM1 1C3 4 5 7 7.5 9L3.5 9.6C1.5 7 0 4 0 1Z" fill="${deep}"/><path d="M0 0C-3 -5.5 -8.5 -8 -10.8 -6C-12.6 -4 -12.6 3.4 -10.8 5C-8.5 7 -3 4.5 0 0C3 -5.5 8.5 -8 10.8 -6C12.6 -4 12.6 3.4 10.8 5C8.5 7 3 4.5 0 0Z" fill="${fill}"/><path d="M-3 -0.6L-7.4 -2M-3 0.8L-7 2.2M3 -0.6L7.4 -2M3 0.8L7 2.2" stroke="${deep}" stroke-width="1.1" stroke-linecap="round"/><rect x="-2.7" y="-3" width="5.4" height="6" rx="2.4" fill="${deep}"/></g>`;
+
+  if (hat === 'beanie')
+    s +=
+      shadow(48.6, 3.5) +
+      shape(crown(rx + 1.4, 44, 12.5), out) +
+      [-0.52, 0, 0.52]
+        .map(
+          (k) =>
+            `<path d="M${f(cx + k * rx * 1.15)} 38Q${f(cx + k * rx * 1.05)} 24 ${f(cx + k * 8)} 16.5" fill="none" stroke="${outDeep}" stroke-width="1.5" stroke-linecap="round" opacity=".7"/>`,
+        )
+        .join('') +
+      ribbed(43.5, outDeep, out);
+  if (hat === 'bobble') {
+    const d = crown(rx + 1.4, 44, 15.5);
+    s +=
+      shadow(48.6, 3.5) +
+      `<defs><clipPath id="${id}h"><path d="${d}"/></clipPath></defs>` +
+      shape(d, out) +
+      `<g clip-path="url(#${id}h)">${strip(rx + 4, 34.5, 3.5, 3.6, white, 'butt')}${strip(rx + 4, 26, 3.5, 3.6, white, 'butt')}</g>` +
+      ribbed(43.5, outDeep, out) +
+      `<circle cx="50" cy="15" r="6.4" fill="${trim}"/>` +
+      [0, 60, 120, 180, 240, 300]
+        .map((a) => {
+          const rad = (a * Math.PI) / 180;
+          return `<circle cx="${f(50 + 5 * Math.cos(rad))}" cy="${f(15 + 5 * Math.sin(rad))}" r="2.6" fill="${trim}"/>`;
+        })
+        .join('');
+  }
+  if (hat === 'sunhat')
+    s +=
+      shadow(48, 3.4) +
+      shape(crown(rx * 0.9, 40, 13), out) +
+      strip(rx * 0.9, 35, 2.4, 6, trim, 'butt') +
+      `<path d="M${f(cx - rx - 11.5)} 46.5C${f(cx - rx - 4)} 33.5 ${f(cx - 14)} 34.5 50 34.5C${f(cx + 14)} 34.5 ${f(cx + rx + 4)} 33.5 ${f(cx + rx + 11.5)} 46.5C${f(cx + rx)} 42 ${f(cx + 14)} 42 50 42C${f(cx - 14)} 42 ${f(cx - rx)} 42 ${f(cx - rx - 11.5)} 46.5Z" fill="${out}" stroke="${out}" stroke-width="3" stroke-linejoin="round"/>` +
+      `<path d="M${f(cx - rx - 6.5)} 43.2C${f(cx - rx + 2)} 38.6 ${f(cx - 14)} 38.6 50 38.6C${f(cx + 14)} 38.6 ${f(cx + rx - 2)} 38.6 ${f(cx + rx + 6.5)} 43.2" fill="none" stroke="${outDeep}" stroke-width="1.2" stroke-linecap="round"/>`;
+  if (hat === 'bucket') {
+    const [a, b] = [rx * 0.76, rx * 0.95];
+    s +=
+      shadow(49, 3.6) +
+      `<path d="M${f(cx - b)} 40L${f(cx - a)} 19Q${f(cx - a + 1)} 14.5 ${f(cx - a + 7)} 14Q50 12.6 ${f(cx + a - 7)} 14Q${f(cx + a - 1)} 14.5 ${f(cx + a)} 19L${f(cx + b)} 40Z" fill="${out}"/>` +
+      `<path d="${curve(b, 37.5, 3)}L${f(cx + rx + 7)} 47.5Q50 38 ${f(cx - rx - 7)} 47.5Z" fill="${outDeep}" stroke="${outDeep}" stroke-width="2.6" stroke-linejoin="round"/>` +
+      [0.33, 0.7].map((k) => strip(b + (rx + 7 - b) * k, 37.5 + 10 * k, 3 + 1.6 * k, 0.9, out)).join('') +
+      `<circle cx="${f(cx - a + 7)}" cy="27" r="1.1" fill="${outDeep}"/><circle cx="${f(cx - a + 11.5)}" cy="26.4" r="1.1" fill="${outDeep}"/>`;
+  }
+  if (hat === 'cap') {
+    const w = rx * 0.94;
+    s +=
+      shadow(50.5, 1.4) +
+      `<path d="${crown(rx, 42.5, 14)}" fill="${out}" stroke="${out}" stroke-width="2.4" stroke-linejoin="round"/>` +
+      `<path d="M50 14V37M${f(cx - rx * 0.62)} 39Q${f(cx - rx * 0.62)} 22 ${f(cx - 5)} 14.5M${f(cx + rx * 0.62)} 39Q${f(cx + rx * 0.62)} 22 ${f(cx + 5)} 14.5" fill="none" stroke="${outDeep}" stroke-width="1.2"/>` +
+      `<circle cx="50" cy="13.2" r="2.3" fill="${outDeep}"/>` +
+      `<circle cx="50" cy="27" r="5" fill="${trim}"/>` +
+      `<path d="M${f(cx - w)} 43Q50 32.5 ${f(cx + w)} 43Q${f(cx + w + 1.5)} 49.4 ${f(cx + w - 4)} 48.8Q50 44 ${f(cx - w + 4)} 48.8Q${f(cx - w - 1.5)} 49.4 ${f(cx - w)} 43Z" fill="${outDeep}" stroke="${outDeep}" stroke-width="1.6" stroke-linejoin="round"/>`;
+  }
+  // With too little hair to hold one, a bow or a clip sits on a thin band.
+  const bare = ['none', 'curl', 'wisps', 'tuft', 'mohawk'].includes(style);
+  if (bare && (hat === 'bow' || hat === 'clip'))
+    s += onHead(0.6, strip(rx, 39.5, 4.2, 2.4, hat === 'bow' ? out : outSoft));
+  if (hat === 'bow') s += bow(cx + rx * 0.5, top + 5.5, 20, 0.95);
+  if (hat === 'headband') {
+    const p = on(rx * 0.87, 38, 4.6, 0.2);
+    s +=
+      onHead(1.2, strip(rx, 40.5, 5.4, 4.8, out)) +
+      leafAt(p.x - 2, p.y - 3, 205) +
+      leafAt(p.x + 2, p.y - 3, -40) +
+      flower(p.x, p.y - 0.5, 3.9);
+  }
+  if (hat === 'earflap')
+    s +=
+      shadow(49.4, 3.5) +
+      [-1, 1]
+        .map((k) => {
+          const x = (d: number) => f(cx + k * (rx + d));
+          return `<path d="M${x(-1)} 64V72" stroke="${outDeep}" stroke-width="1.6" stroke-linecap="round"/><circle cx="${x(-1)}" cy="73.5" r="2.5" fill="${trim}"/><path d="M${x(-7)} 42C${x(-6.5)} 53 ${x(-6)} 66 ${x(-1)} 66C${x(4.5)} 66 ${x(5.5)} 54 ${x(2.5)} 42Z" fill="${out}"/>`;
+        })
+        .join('') +
+      shape(crown(rx + 2, 44, 12.5), out) +
+      strip(rx - 0.5, 43.5, 3.5, 9.5, trim) +
+      [0.02, 0.18, 0.34, 0.5, 0.66, 0.82, 0.98]
+        .flatMap((t) => {
+          const p = on(rx, 43.5, 3.5, t);
+          return [-3, 3].map((d) => `<circle cx="${f(p.x)}" cy="${f(p.y + d)}" r="3" fill="${trim}"/>`);
+        })
+        .join('');
+  if (hat === 'beret')
+    s +=
+      shadow(44.4, 5) +
+      `<path d="M49 16Q48.5 12.5 51.5 10.5" fill="none" stroke="${outDeep}" stroke-width="2.6" stroke-linecap="round"/>` +
+      `<path d="M${f(cx - rx + 1.5)} 41.5C${f(cx - rx - 13)} 39 ${f(cx - rx - 11)} 18.5 42 15.5C60 12 ${f(cx + rx + 7)} 20 ${f(cx + rx - 1.5)} 41.5Q50 31.5 ${f(cx - rx + 1.5)} 41.5Z" fill="${out}"/>` +
+      `<path d="M${f(cx - rx - 2)} 34C${f(cx - rx - 2)} 27 ${f(cx - rx + 5)} 22.5 ${f(cx - rx + 12)} 21" fill="none" stroke="${outSoft}" stroke-width="2.2" stroke-linecap="round"/>` +
+      strip(rx - 2, 41.2, 5, 4.4, outDeep);
+  if (hat === 'bonnet') {
+    const [ox, oy, w, h] = [50, 56, rx - 3.4, 25.2];
+    const hole = `M${f(ox - w)} ${oy}A${f(w)} ${h} 0 0 0 ${f(ox + w)} ${oy}A${f(w)} ${h} 0 0 0 ${f(ox - w)} ${oy}Z`;
+    s +=
+      `<path fill-rule="evenodd" d="M${f(cx - rx - 8.5)} 50A${f(rx + 8.5)} 36 0 0 1 ${f(cx + rx + 8.5)} 50C${f(cx + rx + 8.5)} 72 ${f(cx + 16)} 86 50 86C${f(cx - 16)} 86 ${f(cx - rx - 8.5)} 72 ${f(cx - rx - 8.5)} 50Z${hole}" fill="${out}"/>` +
+      `<path d="M${f(cx - rx + 1)} 33Q50 11 ${f(cx + rx - 1)} 33" fill="none" stroke="${outDeep}" stroke-width="1.4" stroke-linecap="round"/>` +
+      `<path d="M${f(ox - w - 1)} ${oy}A${f(w + 1)} ${h + 1} 0 0 1 ${f(ox + w + 1)} ${oy}A${f(w + 1)} ${h + 1} 0 0 1 ${f(ox - w - 1)} ${oy}Z" fill="none" stroke="${trim}" stroke-width="4.6"/>` +
+      Array.from({ length: 28 }, (_, i) => {
+        const rad = ((i * 360) / 28) * (Math.PI / 180);
+        return `<circle cx="${f(ox + (w + 2.6) * Math.cos(rad))}" cy="${f(oy + (h + 2.6) * Math.sin(rad))}" r="3.1" fill="${trim}"/>`;
+      }).join('') +
+      bow(50, 86, 0, 0.72, trim, tone(mixHex(outRaw === A.white ? A.outfit[0] : A.white, A.black, 0.14)));
+  }
+  if (hat === 'flowers') {
+    const at = (t: number) => on(rx * 0.9, 37.5, 5.6, t);
+    s +=
+      onHead(1.2, strip(rx * 0.9, 37.5, 5.6, 1.8, leaf)) +
+      [0.02, 0.2, 0.4, 0.6, 0.8, 0.98]
+        .map((t, i) => leafAt(at(t).x, at(t).y, (i % 2 ? 35 : -70) + (t > 0.5 ? 0 : 180), 0.8))
+        .join('') +
+      [0.1, 0.3, 0.5, 0.7, 0.9]
+        .map((t, i) => flower(at(t).x, at(t).y, i === 2 ? 3.2 : 2.7, i % 2 ? outSoft : white))
+        .join('');
+  }
   if (hat === 'clip')
-    s += `<g transform="translate(${f(cx + rx * 0.5)} ${f(cy - ry * 0.62)}) rotate(-28)"><rect x="-5.5" y="-2" width="11" height="4" rx="2" fill="${out}"/><rect x="-5.5" y="-2" width="11" height="4" rx="2" fill="none" stroke="${outDeep}" stroke-width="1"/></g>`;
+    s += `<g transform="translate(${f(cx + rx * 0.52)} ${f(cy - ry * 0.6)}) rotate(20) scale(1.05)"><path d="M0 5.6C-3.6 2.8 -6.2 0.6 -6.2 -2.2C-6.2 -6 -1.6 -6.8 0 -3.4C1.6 -6.8 6.2 -6 6.2 -2.2C6.2 0.6 3.6 2.8 0 5.6Z" fill="${out}" stroke="${outDeep}" stroke-width="1.2" stroke-linejoin="round"/><path d="M-3.8 -2.4Q-3.6 -4 -2.4 -4.2" fill="none" stroke="${outPale}" stroke-width="1.3" stroke-linecap="round"/></g>`;
 
   return {
     back: placed(back + close),

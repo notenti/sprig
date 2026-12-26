@@ -250,6 +250,7 @@ export const FACE_ART = {
   cheek: '#F27C86',
   white: '#FFFFFF',
   flower: '#FFD45E',
+  leaf: '#5FA052',
   /** Mixed into skin for the nose and neck, and into hair for brows. */
   shadow: '#7A3E2A',
   freckle: '#5A2A14',
