@@ -877,19 +877,19 @@ function Names({
             accessibilityLabel="Baby’s name"
             autoCapitalize="words"
             returnKeyType="done"
+            // The line starts at the field's own edge.
+            style={{ marginBottom: 0 }}
           />
           {/* Out from under the field with the first letter, and back in when the name is cleared. */}
-          <View style={{ marginTop: -SPACE.part }}>
-            <Unfold open={names[0] !== ''} slide>
-              <Text
-                variant="footnote"
-                tone="secondary"
-                style={{ paddingTop: SPACE.near, paddingHorizontal: SPACE.inset }}
-              >
-                A nickname works too. Change it anytime.
-              </Text>
-            </Unfold>
-          </View>
+          <Unfold open={names[0] !== ''} slide>
+            <Text
+              variant="footnote"
+              tone="secondary"
+              style={{ paddingTop: SPACE.near, paddingHorizontal: SPACE.inset }}
+            >
+              A nickname works too. Change it anytime.
+            </Text>
+          </Unfold>
         </View>
       </View>
     );
