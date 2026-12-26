@@ -883,7 +883,10 @@ function Names({
         <View>
           <TextField
             {...watch[0]}
-            onFocus={reveal}
+            onFocus={() => {
+              reveal();
+              watch[0].onFocus();
+            }}
             autoFocus
             value={names[0]}
             onChangeText={(t) => onName(0, t)}
@@ -926,7 +929,10 @@ function Names({
               }}
               {...watch[i]}
               autoFocus={i === 0}
-              onFocus={reveal}
+              onFocus={() => {
+                reveal();
+                watch[i].onFocus();
+              }}
               value={names[i]}
               onChangeText={(t) => onName(i, t)}
               placeholder={`${ORDER[i]}’s name`}

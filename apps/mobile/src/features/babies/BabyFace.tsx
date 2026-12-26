@@ -4,7 +4,7 @@
 // off somewhere and come back. Touch it and it looks at your finger, follows it while you drag, and its eyes turn
 // to happy arcs, a smile, when you let go. While a name is typed it reads along (`read`, nameWatch.ts). `asleep` closes its eyes (Today's face while a sleep is running). All of it runs on the UI
 // thread. Nothing moves by itself at Midnight or under Reduce Motion: a touch still gets its smile, in place.
-import { forwardRef, useEffect, useImperativeHandle, useMemo, useRef } from 'react';
+import { forwardRef, useEffect, useImperativeHandle, useMemo, useRef, useState } from 'react';
 import { AppState, View, type GestureResponderEvent } from 'react-native';
 import { SvgXml } from 'react-native-svg';
 import Reanimated, {
@@ -24,7 +24,7 @@ import { EYE_LINE, faceLayers } from './faceArt';
 /** How far the eyes travel when they look somewhere, as a share of the face's size. */
 const LOOK = { x: 0.022, y: 0.014 };
 /** Reading, they go further, or a letter's worth of movement couldn't be seen: as far as if the head had turned. */
-const READ = { x: 0.06, y: 0.035 };
+const READ = { x: 0.065, y: 0.035 };
 
 export type BabyFaceHandle = {
   /** Look at a point on the face (its own coordinates), as a finger lands or moves on it. */
@@ -56,7 +56,8 @@ export const BabyFace = forwardRef<BabyFaceHandle, Props>(function BabyFace(
   const c = usePalette();
   const reduce = useReduceMotion();
   const midnight = useMidnight();
-  const layers = useMemo(() => faceLayers(face, c, { asleep }), [face, c, asleep]);
+  const [reads, setReads] = useState(false);
+  const layers = useMemo(() => faceLayers(face, c, { asleep, reading: reads }), [face, c, asleep, reads]);
 
   const lid = useSharedValue(1); // 1 open, 0 shut
   const gx = useSharedValue(0); // -1 … 1 across
@@ -112,10 +113,13 @@ export const BabyFace = forwardRef<BabyFaceHandle, Props>(function BabyFace(
     const stopReading = () => {
       if (reading.current) clearTimeout(reading.current);
       reading.current = null;
+      setReads(false);
     };
     const lookUp = () => {
       if (!reading.current) return;
       stopReading();
+      // Eyes that aren't open dots by nature (happy, sleepy, a wink) opened to read: a blink closes them again.
+      lid.set(withSequence(withTiming(0, { duration: 0 }), withTiming(1, { duration: MS.blink * 2 })));
       gx.set(withSpring(0, SPRINGS.glance));
       gy.set(withSpring(0, SPRINGS.glance));
     };
@@ -124,8 +128,9 @@ export const BabyFace = forwardRef<BabyFaceHandle, Props>(function BabyFace(
       read: (x, y) => {
         // Nobody asked for this one, so it's not for Reduce Motion.
         if (asleep || reduce) return;
-        stopReading();
+        if (reading.current) clearTimeout(reading.current);
         reading.current = setTimeout(lookUp, MS.read);
+        setReads(true);
         gx.set(withSpring((x * READ.x) / LOOK.x, SPRINGS.glance));
         gy.set(withSpring((y * READ.y) / LOOK.y, SPRINGS.glance));
       },

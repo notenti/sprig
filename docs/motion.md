@@ -97,7 +97,7 @@ Every buzz is one word from `apps/mobile/src/ui/haptics.ts`, so the same thing a
 - **`BabyFace`'s `live`** (`src/features/babies/BabyFace.tsx`). A baby's face blinks now and then (`MS.blink`, sometimes
   twice) and its eyes glance off and back on `glance`, each face on its own loose clock. `follow` has the eyes look at a
   finger on the face and follow it; lifting it smiles with the eyes for `MS.smile`. While a name is typed (Welcome, and
-  the Baby page) they read along letter by letter, further than a glance, and look up `MS.read` after the last one
+  the Baby page) they read along letter by letter, further than a glance and with shut eyes opened, and look up `MS.read` after the last one
   (`nameWatch.ts`; not under Reduce Motion). `asleep` closes the eyes (Today's
   face while a sleep runs). Nothing moves by itself at Midnight or under Reduce Motion; a touch still smiles, in place.
 - **`Segmented`** has a thumb that slides on `thumb`.

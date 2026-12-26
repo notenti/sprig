@@ -9,12 +9,12 @@ import { type BabyFaceHandle } from './BabyFace';
 export type NamePlace = 'below' | 'beside' | 'centered';
 
 /** About as many letters as a name gets: the eyes have crossed by then. A longer one keeps them at the end. */
-const LETTERS = 14;
+const LETTERS = 10;
 
-/** Where to look, -1 … 1 across and down, for a caret after `caret` of a name's `length` letters. */
+/** Where to look (with more sweep than the letters really have, so each one's step shows), -1 … 1 across and down, for a caret after `caret` of a name's `length` letters. */
 export function nameGaze(place: NamePlace, caret: number, length: number): { x: number; y: number } {
   const along = Math.min(1, caret / LETTERS);
-  if (place === 'below') return { x: -1 + 1.4 * along, y: 1 };
+  if (place === 'below') return { x: -1 + 1.8 * along, y: 1 };
   if (place === 'beside') return { x: 0.3 + 0.7 * along, y: 0.2 };
   // Centered, the name grows both ways, so its end is only half its length from the middle.
   return { x: Math.max(-1, Math.min(1, (2 * caret - length) / LETTERS)), y: 1 };
@@ -25,7 +25,7 @@ export function useNameWatch(
   face: RefObject<BabyFaceHandle | null>,
   name: string,
   place: NamePlace,
-): Pick<TextInputProps, 'onSelectionChange' | 'onBlur'> {
+): Pick<TextInputProps, 'onSelectionChange' | 'onBlur'> & { onFocus: () => void } {
   const caret = useRef(name.length);
   const last = useRef(name);
   const look = (length: number) => {
@@ -42,6 +42,8 @@ export function useNameWatch(
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [name]);
   return {
+    // iOS doesn't report the caret when a field is only focused.
+    onFocus: () => look(last.current.length),
     onSelectionChange: (e) => {
       caret.current = e.nativeEvent.selection.end;
       look(Math.max(caret.current, last.current.length));
