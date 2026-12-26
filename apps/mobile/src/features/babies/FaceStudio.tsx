@@ -2,7 +2,7 @@
 // (ui skill §9) into the parts, each choice drawn as the baby's own face with that part, so there's nothing to read.
 // Welcome uses it for one baby (`FaceStudio`) and, beside each name, for twins (`FaceChip` and `FacePanel`); Baby ›
 // Details uses `FaceStudio`, with the baby's name and age as its caption.
-import { useEffect, useRef, useState, type ComponentRef, type ReactNode, type Ref } from 'react';
+import { useEffect, useRef, useState, type ComponentRef, type ReactNode } from 'react';
 import { ScrollView, View } from 'react-native';
 import Reanimated, { useAnimatedStyle, useSharedValue, withSpring } from 'react-native-reanimated';
 import { FACE_PARTS, faceOrder, faceToCell, type Face, type FacePart } from '../../data/face';
@@ -13,11 +13,11 @@ import { Press } from '../../ui/press';
 import { ButtonLabel, LineButton, Segmented } from '../../ui/components';
 import { Roll, Unfold } from '../../ui/unfold';
 import { Icon, SPACE, Text, usePalette, useReduceMotion } from '../../ui/theme';
-import { BabyFace, type BabyFaceHandle } from './BabyFace';
+import { BabyFace } from './BabyFace';
 
 /** A live face that settles in when it changes: the new one grows from a little smaller, a touch over and back. It
  * follows a finger on it and smiles when it lifts. */
-export function PoppingFace({ face, size, ref }: { face: Face; size: number; ref?: Ref<BabyFaceHandle> }) {
+export function PoppingFace({ face, size }: { face: Face; size: number }) {
   const reduce = useReduceMotion();
   const scale = useSharedValue(1);
   const key = faceToCell(face);
@@ -29,7 +29,7 @@ export function PoppingFace({ face, size, ref }: { face: Face; size: number; ref
   const style = useAnimatedStyle(() => ({ transform: [{ scale: scale.get() }] }));
   return (
     <Reanimated.View style={style}>
-      <BabyFace ref={ref} face={face} size={size} live follow />
+      <BabyFace face={face} size={size} live follow />
     </Reanimated.View>
   );
 }
@@ -284,7 +284,6 @@ export function FaceStudio({
   onOpenChange,
   size = 120,
   caption,
-  faceRef,
 }: {
   face: Face;
   onRoll: () => void;
@@ -294,8 +293,6 @@ export function FaceStudio({
   size?: number;
   /** Between the face and its buttons: who it is (Details puts the name and age there). */
   caption?: ReactNode;
-  /** The big face, for a caption with their name in it (nameWatch.ts). */
-  faceRef?: Ref<BabyFaceHandle>;
 }) {
   const [open, setOpenState] = useState(false);
   const setOpen = (v: boolean) => {
@@ -309,7 +306,7 @@ export function FaceStudio({
   return (
     <View>
       <View style={{ alignItems: 'center', gap: SPACE.inset }}>
-        <PoppingFace ref={faceRef} face={face} size={size} />
+        <PoppingFace face={face} size={size} />
         {caption}
         <View style={{ flexDirection: 'row', gap: SPACE.near }}>
           <Pill glyph="repeat" title="Shuffle" onPress={roll} hint="Makes another face" />
