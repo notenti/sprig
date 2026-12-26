@@ -509,6 +509,7 @@ export function Questions({
         <Question
           {...q}
           title={count === 1 ? 'What’s your baby’s name?' : 'What are their names?'}
+          room={count === 1 ? SPACE.apart : 0}
           main={{ title: 'Next', onPress: next }}
           quiet={skip}
         >
