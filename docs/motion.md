@@ -96,9 +96,7 @@ Every buzz is one word from `apps/mobile/src/ui/haptics.ts`, so the same thing a
   The page is keyed, so the nudge starts in the frame the page is first drawn.
 - **`BabyFace`'s `live`** (`src/features/babies/BabyFace.tsx`). A baby's face blinks now and then (`MS.blink`, sometimes
   twice) and its eyes glance off and back on `glance`, each face on its own loose clock. `follow` has the eyes look at a
-  finger on the face and follow it; lifting it smiles with the eyes for `MS.smile`. While a name is typed (Welcome, and
-  the Baby page) they read along letter by letter, further than a glance and with shut eyes opened, and look up `MS.read` after the last one
-  (`nameWatch.ts`; not under Reduce Motion). `asleep` closes the eyes (Today's
+  finger on the face and follow it; lifting it smiles with the eyes for `MS.smile`. `asleep` closes the eyes (Today's
   face while a sleep runs). Nothing moves by itself at Midnight or under Reduce Motion; a touch still smiles, in place.
 - **`Segmented`** has a thumb that slides on `thumb`.
 - **The drawer** follows the finger and closes at the speed it's thrown.

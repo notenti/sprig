@@ -35,9 +35,6 @@ let ids = 0;
 const placed = (svg: string) =>
   svg.replace(/<(?:path|circle|ellipse|rect|g)\b(?![^>]*\btransform=)/g, '$& transform="matrix(1 0 0 1 0 0)"');
 
-/** Eyes that are closed, or half: they open while the face reads something. */
-const SHUT_EYES: readonly string[] = ['happy', 'sleepy', 'wink'];
-
 /** Where the eyes' line sits in the drawing, as a share of its height: blinks and squints close toward it. */
 export const EYE_LINE = (62 + (55 - 62) * 1.12) / 100;
 
@@ -47,14 +44,9 @@ export type FaceLayers = { back: string; eyes: string; smile: string; front: str
 /**
  * The face as three SVG documents drawn on top of each other, in this palette's light, dark or
  * Midnight: `back` (the background, head, hair, brows, cheeks, nose
- * and mouth), `eyes` (and `smile`, the eyes smiling), and `front` (a hat, which covers the brows under its band). `asleep` closes the eyes,
- * and `reading` opens the ones that are happy arcs, sleepy or winking, so they can be seen to look.
+ * and mouth), `eyes` (and `smile`, the eyes smiling), and `front` (a hat, which covers the brows under its band). `asleep` closes the eyes.
  */
-export function faceLayers(
-  t: Face,
-  c: Palette,
-  { asleep = false, reading = false }: { asleep?: boolean; reading?: boolean } = {},
-): FaceLayers {
+export function faceLayers(t: Face, c: Palette, { asleep = false }: { asleep?: boolean } = {}): FaceLayers {
   const tone = (h: string) => faceTone(c, h);
   const id = `face${++ids}`;
   const bgLight = A.bg.light[t.bg];
@@ -255,8 +247,7 @@ export function faceLayers(
     ey = 55,
     L = 50 - gap,
     R = 50 + gap;
-  const own = FACE_PARTS.eyes[t.eyes];
-  const eyes = asleep ? 'sleepy' : reading && SHUT_EYES.includes(own) ? 'shine' : own;
+  const eyes = asleep ? 'sleepy' : FACE_PARTS.eyes[t.eyes];
   const dot = (x: number) => `<circle cx="${f(x)}" cy="${ey}" r="${f(es)}" fill="${ink}"/>`;
   const arc = (x: number, up: boolean) =>
     `<path d="M${f(x - es - 0.8)} ${ey + (up ? 1.4 : -1)}Q${f(x)} ${ey + (up ? -3.6 : 3.4)} ${f(x + es + 0.8)} ${ey + (up ? 1.4 : -1)}" fill="none" stroke="${ink}" stroke-width="2.7" stroke-linecap="round"/>`;
