@@ -509,7 +509,7 @@ export function Questions({
         <Question
           {...q}
           title={count === 1 ? 'What’s your baby’s name?' : 'What are their names?'}
-          sub={count === 1 ? 'A new face with every letter. You can change it next.' : undefined}
+          sub={count === 1 ? 'A new face with every letter. Don’t worry, you can change it later.' : undefined}
           main={{ title: 'Next', onPress: next }}
           quiet={skip}
         >
