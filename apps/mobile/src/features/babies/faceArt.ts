@@ -27,6 +27,14 @@ const ratio = (a: string, b: string) => {
 
 let ids = 0;
 
+/**
+ * Every shape says where it goes, even when that's nowhere. A new face is drawn into the last one's native shapes, and
+ * react-native-svg leaves a shape's old transform on it when the new drawing has none: after a tilted ponytail, the
+ * next baby's head was drawn tilted off to where the ponytail had been.
+ */
+const placed = (svg: string) =>
+  svg.replace(/<(?:path|circle|ellipse|rect|g)\b(?![^>]*\btransform=)/g, '$& transform="matrix(1 0 0 1 0 0)"');
+
 /** Where the eyes' line sits in the drawing, as a share of its height: blinks and squints close toward it. */
 export const EYE_LINE = (62 + (55 - 62) * 1.12) / 100;
 
@@ -447,9 +455,9 @@ export function faceLayers(t: Face, c: Palette, { asleep = false }: { asleep?: b
     s += `<g transform="translate(${f(cx + rx * 0.5)} ${f(cy - ry * 0.62)}) rotate(-28)"><rect x="-5.5" y="-2" width="11" height="4" rx="2" fill="${out}"/><rect x="-5.5" y="-2" width="11" height="4" rx="2" fill="none" stroke="${outDeep}" stroke-width="1"/></g>`;
 
   return {
-    back: back + close,
-    eyes: open() + eyeLayer + close,
-    smile: open() + smileLayer + close,
-    front: open() + s + close,
+    back: placed(back + close),
+    eyes: placed(open() + eyeLayer + close),
+    smile: placed(open() + smileLayer + close),
+    front: placed(open() + s + close),
   };
 }
